@@ -168,22 +168,25 @@ it("initializes appearance on any section and retains it while switching hashes"
 it("keeps appearance, language and workspace persistence keys and reset behavior", () => {
 	mock.hash = "appearance";
 	render(<SettingsPage />);
-	const brandAppearance = {
+	const defaultAppearance = {
 		themeMode: "dark",
-		accent: "#70d5d5",
+		accent: "#3b82f6",
 		density: "compact",
-		palette: "slate",
+		palette: "glass",
 		radius: "rounded",
 		fontScale: "small",
 	};
-	expect(getAppearanceSettings()).toMatchObject(brandAppearance);
-	expect(document.documentElement.style.getPropertyValue("--color-accent")).toBe(
-		"",
-	);
+	expect(getAppearanceSettings()).toMatchObject(defaultAppearance);
+	expect(
+		document.documentElement.style.getPropertyValue("--color-accent"),
+	).toBe("#60a5fa");
 	expect(
 		document.documentElement.style.getPropertyValue("--supportos-font-size"),
 	).toBe("14px");
 	fireEvent.click(screen.getByRole("button", { name: /Светлая/ }));
+	expect(
+		document.documentElement.style.getPropertyValue("--color-accent"),
+	).toBe("#1d4ed8");
 	expect(
 		screen
 			.getByRole("option", { name: "Английский (EN)" })
@@ -207,7 +210,7 @@ it("keeps appearance, language and workspace persistence keys and reset behavior
 	expect(localStorage.getItem("supportos-density")).toBe("comfortable");
 	expect(localStorage.getItem("supportos-font-scale")).toBe("large");
 	expect(localStorage.getItem("supportos-radius")).toBe("balanced");
-	expect(localStorage.getItem("supportos-palette")).toBe("custom");
+	expect(localStorage.getItem("supportos-palette:v2")).toBe("custom");
 	expect(
 		JSON.parse(localStorage.getItem("supportos-custom-palette")!).background,
 	).toBe("#123456");
@@ -223,22 +226,35 @@ it("keeps appearance, language and workspace persistence keys and reset behavior
 		"Макет рабочего пространства сброшен",
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
-	expect(getAppearanceSettings()).toMatchObject(brandAppearance);
+	expect(getAppearanceSettings()).toMatchObject(defaultAppearance);
 });
 
-it("keeps the explicitly selected blue accent after reinitializing Settings", () => {
+it("adopts the new defaults on upgrade and keeps choices made afterward", () => {
+	localStorage.setItem("supportos-accent", "#f43f5e");
+	localStorage.setItem("supportos-palette", "slate");
+	localStorage.setItem("supportos-theme-mode", "light");
+	localStorage.setItem("supportos-density", "comfortable");
 	mock.hash = "appearance";
 	const view = render(<SettingsPage />);
-	fireEvent.click(screen.getByRole("button", { name: "Синий" }));
-	expect(localStorage.getItem("supportos-accent")).toBe("#3b82f6");
-	expect(
-		document.documentElement.style.getPropertyValue("--color-accent"),
-	).toBe("#3b82f6");
+	expect(getAppearanceSettings()).toMatchObject({
+		accent: "#3b82f6",
+		palette: "glass",
+		themeMode: "light",
+		density: "comfortable",
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Изумрудный" }));
+	fireEvent.click(screen.getByRole("button", { name: /^Графитовый/ }));
 	view.unmount();
 	render(<SettingsPage />);
+	expect(getAppearanceSettings()).toMatchObject({
+		accent: "#10b981",
+		palette: "slate",
+		themeMode: "light",
+		density: "comfortable",
+	});
 	expect(
 		document.documentElement.style.getPropertyValue("--color-accent"),
-	).toBe("#3b82f6");
+	).toBe("#10b981");
 });
 
 it("keeps import and export permission checks", () => {

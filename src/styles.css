@@ -4,13 +4,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-background: #f3f5f8;
-  --color-foreground: #1b2028;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #e9edf3;
-  --color-border: #dce2ea;
-  --color-muted: #687384;
-  --color-accent: #166b73;
+  --color-background: #e8eff5;
+  --color-foreground: #192e43;
+  --color-surface: #f6faff;
+  --color-surface-elevated: #dfeaf3;
+  --color-border: #b3c6d7;
+  --color-muted: #4b6277;
+  --color-accent: #1d4ed8;
   --color-accent-foreground: #ffffff;
   --color-success: #147550;
   --color-warning: #92530d;
@@ -29,14 +29,14 @@
 }
 
 .dark {
-  --color-background: #15181d;
-  --color-foreground: #f2f4f7;
-  --color-surface: #1d2127;
-  --color-surface-elevated: #272c34;
-  --color-border: #353b45;
-  --color-muted: #a4acb8;
-  --color-accent: #70d5d5;
-  --color-accent-foreground: #102b2e;
+  --color-background: #101b2b;
+  --color-foreground: #edf5ff;
+  --color-surface: #203045;
+  --color-surface-elevated: #2c4058;
+  --color-border: #42576d;
+  --color-muted: #afc1d4;
+  --color-accent: #60a5fa;
+  --color-accent-foreground: #101426;
   --color-success: #6cdda8;
   --color-warning: #f8c272;
   --color-danger: #ff8fa3;
@@ -113,7 +113,7 @@ html[data-palette="glass"] {
 [data-palette="glass"] :is(.app-shell, .account-page, .mail-workspace, .supportos-inbox, .login-scene) {
   background: var(--glass-wash), var(--color-background);
 }
-[data-palette="glass"] :is(.product-topbar, .workspace-library, .chat-rail, .mail-top, .mail-sidebar, .mail-project-rail, .account-sections > section, .login-card) {
+[data-palette="glass"] :is(.product-topbar, .workspace-dock, .workspace-library, .chat-rail, .mail-top, .mail-sidebar, .mail-project-rail, .account-sections > section, .login-card) {
   background: var(--glass-sheen), var(--glass-panel);
   box-shadow: inset 0 1px rgb(255 255 255 / 13%);
 }

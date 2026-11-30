@@ -338,12 +338,6 @@
 	}
 }
 
-@media (min-width: 1024px) {
-	.workspace-dock {
-		display: none;
-	}
-}
-
 @media (max-width: 767px) {
 	.product-topbar .product-signout {
 		display: none;

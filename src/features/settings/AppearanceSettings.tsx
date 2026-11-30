@@ -280,6 +280,7 @@ export function AppearanceSettings() {
 										<button
 											key={color.value}
 											type="button"
+											aria-pressed={active}
 											onClick={() => updateAppearance({ accent: color.value })}
 											className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition ${
 												active
@@ -330,6 +331,7 @@ export function AppearanceSettings() {
 										<button
 											key={option.value}
 											type="button"
+											aria-pressed={active}
 											onClick={() =>
 												updateAppearance({ palette: option.value })
 											}

@@ -24,13 +24,14 @@ export interface AppearanceSettings {
 }
 
 const GRAPHITE_ACCENT = "#a1a1aa";
-const BRAND_ACCENT = "#70d5d5";
+const TURQUOISE_ACCENT = "#70d5d5";
+const BLUE_ACCENT = "#3b82f6";
 
 export const ACCENT_COLORS = [
-	{ name: "Бирюзовый", value: BRAND_ACCENT },
+	{ name: "Бирюзовый", value: TURQUOISE_ACCENT },
 	{ name: "Индиго", value: "#8b9cff" },
 	{ name: "Графит", value: GRAPHITE_ACCENT },
-	{ name: "Синий", value: "#3b82f6" },
+	{ name: "Синий", value: BLUE_ACCENT },
 	{ name: "Голубой", value: "#06b6d4" },
 	{ name: "Изумрудный", value: "#10b981" },
 	{ name: "Розовый", value: "#f43f5e" },
@@ -99,9 +100,10 @@ export const FONT_SCALE_OPTIONS = [
 
 const THEME_MODE_KEY = "supportos-theme-mode";
 const LEGACY_THEME_KEY = "supportos-theme";
-const ACCENT_KEY = "supportos-accent";
 const DENSITY_KEY = "supportos-density";
-const PALETTE_KEY = "supportos-palette";
+// The new defaults apply to existing browsers until they save a new choice.
+const ACCENT_KEY = "supportos-accent:v2";
+const PALETTE_KEY = "supportos-palette:v2";
 const CUSTOM_PALETTE_KEY = "supportos-custom-palette";
 const RADIUS_KEY = "supportos-radius";
 const FONT_SCALE_KEY = "supportos-font-scale";
@@ -117,9 +119,9 @@ const DEFAULT_CUSTOM_PALETTE: PaletteColors = {
 
 const DEFAULT_APPEARANCE: AppearanceSettings = {
 	themeMode: "dark",
-	accent: BRAND_ACCENT,
+	accent: BLUE_ACCENT,
 	density: "compact",
-	palette: "slate",
+	palette: "glass",
 	customPalette: DEFAULT_CUSTOM_PALETTE,
 	radius: "rounded",
 	fontScale: "small",
@@ -308,6 +310,12 @@ function getAccentForeground(hexColor: string) {
 	return luminance > 0.19 ? "#101426" : "#ffffff";
 }
 
+function resolveAccent(accent: string, theme: "light" | "dark") {
+	if (accent === BLUE_ACCENT) return theme === "dark" ? "#60a5fa" : "#1d4ed8";
+	if (accent === TURQUOISE_ACCENT && theme === "light") return "#166b73";
+	return accent;
+}
+
 function getStoredCustomPalette(): PaletteColors {
 	const stored = getStoredValue(CUSTOM_PALETTE_KEY);
 
@@ -405,16 +413,12 @@ export function applyAppearance(settings = getAppearanceSettings()) {
 	root.style.setProperty("--color-surface-elevated", palette.surfaceElevated);
 	root.style.setProperty("--color-border", palette.border);
 	root.style.setProperty("--color-muted", palette.muted);
-	if (settings.accent === BRAND_ACCENT) {
-		root.style.removeProperty("--color-accent");
-		root.style.removeProperty("--color-accent-foreground");
-	} else {
-		root.style.setProperty("--color-accent", settings.accent);
-		root.style.setProperty(
-			"--color-accent-foreground",
-			getAccentForeground(settings.accent),
-		);
-	}
+	const accent = resolveAccent(settings.accent, resolvedTheme);
+	root.style.setProperty("--color-accent", accent);
+	root.style.setProperty(
+		"--color-accent-foreground",
+		getAccentForeground(accent),
+	);
 	root.style.setProperty("--supportos-font-size", `${fontSize}px`);
 
 	for (const [key, value] of Object.entries(RADIUS_VALUES[settings.radius])) {

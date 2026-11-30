@@ -107,6 +107,30 @@ test("admin users registry and toolbar", async ({ page }) => {
 	await expect(toolbar).toHaveScreenshot("admin-users-toolbar.png");
 });
 
+test("bottom menu opens workspace references and leaves the assistant action clickable", async ({ page }) => {
+	await page.goto("/");
+	const dock = page.getByRole("navigation", { name: "Рабочие справочники" });
+	await expect(dock).toBeInViewport();
+
+	for (const [label, url] of [
+		["Почты", /\/project-emails$/],
+		["Бонусы", /\/bonuses$/],
+		["Калькулятор", /\/bonuses#calculator$/],
+	] as const) {
+		const link = dock.getByRole("link", { name: label, exact: true });
+		await link.click();
+		await expect(page).toHaveURL(url);
+		await expect(link).toHaveAttribute("aria-current", "page");
+	}
+
+	await page.goto("/#composer-answer");
+	const composer = page.getByRole("complementary", { name: "Помощник ответа" });
+	await composer.getByRole("textbox", { name: "Сообщение клиента" }).fill("Когда поступит выплата?");
+	const prepare = composer.getByRole("button", { name: "Подготовить ответ" });
+	await expect(prepare).toBeInViewport({ ratio: 1 });
+	await prepare.click({ trial: true });
+});
+
 for (const pending of [false, true]) {
 	test(`admin ${pending ? "pending" : "active"} user drawer and action footer`, async ({
 		page,

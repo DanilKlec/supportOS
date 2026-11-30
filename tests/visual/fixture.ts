@@ -40,11 +40,11 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				if (!seedAppearance) return;
 				for (const [key, value] of Object.entries({
 					"supportos-theme-mode": "dark",
-					"supportos-palette": "slate",
+					"supportos-palette:v2": "slate",
 					"supportos-density": "comfortable",
 					"supportos-radius": "balanced",
 					"supportos-font-scale": "normal",
-					"supportos-accent": "#a1a1aa",
+					"supportos-accent:v2": "#a1a1aa",
 				}))
 					localStorage.setItem(key, value);
 			},
