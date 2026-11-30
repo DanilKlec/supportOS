@@ -1,5 +1,5 @@
 import { loadSportsBettingLive } from "./_live.js";
-import { authorize } from "../_auth.ts";
+import { authorize } from "../_auth.js";
 
 function allowCors(response) {
 	response.setHeader("Access-Control-Allow-Origin", "*");

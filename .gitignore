@@ -6,6 +6,10 @@ dist-ssr
 .env
 .env.collector
 /server/mail/mail-sanitizer.cjs
+/server/_auth.js
+/server/_rbac.js
+/server/mfa.js
+/server/supabase-rest.js
 .nitro
 .tanstack
 .wrangler

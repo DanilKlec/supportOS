@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 const rbac=vi.hoisted(()=>({loadAccess:vi.fn()}));
-vi.mock('./_rbac.ts',()=>rbac);
+vi.mock('./_rbac.js',()=>rbac);
 const mfa=vi.hoisted(()=>({requireMfa:vi.fn(async()=>{})}));
-vi.mock('./mfa.ts',()=>mfa);
-import { authorize, requireIdentity, requireUser } from './_auth.ts';
+vi.mock('./mfa.js',()=>mfa);
+import { authorize, requireIdentity, requireUser } from './_auth.js';
 const env={SUPABASE_URL:'https://project.supabase.co',SUPABASE_PUBLISHABLE_KEY:'public'};
 it('rejects disabled accounts and uses database permissions over legacy admin metadata',async()=>{
  const request={headers:{authorization:'Bearer x.'+Buffer.from(JSON.stringify({sub:'u',session_id:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.signature'}};

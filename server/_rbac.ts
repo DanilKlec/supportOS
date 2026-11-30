@@ -1,5 +1,5 @@
 import type { Access } from "../shared/access.js";
-import { config, db } from "./supabase-rest.ts";
+import { config, db } from "./supabase-rest.js";
 
 export async function loadAccess(
 	id: string,

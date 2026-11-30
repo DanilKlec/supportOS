@@ -19,6 +19,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Load production API entry points as JavaScript
+        run: node --no-experimental-strip-types --input-type=module -e "await import('./api/accounts/index.js'); await import('./api/chatwoot/index.js');"
       - name: Biome
         # Existing repository-wide lint findings are still being migrated.
         continue-on-error: true

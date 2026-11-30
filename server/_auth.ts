@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { type Access, can, type Permission } from "../shared/access.js";
-import { loadAccess } from "./_rbac.ts";
-import { requireMfa } from "./mfa.ts";
+import { loadAccess } from "./_rbac.js";
+import { requireMfa } from "./mfa.js";
 
 interface Identity {
 	id: string;

@@ -1,4 +1,4 @@
-import { authorize } from '../_auth.ts';
+import { authorize } from '../_auth.js';
 import {
 	createLibreTranslateForm,
 	handleOptions,

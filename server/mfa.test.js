@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 const mocks=vi.hoisted(()=>({db:vi.fn()}));
-vi.mock('./supabase-rest.ts',()=>({config:env=>env,db:mocks.db}));
-import {requireMfa} from './mfa.ts';
+vi.mock('./supabase-rest.js',()=>({config:env=>env,db:mocks.db}));
+import {requireMfa} from './mfa.js';
 afterEach(()=>vi.clearAllMocks());
 const user={id:'user',sessionId:'session',aal:'aal2'};
 it('requires both the verified bearer AAL2 and a live verified TOTP factor',async()=>{

@@ -4,7 +4,7 @@ import handler, { normalizeStaffChatwoot, provisionStaffChatwoot } from './index
 const { member } = vi.hoisted(() => ({
 	member: { id: '00000000-0000-4000-8000-000000000001', email: 'agent@example.com', access: { status: 'active', permissions: ['work'], roles: [{ id: 'admin' }] } },
 }));
-vi.mock('../_auth.ts', () => ({ requireUser: async () => member }));
+vi.mock('../_auth.js', () => ({ requireUser: async () => member }));
 
 beforeEach(() => {
 	member.access.roles = [{ id: 'admin' }];

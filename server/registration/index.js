@@ -1,6 +1,6 @@
-import { config } from '../supabase-rest.ts';
+import { config } from '../supabase-rest.js';
 import { logoutAction } from '../session-logout.js';
-import { requireUser } from '../_auth.ts';
+import { requireUser } from '../_auth.js';
 
 // Registration, recovery and TOTP use Supabase Auth. Bot actions are retired.
 export default async function handler(req, res) {

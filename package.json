@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
-    "postinstall": "esbuild node_modules/sanitize-html/index.js --bundle --platform=node --target=node22 --outfile=server/mail/mail-sanitizer.cjs",
+    "postinstall": "esbuild node_modules/sanitize-html/index.js --bundle --platform=node --target=node22 --outfile=server/mail/mail-sanitizer.cjs && esbuild server/_auth.ts server/_rbac.ts server/mfa.ts server/supabase-rest.ts --platform=node --target=node22 --format=esm --outdir=server",
     "generate-routes": "tsr generate",
     "build": "vite build",
     "preview": "vite preview",

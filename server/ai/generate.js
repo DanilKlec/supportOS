@@ -1,4 +1,4 @@
-import { requireUser } from '../_auth.ts';
+import { requireUser } from '../_auth.js';
 import { can } from '../../shared/access.js';
 import { readGuidance } from './_knowledge.js';
 import { readPublishedGlossary } from './_glossary.js';

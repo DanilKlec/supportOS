@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({ requireUser: vi.fn(), read: vi.fn() }));
-vi.mock("../_auth.ts", () => ({ requireUser: mock.requireUser }));
+vi.mock("../_auth.js", () => ({ requireUser: mock.requireUser }));
 vi.mock("./_glossary.js", () => ({ readPublishedGlossary: mock.read }));
 
 import handler from "./glossary.js";
