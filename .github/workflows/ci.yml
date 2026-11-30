@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Biome
+        # Existing repository-wide lint findings are still being migrated.
+        continue-on-error: true
+        run: npm run lint -- --diagnostic-level=error
+      - name: Format server authentication and storage
+        run: npm run format -- server/_auth.ts server/_rbac.ts server/mfa.ts server/supabase-rest.ts
+      - run: npx --no-install tsc --noEmit
+      - run: npm test -- --testTimeout=20000
+      - run: npm run build

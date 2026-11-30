@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), db: vi.fn() }));
-vi.mock("../_auth.js", () => ({ requireUser: mocks.requireUser }));
-vi.mock("../supabase-rest.js", () => ({
+vi.mock("../_auth.ts", () => ({ requireUser: mocks.requireUser }));
+vi.mock("../supabase-rest.ts", () => ({
 	config: () => ({ SUPABASE_URL: "https://example.test" }),
 	db: mocks.db,
 }));

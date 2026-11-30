@@ -168,17 +168,17 @@ it("initializes appearance on any section and retains it while switching hashes"
 it("keeps appearance, language and workspace persistence keys and reset behavior", () => {
 	mock.hash = "appearance";
 	render(<SettingsPage />);
-	const graphiteAppearance = {
+	const brandAppearance = {
 		themeMode: "dark",
-		accent: "#a1a1aa",
+		accent: "#70d5d5",
 		density: "compact",
 		palette: "slate",
 		radius: "rounded",
 		fontScale: "small",
 	};
-	expect(getAppearanceSettings()).toMatchObject(graphiteAppearance);
+	expect(getAppearanceSettings()).toMatchObject(brandAppearance);
 	expect(document.documentElement.style.getPropertyValue("--color-accent")).toBe(
-		graphiteAppearance.accent,
+		"",
 	);
 	expect(
 		document.documentElement.style.getPropertyValue("--supportos-font-size"),
@@ -223,7 +223,7 @@ it("keeps appearance, language and workspace persistence keys and reset behavior
 		"Макет рабочего пространства сброшен",
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
-	expect(getAppearanceSettings()).toMatchObject(graphiteAppearance);
+	expect(getAppearanceSettings()).toMatchObject(brandAppearance);
 });
 
 it("keeps the explicitly selected blue accent after reinitializing Settings", () => {
@@ -292,7 +292,7 @@ it("exports the server snapshot and releases the temporary download URL", async 
 	expect(document.querySelector("a[download]")).toBeNull();
 });
 
-it("keeps sign-out and knowledge reload ordering", async () => {
+it("signs out without requesting protected knowledge afterward", async () => {
 	render(<SettingsPage />);
 	expect(screen.queryByText("Форма пароля")).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
@@ -300,10 +300,7 @@ it("keeps sign-out and knowledge reload ordering", async () => {
 		expect(mock.showToast).toHaveBeenCalledWith("Вы вышли из аккаунта"),
 	);
 	expect(mock.signOut).toHaveBeenCalledTimes(1);
-	expect(mock.loadKnowledge).toHaveBeenCalledTimes(1);
-	expect(mock.signOut.mock.invocationCallOrder[0]).toBeLessThan(
-		mock.loadKnowledge.mock.invocationCallOrder[0],
-	);
+	expect(mock.loadKnowledge).not.toHaveBeenCalled();
 });
 
 it("does not reload knowledge after a failed sign-out", async () => {

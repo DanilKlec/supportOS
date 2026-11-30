@@ -96,6 +96,7 @@ it("preserves search text and language changed while database data is loading", 
 			}),
 	);
 	const request = knowledgeService.loadKnowledge();
+	await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
 	useKnowledgeStore.setState({ search: "Проверяю", language: "de" });
 	finish(Response.json({ categories: [], folders: [], binds: [] }));
 	await request;
@@ -168,6 +169,7 @@ it("does not hydrate another account's response after a session switch", async (
 			}),
 	);
 	const request = knowledgeService.loadKnowledge();
+	await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
 	mocks.session!.user.id = "22222222-2222-4222-8222-222222222222";
 	finish(
 		new Response(

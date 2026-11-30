@@ -5,8 +5,8 @@ test.use({ seedAppearance: false, colorScheme: "light" });
 test("first visit, custom appearance and reset use the same workspace settings", async ({ page }) => {
 	await page.goto("/settings#appearance");
 	const root = page.locator("html");
-	const graphite = page.getByRole("button", { name: "Графит", exact: true });
-	await expect(graphite).toHaveCSS("border-top-color", "rgb(161, 161, 170)");
+	const brand = page.getByRole("button", { name: "Бирюзовый", exact: true });
+	await expect(brand).toHaveCSS("border-top-color", "rgb(112, 213, 213)");
 	await expect(root).toHaveAttribute("data-density", "compact");
 	await expect(root).toHaveAttribute("data-theme-mode", "dark");
 	await expect(root).toHaveAttribute("data-radius", "rounded");
@@ -23,7 +23,7 @@ test("first visit, custom appearance and reset use the same workspace settings",
 	await expect(page.getByRole("button", { name: "Изумрудный", exact: true }))
 		.toHaveCSS("border-top-color", "rgb(16, 185, 129)");
 	await page.getByRole("button", { name: "Сбросить", exact: true }).click();
-	await expect(graphite).toHaveCSS("border-top-color", "rgb(161, 161, 170)");
+	await expect(brand).toHaveCSS("border-top-color", "rgb(112, 213, 213)");
 	await expect(root).toHaveAttribute("data-palette", "slate");
 	await expect(root).toHaveAttribute("data-density", "compact");
 });

@@ -1,10 +1,12 @@
+import { api, itemList, validChatId, validId, chatwootRequest, listPayload } from "./client.js";
+import { archiveEmailSearch, archiveSearch, conversationFilters, scopeConversationQuery } from "./conversation-search.js";
 import { createHash, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { chatCapabilities, chatConversationAccess } from '../../shared/chatwoot-access.js';
 import { activeOverview, changeSupervision, coachingNotes, sendCoachingNote, supervisedIds } from './supervision.js';
-import { requireUser } from '../_auth.js';
-import { loadAccess } from '../_rbac.js';
-import { allRows, config as serverConfig, db, equal } from '../supabase-rest.js';
+import { requireUser } from '../_auth.ts';
+import { loadAccess } from '../_rbac.ts';
+import { allRows, config as serverConfig, db, equal } from '../supabase-rest.ts';
 import { getOperations, onShift, saveOperations, slaSnapshot } from './operations.js';
 import { activityBySite, cachedSnapshot, countConnectedBots } from './activity.js';
 import { readPersonalToken, removePersonalToken, savePersonalToken } from './personal-profiles.js';
@@ -35,10 +37,6 @@ export function config(env = process.env) {
 	return { base, accountId, token };
 }
 
-function api(cfg, path, options) {
-	return chatwootRequest(cfg, `/api/v1${path}`, options);
-}
-
 function nativeAutoTranslateEnabled(cfg) {
 	return cachedSnapshot(translationSettingsCache, `${cfg.base}:${cfg.accountId}`, 30000, async () => {
 		const account = await api(cfg, `/accounts/${cfg.accountId}`, { timeout: 2000 });
@@ -48,51 +46,6 @@ function nativeAutoTranslateEnabled(cfg) {
 		return itemList(apps).some((app) => app.id === 'google_translate' && app.enabled === true);
 	});
 }
-
-async function chatwootRequest(cfg, path, { method = 'GET', body, timeout = 15000 } = {}) {
-	let response;
-	const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
-	try {
-		response = await fetch(`${cfg.base}${path}`, {
-			method,
-			headers: {
-				Authorization: `Bearer ${cfg.token}`,
-				'api-access-token': cfg.token,
-				...(body && !multipart ? { 'Content-Type': 'application/json' } : {}),
-			},
-			body: body ? multipart ? body : JSON.stringify(body) : undefined,
-			signal: AbortSignal.timeout(timeout),
-		});
-	} catch {
-		throw Object.assign(new Error('Не удалось подключиться к Chatwoot'), { status: 502 });
-	}
-	const text = await response.text();
-	let data;
-	try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
-	if (!response.ok) {
-		const upstreamMessage = [data?.message, data?.error]
-			.filter((value) => typeof value === 'string' && value.trim())
-			.join('; ')
-			|| (text && !/<(?:!doctype|html|head|body)/i.test(text) ? text.slice(0, 400).trim() : '');
-		const safeMessage = upstreamMessage.replaceAll(cfg.token, '[токен скрыт]');
-		const statusText = response.statusText ? ` ${response.statusText}` : '';
-		const message = `Chatwoot API ${method} ${path}: HTTP ${response.status}${statusText}${safeMessage ? ` — ${safeMessage}` : ''}`;
-		throw Object.assign(new Error(message), { status: response.status === 404 ? 404 : 502, chatwootStatus: response.status });
-	}
-	return data;
-}
-
-const idPattern = /^\d{1,18}$/;
-const validId = (value) => typeof value === 'string' && idPattern.test(value);
-
-function listPayload(data) {
-	if (Array.isArray(data)) return data;
-	if (Array.isArray(data?.payload)) return data.payload;
-	if (Array.isArray(data?.data?.payload)) return data.data.payload;
-	return null;
-}
-
-const itemList = (data) => listPayload(data) ?? [];
 
 function conversationTotal(data) {
 	const meta = data?.data?.meta ?? data?.meta ?? {};
@@ -456,7 +409,6 @@ const conversationInbox = (row) => Number(row.inbox_id ?? row.meta?.inbox?.id);
 const hasBotAssignee = (row) => Boolean(row.assignee_agent_bot_id || String(row.meta?.assignee_type ?? row.meta?.assignee?.type ?? '').replaceAll('_', '').toLowerCase() === 'agentbot');
 const conversationAssignee = (row) => hasBotAssignee(row) ? null : Number(row.meta?.assignee?.id ?? row.assignee_id) || null;
 const conversationContact = (row) => Number(row.meta?.sender?.id ?? row.contact_id) || null;
-const validChatId = (id) => validId(String(id ?? '')) && Number.isSafeInteger(Number(id)) && Number(id) > 0;
 
 function publicInbox({ id, name, channel_type, website_url }) {
 	return { id, name, channel_type, website_url };
@@ -978,79 +930,6 @@ async function loadChatPages(cfg, assigneeType, maxPages, inboxId) {
 		truncated: byStatus.some((result) => result.truncated),
 		metadata: byStatus.map((result) => result.meta),
 	};
-}
-
-function shiftFilterDate(date, days) {
-	const shifted = new Date(`${date}T00:00:00.000Z`);
-	shifted.setUTCDate(shifted.getUTCDate() + days);
-	return shifted.toISOString().slice(0, 10);
-}
-
-function conversationFilters({ status, assigneeId, agentId, inboxId, label, from, to, displayIds, contactIds }) {
-	const filters = [];
-	const add = (attribute_key, filter_operator, values) => filters.push({ attribute_key, filter_operator, values: Array.isArray(values) ? values : [values], query_operator: 'AND' });
-	if (status) add('status', 'equal_to', status);
-	if (assigneeId) add('assignee_id', 'equal_to', assigneeId);
-	if (agentId) add('assignee_id', 'equal_to', agentId);
-	if (inboxId) add('inbox_id', 'equal_to', inboxId);
-	if (label) add('labels', 'equal_to', label);
-	if (displayIds) add('display_id', 'equal_to', displayIds);
-	if (contactIds) add('contact_id', 'equal_to', contactIds);
-	// Chatwoot compares calendar dates with strict operators. Include both days selected in the archive.
-	if (from && from > '0001-01-01') add('created_at', 'is_greater_than', shiftFilterDate(from, -1));
-	if (to && to < '9999-12-31') add('created_at', 'is_less_than', shiftFilterDate(to, 1));
-	if (filters.length) filters[filters.length - 1].query_operator = null;
-	return filters;
-}
-
-async function archiveEmailSearch(cfg, search) {
-	const ids = new Set();
-	const pageLimit = 10;
-	for (let page = 1; page <= pageLimit; page++) {
-		const params = new URLSearchParams({ q: search, page: String(page), include_contact_inboxes: 'false' });
-		const result = await api(cfg, `/accounts/${cfg.accountId}/contacts/search?${params}`);
-		const contacts = itemList(result);
-		for (const contact of contacts) {
-			if (validChatId(contact?.id) && typeof contact.email === 'string' && contact.email.toLowerCase().includes(search))
-				ids.add(Number(contact.id));
-		}
-		const hasMore = result.meta?.has_more ?? result.data?.meta?.has_more ?? contacts.length >= 15;
-		if (!contacts.length || !hasMore) return { ids, truncated: false };
-	}
-	return { ids, truncated: true };
-}
-
-async function archiveSearch(cfg, search) {
-	const exactId = /^#?([1-9]\d{0,14})$/.exec(search);
-	if (exactId) return { ids: new Set([Number(exactId[1])]), truncated: false };
-
-	const ids = new Set();
-	const pageLimit = 4;
-	const sections = await Promise.all(['conversations', 'messages'].map(async (kind) => {
-		const seen = new Set();
-		for (let page = 1; page <= pageLimit; page++) {
-			const params = new URLSearchParams({ q: search, page: String(page) });
-			const result = await api(cfg, `/accounts/${cfg.accountId}/search/${kind}?${params}`);
-			const rows = result?.payload?.[kind] ?? itemList(result);
-			if (!Array.isArray(rows) || !rows.length) return false;
-			const before = seen.size;
-			for (const row of rows) {
-				seen.add(row.id);
-				const id = Number(kind === 'messages' ? row.conversation_id : row.id);
-				if (Number.isSafeInteger(id) && id > 0) ids.add(id);
-			}
-			if (rows.length < 15) return false;
-			if (seen.size === before) return true;
-		}
-		return true;
-	}));
-	return { ids, truncated: sections.some(Boolean) };
-}
-
-function scopeConversationQuery(query, inboxIds) {
-	if (inboxIds?.length === 1) query.set('inbox_id', inboxIds[0]);
-	else for (const id of inboxIds ?? []) query.append('inbox_id[]', id);
-	return query;
 }
 
 export default async function handler(req, res) {

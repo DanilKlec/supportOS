@@ -2,7 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { authorize } from "./server/_auth.js";
+import { authorize } from "./server/_auth.ts";
 import { workspaceApiPlugin } from "./server/_vite.js";
 import { chatwootPlugin } from "./server/chatwoot/_vite.js";
 import { loadSportsBettingLive } from "./server/sports-betting/_live.js";
@@ -175,10 +175,6 @@ function sportsBettingLivePlugin(): Plugin {
 }
 
 export default defineConfig({
-	build: {
-		// Current main bundle is about 1.23 MB minified; warn on further growth.
-		chunkSizeWarningLimit: 1500,
-	},
 	resolve: {
 		tsconfigPaths: true,
 	},

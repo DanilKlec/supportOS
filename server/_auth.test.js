@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 const rbac=vi.hoisted(()=>({loadAccess:vi.fn()}));
-vi.mock('./_rbac.js',()=>rbac);
+vi.mock('./_rbac.ts',()=>rbac);
 const mfa=vi.hoisted(()=>({requireMfa:vi.fn(async()=>{})}));
-vi.mock('./mfa.js',()=>mfa);
-import { authorize, requireUser } from './_auth.js';
+vi.mock('./mfa.ts',()=>mfa);
+import { authorize, requireIdentity, requireUser } from './_auth.ts';
 const env={SUPABASE_URL:'https://project.supabase.co',SUPABASE_PUBLISHABLE_KEY:'public'};
 it('rejects disabled accounts and uses database permissions over legacy admin metadata',async()=>{
  const request={headers:{authorization:'Bearer x.'+Buffer.from(JSON.stringify({sub:'u',session_id:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.signature'}};
@@ -14,7 +14,56 @@ it('rejects disabled accounts and uses database permissions over legacy admin me
  rbac.loadAccess.mockResolvedValue({status:'disabled',permissions:[]});
  await expect(requireUser(request,{env})).rejects.toMatchObject({status:403});
 });
-afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
+afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();vi.useRealTimers();});
+
+it('shares successful Auth verification on concurrent requests while checking MFA and permissions each time', async () => {
+ const now = 1_800_000_000_000;
+ vi.useFakeTimers();
+ vi.setSystemTime(now);
+ const claims = { sub: 'cached-user', session_id: '11111111-1111-4111-8111-111111111111', exp: now / 1000 + 120 };
+ const token = 'x.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.sig';
+ const request = { headers: { authorization: 'Bearer ' + token } };
+ const fetchUser = vi.fn(async () => Response.json({ id: claims.sub }));
+ vi.stubGlobal('fetch', fetchUser);
+ mfa.requireMfa.mockClear();
+ rbac.loadAccess.mockReset().mockResolvedValue({ status: 'active', permissions: ['work'] });
+
+ await Promise.all([requireUser(request, { env }), requireUser(request, { env })]);
+ expect(fetchUser).toHaveBeenCalledTimes(1);
+ expect(mfa.requireMfa).toHaveBeenCalledTimes(2);
+ expect(rbac.loadAccess).toHaveBeenCalledTimes(2);
+
+ rbac.loadAccess.mockResolvedValueOnce({ status: 'disabled', permissions: [] });
+ await expect(requireUser(request, { env })).rejects.toMatchObject({ status: 403 });
+ mfa.requireMfa.mockRejectedValueOnce(Object.assign(new Error('Session revoked'), { status: 401 }));
+ await expect(requireUser(request, { env })).rejects.toMatchObject({ status: 401 });
+ expect(fetchUser).toHaveBeenCalledTimes(1);
+
+ await requireIdentity(request, env);
+ expect(fetchUser).toHaveBeenCalledTimes(2);
+ vi.setSystemTime(now + 15_001);
+ await requireUser(request, { env });
+ expect(fetchUser).toHaveBeenCalledTimes(3);
+});
+
+it('does not cache failed Auth checks or accept a JWT beyond its expiration', async () => {
+ const now = 1_800_000_000_000;
+ vi.useFakeTimers();
+ vi.setSystemTime(now);
+ const claims = { sub: 'expiring-user', session_id: '11111111-1111-4111-8111-111111111111', exp: now / 1000 + 2 };
+ const token = 'x.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.sig';
+ const request = { headers: { authorization: 'Bearer ' + token } };
+ const fetchUser = vi.fn(async () => Response.json({ id: claims.sub }))
+  .mockResolvedValueOnce(new Response(null, { status: 502 }));
+ vi.stubGlobal('fetch', fetchUser);
+ rbac.loadAccess.mockResolvedValue({ status: 'active', permissions: ['work'] });
+
+ await expect(requireUser(request, { env })).rejects.toMatchObject({ status: 503 });
+ await expect(requireUser(request, { env })).resolves.toMatchObject({ id: claims.sub });
+ vi.setSystemTime(now + 2_000);
+ await expect(requireUser(request, { env })).rejects.toMatchObject({ status: 401 });
+ expect(fetchUser).toHaveBeenCalledTimes(3);
+});
 it('fails closed without a bearer token',async()=>{await expect(requireUser({headers:{}},{env})).rejects.toMatchObject({status:401});});
 it('reads MFA state and permissions concurrently but waits for both before authorizing',async()=>{
  const token='x.'+Buffer.from(JSON.stringify({sub:'u',session_id:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.sig';

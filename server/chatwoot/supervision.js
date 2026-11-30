@@ -1,4 +1,4 @@
-import { db } from '../supabase-rest.js';
+import { db } from '../supabase-rest.ts';
 
 const active = ['open', 'pending'];
 const statuses = [...active, 'resolved', 'snoozed'];

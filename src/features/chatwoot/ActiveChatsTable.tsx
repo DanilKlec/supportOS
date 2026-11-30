@@ -1,3 +1,4 @@
+import { useChatPolling } from "./useChatPolling";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowDown,
@@ -196,6 +197,7 @@ export function ActiveChatsTable({
 	resolvingId?: number;
 	resolveError?: string;
 }) {
+	const poll = useChatPolling(realtime);
 	const [filters, setFilters] = useState(filtersDefault);
 	const [search, setSearch] = useState("");
 	const [filterOpen, setFilterOpen] = useState(false);
@@ -223,7 +225,7 @@ export function ActiveChatsTable({
 	const query = useQuery({
 		queryKey: ["chatwoot", "active-overview", filters],
 		queryFn: ({ signal }) => chatwootService.activeOverview(filters, signal),
-		refetchInterval: realtime ? 12000 : 5000,
+		refetchInterval: poll,
 	});
 	const update = <Key extends keyof ActiveChatFilters>(
 		key: Key,

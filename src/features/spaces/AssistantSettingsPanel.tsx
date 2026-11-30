@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { Button, Field, Input, Select } from "@/components/ui";
+import { Button, Field, Select } from "@/components/ui";
 import type {
 	AnswerIntent,
 	AnswerTone,
 } from "@/services/answer-assistant.service";
 
-const languages = [
+export const answerLanguageCodes = [
 	"ru",
 	"en",
 	"uk",
@@ -19,6 +19,8 @@ const languages = [
 	"pl",
 	"ar",
 ];
+
+const languageNames = new Intl.DisplayNames(["ru"], { type: "language" });
 
 const intents: Array<[AnswerIntent, string]> = [
 	["general", "Общая"],
@@ -46,7 +48,6 @@ export function AssistantSettingsPanel({
 	onIntentChange,
 	aiEnabled,
 	onAIEnabledChange,
-	aiStatus,
 	showIntegrationSettings,
 }: {
 	language: string;
@@ -57,7 +58,6 @@ export function AssistantSettingsPanel({
 	onIntentChange: (intent: AnswerIntent) => void;
 	aiEnabled: boolean;
 	onAIEnabledChange: (enabled: boolean) => void;
-	aiStatus?: string;
 	showIntegrationSettings: boolean;
 }) {
 	return (
@@ -79,16 +79,22 @@ export function AssistantSettingsPanel({
 			</div>
 			<div className="grid min-w-0 grid-cols-2 gap-2">
 				<Field label="Язык ответа">
-					<Input
-						list="composer-languages"
-						value={language}
+					<Select
+						value={language || "auto"}
 						onChange={(event) => onLanguageChange(event.target.value)}
-					/>
-					<datalist id="composer-languages">
-						{languages.map((value) => (
-							<option key={value} value={value} />
+					>
+						{language &&
+							language !== "auto" &&
+							!answerLanguageCodes.includes(language) && (
+								<option value={language}>{language}</option>
+							)}
+						<option value="auto">Как у клиента</option>
+						{answerLanguageCodes.map((value) => (
+							<option key={value} value={value}>
+								{languageNames.of(value)}
+							</option>
 						))}
-					</datalist>
+					</Select>
 				</Field>
 				<Field label="Тон">
 					<Select
@@ -117,9 +123,8 @@ export function AssistantSettingsPanel({
 					</Select>
 				</Field>
 			</div>
-			<div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-				<span>{aiStatus ?? "Проверяем AI…"}</span>
-				{showIntegrationSettings && (
+			{showIntegrationSettings && (
+				<div className="mt-3 text-xs text-muted">
 					<Link
 						className="underline hover:text-foreground"
 						to="/settings"
@@ -127,8 +132,8 @@ export function AssistantSettingsPanel({
 					>
 						Расширенные настройки
 					</Link>
-				)}
-			</div>
+				</div>
+			)}
 		</section>
 	);
 }

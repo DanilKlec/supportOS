@@ -5,7 +5,6 @@ import {
 	Clock3,
 	Gift,
 	Mail,
-	Search,
 	Users,
 } from "lucide-react";
 import { useKnowledgeStore } from "@/store";
@@ -41,19 +40,12 @@ export function EmptyWorkspace() {
 	const recent = useKnowledgeStore((s) => s.recent);
 	const language = useKnowledgeStore((s) => s.language);
 	const openBind = useKnowledgeStore((s) => s.openBind);
-	const setSearch = useKnowledgeStore((s) => s.setSearch);
 	const latest = (
 		recent.length ? recent : remoteBinds.slice(0, 5).map((b) => b.id)
 	)
 		.map((id) => binds.find((b) => b.id === id && !b.archived))
 		.filter((b) => b !== undefined)
 		.slice(0, 5);
-	const search = () => {
-		setSearch("");
-		window.dispatchEvent(
-			new KeyboardEvent("keydown", { code: "KeyK", ctrlKey: true }),
-		);
-	};
 	return (
 		<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
 			<div className="mx-auto w-full max-w-5xl">
@@ -68,17 +60,6 @@ export function EmptyWorkspace() {
 					Найдите готовый ответ, уточните условия или продолжите работу с
 					недавним материалом.
 				</p>
-				<button
-					type="button"
-					onClick={search}
-					className="mt-7 flex min-h-14 w-full max-w-2xl items-center gap-3 rounded-2xl border border-border bg-surface px-5 text-left shadow-sm transition hover:border-accent/40"
-				>
-					<Search size={19} className="text-accent" />
-					<span className="flex-1 text-sm text-muted">Какой ответ ищем?</span>
-					<kbd className="hidden rounded-md border border-border px-2 py-1 text-[10px] text-muted sm:block">
-						Ctrl / ⌘ K
-					</kbd>
-				</button>
 				<div className="mt-9 grid gap-3 xl:grid-cols-3 sm:grid-cols-2">
 					{shortcuts
 						.filter((item) => can(user?.access, routePermission(item.to)))

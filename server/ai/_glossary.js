@@ -1,4 +1,4 @@
-import { config, db } from "../supabase-rest.js";
+import { config, db } from "../supabase-rest.ts";
 
 export async function readPublishedGlossary() {
 	return db(

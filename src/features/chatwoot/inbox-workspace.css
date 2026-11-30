@@ -26,18 +26,15 @@
 		var(--color-border)
 	);
 	--chat-hint: #5b35ad;
-	--chat-warning: #8a5008;
-	--chat-success: #076746;
-	--chat-danger: #a3263e;
+	--chat-warning: var(--color-warning);
+	--chat-success: var(--color-success);
+	--chat-danger: var(--color-danger);
 	min-inline-size: 0;
 	max-inline-size: 100%;
 }
 
 .dark .supportos-inbox {
 	--chat-hint: #c4b5fd;
-	--chat-warning: #fcd587;
-	--chat-success: #9ae8c6;
-	--chat-danger: #fda4af;
 }
 
 .supportos-inbox .bg-accent.text-white {

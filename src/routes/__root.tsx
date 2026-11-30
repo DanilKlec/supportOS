@@ -1,12 +1,5 @@
 import { requireAppAuth } from "@/app/auth-guard";
-import { AuthConnectionScreen } from "@/features/auth/AuthConnectionScreen";
-import { AuthenticatorGate } from "@/features/auth/AuthenticatorGate";
-import { PasswordForm } from "@/features/auth/PasswordForm";
-import { PendingApproval } from "@/features/auth/PendingApproval";
-import { BonusServerCache } from "@/features/bonuses/BonusServerCache";
 import { ChatPresenceHeartbeat } from "@/features/chatwoot/ChatPresenceHeartbeat";
-import { ProjectEmailServerCache } from "@/features/project-emails/ProjectEmailServerCache";
-import { MailNotifications } from "@/features/mail/MailNotifications";
 import { supabaseService } from "@/services/supabase.service";
 import { canAccessPage } from "../../shared/access.js";
 import "#/styles.css";
@@ -45,6 +38,14 @@ const queryClient = new QueryClient({
 	},
 });
 
+const AuthenticationScreens = lazy(
+	() => import("@/features/auth/AuthenticationScreens"),
+);
+const MailNotifications = lazy(() =>
+	import("@/features/mail/MailNotifications").then(({ MailNotifications }) => ({
+		default: MailNotifications,
+	})),
+);
 const MainLayout = lazy(() =>
 	import("#/layouts/MainLayout/MainLayout").then((module) => ({
 		default: module.MainLayout,
@@ -78,11 +79,13 @@ function RootComponent() {
 			if (document.visibilityState !== "hidden")
 				void supabaseService.refreshIdentity({ deduplicate: true });
 		};
-		const timer = setInterval(check, 30000);
-		window.addEventListener("focus", check);
+		const timer = setInterval(check, 60_000);
+		document.addEventListener("visibilitychange", check);
+		window.addEventListener("online", check);
 		return () => {
 			clearInterval(timer);
-			window.removeEventListener("focus", check);
+			document.removeEventListener("visibilitychange", check);
+			window.removeEventListener("online", check);
 		};
 	}, []);
 	const navigate = useNavigate();
@@ -151,26 +154,44 @@ function RootComponent() {
 	return (
 		<QueryClientProvider client={queryClient}>
 			<ToastProvider>
-				{accessGranted && <MailNotifications />}
-				{accessGranted && !passwordRecovery && !session?.mfaRequired &&
+				{accessGranted && canAccessPage(session?.user.access, "/mail") && (
+					<Suspense fallback={null}>
+						<MailNotifications />
+					</Suspense>
+				)}
+				{accessGranted &&
+					!passwordRecovery &&
+					!session?.mfaRequired &&
 					session?.user.access?.permissions.includes("work") && (
 						<>
 							<ChatPresenceHeartbeat userId={session.user.id} />
 							<Suspense fallback={null}>
-								<ChatNotifications key={session.user.id} userId={session.user.id} chatWorkspaceOpen={pathname === "/inbox"} />
+								<ChatNotifications
+									key={session.user.id}
+									userId={session.user.id}
+									chatWorkspaceOpen={pathname === "/inbox"}
+								/>
 							</Suspense>
 						</>
 					)}
 				{!loading && session?.mfaRequired ? (
-					<AuthenticatorGate key={session.sessionId ?? session.user.id} />
+					<Suspense fallback={<ApplicationStatus />}>
+						<AuthenticationScreens
+							type="mfa"
+							sessionId={session.sessionId ?? session.user.id}
+						/>
+					</Suspense>
 				) : !loading && session && !session.authVerified ? (
-					<AuthConnectionScreen
-						error={authError}
-						onRetry={() => supabaseService.refreshIdentity()}
-						onSignOut={() => supabaseService.signOut()}
-					/>
+					<Suspense fallback={<ApplicationStatus />}>
+						<AuthenticationScreens type="connection" error={authError} />
+					</Suspense>
 				) : passwordRecovery && session ? (
-					<PasswordForm invitation={passwordInvitation} />
+					<Suspense fallback={<ApplicationStatus />}>
+						<AuthenticationScreens
+							type="password"
+							invitation={passwordInvitation}
+						/>
+					</Suspense>
 				) : isLoginRoute ? (
 					<Outlet />
 				) : accessGranted ? (
@@ -184,7 +205,9 @@ function RootComponent() {
 				) : (
 					<div className="min-h-screen bg-background p-4 sm:p-8">
 						{!loading && session?.user.access?.status === "pending" ? (
-							<PendingApproval />
+							<Suspense fallback={<ApplicationStatus />}>
+								<AuthenticationScreens type="pending" />
+							</Suspense>
 						) : (
 							!loading &&
 							session && (
@@ -210,8 +233,6 @@ function RootComponent() {
 					</div>
 				)}
 
-				{accessGranted && <ProjectEmailServerCache />}
-				{accessGranted && <BonusServerCache />}
 				{accessGranted && <LazyModalRoot />}
 
 				<ToastContainer aboveChat={pathname === "/inbox"} />

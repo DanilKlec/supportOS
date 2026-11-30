@@ -540,7 +540,7 @@ export function TreeNode({
 		>
 			<div
 				className={`workspace-tree-row${selected ? " is-selected" : ""}${bindSelected ? " is-checked" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drop-target" : ""}`}
-				style={{ paddingLeft: 8 + level * 16 }}
+				style={{ paddingLeft: 8 + level * 10 }}
 				onDragEnter={handleDragEnter}
 				onDragOver={handleDragOver}
 				onDragLeave={handleDragLeave}
@@ -836,7 +836,7 @@ export function TreeNode({
 							}
 							className="w-full px-2 py-2 text-left text-xs text-muted hover:bg-accent/10 hover:text-foreground"
 							style={{
-								paddingLeft: 30 + (level + 1) * 16,
+								paddingLeft: 30 + (level + 1) * 10,
 							}}
 						>
 							Показать ещё ({hiddenChildrenCount})
@@ -845,7 +845,7 @@ export function TreeNode({
 					{node.children.length === 0 && (
 						<p
 							className="workspace-tree-empty"
-							style={{ paddingLeft: 30 + level * 16 }}
+							style={{ paddingLeft: 30 + level * 10 }}
 						>
 							Пока пусто
 						</p>

@@ -1,6 +1,6 @@
 import { defaultInvitation, renderInvitation, validateInvitation } from '../../shared/staff-invitation.js';
 import { composeRaw, gmail, googleConfig, mailboxToken } from '../mail/google.js';
-import { db } from '../supabase-rest.js';
+import { db } from '../supabase-rest.ts';
 
 const settingsTable = 'supportos_staff_invitation_settings';
 const deliveryTable = 'supportos_staff_invitation_deliveries';

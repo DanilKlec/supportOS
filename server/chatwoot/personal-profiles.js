@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
-import { db } from '../supabase-rest.js';
+import { db } from '../supabase-rest.ts';
 
 const table = 'supportos_chatwoot_personal_profiles';
 

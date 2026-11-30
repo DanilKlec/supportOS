@@ -1,10 +1,10 @@
 import {createClient} from '@supabase/supabase-js';
-import {requireUser} from '../_auth.js';
+import {requireUser} from '../_auth.ts';
 import {can} from '../../shared/access.js';
-import {changeAccess,loadAccess} from '../_rbac.js';
+import {changeAccess,loadAccess} from '../_rbac.ts';
 import {chatCapabilities} from '../../shared/chatwoot-access.js';
 import {config as chatwootConfig,normalizeStaffChatwoot,provisionStaffChatwoot} from '../chatwoot/index.js';
-import {config,db,allRows} from '../supabase-rest.js';
+import {config,db,allRows} from '../supabase-rest.ts';
 import {displayIdentity} from '../../shared/login-identity.js';
 import {criticalAction,criticalSpec,executeCritical} from '../critical-confirmation.js';
 import {randomUUID} from 'node:crypto';

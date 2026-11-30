@@ -21,6 +21,8 @@ export function UsersTable({
 	onRoleFilterChange,
 	onReset,
 	onCreate,
+	onRefresh,
+	showHeading,
 	onEdit,
 	onHistory,
 	onPreviousPage,
@@ -45,6 +47,8 @@ export function UsersTable({
 	onRoleFilterChange: (value: string) => void;
 	onReset: () => void;
 	onCreate: () => void;
+	onRefresh: () => void;
+	showHeading: boolean;
 	onEdit: (user: User) => void;
 	onHistory: (user: User) => void;
 	onPreviousPage: () => void;
@@ -54,14 +58,15 @@ export function UsersTable({
 	return (
 		<>
 			<header className="user-registry-heading">
-				<div>
-					<p className="section-eyebrow">Команда</p>
-					<h1>Пользователи</h1>
-					<p>Управляйте аккаунтами, ролями и доступом сотрудников.</p>
+				{showHeading && <h1>Пользователи</h1>}
+				<div className="ui-actions gap-3">
+					<Button variant="secondary" disabled={busy} onClick={onRefresh}>
+						Обновить
+					</Button>
+					<Button variant="primary" disabled={busy} onClick={onCreate}>
+						Создать аккаунт
+					</Button>
 				</div>
-				<Button variant="primary" disabled={busy} onClick={onCreate}>
-					Создать аккаунт
-				</Button>
 			</header>
 			<form
 				className="user-registry-filters"

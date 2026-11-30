@@ -31,15 +31,12 @@ export async function bootstrapApp(client?: QueryClient) {
 
 	const accountId = session.user.id;
 	knowledgePromise = (async () => {
-		const [{ knowledgeService }, { defaultLocalDataService }] =
-			await Promise.all([
-				import("@/services/knowledge.service"),
-				import("@/services/default-local-data.service"),
-			]);
-		await knowledgeService.loadKnowledge(client);
+		const { loadKnowledge } = await import(
+			"@/services/knowledge/knowledge-loader"
+		);
+		await loadKnowledge(accountId, client);
 		if (useAuthStore.getState().session?.user.id !== accountId) return;
 		knowledgeInitializedFor = accountId;
-		defaultLocalDataService.apply();
 	})();
 
 	try {

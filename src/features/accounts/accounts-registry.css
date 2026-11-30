@@ -1,0 +1,307 @@
+@media (max-width: 639px) {
+	.accounts-registry table {
+		min-width: 0;
+		display: block;
+	}
+	.accounts-registry thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.accounts-registry tbody,
+	.accounts-registry tr {
+		display: block;
+		width: 100%;
+	}
+	.accounts-registry tr {
+		padding: 12px 0;
+	}
+	.accounts-registry td {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 8px 12px;
+		overflow-wrap: anywhere;
+	}
+	.accounts-registry td[data-label]::before {
+		content: attr(data-label);
+		min-width: 64px;
+		font-size: 11px;
+		opacity: 0.65;
+	}
+	.accounts-registry td > * {
+		min-width: 0;
+	}
+}
+
+/* Administration: stable navigation and a full-width employee directory. */
+.admin-sidebar {
+	width: 236px;
+	flex-shrink: 0;
+	overflow-y: auto;
+	padding: 24px 12px;
+	border-right: 1px solid var(--color-border);
+	background: var(--color-surface);
+}
+.admin-sidebar-heading {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 10px 24px;
+}
+.admin-sidebar-heading h1 {
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+.admin-sidebar-heading p {
+	margin-top: 4px;
+	font-size: 11px;
+	color: var(--color-muted);
+}
+.admin-sidebar nav section + section {
+	margin-top: 24px;
+	padding-top: 20px;
+	border-top: 1px solid var(--color-border);
+}
+.admin-sidebar nav h2 {
+	margin: 0 12px 8px;
+	color: var(--color-muted);
+	font-size: 11px;
+	font-weight: 500;
+}
+.admin-nav-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-height: 42px;
+	padding: 10px 12px;
+	margin-block: 2px;
+	border-radius: 10px;
+	text-align: left;
+	color: var(--color-muted);
+	font-size: 13px;
+	cursor: pointer;
+	transition:
+		background-color 140ms,
+		color 140ms;
+}
+.admin-nav-item svg {
+	flex-shrink: 0;
+}
+.admin-nav-item:hover {
+	color: var(--color-foreground);
+	background: var(--color-surface-elevated);
+}
+.admin-nav-item[aria-current="page"] {
+	color: var(--color-foreground);
+	background: var(--color-surface-elevated);
+	box-shadow: inset 3px 0 var(--color-accent);
+	font-weight: 600;
+}
+.user-registry-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding-bottom: 8px;
+}
+.user-registry-heading h1 {
+	margin-top: 4px;
+}
+.user-registry-heading p:last-child {
+	margin-top: 8px;
+	color: var(--color-muted);
+	font-size: 13px;
+}
+.user-registry-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 16px;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: 12px;
+}
+.user-registry-filters input {
+	flex: 1 1 240px;
+	min-width: 0;
+}
+.user-registry-filters select {
+	min-width: 0;
+	flex: 0 1 180px;
+}
+.user-registry-table {
+	background: var(--color-surface);
+}
+.user-registry-table th {
+	padding: 12px 16px;
+}
+.user-registry-table td {
+	padding: 16px;
+}
+.user-registry-table[aria-busy="true"] tbody {
+	opacity: 0.55;
+}
+.user-registry-table td:first-child {
+	overflow-wrap: anywhere;
+	max-width: 360px;
+}
+.user-registry-table td:first-child > div > div {
+	min-width: 0;
+}
+.user-registry-table thead {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--color-surface-elevated);
+}
+[aria-label="Карточка сотрудника"] {
+	border-bottom: 1px solid var(--color-border);
+	padding-bottom: 12px;
+}
+[aria-label="Карточка сотрудника"] [aria-selected="true"] {
+	background: var(--color-surface-elevated);
+	border-color: var(--color-accent);
+}
+@media (max-width: 767px) {
+	.admin-layout {
+		flex-direction: column;
+	}
+	.admin-sidebar {
+		width: 100%;
+		max-height: 200px;
+		padding: 12px 16px;
+		border-right: 0;
+		border-bottom: 1px solid var(--color-border);
+	}
+	.admin-sidebar-heading {
+		padding: 0 0 8px;
+	}
+	.admin-sidebar-heading p {
+		display: none;
+	}
+	.admin-sidebar nav {
+		display: flex;
+		gap: 16px;
+		overflow-x: auto;
+	}
+	.admin-sidebar nav section {
+		flex-shrink: 0;
+	}
+	.admin-sidebar nav section + section {
+		margin: 0;
+		padding: 0 0 0 16px;
+		border-top: 0;
+		border-left: 1px solid var(--color-border);
+	}
+	.admin-sidebar nav section {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+	.admin-sidebar nav h2 {
+		display: none;
+	}
+	.admin-nav-item {
+		width: auto;
+		white-space: nowrap;
+		margin: 0;
+	}
+	.user-registry-filters {
+		padding: 12px;
+	}
+	.user-registry-filters select {
+		flex: 1 1 140px;
+		min-width: 0;
+	}
+}
+@media (max-width: 639px) {
+	.user-registry-table thead {
+		position: absolute;
+	}
+	.user-registry-table td {
+		padding: 8px 12px;
+	}
+}
+
+.registry-role {
+	display: inline-flex;
+	border-radius: 7px;
+	padding: 4px 9px;
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--color-accent);
+	background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.registry-role-admin,
+.registry-role-creator {
+	color: #a78bfa;
+	background: #8b5cf615;
+}
+.registry-role-qc {
+	color: #2dd4bf;
+	background: #14b8a615;
+}
+.registry-role-shift {
+	color: #fbbf24;
+	background: #f59e0b15;
+}
+.registry-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 12px;
+	white-space: nowrap;
+	color: var(--color-muted);
+}
+.registry-status::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 100%;
+	background: currentColor;
+}
+.registry-status-active {
+	color: var(--color-success);
+}
+.registry-status-pending {
+	color: var(--color-warning);
+}
+.registry-status-disabled {
+	color: var(--color-danger);
+}
+.user-registry-actions.ui-actions {
+	gap: 14px;
+}
+.employee-access-footer {
+	justify-content: flex-end;
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid var(--color-border);
+}
+@media (max-width: 639px) {
+	.employee-access-footer {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.employee-access-footer .ui-button {
+		width: 100%;
+	}
+}
+.user-registry-filters > :is(input, select, button) {
+	margin-block: 0;
+}
+.user-registry-filters {
+	padding: 12px;
+}
+@media (max-width: 767px) {
+	.admin-sidebar {
+		width: 100%;
+	}
+}

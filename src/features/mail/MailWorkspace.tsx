@@ -38,7 +38,7 @@ import { MailAccountPicker } from "./MailAccountPicker";
 import { emptyMailDraft, MailComposer } from "./MailComposer";
 import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
-import { useMailNotificationPreference } from "./MailNotifications";
+import { useMailNotificationPreference } from "./useMailNotificationPreference";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
@@ -137,8 +137,7 @@ export function MailWorkspace() {
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),
 		enabled: Boolean(boxId && folder.isFetched),
-		refetchInterval: 75_000,
-		refetchIntervalInBackground: true,
+		refetchInterval: 120_000,
 		staleTime: 30_000,
 		retry: false,
 	});

@@ -1,4 +1,10 @@
 import type { Permission } from "../../../shared/access.js";
+export const workspaceReferences = [
+	{ to: "/project-emails", hash: "", label: "Почты проектов" },
+	{ to: "/bonuses", hash: "", label: "Депозитные бонусы" },
+	{ to: "/bonuses", hash: "calculator", label: "Калькулятор бонусов" },
+] as const;
+
 export const spaces = [
 	{
 		title: "Рабочее пространство",

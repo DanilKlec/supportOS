@@ -1,10 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { chatwootService } from "@/services/chatwoot.service";
 import { useAuthStore } from "@/store/auth.store";
 import { useToast } from "@/shared/hooks/useToast";
 import { subscribeToChatwootEvents } from "@/services/chatwoot-realtime";
-import { assignedChats, assignedChatsKey, CHAT_SOUND_PREFERENCE, getChatAlerts } from "./chat-alerts";
+import {
+	assignedChats,
+	assignedChatsKey,
+	CHAT_SOUND_PREFERENCE,
+	getChatAlerts,
+	hasRecentChatWebhook,
+	inboxRealtimeKey,
+} from "./chat-alerts";
+import { useChatPolling } from "./useChatPolling";
 
 function soundEnabled() {
 	try {
@@ -73,6 +81,14 @@ export function ChatNotifications({
 	const { showToast } = useToast();
 	const audio = useRef<AudioContext | null>(null);
 	const baseline = useRef<Map<number, number | undefined> | null>(null);
+	const [connected, setConnected] = useState(false);
+	const inboxRealtime = useQuery<boolean>({
+		queryKey: inboxRealtimeKey,
+		enabled: false,
+	});
+	const poll = useChatPolling(
+		chatWorkspaceOpen ? inboxRealtime.data === true : connected,
+	);
 	const health = useQuery({
 		queryKey: ["chatwoot", "health", email],
 		queryFn: chatwootService.health,
@@ -82,16 +98,19 @@ export function ChatNotifications({
 		queryKey: assignedChatsKey,
 		queryFn: () => chatwootService.conversations(assignedChats),
 		enabled: health.data?.configured === true,
-		refetchInterval: 8_000,
-		refetchIntervalInBackground: true,
-		refetchOnWindowFocus: "always",
+		staleTime: 8_000,
+		refetchInterval: poll,
+		refetchOnWindowFocus: true,
 		refetchOnReconnect: "always",
 		retry: false,
 	});
 
 	useEffect(() => {
+		setConnected(false);
 		if (chatWorkspaceOpen || !accessToken || !health.data?.configured) return;
 		let timer: number | undefined;
+		let subscribed = false;
+		let hasWebhook = hasRecentChatWebhook(health.data.lastWebhookAt);
 		const refresh = () => {
 			if (timer !== undefined) return;
 			timer = window.setTimeout(() => {
@@ -100,17 +119,23 @@ export function ChatNotifications({
 					{ queryKey: assignedChatsKey },
 					{ cancelRefetch: false },
 				);
-			}, 0);
+			}, 1_500);
 		};
 		const unsubscribe = subscribeToChatwootEvents(
 			accessToken,
-			refresh,
+			() => {
+				hasWebhook = true;
+				setConnected(subscribed);
+				refresh();
+			},
 			(status) => {
-				if (status === "SUBSCRIBED") refresh();
+				subscribed = status === "SUBSCRIBED";
+				setConnected(subscribed && hasWebhook);
+				if (subscribed) refresh();
 			},
 			{
 				userId,
-				onAssignment: () => void client.invalidateQueries({ queryKey: assignedChatsKey }),
+				onAssignment: refresh,
 				onStatus: (status) => {
 					if (status === "SUBSCRIBED") refresh();
 				},
@@ -120,7 +145,14 @@ export function ChatNotifications({
 			window.clearTimeout(timer);
 			unsubscribe();
 		};
-	}, [accessToken, chatWorkspaceOpen, client, health.data?.configured, userId]);
+	}, [
+		accessToken,
+		chatWorkspaceOpen,
+		client,
+		health.data?.configured,
+		health.data?.lastWebhookAt,
+		userId,
+	]);
 
 	useEffect(() => {
 		const unlock = () => {
@@ -173,7 +205,13 @@ export function ChatNotifications({
 			if (document.hidden || !document.hasFocus()) {
 				showNotification(fresh.length, fresh[0].assignment);
 			} else {
-				showToast(fresh.length > 1 ? `Новые события в чатах · ${fresh.length}` : fresh[0].assignment ? "Вам назначен диалог" : "Новое сообщение в чате");
+				showToast(
+					fresh.length > 1
+						? `Новые события в чатах · ${fresh.length}`
+						: fresh[0].assignment
+							? "Вам назначен диалог"
+							: "Новое сообщение в чате",
+				);
 			}
 		};
 		if (navigator.locks)

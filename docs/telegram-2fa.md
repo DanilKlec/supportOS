@@ -6,7 +6,7 @@
 
 ## Реализация
 
-- `server/_auth.js` проверяет точный Bearer через Supabase `/auth/v1/user`, затем читает sub/session_id только из проверенного JWT. Без session_id запрос отклоняется. Проверка Telegram выполняется до RBAC для всех пользовательских API, включая `accounts?action=me`.
+- `server/_auth.ts` проверяет точный Bearer через Supabase `/auth/v1/user`, затем читает sub/session_id только из проверенного JWT. Без session_id запрос отклоняется. Проверка Telegram выполняется до RBAC для всех пользовательских API, включая `accounts?action=me`.
 - `/api/registration?action=2fa-status|2fa-begin|2fa-link|2fa-cancel` использует только проверку первичной личности. Такой маршрут сохраняет лимит Vercel Hobby в 12 функций. Внешние webhook и collector сохраняют собственную аутентификацию.
 - Challenge связан с user_id + session_id, TTL 5 минут. Callback содержит случайные 32 байта; в БД только SHA-256. Решение атомарно, повторные/чужие/просроченные callbacks не меняют состояние. Только личный Telegram-чат с совпадающим from.id/chat.id.
 - Повторная отправка ограничена минутой и 10 запросами в час на пользователя; прежний pending становится expired. После отклонения/истечения эта сессия не получает новый challenge: нужно повторно войти с паролем. Ошибка доставки закрывает текущий flow.

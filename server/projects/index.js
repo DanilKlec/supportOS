@@ -1,5 +1,5 @@
-import { requireUser } from "../_auth.js";
-import { config, db } from "../supabase-rest.js";
+import { requireUser } from "../_auth.ts";
+import { config, db } from "../supabase-rest.ts";
 
 async function projectRows(env) {
 	const result = [];

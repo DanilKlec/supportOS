@@ -102,8 +102,8 @@ function Workspace() {
 			>
 				<Tree nodes={tree} />
 			</div>
-			<BindViewer />
 			<QueryClientProvider client={historyClient}>
+				<BindViewer />
 				<ModalRoot />
 			</QueryClientProvider>
 		</>

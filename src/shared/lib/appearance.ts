@@ -24,8 +24,10 @@ export interface AppearanceSettings {
 }
 
 const GRAPHITE_ACCENT = "#a1a1aa";
+const BRAND_ACCENT = "#70d5d5";
 
 export const ACCENT_COLORS = [
+	{ name: "Бирюзовый", value: BRAND_ACCENT },
 	{ name: "Индиго", value: "#8b9cff" },
 	{ name: "Графит", value: GRAPHITE_ACCENT },
 	{ name: "Синий", value: "#3b82f6" },
@@ -115,7 +117,7 @@ const DEFAULT_CUSTOM_PALETTE: PaletteColors = {
 
 const DEFAULT_APPEARANCE: AppearanceSettings = {
 	themeMode: "dark",
-	accent: GRAPHITE_ACCENT,
+	accent: BRAND_ACCENT,
 	density: "compact",
 	palette: "slate",
 	customPalette: DEFAULT_CUSTOM_PALETTE,
@@ -133,7 +135,11 @@ export function getDefaultAppearanceSettings(): AppearanceSettings {
 export const APPEARANCE_CHANGED = "supportos:appearance-changed";
 
 export function restoreWorkspaceDensity(value: unknown) {
-	if (getStoredValue(DENSITY_KEY) || (value !== "compact" && value !== "comfortable")) return;
+	if (
+		getStoredValue(DENSITY_KEY) ||
+		(value !== "compact" && value !== "comfortable")
+	)
+		return;
 	window.localStorage.setItem(DENSITY_KEY, value);
 	applyAppearance();
 	window.dispatchEvent(new Event(APPEARANCE_CHANGED));
@@ -292,10 +298,13 @@ function getAccentForeground(hexColor: string) {
 		.match(/.{2}/g)
 		?.map((channel) => {
 			const value = Number.parseInt(channel, 16) / 255;
-			return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+			return value <= 0.04045
+				? value / 12.92
+				: ((value + 0.055) / 1.055) ** 2.4;
 		});
 	if (!channels || channels.length !== 3) return "#ffffff";
-	const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+	const luminance =
+		channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 	return luminance > 0.19 ? "#101426" : "#ffffff";
 }
 
@@ -360,7 +369,7 @@ export function getAppearanceSettings(): AppearanceSettings {
 		themeMode: isThemeMode(themeMode)
 			? themeMode
 			: DEFAULT_APPEARANCE.themeMode,
-		accent: accent || DEFAULT_APPEARANCE.accent,
+		accent: isHexColor(accent) ? accent : DEFAULT_APPEARANCE.accent,
 		density: isDensityMode(density) ? density : DEFAULT_APPEARANCE.density,
 		palette: isPaletteMode(palette) ? palette : DEFAULT_APPEARANCE.palette,
 		customPalette,
@@ -396,8 +405,16 @@ export function applyAppearance(settings = getAppearanceSettings()) {
 	root.style.setProperty("--color-surface-elevated", palette.surfaceElevated);
 	root.style.setProperty("--color-border", palette.border);
 	root.style.setProperty("--color-muted", palette.muted);
-	root.style.setProperty("--color-accent", settings.accent);
-	root.style.setProperty("--color-accent-foreground", getAccentForeground(settings.accent));
+	if (settings.accent === BRAND_ACCENT) {
+		root.style.removeProperty("--color-accent");
+		root.style.removeProperty("--color-accent-foreground");
+	} else {
+		root.style.setProperty("--color-accent", settings.accent);
+		root.style.setProperty(
+			"--color-accent-foreground",
+			getAccentForeground(settings.accent),
+		);
+	}
 	root.style.setProperty("--supportos-font-size", `${fontSize}px`);
 
 	for (const [key, value] of Object.entries(RADIUS_VALUES[settings.radius])) {
@@ -424,7 +441,8 @@ export function saveAppearanceSettings(settings: AppearanceSettings) {
 	}
 
 	applyAppearance(settings);
-	if (typeof window !== "undefined") window.dispatchEvent(new Event(APPEARANCE_CHANGED));
+	if (typeof window !== "undefined")
+		window.dispatchEvent(new Event(APPEARANCE_CHANGED));
 }
 
 export function onSystemThemeChange(callback: () => void) {

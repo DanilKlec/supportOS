@@ -2,7 +2,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { KnowledgeFolder } from "@/entities/knowledge";
 import { supabaseService } from "@/services/supabase.service";
 import { useKnowledgeStore } from "@/store";
-import { fetchBindWorkspace } from "./bind-workspace.service";
 import {
 	publishBindChanges,
 	publishBindTransfer,
@@ -12,7 +11,6 @@ import { databaseKnowledgeService } from "./knowledge/knowledge-api";
 import {
 	getKnowledgeSnapshot,
 	type KnowledgeDatabase,
-	normalizeDatabase,
 } from "./knowledge/knowledge-import-export";
 import { KnowledgeMutations } from "./knowledge/knowledge-mutations";
 import {
@@ -116,31 +114,8 @@ class KnowledgeService extends KnowledgeMutations {
 	}
 	async loadKnowledge(client?: QueryClient): Promise<KnowledgeDatabase> {
 		const accountId = supabaseService.getSession()?.user.id;
-
-		if (!accountId) throw new Error("Войдите с личным аккаунтом");
-		const loaded = client
-			? await fetchBindWorkspace(client, accountId)
-			: await databaseKnowledgeService.loadKnowledge();
-		if (supabaseService.getSession()?.user.id !== accountId)
-			throw new Error("Аккаунт изменился");
-		const database = normalizeDatabase(loaded ?? {});
-		const personalSources = new Set(
-			database.binds
-				.filter((bind) => bind.ownerId && bind.sourceBindId)
-				.map((bind) => bind.sourceBindId),
-		);
-		database.binds = database.binds.filter(
-			(bind) => bind.ownerId !== null || !personalSources.has(bind.id),
-		);
-
-		const runtime = useKnowledgeStore.getState();
-		runtime.setKnowledge({
-			...database,
-			search: runtime.search,
-			language: runtime.language,
-		});
-
-		return database;
+		const { loadKnowledge } = await import("./knowledge/knowledge-loader");
+		return loadKnowledge(accountId, client);
 	}
 	async loadBindHistory(id: string) {
 		const accountId = supabaseService.getSession()?.user.id;

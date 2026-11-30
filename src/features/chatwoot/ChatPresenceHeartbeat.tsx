@@ -1,33 +1,22 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { supabaseService } from "@/services/supabase.service";
 import { useAuthStore } from "@/store/auth.store";
-import { assignedChatsKey } from "./chat-alerts";
 import {
 	runPresenceHeartbeat,
 	sendPresenceHeartbeat,
 } from "./presence-heartbeat";
 
 export function ChatPresenceHeartbeat({ userId }: { userId: string }) {
-	const client = useQueryClient();
 	useEffect(() => {
 		let worker: Worker | undefined;
 		let fallback: ReturnType<typeof runPresenceHeartbeat> | undefined;
-		let fallbackPoll: number | undefined;
 
 		const accessToken = () => {
 			const session = useAuthStore.getState().session;
 			return session?.user.id === userId ? session.accessToken : "";
 		};
 		const updateToken = () => worker?.postMessage(accessToken());
-		const refreshChats = () => {
-			if (document.hidden && accessToken())
-				void client.invalidateQueries(
-					{ queryKey: assignedChatsKey },
-					{ cancelRefetch: false },
-				);
-		};
 		const wake = () => {
 			updateToken();
 			fallback?.wake();
@@ -42,7 +31,6 @@ export function ChatPresenceHeartbeat({ userId }: { userId: string }) {
 					token === accessToken() && (await sendPresenceHeartbeat(token)).ok
 				);
 			});
-			fallbackPoll ??= window.setInterval(refreshChats, 8_000);
 			wake();
 		};
 		try {
@@ -53,13 +41,8 @@ export function ChatPresenceHeartbeat({ userId }: { userId: string }) {
 				},
 			);
 			worker.onerror = startFallback;
-			worker.onmessage = ({
-				data,
-			}: MessageEvent<"refresh-auth" | "refresh-chats">) => {
-				if (data === "refresh-chats") {
-					refreshChats();
-					return;
-				}
+			worker.onmessage = (event: MessageEvent<"refresh-auth">) => {
+				if (event.data !== "refresh-auth") return;
 				// The existing Auth client owns refresh-token rotation across tabs.
 				if (accessToken())
 					void supabaseService.getAccessToken().then(updateToken, () => {});
@@ -83,9 +66,8 @@ export function ChatPresenceHeartbeat({ userId }: { userId: string }) {
 			worker?.terminate();
 			worker = undefined;
 			fallback?.stop();
-			window.clearInterval(fallbackPoll);
 		};
-	}, [client, userId]);
+	}, [userId]);
 
 	return null;
 }

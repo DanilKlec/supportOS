@@ -67,10 +67,15 @@ export async function translateChatReply(
 	conversation: ChatwootConversation,
 	messages: ChatwootMessage[],
 ) {
-	const { detectAll } = await import("tinyld");
+	const { detectAll } = await import("tinyld/light");
 	const detect = (value: string) => {
 		const sample = languageSample(value).slice(0, 1000);
 		if ((sample.match(/\p{L}/gu)?.length ?? 0) < 6) return undefined;
+		// The light model groups several Cyrillic languages under Russian.
+		if (/[іїєґ]/iu.test(sample)) return "uk";
+		if (/[ў]/iu.test(sample)) return "be";
+		if (/[ђћ]/iu.test(sample)) return "sr";
+		if (/[ѓќѕ]/iu.test(sample)) return "mk";
 		const [best, second] = detectAll(sample);
 		if (
 			!best ||

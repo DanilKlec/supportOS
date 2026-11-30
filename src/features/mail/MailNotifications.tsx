@@ -3,41 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { mailService } from "@/services/mail.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { useAuthStore } from "@/store/auth.store";
-
-const notificationEvent = "supportos-mail-notification-change";
-
-function readingEnabled(key: string) {
-	try {
-		return key !== "" && localStorage.getItem(key) === "true";
-	} catch {
-		return false;
-	}
-}
-
-export function useMailNotificationPreference(userId?: string) {
-	const key = userId ? `supportos:mail:notifications:${userId}` : "";
-	const [enabled, setEnabled] = useState(() => readingEnabled(key));
-	useEffect(() => {
-		const update = () => setEnabled(readingEnabled(key));
-		update();
-		window.addEventListener(notificationEvent, update);
-		window.addEventListener("storage", update);
-		return () => {
-			window.removeEventListener(notificationEvent, update);
-			window.removeEventListener("storage", update);
-		};
-	}, [key]);
-	const change = (value: boolean) => {
-		if (!key) return;
-		try {
-			localStorage.setItem(key, String(value));
-		} catch {
-			return;
-		}
-		window.dispatchEvent(new Event(notificationEvent));
-	};
-	return [enabled, change] as const;
-}
+import { useMailNotificationPreference } from "./useMailNotificationPreference";
 
 export function MailNotifications() {
 	const userId = useAuthStore((state) => state.session?.user.id);
@@ -60,7 +26,7 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 		queryFn: ({ signal }) => mailService.list(signal),
 		enabled: started,
 		staleTime: 15_000,
-		refetchInterval: 75_000,
+		refetchInterval: 300_000,
 		retry: false,
 	});
 	const hasMail = Boolean(list.data?.mailboxes.length);

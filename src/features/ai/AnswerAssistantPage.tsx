@@ -60,9 +60,9 @@ const TONES: Array<{ value: AnswerTone; label: string }> = [
 ];
 
 function issueColor(severity: CheckIssue["severity"]) {
-	if (severity === "error") return "border-red-500/30 bg-red-500/10";
-	if (severity === "warning") return "border-amber-500/30 bg-amber-500/10";
-	return "border-emerald-500/30 bg-emerald-500/10";
+	if (severity === "error") return "border-danger/30 bg-danger/10";
+	if (severity === "warning") return "border-warning/30 bg-warning/10";
+	return "border-success/30 bg-success/10";
 }
 
 function getModeLabel(mode: "openai" | "gemini" | "free") {
@@ -364,7 +364,7 @@ export function AnswerAssistantPage({
 							/>
 
 							{warning && (
-								<div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+								<div className="mt-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
 									{warning}
 								</div>
 							)}

@@ -9,6 +9,10 @@
 		"ignoreUnknown": false,
 		"includes": [
 			"src/**/*",
+			"server/_auth.ts",
+			"server/_rbac.ts",
+			"server/mfa.ts",
+			"server/supabase-rest.ts",
 			".vscode/**/*",
 			"index.html",
 			"vite.config.ts",

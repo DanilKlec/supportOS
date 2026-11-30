@@ -7,7 +7,7 @@ import registration from '../registration/index.js';
 import binds from '../binds/index.js';
 import generate from '../ai/generate.js';
 import aiStatus from '../ai/status.js';
-import { requireUser } from '../_auth.js';
+import { requireUser } from '../_auth.ts';
 
 // No mocks for application identity/TOTP/RBAC/critical guards or SQL RPCs.
 // Only the external Auth/PostgREST HTTP boundary is synthetic. Auth

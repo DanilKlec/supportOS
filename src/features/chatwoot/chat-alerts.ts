@@ -1,8 +1,22 @@
 import type { ChatwootConversation } from "@/services/chatwoot.service";
 
 export const CHAT_SOUND_PREFERENCE = "supportos:chatwoot:sound";
-export const assignedChats = { scope: "mine", status: "open", page: 1 } as const;
-export const assignedChatsKey = ["chatwoot", "conversations", assignedChats] as const;
+export const assignedChats = {
+	scope: "mine",
+	status: "open",
+	page: 1,
+} as const;
+export const assignedChatsKey = [
+	"chatwoot",
+	"conversations",
+	assignedChats,
+] as const;
+export const inboxRealtimeKey = ["chatwoot", "inbox-realtime"] as const;
+
+export function hasRecentChatWebhook(receivedAt?: string | null) {
+	if (!receivedAt) return false;
+	return Date.now() - Date.parse(receivedAt) < 24 * 60 * 60_000;
+}
 
 export function getChatAlerts(
 	previous: Map<number, number | undefined> | null,

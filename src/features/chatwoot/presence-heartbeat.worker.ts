@@ -11,10 +11,6 @@ const heartbeat = runPresenceHeartbeat(async () => {
 	return response.ok;
 });
 
-setInterval(() => {
-	if (accessToken) self.postMessage("refresh-chats");
-}, 8_000);
-
 self.onmessage = ({ data }: MessageEvent<string>) => {
 	accessToken = data;
 	heartbeat.wake();

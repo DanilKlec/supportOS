@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Button, IconButton, Input, Select, Textarea } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { AIFeedback } from "@/features/admin/AIFeedback";
 import { usePreference } from "@/features/productivity/preferences";
-import { AssistantSettingsPanel } from "@/features/spaces/AssistantSettingsPanel";
+import {
+	answerLanguageCodes,
+	AssistantSettingsPanel,
+} from "@/features/spaces/AssistantSettingsPanel";
 import {
 	type AnswerSource,
 	answerAssistantService,
@@ -22,6 +25,7 @@ import { useToast } from "@/shared/hooks/useToast";
 import { useViewState } from "@/shared/hooks/useViewState";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { isKeyboardCode } from "@/shared/lib/keyboard";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
@@ -40,13 +44,13 @@ const checkGroups: Array<{
 	title: string;
 	className: string;
 }> = [
-	{ severity: "error", title: "Критично", className: "border-red-500/40" },
+	{ severity: "error", title: "Критично", className: "border-danger/40" },
 	{
 		severity: "warning",
 		title: "Требует внимания",
-		className: "border-amber-500/40",
+		className: "border-warning/40",
 	},
-	{ severity: "ok", title: "Всё хорошо", className: "border-emerald-500/40" },
+	{ severity: "ok", title: "Всё хорошо", className: "border-success/40" },
 ];
 
 type AIStatus = {
@@ -98,12 +102,15 @@ export function SupportComposer() {
 	const access = useAuthStore((s) => s.session?.user.access);
 	const userId = useAuthStore((s) => s.session?.user.id);
 	const projectId = useBonusStore((s) => s.activeProjectId);
-	const projectCatalog = useProjectCatalog();
 	const preferredMaterialLanguage = useKnowledgeStore((s) => s.language);
 	const [tone, setTone] = usePreference<
 		import("@/services/answer-assistant.service").AnswerTone
 	>(`composer-tone:${projectId ?? "all"}`, "neutral");
 	const [expanded, setExpanded] = useViewState("composer", "expanded", false);
+	const projectCatalog = useProjectCatalog({
+		enabled:
+			(expanded || hash.startsWith("composer")) && can(access, "composer.use"),
+	});
 	const [intent, setIntent] = useViewState<
 		import("@/services/answer-assistant.service").AnswerIntent
 	>("composer", "intent", "general");
@@ -369,6 +376,35 @@ export function SupportComposer() {
 			if (version === requestVersion.current) setBusy(false);
 		}
 	}
+	const copyAnswer = async () => {
+		if (!output.trim()) return;
+		showToast(
+			(await copyToClipboard(output))
+				? "Ответ скопирован"
+				: "Не удалось скопировать",
+		);
+	};
+	const copyFromShortcut = useEffectEvent(copyAnswer);
+	useEffect(() => {
+		if (!open || activeMode === "sources" || !can(access, "composer.use"))
+			return;
+		const handleCopy = (event: KeyboardEvent) => {
+			if (
+				event.defaultPrevented ||
+				event.repeat ||
+				!event.altKey ||
+				!event.shiftKey ||
+				event.metaKey ||
+				event.ctrlKey ||
+				!isKeyboardCode(event, "KeyC")
+			)
+				return;
+			event.preventDefault();
+			void copyFromShortcut();
+		};
+		window.addEventListener("keydown", handleCopy);
+		return () => window.removeEventListener("keydown", handleCopy);
+	}, [access, activeMode, open]);
 	const runLive = useEffectEvent(run);
 	useEffect(() => {
 		if (
@@ -482,10 +518,6 @@ export function SupportComposer() {
 							</IconButton>
 						</div>
 					</header>
-					<p className="px-4 pb-3 text-xs leading-5 text-muted">
-						Подготовьте, переведите или проверьте ответ клиенту. Результат можно
-						скопировать в чат.
-					</p>
 					<nav className="flex overflow-auto px-2" aria-label="Режим помощника">
 						{modes.map(([id, label]) => (
 							<button
@@ -537,7 +569,6 @@ export function SupportComposer() {
 							onIntentChange={setIntent}
 							aiEnabled={aiEnabled}
 							onAIEnabledChange={updateAIEnabled}
-							aiStatus={aiStatusLabel}
 							showIntegrationSettings={can(access, "technical")}
 						/>
 						<p className="text-xs text-muted">
@@ -671,8 +702,14 @@ export function SupportComposer() {
 												className="w-24 shrink-0 bg-background"
 												value={fromLanguage}
 												onChange={(e) => setFromLanguage(e.target.value)}
-												list="composer-languages"
+												list={controlId + "-source-languages"}
 											/>
+											<datalist id={controlId + "-source-languages"}>
+												<option value="auto" />
+												{answerLanguageCodes.map((code) => (
+													<option key={code} value={code} />
+												))}
+											</datalist>
 										</label>
 										<label className="flex items-center gap-2 text-sm">
 											<input
@@ -701,49 +738,45 @@ export function SupportComposer() {
 										</div>
 									</div>
 								)}
-								<div className="ui-actions">
-									<Button
-										type="button"
-										disabled={
-											busy ||
-											!(
-												input.trim() ||
-												(activeMode === "check" && output.trim())
-											)
-										}
-										loading={busy}
-										onClick={() => void run()}
-										variant="primary"
-										className="w-full"
-									>
-										{busy
-											? "Подготовка…"
-											: activeMode === "check"
-												? "Проверить ответ"
-												: activeMode === "translate"
-													? "Перевести"
-													: activeMode === "rewrite"
-														? "Переписать"
-														: "Подготовить ответ"}
-									</Button>
-								</div>
+
 								{error && (
-									<p role="alert" className="text-sm text-red-400">
+									<p role="alert" className="text-sm text-danger">
 										{error}
 									</p>
 								)}
-								<label
-									htmlFor={`${controlId}-output`}
-									className="composer-setting block text-sm"
+								<section
+									className="rounded-xl border border-border"
+									aria-labelledby={controlId + "-answer-label"}
 								>
-									Ответ
-									<Textarea
-										id={`${controlId}-output`}
-										value={output}
-										onChange={(e) => setOutput(e.target.value)}
-										className="mt-2 w-full min-h-40 bg-background"
-									/>
-								</label>
+									<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+										<label
+											id={controlId + "-answer-label"}
+											htmlFor={controlId + "-output"}
+											className="font-semibold"
+										>
+											Готовый ответ
+										</label>
+										<Button
+											type="button"
+											variant="primary"
+											size="small"
+											disabled={!output.trim()}
+											onClick={() => void copyAnswer()}
+											title="Копировать (Alt+Shift+C)"
+											aria-keyshortcuts="Alt+Shift+C"
+										>
+											<Copy size={15} aria-hidden="true" /> Копировать
+										</Button>
+									</div>
+									<div className="p-3">
+										<Textarea
+											id={controlId + "-output"}
+											value={output}
+											onChange={(e) => setOutput(e.target.value)}
+											className="w-full min-h-40 bg-background"
+										/>
+									</div>
+								</section>
 								{answerSources.length > 0 && (
 									<section
 										className="rounded-lg border border-border p-3"
@@ -767,22 +800,7 @@ export function SupportComposer() {
 										</ul>
 									</section>
 								)}
-								<div className="ui-actions">
-									<Button
-										type="button"
-										disabled={!output.trim()}
-										className="w-full"
-										onClick={async () =>
-											showToast(
-												(await copyToClipboard(output))
-													? "Ответ скопирован"
-													: "Не удалось скопировать",
-											)
-										}
-									>
-										Копировать
-									</Button>
-								</div>
+
 								{checked && (
 									<section
 										className="space-y-3"
@@ -835,6 +853,31 @@ export function SupportComposer() {
 							</>
 						)}
 					</div>
+					{activeMode !== "sources" && (
+						<div className="shrink-0 border-t border-border bg-surface px-4 py-3">
+							<Button
+								type="button"
+								disabled={
+									busy ||
+									!(input.trim() || (activeMode === "check" && output.trim()))
+								}
+								loading={busy}
+								onClick={() => void run()}
+								variant="primary"
+								className="w-full"
+							>
+								{busy
+									? "Подготовка…"
+									: activeMode === "check"
+										? "Проверить ответ"
+										: activeMode === "translate"
+											? "Перевести"
+											: activeMode === "rewrite"
+												? "Переписать"
+												: "Подготовить ответ"}
+							</Button>
+						</div>
+					)}
 				</aside>
 			)}
 		</>

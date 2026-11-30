@@ -1,7 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { BaseModal } from "@/shared/modals/BaseModal";
-import { getAppearanceSettings, restoreWorkspaceDensity, saveAppearanceSettings } from "@/shared/lib/appearance";
+import {
+	getAppearanceSettings,
+	restoreWorkspaceDensity,
+	saveAppearanceSettings,
+} from "@/shared/lib/appearance";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
@@ -208,10 +212,13 @@ export function WorkspaceContinuity() {
 							<select
 								className="ui-input ml-3 border border-border bg-background"
 								defaultValue={getAppearanceSettings().density}
-								onChange={(e) => saveAppearanceSettings({
-									...getAppearanceSettings(),
-									density: e.target.value === "compact" ? "compact" : "comfortable",
-								})}
+								onChange={(e) =>
+									saveAppearanceSettings({
+										...getAppearanceSettings(),
+										density:
+											e.target.value === "compact" ? "compact" : "comfortable",
+									})
+								}
 							>
 								<option value="comfortable">Комфортная</option>
 								<option value="compact">Компактная</option>
@@ -252,6 +259,7 @@ export function WorkspaceContinuity() {
 							["Alt A / R", "Помощник: ответ"],
 							["Alt T", "Помощник: перевод"],
 							["Ctrl / ⌘ Enter", "Выполнить в помощнике"],
+							["Alt + Shift + C", "Копировать готовый ответ помощника"],
 							["Esc", "Закрыть верхний диалог"],
 						].map(([key, label]) => (
 							<div key={key} className="flex justify-between gap-4">

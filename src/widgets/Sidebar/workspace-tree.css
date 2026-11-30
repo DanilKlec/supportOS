@@ -51,7 +51,7 @@
 	margin-bottom: 8px;
 }
 .workspace-library-structure-heading strong {
-	font-size: 12px;
+	font-size: var(--text-ui-label);
 	font-weight: 600;
 }
 .workspace-library-structure-heading .ui-actions {
@@ -62,19 +62,6 @@
 	min-height: 26px;
 	padding: 0;
 	color: var(--color-muted);
-}
-.workspace-library-search {
-	position: relative;
-}
-.workspace-library-search .ui-input {
-	min-height: 34px;
-	font-size: 11px;
-	border-radius: 8px;
-	background: var(--color-surface);
-}
-.workspace-library-search .ui-button {
-	min-height: 26px;
-	width: 26px;
 }
 .workspace-library-scroll {
 	padding: 0 8px 12px;
@@ -103,17 +90,17 @@
 }
 .workspace-tree-row.is-selected {
 	background: var(--color-surface-elevated);
-	box-shadow: inset 2px 0 #a78bfa;
+	box-shadow: inset 2px 0 var(--color-accent);
 }
 .workspace-tree-row.is-checked {
-	background: color-mix(in srgb, #a78bfa 10%, var(--color-surface));
+	background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
 }
 .workspace-tree-row.is-dragging {
 	opacity: 0.45;
 }
 .workspace-tree-row.is-drop-target {
-	background: #a78bfa18;
-	outline: 1px dashed #a78bfa;
+	background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+	outline: 1px dashed var(--color-accent);
 	outline-offset: -1px;
 }
 .workspace-tree-label {
@@ -172,9 +159,9 @@
 }
 .workspace-tree-check[aria-pressed="true"] {
 	opacity: 1;
-	border-color: #a78bfa;
-	background: #a78bfa;
-	color: #17121f;
+	border-color: var(--color-accent);
+	background: var(--color-accent);
+	color: var(--color-accent-foreground);
 }
 .workspace-tree-more {
 	display: flex;
@@ -284,6 +271,19 @@
 	.workspace-tree-check {
 		width: 17px;
 		height: 17px;
+	}
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+	.workspace-tree-actions {
+		position: absolute;
+		right: 4px;
+		pointer-events: none;
+	}
+	.workspace-tree-row:is(:hover, :focus-within, :has(.is-open)) {
+		padding-right: 30px;
+	}
+	.workspace-tree-row:is(:hover, :focus-within, :has(.is-open)) .workspace-tree-actions {
+		pointer-events: auto;
 	}
 }
 @media (prefers-reduced-motion: no-preference) {

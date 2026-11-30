@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
 	Check,
 	ChevronDown,
@@ -32,6 +33,9 @@ import {
 	type CheckIssue,
 } from "@/services/answer-assistant.service";
 import type { CurrencyTable } from "@/services/bonus-tools.service";
+import { contentApi } from "@/services/shared-content.service";
+import { useAuthStore } from "@/store/auth.store";
+import { can } from "../../../shared/access.js";
 import { knowledgeService } from "@/services/knowledge.service";
 import { getTeamGlossary } from "@/services/team-glossary.service";
 import { useBindHotkeys } from "@/shared/hooks/useBindHotkeys";
@@ -41,7 +45,6 @@ import { extractTemplateVariables } from "@/shared/lib/template-variables";
 import { modalManager } from "@/shared/modals/modal.store";
 import {
 	type LanguageCode,
-	useBonusToolsStore,
 	useKnowledgeStore,
 	useWorkspaceStore,
 } from "@/store";
@@ -381,7 +384,14 @@ export function BindViewer() {
 		(item) => item.language === language,
 	);
 	const title = translation?.title || bind?.slug || "";
-	const bonusToolsData = useBonusToolsStore((state) => state.data);
+	const isMapBind = Boolean(bind && translation && isMapBindMaterial(bind, translation));
+	const user = useAuthStore((state) => state.session?.user);
+	const bonusTools = useQuery({
+		queryKey: ["shared-publication", user?.id, "bonus-tools", "shared"],
+		queryFn: () => contentApi("bonus-tools"),
+		enabled: isMapBind && can(user?.access, "bonuses.read"),
+	});
+	const bonusToolsData = bonusTools.data?.data[0];
 	const mapCurrencyTables = bonusToolsData?.currencyTables ?? [];
 	const activeMapCurrencyTable =
 		mapCurrencyTables.find((table) => table.name === mapTableName) ??
@@ -395,9 +405,6 @@ export function BindViewer() {
 				]),
 			).sort(),
 		[activeMapCurrencyTable?.currencies],
-	);
-	const isMapBind = Boolean(
-		bind && translation && isMapBindMaterial(bind, translation),
 	);
 	const mapPreparedContent = useMemo(() => {
 		if (!isMapBind || !translation) return undefined;

@@ -1,3 +1,4 @@
+import "./accounts-registry.css";
 import { useEffect, useState } from "react";
 import { Button, Panel, Tabs } from "@/components/ui";
 import type {
@@ -315,32 +316,36 @@ export function AccountsPanel({
 			{!standalone && (
 				<h2 className="text-xl font-semibold">Пользователи, роли и доступы</h2>
 			)}
-			<Tabs
-				className="items-center"
-				ariaLabel="Управление доступами"
-				value={tab}
-				items={[
-					...(!standalone && usersAllowed
-						? [{ value: "overview", label: "Обзор" }]
-						: []),
-					{ value: "users", label: "Пользователи" },
-					{ value: "roles", label: "Роли и разрешения" },
-					{ value: "audit", label: "Журнал изменений" },
-				]
-					.filter((item) =>
-						item.value === "roles" ? rolesAllowed : usersAllowed,
-					)
-					.map((item) => ({ ...item, disabled: busy }))}
-				onValueChange={(nextTab) => {
-					setTab(nextTab);
-					setUserEdit(null);
-					setRoleEdit(null);
-					setCreate(false);
-				}}
-			/>
-			<Button disabled={busy} onClick={refresh}>
-				Обновить
-			</Button>
+			{!embedded && (
+				<Tabs
+					className="items-center"
+					ariaLabel="Управление доступами"
+					value={tab}
+					items={[
+						...(!standalone && usersAllowed
+							? [{ value: "overview", label: "Обзор" }]
+							: []),
+						{ value: "users", label: "Пользователи" },
+						{ value: "roles", label: "Роли и разрешения" },
+						{ value: "audit", label: "Журнал изменений" },
+					]
+						.filter((item) =>
+							item.value === "roles" ? rolesAllowed : usersAllowed,
+						)
+						.map((item) => ({ ...item, disabled: busy }))}
+					onValueChange={(nextTab) => {
+						setTab(nextTab);
+						setUserEdit(null);
+						setRoleEdit(null);
+						setCreate(false);
+					}}
+				/>
+			)}
+			{tab !== "overview" && tab !== "users" && (
+				<Button disabled={busy} onClick={refresh}>
+					Обновить
+				</Button>
+			)}
 			{busy && <output>Загрузка…</output>}
 			{error && !create && (!userEdit || embedded) && (
 				<p role="alert" className="text-red-400">
@@ -363,6 +368,8 @@ export function AccountsPanel({
 			)}
 			{tab === "users" && usersAllowed && (
 				<UsersTable
+					showHeading={!embedded}
+					onRefresh={refresh}
 					users={users}
 					roles={roles}
 					identityId={identity?.id}

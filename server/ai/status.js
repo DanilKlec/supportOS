@@ -1,4 +1,4 @@
-import { authorize } from '../_auth.js';
+import { authorize } from '../_auth.ts';
 import { sendJson } from "./_gemini.js";
 import { getAIStatus } from "./_provider.js";
 

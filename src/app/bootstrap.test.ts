@@ -31,17 +31,10 @@ vi.mock("@/services/supabase.service", () => ({
 		}),
 	},
 }));
-vi.mock("@/services/knowledge.service", () => ({
-	knowledgeService: {
-		loadKnowledge: vi.fn(async () => {
-			mocks.events.push("knowledge");
-		}),
-	},
-}));
-vi.mock("@/services/default-local-data.service", () => ({
-	defaultLocalDataService: {
-		apply: vi.fn(() => mocks.events.push("other-runtime-data")),
-	},
+vi.mock("@/services/knowledge/knowledge-loader", () => ({
+	loadKnowledge: vi.fn(async () => {
+		mocks.events.push("knowledge");
+	}),
 }));
 
 import { bootstrapApp } from "./bootstrap";
@@ -49,5 +42,5 @@ import { bootstrapApp } from "./bootstrap";
 it("initializes auth and access before loading database knowledge", async () => {
 	await bootstrapApp();
 
-	expect(mocks.events).toEqual(["auth", "knowledge", "other-runtime-data"]);
+	expect(mocks.events).toEqual(["auth", "knowledge"]);
 });

@@ -1,3 +1,4 @@
+import "./operations-workspace.css";
 import { Link } from "@tanstack/react-router";
 import {
 	ArrowLeft,

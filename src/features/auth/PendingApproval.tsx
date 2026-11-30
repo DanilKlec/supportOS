@@ -1,3 +1,4 @@
+import "./approval.css";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	Check,

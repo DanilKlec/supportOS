@@ -19,7 +19,6 @@ import { KnowledgeGapButton } from "@/features/productivity/KnowledgeSignals";
 import { Inbox } from "@/features/shared-binds/Inbox";
 import { SharedBindEditor } from "@/features/shared-binds/SharedBindEditor";
 import { type SpaceItem, spaces } from "@/features/spaces/navigation";
-import { knowledgeService } from "@/services/knowledge.service";
 import { mailService } from "@/services/mail.service";
 import { contentApi } from "@/services/shared-content.service";
 import { supabaseService } from "@/services/supabase.service";
@@ -251,6 +250,7 @@ export function Topbar() {
 	const searchValue = useKnowledgeStore((s) => s.search);
 	const setSearch = useKnowledgeStore((s) => s.setSearch);
 	const queryText = searchValue.trim();
+	const catalogSearch = enabled && queryText.length >= 2;
 	const mailSearch =
 		(kind === "all" || kind === "email") && queryText.length >= 2;
 	const mailboxes = useQuery({
@@ -262,13 +262,13 @@ export function Topbar() {
 	});
 	const emails = useQuery({
 		queryKey: ["shared-publication", authSession?.user.id, "emails", "shared"],
-		enabled: enabled && can(access, "projects.read"),
+		enabled: catalogSearch && (kind === "all" || kind === "email") && can(access, "projects.read"),
 		staleTime: 60000,
 		queryFn: () => contentApi("emails"),
 	});
 	const bonuses = useQuery({
 		queryKey: ["search-bonuses", authSession?.user.id],
-		enabled: enabled && can(access, "bonuses.read"),
+		enabled: catalogSearch && (kind === "all" || kind === "bonus") && can(access, "bonuses.read"),
 		staleTime: 60000,
 		queryFn: async () => {
 			const [shared, personal] = await Promise.all([
@@ -557,7 +557,6 @@ export function Topbar() {
 			showToast("Не удалось выйти. Повторите попытку.");
 			return;
 		}
-		await knowledgeService.loadKnowledge();
 		showToast("Вы вышли из аккаунта");
 	};
 
@@ -835,7 +834,7 @@ export function Topbar() {
 							className="w-full pl-10 pr-20 outline-none transition placeholder:text-muted/80 focus:border-accent focus:ring-2 focus:ring-accent/30"
 							placeholder="Команды, бинды, почты, бонусы…"
 						/>
-						<kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted lg:block">
+						<kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-0.5 text-ui-label font-medium text-muted lg:block">
 							{shortcutLabel}
 						</kbd>
 
@@ -875,7 +874,7 @@ export function Topbar() {
 							setMobileSearchOpen(true);
 							window.setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
 						}}
-						className="text-muted transition hover:bg-surface-elevated hover:text-foreground md:hidden"
+						className="product-search-toggle text-muted transition hover:bg-surface-elevated hover:text-foreground"
 					>
 						<Search size={19} />
 					</IconButton>
@@ -888,6 +887,7 @@ export function Topbar() {
 								aria-label="Выйти из аккаунта"
 								onClick={signOut}
 								variant="ghost"
+								className="product-signout"
 							>
 								<span className="hidden max-w-28 truncate lg:block">
 									{authSession.user.access?.display_name ||

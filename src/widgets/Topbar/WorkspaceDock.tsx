@@ -1,26 +1,16 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BookOpen, Calculator, Gift, Mail } from "lucide-react";
+import { workspaceReferences } from "@/features/spaces/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import "./workspace-navigation.css";
 
+const [emails, bonuses, calculator] = workspaceReferences;
 const links = [
-	{ to: "/", hash: "", label: "Бинды", short: "Бинды", icon: BookOpen },
-	{
-		to: "/project-emails",
-		hash: "",
-		label: "Почты",
-		short: "Почты",
-		icon: Mail,
-	},
-	{ to: "/bonuses", hash: "", label: "Бонусы", short: "Бонусы", icon: Gift },
-	{
-		to: "/bonuses",
-		hash: "calculator",
-		label: "Калькулятор",
-		short: "Калькулятор",
-		icon: Calculator,
-	},
+	{ to: "/", hash: "", label: "Бинды", icon: BookOpen },
+	{ ...emails, label: "Почты", icon: Mail },
+	{ ...bonuses, label: "Бонусы", icon: Gift },
+	{ ...calculator, label: "Калькулятор", icon: Calculator },
 ] as const;
 export function WorkspaceDock() {
 	const access = useAuthStore((s) => s.session?.user.access);
@@ -36,30 +26,27 @@ export function WorkspaceDock() {
 		<footer className="workspace-dock">
 			<div>
 				<nav aria-label="Рабочие справочники">
-					{visibleLinks.map(
-						({ to, hash: targetHash, label, short, icon: Icon }) => (
-							<Link
-								key={to + targetHash}
-								to={to}
-								hash={targetHash}
-								aria-label={label}
-								title={label}
-								aria-current={
-									pathname === to &&
-									(targetHash
-										? hash.includes(targetHash)
-										: !hash.includes("calculator"))
-										? "page"
-										: undefined
-								}
-								className="workspace-dock-link"
-							>
-								<Icon size={17} strokeWidth={1.6} aria-hidden="true" />
-								<span className="hidden md:inline">{label}</span>
-								<span className="md:hidden">{short}</span>
-							</Link>
-						),
-					)}
+					{visibleLinks.map(({ to, hash: targetHash, label, icon: Icon }) => (
+						<Link
+							key={to + targetHash}
+							to={to}
+							hash={targetHash}
+							aria-label={label}
+							title={label}
+							aria-current={
+								pathname === to &&
+								(targetHash
+									? hash.includes(targetHash)
+									: !hash.includes("calculator"))
+									? "page"
+									: undefined
+							}
+							className="workspace-dock-link"
+						>
+							<Icon size={17} strokeWidth={1.6} aria-hidden="true" />
+							<span>{label}</span>
+						</Link>
+					))}
 				</nav>
 			</div>
 		</footer>

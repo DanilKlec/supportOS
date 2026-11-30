@@ -28,7 +28,11 @@ import {
 import { createPortal } from "react-dom";
 import { AmbientMotionButton } from "@/components/brand/AmbientBackground";
 import { IconButton } from "@/components/ui";
-import { type SpaceItem, spaces } from "@/features/spaces/navigation";
+import {
+	type SpaceItem,
+	spaces,
+	workspaceReferences,
+} from "@/features/spaces/navigation";
 import { supportOSExportService } from "@/services/supportos-export.service";
 import { useToast } from "@/shared/hooks/useToast";
 import {
@@ -203,6 +207,14 @@ export function ToolsMenu() {
 				}[space.title] ?? BookOpen,
 		})),
 	}));
+	groups.splice(1, 0, {
+		title: "Справочники",
+		items: workspaceReferences.map((item) => ({
+			...item,
+			type: "route",
+			icon: BookOpen,
+		})),
+	});
 	groups.push({
 		title: "Администрирование",
 		items: canAdmin(role)

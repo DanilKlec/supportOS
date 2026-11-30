@@ -1,4 +1,4 @@
-import { authorize } from '../_auth.js';
+import { authorize } from '../_auth.ts';
 const ALLOWED_GOOGLE_HOSTS = new Set([
 	"docs.google.com",
 	"spreadsheets.google.com",

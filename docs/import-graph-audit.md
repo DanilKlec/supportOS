@@ -58,8 +58,8 @@ Scanner использует AST установленного TypeScript и tsco
 | --- | ---: | --- |
 | `src/layouts/MainLayout/MainLayout.tsx` | 1 | Используется root route; production-reachable. |
 | `src/types/bind.ts` | 4 | Type imports из BindEditor.tsx, useTheme.ts, shared/lib/db.ts и shared/lib/languages.ts. Эти consumers не мигрировались и не удалялись в данной задаче. |
-| `src/entities/knowledge/mock/defaultKnowledge.json` | 0 | Bundled business archive: отдельные DB backfill/count verification и отсутствие backend fallback в этой задаче не проверялись. |
-| `src/entities/bonus/mock/defaultDepositBonuses.json` | 0 | То же ограничение удаления bundled business data. |
+| `src/entities/knowledge/mock/defaultKnowledge.json` | 0 | Архивный снимок, удалён из дерева исходников после проверки отсутствия потребителей. Сохранился в истории Git. |
+| `src/entities/bonus/mock/defaultDepositBonuses.json` | 0 | Архивный снимок, удалён из дерева исходников после проверки отсутствия потребителей. Сохранился в истории Git. |
 | `src/entities/project-email/mock/defaultProjectEmails.json` | 0 | То же ограничение удаления bundled business data. |
 
 Нулевой import count для JSON не отменяет ранее заданные условия DB-first verification. Данные БД и legacy archives не изменены.

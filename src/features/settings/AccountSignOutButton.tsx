@@ -1,6 +1,5 @@
 import { LogOut } from "lucide-react";
 import { useState } from "react";
-import { knowledgeService } from "@/services/knowledge.service";
 import { supabaseService } from "@/services/supabase.service";
 import { useToast } from "@/shared/hooks/useToast";
 
@@ -16,7 +15,6 @@ export function AccountSignOutButton() {
 			setBusy(false);
 			return;
 		}
-		await knowledgeService.loadKnowledge();
 		showToast("Вы вышли из аккаунта");
 		setBusy(false);
 	}

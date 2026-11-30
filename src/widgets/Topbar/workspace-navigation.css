@@ -5,7 +5,7 @@
 	gap: 8px;
 	border-radius: 8px;
 	color: var(--color-foreground);
-	font-size: 14px;
+	font-size: var(--text-ui-body);
 	font-weight: 600;
 	letter-spacing: -0.025em;
 	line-height: 28px;
@@ -28,7 +28,7 @@
 	border-radius: 8px;
 	padding: 5px 10px;
 	color: var(--color-muted);
-	font-size: 12px;
+	font-size: var(--text-ui-control);
 	font-weight: 450;
 	white-space: nowrap;
 	transition:
@@ -335,5 +335,23 @@
 	.workspace-menu-link,
 	.workspace-dock-link {
 		transition: none;
+	}
+}
+
+@media (min-width: 1024px) {
+	.workspace-dock {
+		display: none;
+	}
+}
+
+@media (max-width: 767px) {
+	.product-topbar .product-signout {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) {
+	.product-topbar .product-search-toggle {
+		display: none;
 	}
 }

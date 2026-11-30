@@ -11,7 +11,6 @@ import {
 	PanelLeftClose,
 	Pin,
 	Plus,
-	Search,
 	Star,
 	Tag,
 	X,
@@ -137,11 +136,7 @@ export function Sidebar({
 	const language = useKnowledgeStore((s) => s.language);
 	const openBind = useKnowledgeStore((s) => s.openBind);
 	const selectFolder = useKnowledgeStore((s) => s.selectFolder);
-	const [treeSearch, setTreeSearch] = useViewState(
-		"knowledge-tree",
-		"search",
-		"",
-	);
+	const treeSearch = useKnowledgeStore((s) => s.search);
 	const [selectedTag, setSelectedTag] = useViewState(
 		"knowledge-tree",
 		"tag",
@@ -467,35 +462,12 @@ export function Sidebar({
 						</div>
 					</div>
 
-					<div className="workspace-library-search">
-						<Search
-							size={14}
-							className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-						/>
-						<Input
-							type="search"
-							value={treeSearch}
-							onChange={(event) => setTreeSearch(event.target.value)}
-							placeholder="Поиск в папках…"
-							aria-label="Поиск в дереве материалов"
-							className="w-full bg-surface pl-9 pr-10 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
-						/>
-						{treeSearchActive && (
-							<IconButton
-								type="button"
-								label="Очистить поиск"
-								size="small"
-								onClick={() => {
-									setTreeSearch("");
-									setSelectedTag("");
-								}}
-								className="absolute right-1 top-1/2 -translate-y-1/2 text-muted hover:bg-surface-elevated hover:text-foreground"
-							>
-								<X size={14} />
-							</IconButton>
-						)}
-					</div>
 
+					{treeSearch.trim() && (
+						<Button size="small" variant="ghost" aria-label="Очистить поиск" onClick={() => useKnowledgeStore.getState().setSearch("")}>
+							<X size={14} aria-hidden="true" /> Сбросить поиск
+						</Button>
+					)}
 					{tags.length > 0 && (
 						<details className="mt-3">
 							<summary className="cursor-pointer text-xs text-muted">
