@@ -141,6 +141,9 @@ export function AuthenticatorForm({
 	}
 	return (
 		<div className="space-y-4">
+			<a href="/2fa.html" target="_blank" rel="noopener" className="text-sm text-accent underline underline-offset-4">
+				Инструкция по 2FA
+			</a>
 			{loading ? (
 				<output>Проверяем Google Authenticator…</output>
 			) : !factorId && !enroll ? (

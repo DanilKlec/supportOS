@@ -10,7 +10,6 @@ export interface WorkspaceLayoutSettings {
 	showTopbar: boolean;
 	showSidebar: boolean;
 	showTabs: boolean;
-	showTranslatorWidget: boolean;
 	showSidebarFavorites: boolean;
 	showSidebarRecentFolders: boolean;
 	showSidebarTools: boolean;

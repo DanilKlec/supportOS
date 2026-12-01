@@ -371,6 +371,7 @@ export function LoginPage() {
 			</div>
 			<footer className="relative z-10 flex flex-wrap items-center justify-center gap-4 px-6 py-6 text-center text-xs text-zinc-400">
 				<span>SupportOS · Пространство для качественной поддержки</span>
+				<a href="/2fa.html" target="_blank" rel="noopener" className="underline underline-offset-4 hover:text-white">Как настроить 2FA</a>
 				<AmbientMotionButton />
 			</footer>
 		</div>

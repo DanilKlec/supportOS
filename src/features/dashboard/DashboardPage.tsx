@@ -22,7 +22,6 @@ import {
 	ShieldCheck,
 	SlidersHorizontal,
 	Sparkles,
-	Trophy,
 	UserRound,
 } from "lucide-react";
 import { chatwootService } from "@/services/chatwoot.service";
@@ -58,7 +57,7 @@ const sections = [
 				tone: "green",
 			},
 			{
-				to: "/binds",
+				to: "/assistant",
 				hash: "composer-answer",
 				label: "Помощник ответа",
 				description: "Подготовка, проверка и перевод текста",
@@ -87,13 +86,6 @@ const sections = [
 				description: "Адреса и контакты проектов",
 				icon: Mailbox,
 				tone: "green",
-			},
-			{
-				to: "/sports-betting",
-				label: "Спортивные ставки",
-				description: "Справочник по ставкам",
-				icon: Trophy,
-				tone: "violet",
 			},
 		],
 	},
@@ -208,9 +200,9 @@ export function DashboardPage() {
 									/>
 								</Link>
 							)}
-							{canAccessPage(access, "/binds", "composer-answer") && (
+							{canAccessPage(access, "/assistant", "composer-answer") && (
 								<Link
-									to="/binds"
+									to="/assistant"
 									hash="composer-answer"
 									className="ui-button ui-button--secondary"
 								>
@@ -218,6 +210,17 @@ export function DashboardPage() {
 								</Link>
 							)}
 						</div>
+						<nav
+							className="dashboard-utilities dashboard-help"
+							aria-label="Справка"
+						>
+							<Link to="/manual">
+								<BookOpen size={16} aria-hidden="true" /> Мануал по работе
+							</Link>
+							<a href="/2fa.html">
+								<ShieldCheck size={16} aria-hidden="true" /> Настройка 2FA
+							</a>
+						</nav>
 					</div>
 					{canOpenChats && (
 						<section

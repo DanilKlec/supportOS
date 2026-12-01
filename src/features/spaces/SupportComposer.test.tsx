@@ -15,7 +15,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 
 const mocks = vi.hoisted(() => ({
-	location: { pathname: "/binds", hash: "" },
+	location: { pathname: "/assistant", hash: "" },
 	navigate: vi.fn(),
 	generate: vi.fn(),
 	translate: vi.fn(),
@@ -52,7 +52,6 @@ vi.mock("@/services/team-glossary.service", () => ({
 	getTeamGlossary: vi.fn(async () => []),
 }));
 
-import { ComposerLauncher } from "./ComposerLauncher";
 import { SupportComposer } from "./SupportComposer";
 
 function composer() {
@@ -62,7 +61,6 @@ function composer() {
 				new QueryClient({ defaultOptions: { queries: { retry: false } } })
 			}
 		>
-			<ComposerLauncher />
 			<SupportComposer />
 		</QueryClientProvider>
 	);
@@ -91,7 +89,7 @@ beforeEach(() => {
 	clearSessionViews();
 	sessionStorage.clear();
 	localStorage.clear();
-	mocks.location = { pathname: "/binds", hash: "" };
+	mocks.location = { pathname: "/assistant", hash: "" };
 	mocks.projects = [];
 	useBonusStore.setState({ activeProjectId: undefined });
 	useAuthStore.setState({
@@ -128,14 +126,13 @@ afterEach(() => {
 });
 it("keeps the draft when leaving for Email and returning", () => {
 	const view = render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.change(screen.getByLabelText("Сообщение клиента"), {
 		target: { value: "Вопрос клиента" },
 	});
 	mocks.location.pathname = "/project-emails";
 	view.rerender(composer());
 	expect(screen.queryByLabelText("Сообщение клиента")).toBeNull();
-	mocks.location.pathname = "/binds";
+	mocks.location.pathname = "/assistant";
 	view.rerender(composer());
 	expect(
 		(screen.getByLabelText("Сообщение клиента") as HTMLTextAreaElement).value,
@@ -143,7 +140,6 @@ it("keeps the draft when leaving for Email and returning", () => {
 });
 it("shows the local how-it-works popover without leaving the Composer", () => {
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.click(screen.getByRole("button", { name: "Как это работает" }));
 	expect(
 		screen.getByRole("dialog", { name: "Как работает Помощник" }).textContent,
@@ -152,7 +148,6 @@ it("shows the local how-it-works popover without leaving the Composer", () => {
 });
 it("uses existing generation and translation services", async () => {
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.change(screen.getByLabelText("Сообщение клиента"), {
 		target: { value: "Помогите" },
 	});
@@ -176,7 +171,6 @@ it("sends the selected canonical catalog ID to AI generation", async () => {
 	mocks.projects = [{ id: "project-a", name: "Project A", slug: "project-a" }];
 	useBonusStore.setState({ activeProjectId: "project-a" });
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.click(screen.getByRole("button", { name: "Ответ" }));
 	fireEvent.change(screen.getByLabelText("Сообщение клиента"), {
 		target: { value: "Вопрос" },
@@ -202,7 +196,6 @@ it("shows only safe answer-source metadata after generation", async () => {
 		],
 	});
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.click(screen.getByRole("button", { name: "Ответ" }));
 	fireEvent.change(screen.getByLabelText("Сообщение клиента"), {
 		target: { value: "Вопрос" },
@@ -226,7 +219,6 @@ it("includes a selected source in context and excludes an unselected suggestion"
 		activeTab: sourceBind.id,
 	});
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.click(screen.getByRole("button", { name: "Ответ" }));
 	fireEvent.change(screen.getByLabelText("Сообщение клиента"), {
 		target: { value: "Депозит" },
@@ -263,7 +255,6 @@ it("includes a selected source in context and excludes an unselected suggestion"
 it("removes and clears selected materials", () => {
 	useKnowledgeStore.setState({ binds: [sourceBind], activeTab: sourceBind.id });
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	fireEvent.click(screen.getByRole("button", { name: "Источники" }));
 	fireEvent.click(
 		screen.getByRole("button", { name: "Использовать открытый материал" }),
@@ -285,23 +276,23 @@ it.each([
 	[{ configured: false }, "Локальный режим"],
 ])("shows %s next to the composer heading", async (status, label) => {
 	mocks.status.mockResolvedValue(new Response(JSON.stringify(status)));
-	render(composer());
+	mocks.location.pathname = "/binds";
+	const view = render(composer());
 	expect(mocks.status).not.toHaveBeenCalled();
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
+	mocks.location.pathname = "/assistant";
+	view.rerender(composer());
 	expect((await screen.findAllByText(label)).length).toBeGreaterThan(0);
 	expect(mocks.status).toHaveBeenCalledTimes(1);
 });
 it("shows AI unavailable when the status request fails", async () => {
 	mocks.status.mockRejectedValue(new Error("offline"));
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 	expect((await screen.findAllByText("AI недоступен")).length).toBeGreaterThan(
 		0,
 	);
 });
 it("keeps assistant settings inside the compact composer panel", () => {
 	render(composer());
-	fireEvent.click(screen.getByRole("button", { name: "Помощник ответа" }));
 
 	expect(screen.getByLabelText("Язык ответа")).toBeTruthy();
 	expect(screen.getByLabelText("Тон")).toBeTruthy();

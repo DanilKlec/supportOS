@@ -62,9 +62,13 @@ it("groups allowed routes, searches and hides administration from Support", () =
 		target: { value: "Спортивные" },
 	});
 	expect(screen.queryByText("Бинды")).toBeNull();
-	fireEvent.click(screen.getByText("Спортивные ставки"));
+	expect(screen.queryByText("Спортивные ставки")).toBeNull();
+	fireEvent.change(screen.getByRole("textbox"), {
+		target: { value: "Бинды" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Бинды" }));
 	expect(mocks.navigate).toHaveBeenCalledWith({
-		to: "/sports-betting",
+		to: "/binds",
 		hash: "",
 	});
 	expect(screen.queryByRole("dialog")).toBeNull();

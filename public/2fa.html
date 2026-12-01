@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Как настроить 2FA · SupportOS</title>
+		<link rel="icon" href="/icon.svg" type="image/svg+xml">
+		<style>
+			:root {
+				color-scheme: dark;
+				font-family: system-ui, sans-serif;
+				background: #111b29;
+				color: #e8f1ff;
+				--surface: #1c2c41;
+				--border: #3a5370;
+				--muted: #bacbe2;
+				--accent: #82bcff;
+			}
+			* { box-sizing: border-box; }
+			body { margin: 0; background: radial-gradient(ellipse at 50% 0%, #253c58, transparent 680px); }
+			main { width: min(100% - 32px, 760px); margin: auto; padding-block: 28px 48px; }
+			a { color: var(--accent); text-underline-offset: 3px; }
+			a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+			h1 { margin: 12px 0 6px; font-size: clamp(28px, 5vw, 42px); line-height: 1.12; }
+			h2 { margin: 0 0 8px; font-size: 19px; }
+			p, li { color: var(--muted); line-height: 1.6; }
+			p { margin: 0; }
+			ol { margin: 0; padding-inline-start: 24px; }
+			li + li { margin-top: 18px; }
+			li strong { color: #e8f1ff; }
+			section { margin-top: 18px; padding: clamp(16px, 4vw, 24px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+			.links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+			.links a { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; }
+			dl, dd { margin: 0; }
+			dt { margin-top: 12px; font-weight: 650; }
+			dd { color: var(--muted); line-height: 1.6; }
+			footer { margin-top: 20px; font-size: 14px; }
+		</style>
+	</head>
+	<body>
+		<main>
+			<header>
+				<a href="/" aria-label="SupportOS — на главную">SupportOS</a>
+				<h1>Как настроить 2FA</h1>
+				<p>После подключения SupportOS попросит шестизначный код из Google Authenticator при входе.</p>
+			</header>
+			<section aria-labelledby="setup">
+				<h2 id="setup">Подключение Google Authenticator</h2>
+				<ol>
+					<li>
+						<strong>Установите приложение на телефон.</strong>
+						<div class="links">
+							<a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener">Google Play</a>
+							<a href="https://apps.apple.com/app/google-authenticator/id388497605" target="_blank" rel="noopener">App Store</a>
+						</div>
+					</li>
+					<li>
+						<strong>Откройте настройки 2FA в SupportOS.</strong>
+						В разделе <a href="/settings#security">«Безопасность»</a> нажмите «Включить 2FA», затем «Подключить Google Authenticator». Если кнопка подключения уже показана при входе, нажмите её.
+					</li>
+					<li>
+						<strong>Добавьте SupportOS в приложение.</strong>
+						В Google Authenticator нажмите «+» и отсканируйте QR-код с экрана SupportOS. Если открыли сайт на том же телефоне, раскройте «Ввести ключ вручную» и введите ключ в Authenticator. При выборе типа ключа укажите «По времени».
+					</li>
+					<li>
+						<strong>Подтвердите код.</strong>
+						Введите текущие шесть цифр из записи SupportOS и нажмите кнопку подтверждения. В настройках безопасности появится статус «Включена».
+					</li>
+				</ol>
+			</section>
+			<section aria-labelledby="troubleshooting">
+				<h2 id="troubleshooting">Если не получается войти</h2>
+				<dl>
+					<dt>Код отклонён</dt>
+					<dd>Проверьте, что выбрали запись SupportOS, включите автоматическую дату и время на телефоне и попробуйте следующий код.</dd>
+					<dt>Меняете телефон</dt>
+					<dd>Пока есть доступ к аккаунту, подключите второй телефон через «Безопасность» → «Добавить устройство» и проверьте вход с новым кодом.</dd>
+					<dt>Телефон потерян</dt>
+					<dd>Если нет доступа к кодам ни на одном устройстве, обратитесь к администратору SupportOS.</dd>
+				</dl>
+			</section>
+			<footer>
+				<p>Храните QR-код, ключ и одноразовые коды в секрете. Вводите код только на странице входа или настройки SupportOS.</p>
+				<div class="links">
+					<a href="/login">Вернуться ко входу</a>
+					<a href="/manual">Мануал SupportOS</a>
+				</div>
+			</footer>
+		</main>
+	</body>
+</html>

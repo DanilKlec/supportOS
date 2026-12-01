@@ -1,7 +1,6 @@
 import {
 	Check,
 	FileText,
-	Languages,
 	LayoutDashboard,
 	Monitor,
 	Moon,
@@ -123,7 +122,6 @@ type WorkspaceToggleKey = keyof Pick<
 	| "showTopbar"
 	| "showSidebar"
 	| "showTabs"
-	| "showTranslatorWidget"
 	| "showSidebarFavorites"
 >;
 
@@ -150,12 +148,6 @@ const workspaceToggleOptions: Array<{
 		title: "Открытые вкладки",
 		description: "Вкладки биндов над просмотрщиком.",
 		icon: FileText,
-	},
-	{
-		key: "showTranslatorWidget",
-		title: "Помощник ответа",
-		description: "Кнопка контекстного помощника.",
-		icon: Languages,
 	},
 	{
 		key: "showSidebarFavorites",

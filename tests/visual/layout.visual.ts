@@ -123,8 +123,8 @@ test("bottom menu opens workspace references and leaves the assistant action cli
 		await expect(link).toHaveAttribute("aria-current", "page");
 	}
 
-	await page.goto("/binds#composer-answer");
-	const composer = page.getByRole("complementary", { name: "Помощник ответа" });
+	await page.goto("/assistant#composer-answer");
+	const composer = page.getByRole("region", { name: "Помощник ответа" });
 	await composer.getByRole("textbox", { name: "Сообщение клиента" }).fill("Когда поступит выплата?");
 	const prepare = composer.getByRole("button", { name: "Подготовить ответ" });
 	await expect(prepare).toBeInViewport({ ratio: 1 });
@@ -197,8 +197,8 @@ test("settings header and controls", async ({ page }) => {
 });
 
 test("open SupportComposer header, settings and actions", async ({ page }) => {
-	await page.goto("/binds#composer-answer");
-	const composer = page.getByRole("complementary", { name: "Помощник ответа" });
+	await page.goto("/assistant#composer-answer");
+	const composer = page.getByRole("region", { name: "Помощник ответа" });
 	await expect(composer).toBeVisible();
 	await expect(
 		composer.getByText("AI · OpenAI", { exact: true }).first(),

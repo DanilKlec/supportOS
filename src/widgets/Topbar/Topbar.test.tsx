@@ -45,9 +45,6 @@ vi.mock("@/features/shared-binds/SharedBindEditor", () => ({
 vi.mock("@/features/productivity/KnowledgeSignals", () => ({
 	KnowledgeGapButton: () => null,
 }));
-vi.mock("@/features/spaces/ComposerLauncher", () => ({
-	ComposerLauncher: () => null,
-}));
 vi.mock("./ToolsMenu", () => ({ ToolsMenu: () => null }));
 
 import { Topbar } from "./Topbar";
@@ -153,7 +150,12 @@ it("keeps Russian global navigation labels on the existing routes", () => {
 	expect(
 		navigation.getByRole("link", { name: "Бинды" }).getAttribute("href"),
 	).toBe("/binds");
-	expect(navigation.getByRole("link", { name: "Главная" }).getAttribute("href")).toBe("/");
+	expect(navigation.queryByRole("link", { name: "Главная" })).toBeNull();
+	expect(
+		screen
+			.getByRole("link", { name: "SupportOS — на главную" })
+			.getAttribute("href"),
+	).toBe("/");
 	expect(
 		navigation
 			.getByRole("link", { name: "Администрирование" })
@@ -189,7 +191,7 @@ it.each([
 	["Открыть пользователя", "/admin", "users"],
 	["Открыть проект", "/project-emails", ""],
 	["Открыть настройки", "/settings", ""],
-	["Открыть Помощник", "/binds", "composer-answer"],
+	["Открыть Помощник", "/assistant", "composer-answer"],
 	["Открыть QC → Материалы", "/qc", "materials"],
 ])("executes %s through existing navigation and closes search", (name, to, hash) => {
 	setup();

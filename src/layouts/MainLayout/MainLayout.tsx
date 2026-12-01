@@ -25,11 +25,6 @@ import { WorkspaceDock } from "@/widgets/Topbar/WorkspaceDock";
 const Sidebar = lazy(() =>
 	import("@/widgets/Sidebar").then(({ Sidebar }) => ({ default: Sidebar })),
 );
-const SupportComposer = lazy(() =>
-	import("@/features/spaces/SupportComposer").then(({ SupportComposer }) => ({
-		default: SupportComposer,
-	})),
-);
 
 export function MainLayout({ children }: { children: ReactNode }) {
 	const layout = useWorkspaceStore((state) => state.layout);
@@ -39,7 +34,6 @@ export function MainLayout({ children }: { children: ReactNode }) {
 		select: (state) => state.location.pathname.replace(/\/+$/, "") || "/",
 	});
 	const hash = useRouterState({ select: (state) => state.location.hash });
-	const [visitedBinds, setVisitedBinds] = useState(pathname === "/binds");
 	const scrollRoot = useRef<HTMLElement>(null);
 	const actor = useAuthStore((s) => s.session?.user.id);
 	const [libraryActor, setLibraryActor] = useState<string>();
@@ -67,7 +61,9 @@ export function MainLayout({ children }: { children: ReactNode }) {
 	].includes(pathname);
 	const needsKnowledge =
 		knowledgeRoute ||
-		["/inbox", "/health", "/import/google-sheets"].includes(pathname) ||
+		["/assistant", "/inbox", "/health", "/import/google-sheets"].includes(
+			pathname,
+		) ||
 		(pathname === "/settings" && hash === "data");
 
 	useEffect(() => {
@@ -93,7 +89,6 @@ export function MainLayout({ children }: { children: ReactNode }) {
 			previousPathnameRef.current = pathname;
 			setMobileSidebarOpen(false);
 		}
-		if (pathname === "/binds") setVisitedBinds(true);
 	}, [pathname]);
 
 	if (pathname === "/login") {
@@ -169,16 +164,10 @@ export function MainLayout({ children }: { children: ReactNode }) {
 						<SpaceFrame>{children}</SpaceFrame>
 					</main>
 					{(knowledgeRoute ||
-						pathname === "/" ||
 						["/bonuses", "/bonus-tools", "/project-emails"].includes(
 							pathname,
 						)) && <WorkspaceDock />}
 				</div>
-				{(visitedBinds || pathname === "/binds") && (
-					<Suspense fallback={null}>
-						<SupportComposer key={actor} />
-					</Suspense>
-				)}
 			</div>
 		</div>
 	);

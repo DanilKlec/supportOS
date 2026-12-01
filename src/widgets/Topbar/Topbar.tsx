@@ -1,6 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BookOpen, House, LogIn, LogOut, Mail, MessagesSquare, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import {
+	BookOpen,
+	BookOpenText,
+	LogIn,
+	LogOut,
+	Mail,
+	MessagesSquare,
+	Search,
+	ShieldCheck,
+	SlidersHorizontal,
+	X,
+} from "lucide-react";
 import {
 	type KeyboardEvent as ReactKeyboardEvent,
 	useCallback,
@@ -768,6 +779,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			<header className="product-topbar relative flex items-center border-b border-border bg-surface/95 text-foreground backdrop-blur">
 				<Link
 					to="/"
+					title="На главную"
 					aria-label="SupportOS — на главную"
 					className="product-brand"
 				>
@@ -777,7 +789,6 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 
 				<nav className="product-spaces" aria-label="Пространства">
 					{[
-						{ to: "/", label: "Главная", icon: House },
 						{ to: "/binds", label: "Бинды", icon: BookOpen },
 						{ to: "/inbox", label: "Чаты", icon: MessagesSquare },
 						{ to: "/mail", label: "Почта", icon: Mail },
@@ -888,6 +899,12 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					>
 						<Search size={19} />
 					</IconButton>
+					{canAccessPage(access, "/manual") && (
+						<Link to="/manual" title="Мануал" aria-label="Мануал" className="ui-button ui-button--ghost min-h-10 gap-1.5 text-muted hover:text-foreground">
+							<BookOpenText size={17} aria-hidden="true" />
+							<span>Мануал</span>
+						</Link>
+					)}
 
 					{authConfigured &&
 						(authSession ? (

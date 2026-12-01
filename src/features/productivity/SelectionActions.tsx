@@ -1,11 +1,15 @@
-import { useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useViewState } from "@/shared/hooks/useViewState";
 import { useAuthStore } from "@/store/auth.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
-import { can } from "../../../shared/access.js";
+import { can, canAccessPage } from "../../../shared/access.js";
 export function SelectionActions() {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const access = useAuthStore((s) => s.session?.user.access);
+	const navigate = useNavigate();
+	const [, setInput] = useViewState("composer", "input", "");
+	const [, setOutput] = useViewState("composer", "output", "");
 	const [selection, setSelection] = useState<{
 		text: string;
 		x: number;
@@ -48,24 +52,26 @@ export function SelectionActions() {
 					["translate", "Перевести"],
 					["rewrite", "Переписать"],
 					["check", "Проверить"],
-				].map(([mode, label]) => (
-					<button
-						type="button"
-						key={mode}
-						className="min-h-10 px-2 text-xs"
-						onPointerDown={(e) => e.preventDefault()}
-						onClick={() => {
-							window.dispatchEvent(
-								new CustomEvent("supportos:compose-selection", {
-									detail: { text: selection.text, mode },
-								}),
-							);
-							setSelection(null);
-						}}
-					>
-						{label}
-					</button>
-				))}
+				]
+					.filter(([mode]) =>
+						canAccessPage(access, "/assistant", `composer-${mode}`),
+					)
+					.map(([mode, label]) => (
+						<button
+							type="button"
+							key={mode}
+							className="min-h-10 px-2 text-xs"
+							onPointerDown={(e) => e.preventDefault()}
+							onClick={() => {
+								setInput(selection.text);
+								setOutput("");
+								setSelection(null);
+								void navigate({ to: "/assistant", hash: `composer-${mode}` });
+							}}
+						>
+							{label}
+						</button>
+					))}
 			<button
 				type="button"
 				className="min-h-10 px-2 text-xs"

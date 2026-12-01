@@ -90,11 +90,6 @@ export function IntegrationsPanel() {
 				<p className="text-sm text-muted">
 					Доступность проверяется при загрузке событий.
 				</p>
-				{can(user?.access, "tools") && (
-					<Link className="space-tab" to="/sports-betting">
-						Открыть инструмент →
-					</Link>
-				)}
 			</section>
 		</div>
 	);

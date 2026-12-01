@@ -1,6 +1,6 @@
 # Legacy routes: аудит 2026-10-08
 
-После появления главной `/` открывает сводку смены. Ссылки `/#bind=…` и `/#composer-…` ведут в `/binds` с исходным фрагментом, а `/ai/assistant` открывает `/binds#composer-answer`.
+После появления главной `/` открывает сводку смены. Ссылки `/#bind=…` ведут в `/binds` с исходным фрагментом. Ссылки `/#composer-…` и `/binds#composer-…` открывают отдельную страницу `/assistant` с выбранным режимом.
 
 Все проверенные URL сохранены как небольшие redirect-only routes для существующих ссылок и bookmarks. Компоненты/CRUD в них не дублируются. Переходы выполняются через `beforeLoad` с `replace: true`; общий root auth/RBAC guard не изменён и по-прежнему проверяет права перед переходом.
 
@@ -13,7 +13,7 @@
 | `/settings/users#roles` / `#audit` | `/admin#roles` / `#audit` | Сохраняет выбранный раздел. |
 | `/settings/ai` | `/settings#integrations-ai` | Существующий mapping в настройки интеграции; navigation/access tests. |
 | `/settings/translator` | `/settings#integrations-translator` | Существующий mapping; рабочий TranslatorSettingsPage переиспользуется в интеграциях. |
-| `/ai/assistant` | `/#composer-answer` | Уже существовавший redirect в основной Composer. |
+| `/ai/assistant` | `/assistant#composer-answer` | Сохраняет переход к подготовке ответа. |
 | `/bonus-tools` | `/bonuses#calculator` | Alt+4 в WorkspaceContinuity и прежние bookmarks калькулятора. |
 | `/bonus-tools#manage` | `/bonuses#calculator-manage` | Сохранён прежний mapping, включая существующую проверку write permission. |
 | `/ai/knowledge` | `/qc#knowledge` | Дополнительно найденный пустой legacy route; mapping и tests уже существуют. |

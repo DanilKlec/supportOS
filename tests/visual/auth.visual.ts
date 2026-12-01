@@ -121,7 +121,7 @@ test.describe("support without admin/composer permissions", () => {
 		await page.goto("/#composer-answer");
 		await expect(page).toHaveURL(/\/settings/);
 		await expect(
-			page.getByRole("complementary", { name: "Помощник ответа" }),
+			page.getByRole("region", { name: "Помощник ответа" }),
 		).toHaveCount(0);
 	});
 });

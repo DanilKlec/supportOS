@@ -28,8 +28,7 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 		pathname === "/qc" ||
 		(["/bonuses", "/bonus-tools", "/project-emails"].includes(pathname) &&
 			!isContentReference(pathname, hash)) ||
-		space.title === "Рабочее пространство" ||
-		space.title === "Инструменты"
+		space.title === "Рабочее пространство"
 	)
 		return <>{children}</>;
 	const items = (space.items as readonly SpaceItem[]).filter((item) =>

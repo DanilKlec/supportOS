@@ -1,8 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Copy, X } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
-import { Button, IconButton, Input, Select, Textarea } from "@/components/ui";
+import { Copy } from "lucide-react";
+import {
+	useEffect,
+	useEffectEvent,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { Button, Input, Select, Textarea } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { AIFeedback } from "@/features/admin/AIFeedback";
@@ -97,7 +104,9 @@ const sourceTypeLabel: Record<AnswerSource["type"], string> = {
 export function SupportComposer() {
 	const controlId = useId();
 	const hash = useRouterState({ select: (s) => s.location.hash });
-	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const pathname = useRouterState({
+		select: (s) => s.location.pathname.replace(/\/+$/, ""),
+	});
 	const navigate = useNavigate();
 	const access = useAuthStore((s) => s.session?.user.access);
 	const userId = useAuthStore((s) => s.session?.user.id);
@@ -106,19 +115,13 @@ export function SupportComposer() {
 	const [tone, setTone] = usePreference<
 		import("@/services/answer-assistant.service").AnswerTone
 	>(`composer-tone:${projectId ?? "all"}`, "neutral");
-	const [expanded, setExpanded] = useViewState("composer", "expanded", false);
+	const open = pathname === "/assistant" && can(access, "composer.use");
 	const projectCatalog = useProjectCatalog({
-		enabled:
-			pathname === "/binds" && (expanded || hash.startsWith("composer")) && can(access, "composer.use"),
+		enabled: open,
 	});
 	const [intent, setIntent] = useViewState<
 		import("@/services/answer-assistant.service").AnswerIntent
 	>("composer", "intent", "general");
-	useEffect(() => {
-		const open = () => setExpanded(true);
-		window.addEventListener("supportos:open-composer", open);
-		return () => window.removeEventListener("supportos:open-composer", open);
-	}, [setExpanded]);
 	const [mode, setMode] = usePreference("composer-mode", "answer");
 	const [input, setInput] = useViewState("composer", "input", "");
 	const [output, setOutput] = useViewState("composer", "output", "");
@@ -152,28 +155,6 @@ export function SupportComposer() {
 	const [aiEnabled, setAIEnabled] = useState(
 		() => answerAssistantService.load().settings.aiEnabled,
 	);
-	useEffect(() => {
-		const select = (event: Event) => {
-			const detail = (event as CustomEvent<{ text: string; mode: string }>)
-				.detail;
-			if (
-				!can(access, "composer.use") ||
-				!detail ||
-				typeof detail.text !== "string" ||
-				detail.text.length > 5000 ||
-				!["translate", "rewrite", "check"].includes(detail.mode)
-			)
-				return;
-			setInput(detail.text);
-			setOutput("");
-			setMode(detail.mode);
-			setExpanded(true);
-			void navigate({ to: "/binds", hash: `composer-${detail.mode}` });
-		};
-		window.addEventListener("supportos:compose-selection", select);
-		return () =>
-			window.removeEventListener("supportos:compose-selection", select);
-	}, [access, setInput, setOutput, setMode, setExpanded, navigate]);
 	const binds = useKnowledgeStore((s) => s.binds);
 	const remoteBinds = useKnowledgeStore((s) => s.remoteBinds);
 	const categories = useKnowledgeStore((s) => s.categories);
@@ -187,9 +168,17 @@ export function SupportComposer() {
 		"selected-sources",
 		[],
 	);
-	const selectedSources = useMemo(() => selectedSourceIds
-		.map((id) => binds.find((bind) => bind.id === id) ?? remoteBinds.find((bind) => bind.id === id))
-		.filter((bind): bind is Bind => Boolean(bind)), [binds, remoteBinds, selectedSourceIds]);
+	const selectedSources = useMemo(
+		() =>
+			selectedSourceIds
+				.map(
+					(id) =>
+						binds.find((bind) => bind.id === id) ??
+						remoteBinds.find((bind) => bind.id === id),
+				)
+				.filter((bind): bind is Bind => Boolean(bind)),
+		[binds, remoteBinds, selectedSourceIds],
+	);
 	const selectedTranslations = selectedSources.map(
 		(bind) =>
 			bind.translations.find(
@@ -217,25 +206,9 @@ export function SupportComposer() {
 			current.filter((currentId) => currentId !== id),
 		);
 	const { showToast } = useToast();
-	useEffect(() => {
-		const close = (e: KeyboardEvent) => {
-			if (
-				e.key === "Escape" &&
-				!e.defaultPrevented &&
-				!document.querySelector('[aria-modal="true"]')
-			) {
-				setExpanded(false);
-				if (hash.startsWith("composer")) void navigate({ to: "/binds", hash: "" });
-			}
-		};
-		window.addEventListener("keydown", close);
-		return () => window.removeEventListener("keydown", close);
-	}, [hash, navigate, setExpanded]);
-	const requested = hash.startsWith("composer");
-	const open = pathname === "/binds" && (expanded || requested);
 	const aiStatus = useQuery({
 		queryKey: ["composer-ai-status", userId],
-		enabled: open && Boolean(userId) && can(access, "composer.use"),
+		enabled: open && Boolean(userId),
 		staleTime: 30_000,
 		queryFn: async (): Promise<AIStatus> => {
 			const response = await authenticatedFetch("/api/ai/status");
@@ -257,14 +230,32 @@ export function SupportComposer() {
 			settings: { ...current.settings, aiEnabled: enabled },
 		});
 	};
-	const activeMode = requested ? hash.split("-")[1] || mode : mode;
-	const suggestions = useMemo(() => open && activeMode === "sources" && input.trim()
-		? searchBinds(
-				[...binds, ...remoteBinds].filter((b) => !b.archived),
-				input,
-				{ language: bindLanguage, categories, folders },
-			).slice(0, 5)
-		: [], [open, activeMode, input, binds, remoteBinds, bindLanguage, categories, folders]);
+	const requested = modes.find(([id]) => hash === `composer-${id}`)?.[0];
+	const preferredMode = requested ?? mode;
+	const activeMode =
+		preferredMode === "translate" && !can(access, "translator.use")
+			? "answer"
+			: preferredMode;
+	const suggestions = useMemo(
+		() =>
+			open && activeMode === "sources" && input.trim()
+				? searchBinds(
+						[...binds, ...remoteBinds].filter((b) => !b.archived),
+						input,
+						{ language: bindLanguage, categories, folders },
+					).slice(0, 5)
+				: [],
+		[
+			open,
+			activeMode,
+			input,
+			binds,
+			remoteBinds,
+			bindLanguage,
+			categories,
+			folders,
+		],
+	);
 	const context = [
 		"Use the material and case notes as factual sources. Do not invent statuses, deadlines, payments or promises.",
 		...selectedTranslations.flatMap((translation) =>
@@ -383,8 +374,7 @@ export function SupportComposer() {
 	};
 	const copyFromShortcut = useEffectEvent(copyAnswer);
 	useEffect(() => {
-		if (!open || activeMode === "sources" || !can(access, "composer.use"))
-			return;
+		if (!open || activeMode === "sources") return;
 		const handleCopy = (event: KeyboardEvent) => {
 			if (
 				event.defaultPrevented ||
@@ -401,15 +391,10 @@ export function SupportComposer() {
 		};
 		window.addEventListener("keydown", handleCopy);
 		return () => window.removeEventListener("keydown", handleCopy);
-	}, [access, activeMode, open]);
+	}, [activeMode, open]);
 	const runLive = useEffectEvent(run);
 	useEffect(() => {
-		if (
-			!liveTranslate ||
-			activeMode !== "translate" ||
-			!input.trim() ||
-			pathname !== "/binds"
-		)
+		if (!liveTranslate || activeMode !== "translate" || !input.trim() || !open)
 			return;
 		const signature = JSON.stringify([input, language, fromLanguage]);
 		if (signature === liveSignature.current) return;
@@ -418,465 +403,439 @@ export function SupportComposer() {
 			void runLive();
 		}, 500);
 		return () => clearTimeout(timer);
-	}, [liveTranslate, input, language, fromLanguage, activeMode, pathname]);
-	if (pathname !== "/binds" || !can(access, "composer.use")) return null;
+	}, [liveTranslate, input, language, fromLanguage, activeMode, open]);
+	if (!open) return null;
 	return (
-		<>
-			{open && (
-				<aside
-					onKeyDown={(event) => {
-						if (
-							(event.ctrlKey || event.metaKey) &&
-							event.key === "Enter" &&
-							!busy &&
-							input.trim()
-						) {
-							event.preventDefault();
-							void run();
-						}
-					}}
-					aria-label="Помощник ответа"
-					className="composer-panel absolute inset-0 z-30 flex min-h-0 flex-col border-l border-border bg-surface shadow-xl lg:relative lg:inset-auto lg:w-[420px] lg:shrink-0"
+		<section
+			onKeyDown={(event) => {
+				if (
+					(event.ctrlKey || event.metaKey) &&
+					event.key === "Enter" &&
+					!busy &&
+					input.trim()
+				) {
+					event.preventDefault();
+					void run();
+				}
+			}}
+			aria-label="Помощник ответа"
+			className="composer-panel mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col sm:my-4 sm:rounded-2xl sm:border sm:border-border"
+		>
+			<header className="flex min-w-0 flex-col gap-2 p-3">
+				<div className="flex min-w-0 items-center gap-2">
+					<h1 className="min-w-0 flex-1 text-xl font-semibold sm:text-2xl">
+						Помощник ответа
+					</h1>
+					{aiStatusLabel && (
+						<span
+							className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted"
+							aria-live="polite"
+						>
+							{aiStatusLabel}
+						</span>
+					)}
+				</div>
+				<div className="ui-actions">
+					<div className="relative mr-auto shrink-0">
+						<Button
+							type="button"
+							size="small"
+							variant="ghost"
+							aria-expanded={howItWorksOpen}
+							aria-controls="composer-how-it-works"
+							onClick={() => setHowItWorksOpen((open) => !open)}
+						>
+							Как это работает
+						</Button>
+						{howItWorksOpen && (
+							<div
+								id="composer-how-it-works"
+								role="dialog"
+								aria-label="Как работает Помощник"
+								className="absolute left-0 top-full z-40 mt-2 w-72 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg"
+							>
+								<ol className="list-decimal space-y-1 pl-5">
+									<li>Вставьте сообщение клиента.</li>
+									<li>Выберите проект.</li>
+									<li>Добавьте подходящие материалы.</li>
+									<li>Помощник применит подтверждённые правила и источники.</li>
+									<li>Проверьте результат перед отправкой.</li>
+								</ol>
+							</div>
+						)}
+					</div>
+					<Button
+						type="button"
+						size="small"
+						onClick={() => {
+							requestVersion.current++;
+							setInput("");
+							setSelectedSourceIds([]);
+							setOutput("");
+							setIssues([]);
+							setAnswerSources([]);
+							setError("");
+							setChecked(false);
+							setBusy(false);
+							setLiveTranslate(false);
+						}}
+					>
+						Новый кейс
+					</Button>
+				</div>
+			</header>
+			<nav className="flex overflow-auto px-2" aria-label="Режим помощника">
+				{modes.map(([id, label]) => (
+					<button
+						type="button"
+						key={id}
+						disabled={id === "translate" && !can(access, "translator.use")}
+						className="space-tab"
+						aria-pressed={activeMode === id}
+						onClick={() => {
+							setMode(id);
+							if (requested)
+								void navigate({ to: "/assistant", hash: `composer-${id}` });
+						}}
+					>
+						{label}
+					</button>
+				))}
+			</nav>
+			<div className="supportos-scroll min-h-0 min-w-0 flex-1 overflow-auto p-4 space-y-3 [overflow-wrap:anywhere]">
+				<label
+					htmlFor={`${controlId}-project`}
+					className="composer-setting block text-sm"
 				>
-					<header className="flex min-w-0 flex-col gap-2 p-3">
-						<div className="flex min-w-0 items-center gap-2">
-							<h2 className="min-w-0 flex-1 truncate font-semibold">
-								Помощник ответа
-							</h2>
-							{aiStatusLabel && (
-								<span
-									className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted"
-									aria-live="polite"
-								>
-									{aiStatusLabel}
-								</span>
-							)}
-						</div>
+					Проект
+					<Select
+						id={`${controlId}-project`}
+						className="max-w-full bg-background"
+						value={projectId ?? ""}
+						onChange={(e) =>
+							useBonusStore
+								.getState()
+								.setActiveProject(e.target.value || undefined)
+						}
+					>
+						<option value="">Все проекты</option>
+						{projects.map((p) => (
+							<option key={p.id} value={p.id}>
+								{p.name}
+							</option>
+						))}
+					</Select>
+				</label>
+				<AssistantSettingsPanel
+					language={language}
+					onLanguageChange={setLanguage}
+					tone={tone}
+					onToneChange={setTone}
+					intent={intent}
+					onIntentChange={setIntent}
+					aiEnabled={aiEnabled}
+					onAIEnabledChange={updateAIEnabled}
+					showIntegrationSettings={can(access, "technical")}
+				/>
+				<p className="text-xs text-muted">
+					{project?.name ?? "Проект не выбран"} · выбранных материалов:{" "}
+					{selectedSources.length}
+				</p>
+				{activeMode === "sources" ? (
+					<div>
 						<div className="ui-actions">
-							<div className="relative mr-auto shrink-0">
+							<Button
+								type="button"
+								disabled={
+									!activeTab ||
+									selectedSourceIds.includes(activeTab) ||
+									selectedSourceIds.length >= 5
+								}
+								className="w-full"
+								onClick={() => activeTab && addSource(activeTab)}
+							>
+								Использовать открытый материал
+							</Button>
+						</div>
+						<div className="mt-3 rounded-lg border border-border p-3">
+							<div className="ui-actions justify-between">
+								<h3 className="min-w-0 flex-1 text-sm font-semibold">
+									Выбранные материалы ({selectedSources.length}/5)
+								</h3>
 								<Button
 									type="button"
 									size="small"
 									variant="ghost"
-									aria-expanded={howItWorksOpen}
-									aria-controls="composer-how-it-works"
-									onClick={() => setHowItWorksOpen((open) => !open)}
+									disabled={!selectedSources.length}
+									onClick={() => setSelectedSourceIds([])}
 								>
-									Как это работает
+									Очистить
 								</Button>
-								{howItWorksOpen && (
-									<div
-										id="composer-how-it-works"
-										role="dialog"
-										aria-label="Как работает Помощник"
-										className="absolute left-0 top-full z-40 mt-2 w-72 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg"
-									>
-										<ol className="list-decimal space-y-1 pl-5">
-											<li>Вставьте сообщение клиента.</li>
-											<li>Выберите проект.</li>
-											<li>Добавьте подходящие материалы.</li>
-											<li>
-												Помощник применит подтверждённые правила и источники.
-											</li>
-											<li>Проверьте результат перед отправкой.</li>
-										</ol>
-									</div>
-								)}
 							</div>
-							<Button
-								type="button"
-								size="small"
-								onClick={() => {
-									requestVersion.current++;
-									setInput("");
-									setSelectedSourceIds([]);
-									setOutput("");
-									setIssues([]);
-									setAnswerSources([]);
-									setError("");
-									setChecked(false);
-									setBusy(false);
-									setLiveTranslate(false);
-								}}
-							>
-								Новый кейс
-							</Button>
-							<IconButton
-								type="button"
-								variant="ghost"
-								size="small"
-								label="Закрыть помощник"
-								onClick={() => {
-									setExpanded(false);
-									if (requested) void navigate({ to: "/binds", hash: "" });
-								}}
-							>
-								<X size={16} />
-							</IconButton>
-						</div>
-					</header>
-					<nav className="flex overflow-auto px-2" aria-label="Режим помощника">
-						{modes.map(([id, label]) => (
-							<button
-								type="button"
-								key={id}
-								disabled={id === "translate" && !can(access, "translator.use")}
-								className="space-tab"
-								aria-pressed={activeMode === id}
-								onClick={() => {
-									setMode(id);
-									if (requested)
-										void navigate({ to: "/binds", hash: `composer-${id}` });
-								}}
-							>
-								{label}
-							</button>
-						))}
-					</nav>
-					<div className="supportos-scroll min-h-0 min-w-0 flex-1 overflow-auto p-4 space-y-3 [overflow-wrap:anywhere]">
-						<label
-							htmlFor={`${controlId}-project`}
-							className="composer-setting block text-sm"
-						>
-							Проект
-							<Select
-								id={`${controlId}-project`}
-								className="max-w-full bg-background"
-								value={projectId ?? ""}
-								onChange={(e) =>
-									useBonusStore
-										.getState()
-										.setActiveProject(e.target.value || undefined)
-								}
-							>
-								<option value="">Все проекты</option>
-								{projects.map((p) => (
-									<option key={p.id} value={p.id}>
-										{p.name}
-									</option>
-								))}
-							</Select>
-						</label>
-						<AssistantSettingsPanel
-							language={language}
-							onLanguageChange={setLanguage}
-							tone={tone}
-							onToneChange={setTone}
-							intent={intent}
-							onIntentChange={setIntent}
-							aiEnabled={aiEnabled}
-							onAIEnabledChange={updateAIEnabled}
-							showIntegrationSettings={can(access, "technical")}
-						/>
-						<p className="text-xs text-muted">
-							{project?.name ?? "Проект не выбран"} · выбранных материалов:{" "}
-							{selectedSources.length}
-						</p>
-						{activeMode === "sources" ? (
-							<div>
-								<div className="ui-actions">
-									<Button
-										type="button"
-										disabled={
-											!activeTab ||
-											selectedSourceIds.includes(activeTab) ||
-											selectedSourceIds.length >= 5
-										}
-										className="w-full"
-										onClick={() => activeTab && addSource(activeTab)}
-									>
-										Использовать открытый материал
-									</Button>
-								</div>
-								<div className="mt-3 rounded-lg border border-border p-3">
-									<div className="ui-actions justify-between">
-										<h3 className="min-w-0 flex-1 text-sm font-semibold">
-											Выбранные материалы ({selectedSources.length}/5)
-										</h3>
-										<Button
-											type="button"
-											size="small"
-											variant="ghost"
-											disabled={!selectedSources.length}
-											onClick={() => setSelectedSourceIds([])}
+							{selectedSources.length ? (
+								<ul className="mt-2 space-y-2">
+									{selectedSources.map((bind) => (
+										<li
+											key={bind.id}
+											className="ui-actions justify-between text-sm"
 										>
-											Очистить
-										</Button>
-									</div>
-									{selectedSources.length ? (
-										<ul className="mt-2 space-y-2">
-											{selectedSources.map((bind) => (
-												<li
-													key={bind.id}
-													className="ui-actions justify-between text-sm"
-												>
-													<span className="min-w-0 flex-1 truncate">
-														{getBindTitle(bind, bindLanguage)}
-													</span>
-													<Button
-														type="button"
-														size="small"
-														variant="ghost"
-														aria-label={`Убрать ${getBindTitle(bind, bindLanguage)}`}
-														onClick={() => removeSource(bind.id)}
-													>
-														Убрать
-													</Button>
-												</li>
-											))}
-										</ul>
-									) : (
-										<p className="mt-2 text-sm text-muted">
-											Добавьте до пяти материалов. Открытый материал и
-											рекомендации не используются автоматически.
-										</p>
-									)}
-								</div>
-								<h3 className="mt-4 text-sm font-semibold">
-									Подходящие материалы
-								</h3>
-								{suggestions.length ? (
-									suggestions.map((b) => (
-										<div
-											key={b.id}
-											className="ui-actions justify-between border-b border-border py-3 text-sm"
-										>
-											<div className="min-w-0 flex-1">
-												<p className="break-words font-medium">
-													{getBindTitle(b, bindLanguage)}
-												</p>
-												<p className="break-words text-xs text-muted">
-													{getBindLocation(b, categories, folders) ||
-														"Без папки"}
-												</p>
-											</div>
+											<span className="min-w-0 flex-1 truncate">
+												{getBindTitle(bind, bindLanguage)}
+											</span>
 											<Button
 												type="button"
 												size="small"
-												aria-label={`Использовать ${getBindTitle(b, bindLanguage)}`}
-												disabled={
-													selectedSourceIds.includes(b.id) ||
-													selectedSourceIds.length >= 5
-												}
-												onClick={() => addSource(b.id)}
+												variant="ghost"
+												aria-label={`Убрать ${getBindTitle(bind, bindLanguage)}`}
+												onClick={() => removeSource(bind.id)}
 											>
-												Использовать
+												Убрать
 											</Button>
-										</div>
-									))
-								) : (
-									<p className="py-3 text-sm text-muted">
-										Введите вопрос клиента для поиска источников.
-									</p>
-								)}
-							</div>
-						) : (
-							<>
-								<label
-									htmlFor={`${controlId}-input`}
-									className="composer-setting block text-sm"
-								>
-									{activeMode === "answer"
-										? "Сообщение клиента"
-										: "Исходный текст"}
-									<Textarea
-										id={`${controlId}-input`}
-										className="mt-2 w-full min-h-32 bg-background"
-										value={input}
-										onChange={(e) => setInput(e.target.value)}
-									/>
-								</label>
-								{activeMode === "translate" && (
-									<div className="space-y-2">
-										<label
-											htmlFor={`${controlId}-source-language`}
-											className="flex min-w-0 items-center justify-between gap-2 text-sm"
-										>
-											Исходный язык
-											<Input
-												id={`${controlId}-source-language`}
-												aria-label="Исходный язык"
-												className="w-24 shrink-0 bg-background"
-												value={fromLanguage}
-												onChange={(e) => setFromLanguage(e.target.value)}
-												list={controlId + "-source-languages"}
-											/>
-											<datalist id={controlId + "-source-languages"}>
-												<option value="auto" />
-												{answerLanguageCodes.map((code) => (
-													<option key={code} value={code} />
-												))}
-											</datalist>
-										</label>
-										<label className="flex items-center gap-2 text-sm">
-											<input
-												type="checkbox"
-												checked={liveTranslate}
-												onChange={(e) => setLiveTranslate(e.target.checked)}
-											/>
-											Автоперевод
-										</label>
-										<div className="ui-actions">
-											<Button
-												type="button"
-												variant="secondary"
-												disabled={!output}
-												onClick={() => {
-													setInput(output);
-													setOutput(input);
-													setFromLanguage(language);
-													setLanguage(
-														fromLanguage === "auto" ? "ru" : fromLanguage,
-													);
-												}}
-											>
-												Поменять местами
-											</Button>
-										</div>
-									</div>
-								)}
-
-								{error && (
-									<p role="alert" className="text-sm text-danger">
-										{error}
-									</p>
-								)}
-								<section
-									className="rounded-xl border border-border"
-									aria-labelledby={controlId + "-answer-label"}
-								>
-									<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-										<label
-											id={controlId + "-answer-label"}
-											htmlFor={controlId + "-output"}
-											className="font-semibold"
-										>
-											Готовый ответ
-										</label>
-										<Button
-											type="button"
-											variant="primary"
-											size="small"
-											disabled={!output.trim()}
-											onClick={() => void copyAnswer()}
-											title="Копировать (Alt+Shift+C)"
-											aria-keyshortcuts="Alt+Shift+C"
-										>
-											<Copy size={15} aria-hidden="true" /> Копировать
-										</Button>
-									</div>
-									<div className="p-3">
-										<Textarea
-											id={controlId + "-output"}
-											value={output}
-											onChange={(e) => setOutput(e.target.value)}
-											className="w-full min-h-40 bg-background"
-										/>
-									</div>
-								</section>
-								{answerSources.length > 0 && (
-									<section
-										className="rounded-lg border border-border p-3"
-										aria-label="Источники ответа"
-									>
-										<h3 className="text-sm font-semibold">Источники ответа</h3>
-										<ul className="mt-2 space-y-2 text-sm">
-											{answerSources.map((source) => (
-												<li key={`${source.type}:${source.id}`}>
-													<strong>{source.title}</strong>
-													<p className="text-xs text-muted">
-														{sourceTypeLabel[source.type]}
-														{source.project ? ` · ${source.project}` : ""}
-														{source.version
-															? ` · Версия публикации: ${source.version}`
-															: ""}
-														{source.ref ? ` · ${source.ref}` : ""}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-
-								{checked && (
-									<section
-										className="space-y-3"
-										aria-label="Результат проверки"
-									>
-										{checkGroups.map((group) => {
-											const grouped = issues.filter(
-												(issue) => issue.severity === group.severity,
-											);
-											if (!grouped.length) return null;
-											return (
-												<div key={group.severity}>
-													<h3 className="mb-2 text-sm font-semibold">
-														{group.title}
-													</h3>
-													{grouped.map((issue) => (
-														<div
-															key={issue.id}
-															className={`border-l-2 pl-3 text-sm ${group.className}`}
-														>
-															<strong>{issue.title}</strong>
-															<p>{issue.detail}</p>
-														</div>
-													))}
-												</div>
-											);
-										})}
-									</section>
-								)}
-								{output && (
-									<AIFeedback
-										key={`${output}:${projectId}`}
-										project={projectId}
-										language={language}
-										answer={output}
-										sourceIds={answerSources.map((source) => source.id)}
-									/>
-								)}
-
-								{!checked &&
-									issues.map((i) => (
-										<div
-											className="border-l-2 border-accent pl-3 text-sm"
-											key={i.id}
-										>
-											<strong>{i.title}</strong>
-											<p>{i.detail}</p>
-										</div>
+										</li>
 									))}
-							</>
+								</ul>
+							) : (
+								<p className="mt-2 text-sm text-muted">
+									Добавьте до пяти материалов. Открытый материал и рекомендации
+									не используются автоматически.
+								</p>
+							)}
+						</div>
+						<h3 className="mt-4 text-sm font-semibold">Подходящие материалы</h3>
+						{suggestions.length ? (
+							suggestions.map((b) => (
+								<div
+									key={b.id}
+									className="ui-actions justify-between border-b border-border py-3 text-sm"
+								>
+									<div className="min-w-0 flex-1">
+										<p className="break-words font-medium">
+											{getBindTitle(b, bindLanguage)}
+										</p>
+										<p className="break-words text-xs text-muted">
+											{getBindLocation(b, categories, folders) || "Без папки"}
+										</p>
+									</div>
+									<Button
+										type="button"
+										size="small"
+										aria-label={`Использовать ${getBindTitle(b, bindLanguage)}`}
+										disabled={
+											selectedSourceIds.includes(b.id) ||
+											selectedSourceIds.length >= 5
+										}
+										onClick={() => addSource(b.id)}
+									>
+										Использовать
+									</Button>
+								</div>
+							))
+						) : (
+							<p className="py-3 text-sm text-muted">
+								Введите вопрос клиента для поиска источников.
+							</p>
 						)}
 					</div>
-					{activeMode !== "sources" && (
-						<div className="shrink-0 border-t border-border bg-surface px-4 py-3">
-							<Button
-								type="button"
-								disabled={
-									busy ||
-									!(input.trim() || (activeMode === "check" && output.trim()))
-								}
-								loading={busy}
-								onClick={() => void run()}
-								variant="primary"
-								className="w-full"
+				) : (
+					<>
+						<label
+							htmlFor={`${controlId}-input`}
+							className="composer-setting block text-sm"
+						>
+							{activeMode === "answer" ? "Сообщение клиента" : "Исходный текст"}
+							<Textarea
+								id={`${controlId}-input`}
+								className="mt-2 w-full min-h-32 bg-background"
+								value={input}
+								onChange={(e) => setInput(e.target.value)}
+							/>
+						</label>
+						{activeMode === "translate" && (
+							<div className="space-y-2">
+								<label
+									htmlFor={`${controlId}-source-language`}
+									className="flex min-w-0 items-center justify-between gap-2 text-sm"
+								>
+									Исходный язык
+									<Input
+										id={`${controlId}-source-language`}
+										aria-label="Исходный язык"
+										className="w-24 shrink-0 bg-background"
+										value={fromLanguage}
+										onChange={(e) => setFromLanguage(e.target.value)}
+										list={controlId + "-source-languages"}
+									/>
+									<datalist id={controlId + "-source-languages"}>
+										<option value="auto" />
+										{answerLanguageCodes.map((code) => (
+											<option key={code} value={code} />
+										))}
+									</datalist>
+								</label>
+								<label className="flex items-center gap-2 text-sm">
+									<input
+										type="checkbox"
+										checked={liveTranslate}
+										onChange={(e) => setLiveTranslate(e.target.checked)}
+									/>
+									Автоперевод
+								</label>
+								<div className="ui-actions">
+									<Button
+										type="button"
+										variant="secondary"
+										disabled={!output}
+										onClick={() => {
+											setInput(output);
+											setOutput(input);
+											setFromLanguage(language);
+											setLanguage(
+												fromLanguage === "auto" ? "ru" : fromLanguage,
+											);
+										}}
+									>
+										Поменять местами
+									</Button>
+								</div>
+							</div>
+						)}
+
+						{error && (
+							<p role="alert" className="text-sm text-danger">
+								{error}
+							</p>
+						)}
+						<section
+							className="rounded-xl border border-border"
+							aria-labelledby={controlId + "-answer-label"}
+						>
+							<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+								<label
+									id={controlId + "-answer-label"}
+									htmlFor={controlId + "-output"}
+									className="font-semibold"
+								>
+									Готовый ответ
+								</label>
+								<Button
+									type="button"
+									variant="primary"
+									size="small"
+									disabled={!output.trim()}
+									onClick={() => void copyAnswer()}
+									title="Копировать (Alt+Shift+C)"
+									aria-keyshortcuts="Alt+Shift+C"
+								>
+									<Copy size={15} aria-hidden="true" /> Копировать
+								</Button>
+							</div>
+							<div className="p-3">
+								<Textarea
+									id={controlId + "-output"}
+									value={output}
+									onChange={(e) => setOutput(e.target.value)}
+									className="w-full min-h-40 bg-background"
+								/>
+							</div>
+						</section>
+						{answerSources.length > 0 && (
+							<section
+								className="rounded-lg border border-border p-3"
+								aria-label="Источники ответа"
 							>
-								{busy
-									? "Подготовка…"
-									: activeMode === "check"
-										? "Проверить ответ"
-										: activeMode === "translate"
-											? "Перевести"
-											: activeMode === "rewrite"
-												? "Переписать"
-												: "Подготовить ответ"}
-							</Button>
-						</div>
-					)}
-				</aside>
+								<h3 className="text-sm font-semibold">Источники ответа</h3>
+								<ul className="mt-2 space-y-2 text-sm">
+									{answerSources.map((source) => (
+										<li key={`${source.type}:${source.id}`}>
+											<strong>{source.title}</strong>
+											<p className="text-xs text-muted">
+												{sourceTypeLabel[source.type]}
+												{source.project ? ` · ${source.project}` : ""}
+												{source.version
+													? ` · Версия публикации: ${source.version}`
+													: ""}
+												{source.ref ? ` · ${source.ref}` : ""}
+											</p>
+										</li>
+									))}
+								</ul>
+							</section>
+						)}
+
+						{checked && (
+							<section className="space-y-3" aria-label="Результат проверки">
+								{checkGroups.map((group) => {
+									const grouped = issues.filter(
+										(issue) => issue.severity === group.severity,
+									);
+									if (!grouped.length) return null;
+									return (
+										<div key={group.severity}>
+											<h3 className="mb-2 text-sm font-semibold">
+												{group.title}
+											</h3>
+											{grouped.map((issue) => (
+												<div
+													key={issue.id}
+													className={`border-l-2 pl-3 text-sm ${group.className}`}
+												>
+													<strong>{issue.title}</strong>
+													<p>{issue.detail}</p>
+												</div>
+											))}
+										</div>
+									);
+								})}
+							</section>
+						)}
+						{output && (
+							<AIFeedback
+								key={`${output}:${projectId}`}
+								project={projectId}
+								language={language}
+								answer={output}
+								sourceIds={answerSources.map((source) => source.id)}
+							/>
+						)}
+
+						{!checked &&
+							issues.map((i) => (
+								<div
+									className="border-l-2 border-accent pl-3 text-sm"
+									key={i.id}
+								>
+									<strong>{i.title}</strong>
+									<p>{i.detail}</p>
+								</div>
+							))}
+					</>
+				)}
+			</div>
+			{activeMode !== "sources" && (
+				<div className="shrink-0 border-t border-border bg-surface px-4 py-3">
+					<Button
+						type="button"
+						disabled={
+							busy ||
+							!(input.trim() || (activeMode === "check" && output.trim()))
+						}
+						loading={busy}
+						onClick={() => void run()}
+						variant="primary"
+						className="w-full"
+					>
+						{busy
+							? "Подготовка…"
+							: activeMode === "check"
+								? "Проверить ответ"
+								: activeMode === "translate"
+									? "Перевести"
+									: activeMode === "rewrite"
+										? "Переписать"
+										: "Подготовить ответ"}
+					</Button>
+				</div>
 			)}
-		</>
+		</section>
 	);
 }

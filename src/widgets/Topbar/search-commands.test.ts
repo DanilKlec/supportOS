@@ -31,7 +31,7 @@ describe("global search commands", () => {
 			{ type: "navigate", to: "/project-emails", hash: "" },
 			{ type: "navigate", to: "/settings", hash: "" },
 			{ type: "create-bind" },
-			{ type: "navigate", to: "/binds", hash: "composer-answer" },
+			{ type: "navigate", to: "/assistant", hash: "composer-answer" },
 			{ type: "navigate", to: "/qc", hash: "materials" },
 		]);
 	});

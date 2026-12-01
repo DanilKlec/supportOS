@@ -362,7 +362,7 @@ for (const theme of ["dark", "light"]) {
 			["settings-security", "/settings#security", "Безопасность"],
 			["settings-data", "/settings#data", "Данные"],
 			["settings-integrations", "/settings#integrations", "Интеграции"],
-			["assistant", "/binds#composer-answer", "Помощник ответа"],
+			["assistant", "/assistant#composer-answer", "Помощник ответа"],
 			["admin-roles", "/admin#roles", "Роли и доступы"],
 			["admin-overview", "/admin", "Панель администратора"],
 			["admin-ai", "/admin#ai", "Обзор искусственного интеллекта"],

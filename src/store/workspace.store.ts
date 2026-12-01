@@ -12,7 +12,6 @@ export const DEFAULT_WORKSPACE_LAYOUT: WorkspaceLayoutSettings = {
 	showTopbar: true,
 	showSidebar: true,
 	showTabs: true,
-	showTranslatorWidget: true,
 	showSidebarFavorites: true,
 	showSidebarRecentFolders: true,
 	showSidebarTools: true,

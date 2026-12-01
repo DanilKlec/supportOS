@@ -15,7 +15,6 @@ import {
 	Sun,
 	UserRound,
 	Users,
-	Wrench,
 	X,
 } from "lucide-react";
 import {
@@ -57,9 +56,9 @@ type AppRoute =
 	| "/"
 	| "/translator"
 	| "/ai/assistant"
+	| "/assistant"
 	| "/ai/translator"
 	| "/ai/knowledge"
-	| "/sports-betting"
 	| "/bonus-tools"
 	| "/binds"
 	| "/health"
@@ -203,7 +202,6 @@ export function ToolsMenu() {
 					"Рабочее пространство": BookOpen,
 					Контент: LayoutGrid,
 					Команда: Users,
-					Инструменты: Wrench,
 					"Личный кабинет": UserRound,
 				}[space.title] ?? BookOpen,
 		})),

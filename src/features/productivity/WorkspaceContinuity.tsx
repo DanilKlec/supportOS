@@ -13,7 +13,7 @@ import {
 	DEFAULT_WORKSPACE_LAYOUT,
 	useWorkspaceStore,
 } from "@/store/workspace.store";
-import { can, routePermission } from "../../../shared/access.js";
+import { can, canAccessPage, routePermission } from "../../../shared/access.js";
 import { readPreference, usePreference, writePreference } from "./preferences";
 
 export function isEditable(target: EventTarget | null) {
@@ -36,23 +36,10 @@ export function WorkspaceContinuity() {
 		"sidebar-pixels",
 		290,
 	);
-	const [composerPixels, setComposerPixels] = usePreference(
-		"composer-pixels",
-		336,
-	);
 	const [focus, setFocus] = useState(false);
 	useEffect(() => {
 		if (actor) restoreWorkspaceDensity(readPreference(actor, "density", null));
 	}, [actor]);
-	useEffect(() => {
-		document.documentElement.style.setProperty(
-			"--composer-width",
-			`${Math.min(720, Math.max(320, composerPixels))}px`,
-		);
-		return () => {
-			document.documentElement.style.removeProperty("--composer-width");
-		};
-	}, [composerPixels]);
 	const [online, setOnline] = useState(navigator.onLine);
 	useEffect(() => {
 		if (!actor) return;
@@ -149,9 +136,9 @@ export function WorkspaceContinuity() {
 			if (route && can(access, routePermission(route))) {
 				event.preventDefault();
 				void navigate({ to: route });
-			} else if (mode && can(access, "tools")) {
+			} else if (mode && canAccessPage(access, "/assistant", `composer-${mode}`)) {
 				event.preventDefault();
-				void navigate({ to: "/binds", hash: `composer-${mode}` });
+				void navigate({ to: "/assistant", hash: `composer-${mode}` });
 			}
 		};
 		window.addEventListener("online", connection);
@@ -193,18 +180,6 @@ export function WorkspaceContinuity() {
 								step={10}
 								value={sidebarPixels}
 								onChange={(e) => setSidebarPixels(Number(e.target.value))}
-							/>
-						</label>
-						<label className="block">
-							Ширина помощника: {composerPixels}px
-							<input
-								className="block w-full"
-								type="range"
-								min={320}
-								max={720}
-								step={10}
-								value={composerPixels}
-								onChange={(e) => setComposerPixels(Number(e.target.value))}
 							/>
 						</label>
 						<label className="ui-field ">

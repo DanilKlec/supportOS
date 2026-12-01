@@ -16,6 +16,7 @@ import { Route as SharedBindsRouteImport } from './routes/shared-binds'
 import { Route as RecentRouteImport } from './routes/recent'
 import { Route as QcRouteImport } from './routes/qc'
 import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
+import { Route as ManualRouteImport } from './routes/manual'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as InboxRouteImport } from './routes/inbox'
@@ -25,6 +26,7 @@ import { Route as ContentRouteImport } from './routes/content'
 import { Route as BonusesRouteImport } from './routes/bonuses'
 import { Route as BonusToolsRouteImport } from './routes/bonus-tools'
 import { Route as BindsRouteImport } from './routes/binds'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
@@ -72,6 +74,11 @@ const ProjectEmailsRoute = ProjectEmailsRouteImport.update({
   path: '/project-emails',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MailRoute = MailRouteImport.update({
   id: '/mail',
   path: '/mail',
@@ -115,6 +122,11 @@ const BonusToolsRoute = BonusToolsRouteImport.update({
 const BindsRoute = BindsRouteImport.update({
   id: '/binds',
   path: '/binds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchiveRoute = ArchiveRouteImport.update({
@@ -177,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/archive': typeof ArchiveRoute
+  '/assistant': typeof AssistantRoute
   '/binds': typeof BindsRoute
   '/bonus-tools': typeof BonusToolsRoute
   '/bonuses': typeof BonusesRoute
@@ -186,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof InboxRoute
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
+  '/manual': typeof ManualRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -206,6 +220,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/archive': typeof ArchiveRoute
+  '/assistant': typeof AssistantRoute
   '/binds': typeof BindsRoute
   '/bonus-tools': typeof BonusToolsRoute
   '/bonuses': typeof BonusesRoute
@@ -215,6 +230,7 @@ export interface FileRoutesByTo {
   '/inbox': typeof InboxRoute
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
+  '/manual': typeof ManualRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -236,6 +252,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/archive': typeof ArchiveRoute
+  '/assistant': typeof AssistantRoute
   '/binds': typeof BindsRoute
   '/bonus-tools': typeof BonusToolsRoute
   '/bonuses': typeof BonusesRoute
@@ -245,6 +262,7 @@ export interface FileRoutesById {
   '/inbox': typeof InboxRoute
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
+  '/manual': typeof ManualRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -267,6 +285,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/archive'
+    | '/assistant'
     | '/binds'
     | '/bonus-tools'
     | '/bonuses'
@@ -276,6 +295,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/login'
     | '/mail'
+    | '/manual'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -296,6 +316,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/archive'
+    | '/assistant'
     | '/binds'
     | '/bonus-tools'
     | '/bonuses'
@@ -305,6 +326,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/login'
     | '/mail'
+    | '/manual'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -325,6 +347,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/archive'
+    | '/assistant'
     | '/binds'
     | '/bonus-tools'
     | '/bonuses'
@@ -334,6 +357,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/login'
     | '/mail'
+    | '/manual'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -355,6 +379,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   ArchiveRoute: typeof ArchiveRoute
+  AssistantRoute: typeof AssistantRoute
   BindsRoute: typeof BindsRoute
   BonusToolsRoute: typeof BonusToolsRoute
   BonusesRoute: typeof BonusesRoute
@@ -364,6 +389,7 @@ export interface RootRouteChildren {
   InboxRoute: typeof InboxRoute
   LoginRoute: typeof LoginRoute
   MailRoute: typeof MailRoute
+  ManualRoute: typeof ManualRoute
   ProjectEmailsRoute: typeof ProjectEmailsRoute
   QcRoute: typeof QcRoute
   RecentRoute: typeof RecentRoute
@@ -432,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectEmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mail': {
       id: '/mail'
       path: '/mail'
@@ -493,6 +526,13 @@ declare module '@tanstack/react-router' {
       path: '/binds'
       fullPath: '/binds'
       preLoaderRoute: typeof BindsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/archive': {
@@ -579,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   ArchiveRoute: ArchiveRoute,
+  AssistantRoute: AssistantRoute,
   BindsRoute: BindsRoute,
   BonusToolsRoute: BonusToolsRoute,
   BonusesRoute: BonusesRoute,
@@ -588,6 +629,7 @@ const rootRouteChildren: RootRouteChildren = {
   InboxRoute: InboxRoute,
   LoginRoute: LoginRoute,
   MailRoute: MailRoute,
+  ManualRoute: ManualRoute,
   ProjectEmailsRoute: ProjectEmailsRoute,
   QcRoute: QcRoute,
   RecentRoute: RecentRoute,

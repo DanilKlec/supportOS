@@ -16,7 +16,7 @@ export const spaces = [
 			{ label: "Личный архив", to: "/archive" },
 			{
 				label: "Помощник ответа",
-				to: "/binds",
+				to: "/assistant",
 				hash: "composer-answer",
 				permission: "composer.use",
 			},
@@ -39,10 +39,6 @@ export const spaces = [
 		items: [
 			{ label: "Активность", to: "/team" },
 		],
-	},
-	{
-		title: "Инструменты",
-		items: [{ label: "Спортивные ставки", to: "/sports-betting" }],
 	},
 	{
 		title: "Личный кабинет",
@@ -70,8 +66,10 @@ export type SpaceItem = {
 export function canonicalPage(path: string, hash = "") {
 	path = path.replace(/\/+$/, "") || "/";
 	hash = hash.replace(/^#/, "");
-	if (path === "/" && (hash.startsWith("bind=") || hash.startsWith("composer")))
+	if (path === "/" && hash.startsWith("bind="))
 		return { to: "/binds", hash };
+	if (["/", "/binds"].includes(path) && hash.startsWith("composer"))
+		return { to: "/assistant", hash };
 	const legacyAI: Record<string, string> = {
 		knowledge: "knowledge",
 		rules: "rules",
@@ -125,7 +123,7 @@ export function spaceFor(path: string) {
 			path,
 		)
 	)
-		return spaces[4];
+		return spaces[3];
 	return spaces.find((s) => s.items.some((i) => i.to === path));
 }
 
