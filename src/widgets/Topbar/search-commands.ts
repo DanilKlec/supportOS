@@ -2,13 +2,7 @@ import { normalizeSearchValue } from "@/shared/lib/bind-search";
 import { can, canAccessPage } from "../../../shared/access.js";
 
 export interface SearchCommand {
-	id:
-		| "user"
-		| "project"
-		| "settings"
-		| "create-bind"
-		| "assistant"
-		| "materials";
+	id: "user" | "project" | "settings" | "create-bind" | "materials";
 	label: string;
 	description: string;
 	keywords: string;
@@ -53,13 +47,6 @@ export function searchCommands(access: unknown, query = ""): SearchCommand[] {
 			description: "Открыть форму нового бинда",
 			keywords: "новый бинд добавить материал",
 			action: { type: "create-bind" },
-		},
-		{
-			id: "assistant",
-			label: "Открыть Помощник",
-			description: "Подготовить ответ клиенту",
-			keywords: "помощник assistant ai ответ composer",
-			action: { type: "navigate", to: "/assistant", hash: "composer-answer" },
 		},
 		{
 			id: "materials",

@@ -263,12 +263,32 @@
 .dashboard-utilities svg {
 	color: var(--color-muted);
 }
-.dashboard-help {
-	margin-top: 12px;
+.dashboard-help-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
 }
-.dashboard-help a {
-	background: transparent;
+.dashboard-help-card {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	min-height: 68px;
+	gap: 10px;
+}
+.dashboard-help-card .dashboard-icon {
+	margin: 0;
+}
+.dashboard-help-copy {
+	display: grid;
+	min-width: 0;
+}
+.dashboard-help-card > svg {
 	color: var(--color-muted);
+}
+@media (max-width: 520px) {
+	.dashboard-help-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 .dashboard :is(a, button):focus-visible {
 	outline: 2px solid var(--color-accent);

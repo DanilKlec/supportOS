@@ -21,7 +21,6 @@ import {
 	RefreshCw,
 	ShieldCheck,
 	SlidersHorizontal,
-	Sparkles,
 	UserRound,
 } from "lucide-react";
 import { chatwootService } from "@/services/chatwoot.service";
@@ -55,14 +54,6 @@ const sections = [
 				description: "Входящие и ответы с общих ящиков",
 				icon: Mail,
 				tone: "green",
-			},
-			{
-				to: "/assistant",
-				hash: "composer-answer",
-				label: "Помощник ответа",
-				description: "Подготовка, проверка и перевод текста",
-				icon: Sparkles,
-				tone: "violet",
 			},
 		],
 	},
@@ -200,27 +191,7 @@ export function DashboardPage() {
 									/>
 								</Link>
 							)}
-							{canAccessPage(access, "/assistant", "composer-answer") && (
-								<Link
-									to="/assistant"
-									hash="composer-answer"
-									className="ui-button ui-button--secondary"
-								>
-									<Sparkles size={16} aria-hidden="true" /> Подготовить ответ
-								</Link>
-							)}
 						</div>
-						<nav
-							className="dashboard-utilities dashboard-help"
-							aria-label="Справка"
-						>
-							<Link to="/manual">
-								<BookOpen size={16} aria-hidden="true" /> Мануал по работе
-							</Link>
-							<a href="/2fa.html">
-								<ShieldCheck size={16} aria-hidden="true" /> Настройка 2FA
-							</a>
-						</nav>
 					</div>
 					{canOpenChats && (
 						<section
@@ -258,6 +229,53 @@ export function DashboardPage() {
 						</section>
 					)}
 				</header>
+				<section
+					className="dashboard-section"
+					aria-labelledby="dashboard-help-heading"
+				>
+					<h2 id="dashboard-help-heading">Справка</h2>
+					<div className="dashboard-help-grid">
+						<Link
+							className="dashboard-card dashboard-help-card"
+							to="/manual"
+							aria-labelledby="dashboard-manual-label"
+						>
+							<span className="dashboard-icon" data-tone="blue">
+								<BookOpen size={19} aria-hidden="true" />
+							</span>
+							<span className="dashboard-help-copy">
+								<span
+									id="dashboard-manual-label"
+									className="dashboard-card-title"
+								>
+									Мануал по работе
+								</span>
+								<span className="dashboard-card-description">
+									Чаты, бинды, почта и справочники
+								</span>
+							</span>
+							<ArrowUpRight size={17} aria-hidden="true" />
+						</Link>
+						<a
+							className="dashboard-card dashboard-help-card"
+							href="/2fa.html"
+							aria-labelledby="dashboard-2fa-label"
+						>
+							<span className="dashboard-icon" data-tone="green">
+								<ShieldCheck size={19} aria-hidden="true" />
+							</span>
+							<span className="dashboard-help-copy">
+								<span id="dashboard-2fa-label" className="dashboard-card-title">
+									Настройка 2FA
+								</span>
+								<span className="dashboard-card-description">
+									Подключение Google Authenticator
+								</span>
+							</span>
+							<ArrowUpRight size={17} aria-hidden="true" />
+						</a>
+					</div>
+				</section>
 				{sections.map(({ title, cards }) => {
 					const visible = cards.filter((card) =>
 						canAccessPage(access, card.to, "hash" in card ? card.hash : ""),

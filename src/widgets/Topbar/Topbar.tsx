@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	BookOpen,
-	BookOpenText,
 	LogIn,
 	LogOut,
 	Mail,
@@ -899,12 +898,6 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					>
 						<Search size={19} />
 					</IconButton>
-					{canAccessPage(access, "/manual") && (
-						<Link to="/manual" title="Мануал" aria-label="Мануал" className="ui-button ui-button--ghost min-h-10 gap-1.5 text-muted hover:text-foreground">
-							<BookOpenText size={17} aria-hidden="true" />
-							<span>Мануал</span>
-						</Link>
-					)}
 
 					{authConfigured &&
 						(authSession ? (

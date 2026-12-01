@@ -30,7 +30,13 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	).toBeVisible();
 	const homeLogo = page.getByRole("link", { name: "SupportOS — на главную" });
 	await expect(homeLogo).toBeVisible();
-	const help = page.getByRole("navigation", { name: "Справка" });
+	const help = page.getByRole("region", { name: "Справка" });
+	await expect(
+		page.getByRole("banner").getByRole("link", { name: /Мануал/ }),
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("link", { name: /Помощник ответа|Подготовить ответ/ }),
+	).toHaveCount(0);
 	await expect(
 		help.getByRole("link", { name: "Мануал по работе" }),
 	).toBeInViewport();
@@ -52,26 +58,14 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	await expect(
 		page.getByRole("heading", { name: "Главная", exact: true }),
 	).toBeVisible();
-	await page.getByRole("link", { name: /Помощник ответа/ }).click();
-	await expect(page).toHaveURL("/assistant#composer-answer");
-	await expect(
-		page.getByRole("heading", { name: "Помощник ответа", exact: true }),
-	).toBeVisible();
-	await expect(
-		page.getByRole("heading", { name: "Пространство биндов" }),
-	).toHaveCount(0);
-	await expect(
-		page.getByRole("textbox", { name: "Сообщение клиента" }),
-	).toBeVisible();
-	await expect(
-		page.getByRole("link", { name: "Мануал", exact: true }),
-	).toHaveAttribute("href", "/manual");
-	await homeLogo.click();
 	await help.getByRole("link", { name: "Мануал по работе" }).click();
 	await expect(page).toHaveURL("/manual");
 	await expect(
 		page.getByRole("heading", { name: "Мануал SupportOS" }),
 	).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Помощник ответа" }),
+	).toHaveCount(0);
 	const setup = page.getByRole("region", { name: "Настройка 2FA" });
 	await expect(setup.getByText(/Введите шестизначный код/)).toBeVisible();
 	await expect(

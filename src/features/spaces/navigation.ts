@@ -14,12 +14,6 @@ export const spaces = [
 			{ label: "Чаты", to: "/inbox" },
 			{ label: "Почта", to: "/mail" },
 			{ label: "Личный архив", to: "/archive" },
-			{
-				label: "Помощник ответа",
-				to: "/assistant",
-				hash: "composer-answer",
-				permission: "composer.use",
-			},
 		],
 	},
 	{

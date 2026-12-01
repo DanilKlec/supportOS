@@ -7,7 +7,7 @@ const access = (permissions: string[], status = "active") => ({
 });
 
 describe("global search commands", () => {
-	it("offers the six commands using existing destinations and actions", () => {
+	it("offers commands using existing destinations and actions", () => {
 		const commands = searchCommands(
 			access([
 				"work",
@@ -23,7 +23,6 @@ describe("global search commands", () => {
 			"Открыть проект",
 			"Открыть настройки",
 			"Создать бинд",
-			"Открыть Помощник",
 			"Открыть QC → Материалы",
 		]);
 		expect(commands.map((command) => command.action)).toEqual([
@@ -31,7 +30,6 @@ describe("global search commands", () => {
 			{ type: "navigate", to: "/project-emails", hash: "" },
 			{ type: "navigate", to: "/settings", hash: "" },
 			{ type: "create-bind" },
-			{ type: "navigate", to: "/assistant", hash: "composer-answer" },
 			{ type: "navigate", to: "/qc", hash: "materials" },
 		]);
 	});
@@ -69,19 +67,13 @@ describe("global search commands", () => {
 		expect(searchCommands(undefined)).toEqual([]);
 	});
 
-	it("requires both Workspace and composer permissions for the Assistant", () => {
-		for (const permissions of [["binds.read"], ["composer.use"], ["tools"]]) {
-			expect(
-				searchCommands(access(permissions)).some(
-					(command) => command.id === "assistant",
-				),
-			).toBe(false);
-		}
+	it("hides the assistant from search even for staff with access", () => {
 		expect(
-			searchCommands(access(["binds.read", "composer.use"])).some(
-				(command) => command.id === "assistant",
+			searchCommands(
+				access(["work", "binds.read", "composer.use"]),
+				"помощник",
 			),
-		).toBe(true);
+		).toEqual([]);
 	});
 
 	it("uses the existing bonus project picker when email access is unavailable", () => {
@@ -112,9 +104,6 @@ describe("global search commands", () => {
 		expect(
 			searchCommands(support, " НОВЫЙ   БИНД ").map((command) => command.id),
 		).toEqual(["create-bind"]);
-		expect(
-			searchCommands(support, "AI ответ").map((command) => command.id),
-		).toEqual(["assistant"]);
 		expect(searchCommands(support, "QC → Материалы")).toEqual([]);
 		expect(
 			searchCommands(access(["knowledge.write"]), "QC → Материалы").map(

@@ -171,7 +171,7 @@ it("shows one Commands group above content results in the existing search", () =
 		within(screen.getByRole("group", { name: "Команды" })).getAllByRole(
 			"option",
 		),
-	).toHaveLength(6);
+	).toHaveLength(5);
 	fireEvent.change(input, { target: { value: "материал" } });
 	const list = screen.getByRole("listbox", { name: "Результаты поиска" });
 	const groups = within(list).getAllByRole("group");
@@ -191,7 +191,6 @@ it.each([
 	["Открыть пользователя", "/admin", "users"],
 	["Открыть проект", "/project-emails", ""],
 	["Открыть настройки", "/settings", ""],
-	["Открыть Помощник", "/assistant", "composer-answer"],
 	["Открыть QC → Материалы", "/qc", "materials"],
 ])("executes %s through existing navigation and closes search", (name, to, hash) => {
 	setup();
@@ -269,7 +268,7 @@ it("shows the same commands inside the existing mobile dialog and restores scrol
 	fireEvent.click(screen.getByRole("button", { name: "Поиск" }));
 	const dialog = screen.getByRole("dialog", { name: "Поиск материалов" });
 	expect(screen.getAllByRole("listbox")).toHaveLength(1);
-	expect(within(dialog).getAllByRole("option")).toHaveLength(6);
+	expect(within(dialog).getAllByRole("option")).toHaveLength(5);
 	expect(document.body.style.overflow).toBe("hidden");
 	const input = within(dialog).getByRole("textbox", {
 		name: "Глобальный поиск",

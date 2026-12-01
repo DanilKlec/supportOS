@@ -55,8 +55,6 @@ type AppRoute =
 	| "/settings/users"
 	| "/"
 	| "/translator"
-	| "/ai/assistant"
-	| "/assistant"
 	| "/ai/translator"
 	| "/ai/knowledge"
 	| "/bonus-tools"

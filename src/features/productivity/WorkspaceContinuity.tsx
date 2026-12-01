@@ -13,7 +13,7 @@ import {
 	DEFAULT_WORKSPACE_LAYOUT,
 	useWorkspaceStore,
 } from "@/store/workspace.store";
-import { can, canAccessPage, routePermission } from "../../../shared/access.js";
+import { can, routePermission } from "../../../shared/access.js";
 import { readPreference, usePreference, writePreference } from "./preferences";
 
 export function isEditable(target: EventTarget | null) {
@@ -130,15 +130,9 @@ export function WorkspaceContinuity() {
 					Digit4: "/bonus-tools",
 				} as const
 			)[event.code as "Digit1"];
-			const mode = (
-				{ KeyA: "answer", KeyT: "translate", KeyR: "answer" } as const
-			)[event.code as "KeyA"];
 			if (route && can(access, routePermission(route))) {
 				event.preventDefault();
 				void navigate({ to: route });
-			} else if (mode && canAccessPage(access, "/assistant", `composer-${mode}`)) {
-				event.preventDefault();
-				void navigate({ to: "/assistant", hash: `composer-${mode}` });
 			}
 		};
 		window.addEventListener("online", connection);
@@ -231,10 +225,7 @@ export function WorkspaceContinuity() {
 							["P", "Закрепить / открепить"],
 							["← / →", "Переключить язык ответа"],
 							["Alt 1 / 2 / 3 / 4", "Бинды / Почты / Бонусы / Калькулятор"],
-							["Alt A / R", "Помощник: ответ"],
-							["Alt T", "Помощник: перевод"],
 							["Ctrl / ⌘ Enter", "Выполнить в помощнике"],
-							["Alt + Shift + C", "Копировать готовый ответ помощника"],
 							["Esc", "Закрыть верхний диалог"],
 						].map(([key, label]) => (
 							<div key={key} className="flex justify-between gap-4">
