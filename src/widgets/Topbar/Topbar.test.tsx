@@ -142,27 +142,42 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-it("keeps Russian global navigation labels on the existing routes", () => {
+it("uses the logo as the only direct navigation link in the header", () => {
 	setup();
-	const navigation = within(
-		screen.getByRole("navigation", { name: "Пространства" }),
-	);
+	const header = within(screen.getByRole("banner"));
+	expect(header.getAllByRole("link")).toHaveLength(1);
 	expect(
-		navigation.getByRole("link", { name: "Бинды" }).getAttribute("href"),
-	).toBe("/binds");
-	expect(navigation.queryByRole("link", { name: "Главная" })).toBeNull();
-	expect(
-		screen
+		header
 			.getByRole("link", { name: "SupportOS — на главную" })
 			.getAttribute("href"),
 	).toBe("/");
 	expect(
-		navigation
-			.getByRole("link", { name: "Администрирование" })
-			.getAttribute("href"),
-	).toBe("/admin");
-	expect(navigation.queryByRole("link", { name: "Workspace" })).toBeNull();
-	expect(navigation.queryByRole("link", { name: "Admin" })).toBeNull();
+		header.queryByRole("button", { name: "Открыть меню пространства" }),
+	).toBeNull();
+});
+
+it("shows sign-out only after opening the account disclosure", () => {
+	const search = setup();
+	act(() => useAuthStore.setState({ configured: true }));
+	const account = screen.getByRole("button", { name: "Меню аккаунта" });
+	expect(
+		screen.queryByRole("button", { name: "Выйти из аккаунта" }),
+	).toBeNull();
+	fireEvent.click(account);
+	expect(screen.getByText("test@example.com")).toBeTruthy();
+	expect(
+		screen.getByRole("button", { name: "Выйти из аккаунта" }),
+	).toBeTruthy();
+	fireEvent.focusIn(search);
+	expect(
+		screen.queryByRole("button", { name: "Выйти из аккаунта" }),
+	).toBeNull();
+	fireEvent.click(account);
+	fireEvent.keyDown(document, { key: "Escape" });
+	expect(
+		screen.queryByRole("button", { name: "Выйти из аккаунта" }),
+	).toBeNull();
+	expect(document.activeElement).toBe(account);
 });
 
 it("shows one Commands group above content results in the existing search", () => {

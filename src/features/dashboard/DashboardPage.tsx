@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { chatwootService } from "@/services/chatwoot.service";
 import { useAuthStore } from "@/store/auth.store";
+import { ToolsMenu } from "@/widgets/Topbar/ToolsMenu";
 import { can, canAccessPage } from "../../../shared/access.js";
 import { workspaceReferences } from "../spaces/navigation";
 import "./dashboard.css";
@@ -330,6 +331,7 @@ export function DashboardPage() {
 						>
 							<Keyboard size={16} aria-hidden="true" /> Горячие клавиши
 						</button>
+						<ToolsMenu />
 					</div>
 				</section>
 			</div>

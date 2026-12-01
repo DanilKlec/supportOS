@@ -100,6 +100,7 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 			)
 				return block();
 			network.reads.add(`${path}${action ? `?action=${action}` : ""}`);
+			if (path === "/api/notifications") return json({ notices: [] });
 			if (path === "/api/chatwoot" && action === "health")
 				return json({ configured: false });
 			if (path === "/api/chatwoot" && action === "dashboard-summary")

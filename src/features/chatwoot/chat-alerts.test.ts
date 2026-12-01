@@ -20,8 +20,8 @@ test("alerts for newly assigned chats and recent incoming messages, independent 
 		chat(1, 11), chat(2, 21, 1), chat(3, 31, 0, true), chat(4, 40),
 	], now);
 	expect(next.alerts).toEqual([
-		{ key: "1:message:11", assignment: false },
-		{ key: "4:assigned", assignment: true },
+		{ key: "1:message:11", assignment: false, conversationId: 1 },
+		{ key: "4:assigned", assignment: true, conversationId: 4 },
 	]);
 	expect(getChatAlerts(next.next, [chat(1, 11), chat(4, 40)], now).alerts).toEqual([]);
 });

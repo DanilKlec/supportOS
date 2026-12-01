@@ -26,7 +26,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AmbientMotionButton } from "@/components/brand/AmbientBackground";
-import { IconButton } from "@/components/ui";
+import { Button, IconButton } from "@/components/ui";
 import {
 	type SpaceItem,
 	spaces,
@@ -423,11 +423,10 @@ export function ToolsMenu() {
 			];
 	return (
 		<>
-			<IconButton
+			<Button
 				ref={buttonRef}
 				type="button"
-				label="Открыть меню пространства"
-				title="Меню"
+				aria-label="Открыть меню пространства"
 				aria-haspopup="dialog"
 				aria-expanded={open}
 				aria-controls={menuId}
@@ -438,8 +437,8 @@ export function ToolsMenu() {
 				}}
 				variant="ghost"
 			>
-				<Menu size={19} strokeWidth={1.6} aria-hidden="true" />
-			</IconButton>
+				<Menu size={16} strokeWidth={1.7} aria-hidden="true" /> Меню пространства
+			</Button>
 			{open &&
 				createPortal(
 					<div className="fixed inset-0 z-[80]">
@@ -463,11 +462,8 @@ export function ToolsMenu() {
 										id="workspace-menu-title"
 										className="text-sm font-semibold"
 									>
-										Меню
-									</h2>
-									<p className="mt-1 text-xs text-muted">
 										Разделы и инструменты
-									</p>
+									</h2>
 								</div>
 								<IconButton
 									type="button"

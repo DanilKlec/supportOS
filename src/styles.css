@@ -113,17 +113,17 @@ html[data-palette="glass"] {
 [data-palette="glass"] :is(.app-shell, .account-page, .mail-workspace, .supportos-inbox, .login-scene) {
   background: var(--glass-wash), var(--color-background);
 }
-[data-palette="glass"] :is(.product-topbar, .workspace-dock, .workspace-library, .chat-rail, .mail-top, .mail-sidebar, .mail-project-rail, .account-sections > section, .login-card) {
+[data-palette="glass"] :is(.workspace-dock, .workspace-library, .chat-rail, .mail-top, .mail-sidebar, .mail-project-rail, .account-sections > section, .login-card) {
   background: var(--glass-sheen), var(--glass-panel);
   box-shadow: inset 0 1px rgb(255 255 255 / 13%);
 }
-[data-palette="glass"] :is(.product-topbar, .login-card, .modal-dialog, .mail-modal) {
+[data-palette="glass"] :is(.login-card, .modal-dialog, .mail-modal) {
   background: var(--glass-sheen), color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: blur(16px);
 }
 @media (prefers-reduced-transparency: reduce) {
   html[data-palette="glass"] { --glass-panel: var(--color-surface); --glass-sheen: none; }
-  [data-palette="glass"] :is(.product-topbar, .login-card, .modal-dialog, .mail-modal) {
+  [data-palette="glass"] :is(.login-card, .modal-dialog, .mail-modal) {
     background: var(--color-surface);
     backdrop-filter: none;
   }
@@ -359,9 +359,6 @@ textarea.ui-input { height:auto; padding:10px var(--ui-control-padding-x); line-
 @media(max-width:639px) { .ui-actions { flex-wrap:wrap; } .ui-actions > :is(button,a,summary) { max-width:100%; white-space:normal; } }
 
 /* Product template v4: shared surfaces and responsive page composition. */
-.product-topbar { height:58px; gap:12px; padding-inline:14px; }
-.product-topbar input { border-radius:10px; background:var(--color-surface); }
-.product-topbar .max-w-2xl { max-width:420px; }
 .workspace-main { font-size:14px; }
 .supportos-page-scroll { --page-content-width:100%; padding-inline:24px; }
 .workspace-main :where(h1) { font-size:24px; letter-spacing:-.035em; font-weight:700; }
@@ -409,13 +406,10 @@ textarea.ui-input { height:auto; padding:10px var(--ui-control-padding-x); line-
 .content-stats strong { font-size:28px; letter-spacing:-.04em; }
 .reference-toolbar { padding:16px 24px; background:transparent; }
 @media (max-width:900px) { .context-sidebar { width:210px; } [data-page="/content"] .content-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:767px) { .context-sidebar { display:none; } .context-mobile { display:block; padding:8px 16px 0; border-bottom:1px solid var(--color-border); } .supportos-page-scroll { padding-inline:16px; } .bind-context { position:static; } .reference-toolbar,.space-header { padding-inline:16px; } .product-topbar { gap:8px; padding-inline:10px; } }
+@media (max-width:767px) { .context-sidebar { display:none; } .context-mobile { display:block; padding:8px 16px 0; border-bottom:1px solid var(--color-border); } .supportos-page-scroll { padding-inline:16px; } .bind-context { position:static; } .reference-toolbar,.space-header { padding-inline:16px; } }
 @media (max-width:639px) { .workspace-main :where(h1) { font-size:21px; } }
-.product-spaces { display:flex; align-items:center; gap:3px; }
-.product-spaces .space-tab { min-height:var(--ui-control-small-height); padding-inline:var(--ui-control-padding-x); font-size:11px; }
 .activity-card > h2 { margin:-16px -16px 12px; padding:14px 16px; border-bottom:1px solid var(--color-border); font-size:13px; }
 .monitor-page { font-variant-numeric:tabular-nums; }
-@media (max-width:767px) { .product-spaces { display:none; } }
 .bind-answer-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:20px; padding-top:14px; border-top:1px solid var(--color-border); font-size:11px; color:var(--color-muted); }
 .settings-page section { border-radius:14px; }
 @media (max-width:639px) { .bind-viewer > .fixed { bottom:54px; } }

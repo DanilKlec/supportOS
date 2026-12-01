@@ -90,7 +90,7 @@ it("does not share request or response state between concurrent calls", async ()
 	expect(results[1].end).toHaveBeenCalledExactlyOnceWith("Bearer synthetic-1");
 });
 
-it("keeps the Chatwoot proxy and webhook within the Hobby entry limit", () => {
+it("keeps the API entries within the Hobby limit", () => {
 	const entries = readdirSync(new URL("../../api/", import.meta.url), { recursive: true })
 		.filter((file) => /\.(?:[cm]?[jt]s|py|go|rb|rs)$/.test(file))
 		.map((file) => file.replaceAll("\\", "/"))
@@ -102,6 +102,7 @@ it("keeps the Chatwoot proxy and webhook within the Hobby entry limit", () => {
 		"chatwoot/index.js",
 		"content/index.js",
 		"google-sheets/fetch.js",
+		"notifications/index.js",
 		"projects/index.js",
 		"registration/index.js",
 		"sports-betting/live.js",

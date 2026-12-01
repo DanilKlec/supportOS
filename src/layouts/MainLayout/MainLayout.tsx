@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { PersonalLibrary } from "@/features/productivity/PersonalLibrary";
+import { NotificationDelivery } from "@/features/notifications/NotificationDelivery";
 import { SelectionActions } from "@/features/productivity/SelectionActions";
 import { WorkspaceContinuity } from "@/features/productivity/WorkspaceContinuity";
 import { WorkspaceSharedBindsSync } from "@/features/shared-binds/WorkspaceSharedBindsSync";
@@ -97,6 +98,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 
 	return (
 		<div className="app-shell flex h-dvh flex-col">
+			{actor && <NotificationDelivery key={actor} userId={actor} />}
 			<WorkspaceContinuity key={actor} />
 			<PersonalLibrary key={`library-${actor}`} />
 			{pathname === "/binds" && <SelectionActions key={`selection-${actor}`} />}

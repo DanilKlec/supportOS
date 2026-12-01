@@ -38,7 +38,7 @@ import { MailAccountPicker } from "./MailAccountPicker";
 import { emptyMailDraft, MailComposer } from "./MailComposer";
 import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
-import { useMailNotificationPreference } from "./useMailNotificationPreference";
+import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
@@ -94,8 +94,6 @@ export function MailWorkspace() {
 	const [openRow, setOpenRow] = useState<{ boxId: string; row: MailRow }>();
 	const [composer, setComposer] = useState<OpenComposer>();
 	const [notice, setNotice] = useState("");
-	const [desktopAlerts, setDesktopAlerts] =
-		useMailNotificationPreference(userId);
 	const lastDates = useRef(new Map<string, number>());
 	const list = useQuery({
 		queryKey: ["mail", "list", userId],
@@ -429,14 +427,9 @@ export function MailWorkspace() {
 			lastDates.current.set(status.id, Math.max(previous ?? 0, date));
 		}
 		if (!arrivals.length) return;
-		const message =
-			arrivals.length === 1
-				? `Новая почта в ${list.data?.mailboxes.find(({ id }) => id === arrivals[0])?.address ?? "ящике"}`
-				: `Новая почта в ${arrivals.length} ящиках`;
-		setNotice(message);
 		for (const mailbox of arrivals)
 			void client.invalidateQueries({ queryKey: ["mail", "folder", mailbox] });
-	}, [stats.data, client, list.data]);
+	}, [stats.data, client]);
 	useEffect(() => {
 		if (
 			!selectedBox ||
@@ -501,35 +494,11 @@ export function MailWorkspace() {
 							<RefreshCw size={17} />
 						</button>
 					)}
-					{box && typeof Notification !== "undefined" && (
-						<button
-							type="button"
-							className="mail-icon"
-							aria-pressed={desktopAlerts}
-							aria-label="Уведомления браузера"
-							title="Уведомления браузера"
-							onClick={async () => {
-								if (desktopAlerts) {
-									setDesktopAlerts(false);
-									return;
-								}
-								try {
-									const permission = await Notification.requestPermission();
-									setDesktopAlerts(permission === "granted");
-									if (permission !== "granted")
-										setNotice(
-											"Уведомления браузера отключены. Новые письма видны в разделе «Почта».",
-										);
-								} catch {
-									setNotice(
-										"Этот браузер показывает обновления в разделе «Почта».",
-									);
-								}
-							}}
-						>
-							<Bell size={18} />
-						</button>
-					)}
+
+					<button type="button" className="mail-icon" aria-label="Уведомления" title="Уведомления"
+						onClick={() => window.dispatchEvent(new Event(openNotificationCenterEvent))}>
+						<Bell size={18} aria-hidden="true" />
+					</button>
 				</div>
 			</header>
 			{notice && (

@@ -66,6 +66,7 @@ test("bind keyboard copy, edit, search and help work without production writes",
 	await page.keyboard.press("Control+k");
 	await expect(search).toBeFocused();
 	await search.press("Escape");
+	await page.getByRole("link", { name: "SupportOS — на главную" }).click();
 	await page
 		.getByRole("button", { name: "Открыть меню пространства", exact: true })
 		.click();

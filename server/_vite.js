@@ -6,6 +6,7 @@ import binds from './binds/index.js';
 import content from './content/index.js';
 import projects from './projects/index.js';
 import registration from './registration/index.js';
+import notifications from './notifications/index.js';
 
 const routes = new Map([
  ['/api/accounts', accounts],
@@ -15,6 +16,7 @@ const routes = new Map([
  ['/api/content', content],
  ['/api/projects', projects],
  ['/api/registration', registration],
+ ['/api/notifications', notifications],
 ]);
 export function workspaceApiPlugin() {
  return {name:'supportos-workspace-api',configureServer(server) {

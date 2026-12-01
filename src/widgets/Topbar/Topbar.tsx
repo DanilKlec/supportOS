@@ -1,16 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import {
-	BookOpen,
-	LogIn,
-	LogOut,
-	Mail,
-	MessagesSquare,
-	Search,
-	ShieldCheck,
-	SlidersHorizontal,
-	X,
-} from "lucide-react";
+import { LogIn, Search, X } from "lucide-react";
 import {
 	type KeyboardEvent as ReactKeyboardEvent,
 	useCallback,
@@ -44,13 +34,32 @@ import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 import { can, canAccessPage } from "../../../shared/access.js";
+import { AccountMenu } from "./AccountMenu";
 import { type CatalogResult, catalogResults } from "./search-catalog";
 import { type SearchCommand, searchCommands } from "./search-commands";
-import { ToolsMenu } from "./ToolsMenu";
+import "./workspace-navigation.css";
 
 type SearchSection = SpaceItem & {
 	group: string;
 	destination?: WorkspaceSearchDestination;
+};
+
+const sectionLabels: Record<string, string> = {
+	"/binds": "База знаний",
+	"/favorites": "Избранное",
+	"/recent": "Недавние материалы",
+	"/archive": "Личный архив",
+	"/inbox": "Чаты",
+	"/mail": "Рабочая почта",
+	"/qc": "Контроль качества",
+	"/health": "Качество материалов",
+	"/admin": "Администрирование",
+	"/team": "Активность команды",
+	"/bonuses": "Бонусы",
+	"/project-emails": "Почты проектов",
+	"/settings": "Личный кабинет",
+	"/manual": "Мануал",
+	"/assistant": "Помощник ответа",
 };
 
 function getShortcutLabel() {
@@ -253,7 +262,10 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const authConfigured = useAuthStore((s) => s.configured);
 	const authSession = useAuthStore((s) => s.session);
 	const access = authSession?.user.access;
-	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const pathname = useRouterState({
+		select: (s) => s.location.pathname.replace(/\/+$/, "") || "/",
+	});
+	const sectionLabel = sectionLabels[pathname];
 	const enabled = searchFocused || mobileSearchOpen;
 	const searchValue = useKnowledgeStore((s) => s.search);
 	const setSearch = useKnowledgeStore((s) => s.setSearch);
@@ -275,13 +287,19 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	});
 	const emails = useQuery({
 		queryKey: ["shared-publication", authSession?.user.id, "emails", "shared"],
-		enabled: catalogSearch && (kind === "all" || kind === "email") && can(access, "projects.read"),
+		enabled:
+			catalogSearch &&
+			(kind === "all" || kind === "email") &&
+			can(access, "projects.read"),
 		staleTime: 60000,
 		queryFn: () => contentApi("emails"),
 	});
 	const bonuses = useQuery({
 		queryKey: ["search-bonuses", authSession?.user.id],
-		enabled: catalogSearch && (kind === "all" || kind === "bonus") && can(access, "bonuses.read"),
+		enabled:
+			catalogSearch &&
+			(kind === "all" || kind === "bonus") &&
+			can(access, "bonuses.read"),
 		staleTime: 60000,
 		queryFn: async () => {
 			const [shared, personal] = await Promise.all([
@@ -763,7 +781,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 												? "/project-emails"
 												: preview.resultKind === "bonus"
 													? "/bonuses"
-																: "/binds",
+													: "/binds",
 									});
 									setPreview(null);
 								}}
@@ -775,171 +793,33 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					</BaseModal>
 				)}
 
-			<header className="product-topbar relative flex items-center border-b border-border bg-surface/95 text-foreground backdrop-blur">
-				<Link
-					to="/"
-					title="На главную"
-					aria-label="SupportOS — на главную"
-					className="product-brand"
-				>
-					<SupportOSLogo className="h-7 w-7 shrink-0" />
-					<span className="hidden sm:inline">SupportOS</span>
-				</Link>
-
-				<nav className="product-spaces" aria-label="Пространства">
-					{[
-						{ to: "/binds", label: "Бинды", icon: BookOpen },
-						{ to: "/inbox", label: "Чаты", icon: MessagesSquare },
-						{ to: "/mail", label: "Почта", icon: Mail },
-						{ to: "/qc", label: "QC", icon: ShieldCheck },
-						{ to: "/admin", label: "Администрирование", icon: SlidersHorizontal },
-					]
-						.filter((item) => canAccessPage(access, item.to))
-						.map(({ icon: Icon, ...item }) => (
-							<Link
-								key={item.to}
-								to={item.to}
-								title={item.label}
-								className="product-space-link"
-								aria-current={
-									(
-										item.to === "/qc"
-											? [
-													"/qc",
-													"/content",
-													"/shared-binds",
-													"/health",
-												].includes(pathname)
-											: item.to === "/binds"
-												? [
-														"/binds",
-														"/favorites",
-														"/recent",
-														"/archive",
-													].includes(pathname)
-												: pathname === item.to
-									)
-										? "page"
-										: undefined
-								}
-							>
-								<Icon size={16} strokeWidth={1.7} aria-hidden="true" />
-								<span>{item.label}</span>
-							</Link>
-						))}
-				</nav>
-				<div className="hidden min-w-0 flex-1 justify-center px-4 md:flex">
-					<div className="relative w-full max-w-2xl">
-						<Search
-							size={17}
-							className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-						/>
-						<Input
-							ref={searchInputRef}
-							aria-label="Глобальный поиск"
-							value={searchValue}
-							onChange={(event) => {
-								setSearch(event.target.value);
-								setActiveResultIndex(0);
-							}}
-							onKeyDown={handleSearchKeyDown}
-							onFocus={() => { onLibraryDemand?.(); setSearchFocused(true); }}
-							onBlur={() => {
-								window.setTimeout(() => {
-									if (document.activeElement !== searchInputRef.current) setSearchFocused(false);
-								}, 120);
-							}}
-							className="w-full pl-10 pr-20 outline-none transition placeholder:text-muted/80 focus:border-accent focus:ring-2 focus:ring-accent/30"
-							placeholder="Команды, бинды, почты, бонусы…"
-						/>
-						{searchValue ? <IconButton label="Очистить поиск" onClick={() => clearSearch(searchInputRef.current)}
-							className="absolute right-1 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"><X size={16} /></IconButton> :
-						<kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-0.5 text-ui-label font-medium text-muted lg:block">
-							{shortcutLabel}
-						</kbd>}
-
-						{searchFocused && !mobileSearchOpen && (
-							<div className="supportos-scroll absolute left-0 right-0 top-12 z-50 max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl">
-								{searchFilters}
-								<div
-									role="listbox"
-									aria-label="Результаты поиска"
-									ref={desktopResultsRef}
-								>
-									{commandSearch}
-									{sectionSearch}
-									<SearchResults
-										results={searchResults}
-										query={searchValue}
-										language={language}
-										categories={categories}
-										folders={folders}
-										activeIndex={activeIndex - contentOffset}
-										hasNavigationResults={contentOffset > 0}
-										onActiveIndexChange={(index) =>
-											setActiveResultIndex(index + contentOffset)
-										}
-										onOpen={openSearchResult}
-									/>
-								</div>
-							</div>
+			<header className="product-topbar">
+				<div className="product-topbar-inner">
+					<div className="product-context">
+						<Link
+							to="/"
+							title="На главную"
+							aria-label="SupportOS — на главную"
+							className="product-brand"
+						>
+							<SupportOSLogo className="product-brand-mark" />
+							<span>SupportOS</span>
+						</Link>
+						{sectionLabel && (
+							<span className="product-location" title={sectionLabel}>
+								{sectionLabel}
+							</span>
 						)}
 					</div>
-				</div>
 
-				<div className="ml-auto flex shrink-0 items-center gap-2">
-					<IconButton
-						label="Поиск"
-						onClick={() => {
-							setMobileSearchOpen(true);
-							window.setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
-						}}
-						className="product-search-toggle text-muted transition hover:bg-surface-elevated hover:text-foreground"
-					>
-						<Search size={19} />
-					</IconButton>
-
-					{authConfigured &&
-						(authSession ? (
-							<Button
-								type="button"
-								title={`Выйти: ${authSession.user.email}`}
-								aria-label="Выйти из аккаунта"
-								onClick={signOut}
-								variant="ghost"
-								className="product-signout"
-							>
-								<span className="hidden max-w-28 truncate lg:block">
-									{authSession.user.access?.display_name ||
-										authSession.user.email?.split("@")[0]}
-								</span>
-								<LogOut size={16} />
-							</Button>
-						) : (
-							<IconButton
-								type="button"
-								label="Войти в облако"
-								onClick={() => void navigate({ to: "/login" })}
-								variant="ghost"
-							>
-								<LogIn size={16} />
-							</IconButton>
-						))}
-					<Inbox onLibraryDemand={onLibraryDemand} />
-					<ToolsMenu />
-				</div>
-
-				{mobileSearchOpen && (
-					<div
-						role="dialog"
-						aria-modal="true"
-						aria-label="Поиск материалов"
-						className="fixed inset-0 z-50 flex flex-col bg-background text-foreground md:hidden"
-					>
-						<div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
-							<Search size={18} className="shrink-0 text-muted" />
+					<div className="product-search">
+						<div className="relative min-w-0">
+							<Search
+								size={17}
+								className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+							/>
 							<Input
-								ref={mobileSearchInputRef}
+								ref={searchInputRef}
 								aria-label="Глобальный поиск"
 								value={searchValue}
 								onChange={(event) => {
@@ -947,47 +827,164 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									setActiveResultIndex(0);
 								}}
 								onKeyDown={handleSearchKeyDown}
-								placeholder="Команды и материалы…"
-								className="min-w-0 flex-1 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+								onFocus={() => {
+									onLibraryDemand?.();
+									setSearchFocused(true);
+								}}
+								onBlur={() => {
+									window.setTimeout(() => {
+										if (document.activeElement !== searchInputRef.current)
+											setSearchFocused(false);
+									}, 120);
+								}}
+								className="product-search-input"
+								placeholder="Поиск по SupportOS…"
 							/>
-							{searchValue && <IconButton label="Очистить поиск" onClick={() => clearSearch(mobileSearchInputRef.current)}
-								className="shrink-0 text-muted hover:text-foreground"><X size={16} /></IconButton>}
-							<IconButton
-								label="Закрыть поиск"
-								onClick={() => setMobileSearchOpen(false)}
-								className="shrink-0 text-muted hover:bg-surface-elevated hover:text-foreground"
-							>
-								<X size={19} />
-							</IconButton>
-						</div>
+							{searchValue ? (
+								<IconButton
+									label="Очистить поиск"
+									onClick={() => clearSearch(searchInputRef.current)}
+									className="absolute right-1 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+								>
+									<X size={16} />
+								</IconButton>
+							) : (
+								<kbd className="product-search-shortcut">{shortcutLabel}</kbd>
+							)}
 
-						<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-							{searchFilters}
-							<div
-								role="listbox"
-								aria-label="Результаты поиска"
-								ref={mobileResultsRef}
-							>
-								{commandSearch}
-								{sectionSearch}
-								<SearchResults
-									results={searchResults}
-									query={searchValue}
-									language={language}
-									categories={categories}
-									folders={folders}
-									activeIndex={activeIndex - contentOffset}
-									hasNavigationResults={contentOffset > 0}
-									onActiveIndexChange={(index) =>
-										setActiveResultIndex(index + contentOffset)
-									}
-									onOpen={openSearchResult}
-								/>
-							</div>
+							{searchFocused && !mobileSearchOpen && (
+								<div className="supportos-scroll absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl">
+									{searchFilters}
+									<div
+										role="listbox"
+										aria-label="Результаты поиска"
+										ref={desktopResultsRef}
+									>
+										{commandSearch}
+										{sectionSearch}
+										<SearchResults
+											results={searchResults}
+											query={searchValue}
+											language={language}
+											categories={categories}
+											folders={folders}
+											activeIndex={activeIndex - contentOffset}
+											hasNavigationResults={contentOffset > 0}
+											onActiveIndexChange={(index) =>
+												setActiveResultIndex(index + contentOffset)
+											}
+											onOpen={openSearchResult}
+										/>
+									</div>
+								</div>
+							)}
 						</div>
 					</div>
-				)}
+
+					<div className="product-actions">
+						<IconButton
+							label="Поиск"
+							onClick={() => {
+								onLibraryDemand?.();
+								setActiveResultIndex(0);
+								setMobileSearchOpen(true);
+								window.setTimeout(
+									() => mobileSearchInputRef.current?.focus(),
+									0,
+								);
+							}}
+							variant="ghost"
+							className="product-search-toggle"
+						>
+							<Search size={19} aria-hidden="true" />
+						</IconButton>
+						<Inbox onLibraryDemand={onLibraryDemand} />
+						{authConfigured &&
+							(authSession ? (
+								<AccountMenu
+									email={authSession.user.email}
+									name={authSession.user.access?.display_name}
+									onSignOut={signOut}
+								/>
+							) : (
+								<IconButton
+									type="button"
+									label="Войти в облако"
+									onClick={() => void navigate({ to: "/login" })}
+									variant="ghost"
+								>
+									<LogIn size={16} aria-hidden="true" />
+								</IconButton>
+							))}
+					</div>
+				</div>
 			</header>
+
+			{mobileSearchOpen && (
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-label="Поиск материалов"
+					className="fixed inset-0 z-50 flex flex-col bg-background text-foreground md:hidden"
+				>
+					<div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
+						<Search size={18} className="shrink-0 text-muted" />
+						<Input
+							ref={mobileSearchInputRef}
+							aria-label="Глобальный поиск"
+							value={searchValue}
+							onChange={(event) => {
+								setSearch(event.target.value);
+								setActiveResultIndex(0);
+							}}
+							onKeyDown={handleSearchKeyDown}
+							placeholder="Команды и материалы…"
+							className="min-w-0 flex-1 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+						/>
+						{searchValue && (
+							<IconButton
+								label="Очистить поиск"
+								onClick={() => clearSearch(mobileSearchInputRef.current)}
+								className="shrink-0 text-muted hover:text-foreground"
+							>
+								<X size={16} />
+							</IconButton>
+						)}
+						<IconButton
+							label="Закрыть поиск"
+							onClick={() => setMobileSearchOpen(false)}
+							className="shrink-0 text-muted hover:bg-surface-elevated hover:text-foreground"
+						>
+							<X size={19} />
+						</IconButton>
+					</div>
+
+					<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+						{searchFilters}
+						<div
+							role="listbox"
+							aria-label="Результаты поиска"
+							ref={mobileResultsRef}
+						>
+							{commandSearch}
+							{sectionSearch}
+							<SearchResults
+								results={searchResults}
+								query={searchValue}
+								language={language}
+								categories={categories}
+								folders={folders}
+								activeIndex={activeIndex - contentOffset}
+								hasNavigationResults={contentOffset > 0}
+								onActiveIndexChange={(index) =>
+									setActiveResultIndex(index + contentOffset)
+								}
+								onOpen={openSearchResult}
+							/>
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

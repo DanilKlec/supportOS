@@ -1,249 +1,588 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+	Bell,
+	BellRing,
+	BookOpen,
+	CheckCheck,
+	Mail,
+	Megaphone,
+	MessagesSquare,
+	Settings2,
+	Volume2,
+} from "lucide-react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { IconButton } from "@/components/ui";
+import { Button, IconButton, Input, Textarea } from "@/components/ui";
+import { useMailNotificationPreference } from "@/features/mail/useMailNotificationPreference";
+import {
+	type ActivityNotice,
+	markNotificationsRead,
+	openNotificationCenterEvent,
+	useNotificationProfile,
+} from "@/features/notifications/notification-feed";
+import {
+	enableAudio,
+	playNotificationSound,
+	useNotificationSound,
+} from "@/features/notifications/notification-sound";
+import {
+	publishTeamNotice,
+	type TeamNotice,
+	type TeamNoticeDraft,
+	teamNoticesKey,
+	useTeamNotices,
+} from "@/features/notifications/team-notices";
 import { sharedBindsService } from "@/services/shared-binds.service";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useKnowledgeStore } from "@/store";
 import { can } from "../../../shared/access.js";
+import { canPublishTeamNotice } from "../../../shared/notification-access.js";
 import { type InboxItem, inboxItems } from "./inbox-items";
 import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
+import "./notification-center.css";
 
-type Profile = { baseline: Record<string, string>; read: string[] };
-const useInbox = create<{
-	profiles: Record<string, Profile>;
+type MaterialProfile = { baseline: Record<string, string>; read: string[] };
+// Retain existing material baselines and read marks when upgrading the inbox.
+const useMaterialInbox = create<{
+	profiles: Record<string, MaterialProfile>;
 	init: (id: string, baseline: Record<string, string>) => void;
-	mark: (id: string, keys: string[]) => void;
 }>()(
 	persist(
 		(set) => ({
 			profiles: {},
 			init: (id, baseline) =>
-				set((s) =>
-					s.profiles[id]
-						? s
-						: { profiles: { ...s.profiles, [id]: { baseline, read: [] } } },
+				set((state) =>
+					state.profiles[id]
+						? state
+						: {
+								profiles: { ...state.profiles, [id]: { baseline, read: [] } },
+							},
 				),
-			mark: (id, keys) =>
-				set((s) => {
-					const p = s.profiles[id];
-					return p
-						? {
-								profiles: {
-									...s.profiles,
-									[id]: {
-										...p,
-										read: [...new Set([...p.read, ...keys])].slice(-2000),
-									},
-								},
-							}
-						: s;
-				}),
 		}),
 		{ name: "supportos:inbox:v1" },
 	),
 );
+
+type TeamItem = {
+	source: "team";
+	key: string;
+	title: string;
+	stamp: string;
+	notice: TeamNotice;
+};
+type MaterialItem = InboxItem & { source: "material" };
+type CenterItem = TeamItem | MaterialItem | ActivityNotice;
+const sources = {
+	chat: { label: "Чаты", icon: MessagesSquare },
+	mail: { label: "Почта", icon: Mail },
+	team: { label: "Команда", icon: Megaphone },
+	material: { label: "Материалы", icon: BookOpen },
+} as const;
+const filters = ["all", "chat", "mail", "team", "material"] as const;
+const timeFormat = new Intl.DateTimeFormat("ru", {
+	dateStyle: "short",
+	timeStyle: "short",
+});
+
 export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const [open, setOpen] = useState(false);
 	const { user, common, branches } = useWorkspaceSharedBinds({ enabled: open });
+	const canReadMaterials = can(user?.access, "binds.read");
+	const userId = can(user?.access, "work") ? user?.id : undefined;
 	const navigate = useNavigate();
 	const client = useQueryClient();
+	const profile = useNotificationProfile(userId);
+	const team = useTeamNotices(userId);
+	const [sound, setSound] = useNotificationSound();
+	const [mailEnabled, setMailEnabled] = useMailNotificationPreference(userId);
+	const [permission, setPermission] = useState(() =>
+		typeof Notification === "undefined" ? null : Notification.permission,
+	);
+	const materialProfile = useMaterialInbox((state) =>
+		userId ? state.profiles[userId] : undefined,
+	);
 	const results = useQuery({
-		queryKey: ["proposal-results", user?.id],
+		queryKey: ["proposal-results", userId],
 		queryFn: () => sharedBindsService.proposalResults(),
-		enabled: can(user?.access, "binds.read"),
+		enabled: Boolean(userId) && canReadMaterials,
 		staleTime: 30000,
 		refetchInterval: 30000,
 	});
-	const profile = useInbox((s) => (user ? s.profiles[user.id] : undefined));
-	const [filter, setFilter] = useState("unread"),
-		[busy, setBusy] = useState(""),
-		[error, setError] = useState("");
+	const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+	const [unreadOnly, setUnreadOnly] = useState(false);
+	const [settings, setSettings] = useState(false);
+	const [composing, setComposing] = useState(false);
+	const [title, setTitle] = useState("");
+	const [message, setMessage] = useState("");
+	const formId = useId();
+	const draft = useRef<TeamNoticeDraft | undefined>(undefined);
+	const [busy, setBusy] = useState("");
+	const [error, setError] = useState("");
+	const publish = useMutation({
+		mutationFn: publishTeamNotice,
+		onSuccess: ({ notice }) => {
+			client.setQueryData<{ notices: TeamNotice[] }>(
+				teamNoticesKey(userId),
+				(previous) => ({
+					notices: [
+						notice,
+						...(previous?.notices ?? []).filter(({ id }) => id !== notice.id),
+					].slice(0, 100),
+				}),
+			);
+			setTitle("");
+			setMessage("");
+			draft.current = undefined;
+			setComposing(false);
+			setFilter("team");
+			setUnreadOnly(false);
+		},
+	});
+
 	useEffect(() => {
-		if (user && common.data && !profile)
-			useInbox
+		if (userId && canReadMaterials && common.data && !materialProfile)
+			useMaterialInbox
 				.getState()
 				.init(
-					user.id,
-					Object.fromEntries(common.data.map((b) => [b.id, b.updatedAt])),
+					userId,
+					Object.fromEntries(
+						common.data.map((bind) => [bind.id, bind.updatedAt]),
+					),
 				);
-	}, [user, common.data, profile]);
-	if (!user || !can(user.access, "binds.read")) return null;
-	const updates = profile
-		? inboxItems(
-				common.data ?? [],
-				branches.data?.incoming ?? [],
-				profile.baseline,
-			)
-		: [];
-	const items: InboxItem[] = [
+	}, [userId, canReadMaterials, common.data, materialProfile]);
+	useEffect(() => {
+		if (!userId) return;
+		const show = () => {
+			if (canReadMaterials) onLibraryDemand?.();
+			setOpen(true);
+		};
+		window.addEventListener(openNotificationCenterEvent, show);
+		return () => window.removeEventListener(openNotificationCenterEvent, show);
+	}, [userId, canReadMaterials, onLibraryDemand]);
+	if (!userId) return null;
+
+	const teamItems: TeamItem[] = (team.data?.notices ?? []).map((notice) => ({
+		key: `team:${notice.id}`,
+		title: notice.title,
+		source: "team",
+		stamp: notice.created_at,
+		notice,
+	}));
+	const updates =
+		canReadMaterials && materialProfile
+			? inboxItems(
+					common.data ?? [],
+					branches.data?.incoming ?? [],
+					materialProfile.baseline,
+				)
+			: [];
+	const materials: MaterialItem[] = [
 		...updates,
-		...(results.data ?? []).map((r) => ({
-			key: "proposal:" + r.id + ":" + r.status,
-			sourceId: r.sourceId,
-			branch: r.status === "accepted" ? "main" : "mine",
-			title: r.title,
+		...(canReadMaterials ? (results.data ?? []) : []).map((result) => ({
+			key: `proposal:${result.id}:${result.status}`,
+			sourceId: result.sourceId,
+			branch: result.status === "accepted" ? "main" : "mine",
+			title: result.title,
 			description:
-				r.status === "accepted"
+				result.status === "accepted"
 					? "Ваше предложение принято и опубликовано"
 					: "Ваше предложение отклонено",
-			stamp: r.resolvedAt,
+			stamp: result.resolvedAt,
 		})),
+	].map((item) => ({ ...item, source: "material" }));
+	const read = new Set([...profile.read, ...(materialProfile?.read ?? [])]);
+	const isUnread = (item: CenterItem) =>
+		!read.has(item.key) && !(item.source === "team" && item.notice.own);
+	const items: CenterItem[] = [
+		...profile.items,
+		...teamItems,
+		...materials,
 	].sort((a, b) => b.stamp.localeCompare(a.stamp));
-	const unread = items.filter((i) => !profile?.read.includes(i.key));
-	const visible = filter === "unread" ? unread : items;
-	const show = async (item: InboxItem) => {
-		setBusy(item.key);
+	const unread = items.filter(isUnread);
+	const visible = (unreadOnly ? unread : items).filter(
+		(item) => filter === "all" || filter === item.source,
+	);
+	const materialError =
+		canReadMaterials && (common.error || branches.error || results.error);
+	const loading =
+		team.isLoading ||
+		(canReadMaterials && (common.isLoading || branches.isLoading));
+
+	const show = async (item: CenterItem) => {
 		setError("");
+		setBusy(item.key);
 		try {
-			await sharedBindsService.branchAction("choose", {
-				sourceId: item.sourceId,
-				branch: item.branch,
-			});
-			await client.invalidateQueries({ queryKey: ["bind-branches", user.id] });
-			const state = useKnowledgeStore.getState();
-			const target = state.remoteBinds.find(
-				(b) => b.sourceBindId === item.sourceId || b.id === item.sourceId,
-			);
-			if (!target)
-				throw new Error("Бинд больше недоступен. Обновите входящие.");
-			state.openBind(target.id);
-			await navigate({ to: "/binds" });
-			useInbox.getState().mark(user.id, [item.key]);
+			if (item.source === "material") {
+				await sharedBindsService.branchAction("choose", {
+					sourceId: item.sourceId,
+					branch: item.branch,
+				});
+				await client.invalidateQueries({ queryKey: ["bind-branches", userId] });
+				const state = useKnowledgeStore.getState();
+				const target = state.remoteBinds.find(
+					(bind) =>
+						bind.sourceBindId === item.sourceId || bind.id === item.sourceId,
+				);
+				if (!target)
+					throw new Error("Бинд больше недоступен. Обновите уведомления.");
+				state.openBind(target.id);
+				await navigate({ to: "/binds" });
+			} else if (item.source === "chat") {
+				await navigate({
+					to: "/inbox",
+					state: { workspaceSearch: { chatId: item.conversationId } },
+				});
+			} else if (item.source === "mail") {
+				await navigate({
+					to: "/mail",
+					state: { workspaceSearch: { mailboxId: item.mailboxId } },
+				});
+			}
+			markNotificationsRead(userId, [item.key]);
 			setOpen(false);
-		} catch (e) {
-			setError((e as Error).message);
+		} catch (cause) {
+			setError(
+				cause instanceof Error
+					? cause.message
+					: "Не удалось открыть уведомление.",
+			);
 		} finally {
 			setBusy("");
 		}
 	};
+	const submit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const subject = title.trim();
+		const body = message.trim();
+		if (
+			!subject ||
+			!body ||
+			publish.isPending ||
+			!canPublishTeamNotice(user?.access)
+		)
+			return;
+		if (draft.current?.title !== subject || draft.current.message !== body) {
+			draft.current = {
+				id: crypto.randomUUID(),
+				title: subject,
+				message: body,
+			};
+		}
+		publish.mutate(draft.current);
+	};
+
 	return (
 		<>
 			<IconButton
-				type="button"
-				label={`Входящие: ${unread.length} непрочитанных`}
+				label={`Уведомления: ${unread.length} непрочитанных`}
 				title="Уведомления"
 				aria-haspopup="dialog"
 				aria-expanded={open}
-				onClick={() => { onLibraryDemand?.(); setOpen(true); }}
+				onClick={() => {
+					if (canReadMaterials) onLibraryDemand?.();
+					setOpen(true);
+				}}
 				variant="ghost"
 				className="relative"
 			>
 				<Bell size={18} strokeWidth={1.6} aria-hidden="true" />
 				{unread.length > 0 && (
-					<span
-						aria-hidden="true"
-						className="pointer-events-none absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-surface"
-					/>
+					<span className="notification-count" aria-hidden="true">
+						{unread.length > 99 ? "99+" : unread.length}
+					</span>
 				)}
 			</IconButton>
 			{open && (
 				<BaseModal
-					title="Входящие"
+					title="Уведомления"
 					onClose={() => setOpen(false)}
-					closeDisabled={!!busy}
 					size="lg"
+					closeDisabled={Boolean(busy) || publish.isPending}
 				>
-					<div className="ui-actions items-center mb-4 flex flex-wrap gap-2">
-						{[
-							{ id: "unread", label: "Непрочитанные" },
-							{ id: "all", label: "Все" },
-						].map((t) => (
-							<button
-								type="button"
-								key={t.id}
-								aria-pressed={filter === t.id}
-								onClick={() => setFilter(t.id)}
-								className="ui-button ui-button--secondary border border-border aria-pressed:bg-surface-elevated"
+					<div className="notification-center">
+						<div className="notification-overview">
+							<div className="notification-overview-icon">
+								<BellRing size={24} aria-hidden="true" />
+							</div>
+							<div className="min-w-0 flex-1">
+								<strong>Непрочитанные</strong>
+								<p>{unread.length}</p>
+							</div>
+							<IconButton
+								label="Настройки уведомлений"
+								aria-expanded={settings}
+								onClick={() => setSettings((value) => !value)}
+								variant="ghost"
 							>
-								{t.label}
-							</button>
-						))}
-						<button
-							type="button"
-							disabled={!unread.length || !!busy}
-							onClick={() =>
-								useInbox.getState().mark(
-									user.id,
-									unread.map((i) => i.key),
-								)
-							}
-							className="ml-auto text-xs text-muted disabled:opacity-40"
-						>
-							Прочитать всё
-						</button>
-					</div>
-					{(error || common.error || branches.error || results.error) && (
-						<p role="alert" className="mb-3 text-sm text-red-400">
-							{error ||
-								common.error?.message ||
-								branches.error?.message ||
-								results.error?.message}
-							<button
-								type="button"
-								className="ml-2 underline"
-								onClick={() => {
-									void common.refetch();
-									void branches.refetch();
-									void results.refetch();
-								}}
+								<Settings2 size={18} aria-hidden="true" />
+							</IconButton>
+						</div>
+						{settings && (
+							<section
+								className="notification-settings"
+								aria-label="Настройки уведомлений"
 							>
-								Обновить
-							</button>
-						</p>
-					)}
-					{(common.isPending || branches.isPending) && (
-						<p className="text-sm text-muted">Загружаем входящие…</p>
-					)}
-					<div className="max-h-[60vh] space-y-2 overflow-auto">
-						{visible.map((item) => (
-							<article
-								key={item.key}
-								className="rounded-xl border border-border p-4"
-							>
-								<p className="text-xs text-muted">{item.description}</p>
-								<h3 className="my-2 text-sm font-semibold">{item.title}</h3>
-								<div className="ui-actions items-center flex  gap-3">
-									<span className="text-xs text-muted">
-										{new Date(item.stamp).toLocaleString("ru")}
-									</span>
-									<button
-										type="button"
-										disabled={!!busy}
-										onClick={() => void show(item)}
-										className="ui-button ui-button--primary ml-auto bg-accent text-accent-foreground"
+								<label>
+									<input
+										type="checkbox"
+										checked={sound}
+										onChange={(event) => setSound(event.target.checked)}
+									/>{" "}
+									Звуковой сигнал
+								</label>
+								<Button
+									size="small"
+									variant="ghost"
+									disabled={!sound}
+									onClick={() => void enableAudio().then(playNotificationSound)}
+								>
+									<Volume2 size={15} aria-hidden="true" /> Проверить звук
+								</Button>
+								<label>
+									<input
+										type="checkbox"
+										checked={mailEnabled}
+										onChange={(event) => setMailEnabled(event.target.checked)}
+									/>{" "}
+									Уведомления о письмах
+								</label>
+								{permission === "default" && (
+									<Button
+										size="small"
+										variant="ghost"
+										onClick={() =>
+											void Notification.requestPermission()
+												.then(setPermission)
+												.catch(() => undefined)
+										}
 									>
-										{busy === item.key ? "Открываем…" : "Открыть бинд"}
-									</button>
-									{!profile?.read.includes(item.key) && (
-										<button
-											type="button"
-											onClick={() =>
-												useInbox.getState().mark(user.id, [item.key])
-											}
-											className="text-xs text-muted"
-										>
-											Прочитано
-										</button>
-									)}
+										Включить уведомления браузера
+									</Button>
+								)}
+								{permission === "granted" && (
+									<p>Уведомления браузера включены.</p>
+								)}
+								{permission === "denied" && (
+									<p>
+										Уведомления браузера можно разрешить в настройках сайта.
+									</p>
+								)}
+							</section>
+						)}
+						<div className="notification-toolbar">
+							<Button
+								size="small"
+								variant="ghost"
+								aria-pressed={unreadOnly}
+								onClick={() => setUnreadOnly((value) => !value)}
+							>
+								Только непрочитанные
+							</Button>
+							<Button
+								size="small"
+								variant="ghost"
+								disabled={unread.length === 0}
+								onClick={() =>
+									markNotificationsRead(
+										userId,
+										unread.map(({ key }) => key),
+									)
+								}
+							>
+								<CheckCheck size={15} aria-hidden="true" /> Прочитать всё
+							</Button>
+							{canPublishTeamNotice(user?.access) && !composing && (
+								<Button
+									size="small"
+									variant="primary"
+									onClick={() => {
+										publish.reset();
+										setComposing(true);
+									}}
+								>
+									<Megaphone size={15} aria-hidden="true" /> Объявление
+								</Button>
+							)}
+						</div>
+						{composing && canPublishTeamNotice(user?.access) && (
+							<form className="notification-compose" onSubmit={submit}>
+								<h3>Объявление для команды</h3>
+								<label htmlFor={`${formId}-title`}>
+									Заголовок
+									<Input
+										id={`${formId}-title`}
+										value={title}
+										maxLength={120}
+										required
+										onChange={(event) => setTitle(event.target.value)}
+									/>
+								</label>
+								<label htmlFor={`${formId}-message`}>
+									Сообщение
+									<Textarea
+										id={`${formId}-message`}
+										value={message}
+										maxLength={2000}
+										required
+										rows={4}
+										onChange={(event) => setMessage(event.target.value)}
+									/>
+								</label>
+								{publish.isError && (
+									<p role="alert" className="text-danger">
+										{publish.error.message}
+									</p>
+								)}
+								<div className="notification-toolbar">
+									<Button
+										size="small"
+										variant="ghost"
+										disabled={publish.isPending}
+										onClick={() => setComposing(false)}
+									>
+										Отмена
+									</Button>
+									<Button
+										type="submit"
+										size="small"
+										variant="primary"
+										disabled={!title.trim() || !message.trim()}
+										loading={publish.isPending}
+									>
+										Отправить команде
+									</Button>
 								</div>
-							</article>
-						))}
-						{!visible.length && !common.isPending && !branches.isPending && (
-							<p className="py-8 text-center text-sm text-muted">
-								{filter === "unread"
-									? "Новых уведомлений нет"
-									: "Входящих пока нет"}
+							</form>
+						)}
+						<fieldset className="notification-filters">
+							<legend className="sr-only">Источник уведомлений</legend>
+							{filters
+								.filter((id) => id !== "material" || canReadMaterials)
+								.map((id) => (
+									<button
+										key={id}
+										type="button"
+										aria-pressed={id === filter}
+										onClick={() => setFilter(id)}
+									>
+										{id === "all" ? "Все" : sources[id].label}
+									</button>
+								))}
+						</fieldset>
+						{error && (
+							<p role="alert" className="text-sm text-danger">
+								{error}
 							</p>
 						)}
+						{(team.isError || materialError) && (
+							<p className="notification-loading">
+								{team.isError
+									? "Объявления команды временно недоступны."
+									: "Материалы временно недоступны."}{" "}
+								<button
+									type="button"
+									className="underline"
+									onClick={() => {
+										if (team.isError) void team.refetch();
+										if (materialError) {
+											void common.refetch();
+											void branches.refetch();
+											void results.refetch();
+										}
+									}}
+								>
+									Обновить
+								</button>
+							</p>
+						)}
+						<div className="notification-stream supportos-scroll">
+							{visible.map((item) => {
+								const Icon = sources[item.source].icon;
+								const pending = isUnread(item);
+								const stamp = new Date(item.stamp);
+								return (
+									<article
+										key={item.key}
+										className="notification-entry"
+										data-unread={pending}
+									>
+										<span
+											className="notification-entry-icon"
+											data-source={item.source}
+										>
+											<Icon size={17} aria-hidden="true" />
+										</span>
+										<div className="notification-entry-content">
+											<div className="notification-entry-meta">
+												<span>{sources[item.source].label}</span>
+												{!Number.isNaN(stamp.getTime()) && (
+													<time dateTime={item.stamp}>
+														{timeFormat.format(stamp)}
+													</time>
+												)}
+											</div>
+											<h3>{item.title}</h3>
+											{item.source === "team" && (
+												<>
+													<p>{item.notice.message}</p>
+													<span className="notification-author">
+														{item.notice.author_name}
+													</span>
+												</>
+											)}
+											{item.source === "material" && <p>{item.description}</p>}
+											{item.source === "chat" && (
+												<p>Диалог #{item.conversationId}</p>
+											)}
+											{item.source === "mail" && item.address && (
+												<p>{item.address}</p>
+											)}
+											<div className="notification-entry-actions">
+												{item.source !== "team" && (
+													<Button
+														size="small"
+														variant="secondary"
+														disabled={Boolean(busy)}
+														onClick={() => void show(item)}
+													>
+														{busy === item.key
+															? "Открываем…"
+															: item.source === "chat"
+																? "Открыть чат"
+																: item.source === "mail"
+																	? "Открыть ящик"
+																	: "Открыть бинд"}
+													</Button>
+												)}
+												{pending && (
+													<Button
+														size="small"
+														variant="ghost"
+														onClick={() =>
+															markNotificationsRead(userId, [item.key])
+														}
+													>
+														Отметить прочитанным
+													</Button>
+												)}
+											</div>
+										</div>
+									</article>
+								);
+							})}
+							{!visible.length && (
+								<p className="notification-empty">
+									{loading
+										? "Загружаем уведомления…"
+										: unreadOnly
+											? "Новых уведомлений нет"
+											: "Здесь пока пусто"}
+								</p>
+							)}
+						</div>
 					</div>
-					<p className="mt-4 text-xs text-muted">
-						Отметки прочтения сохраняются в этом браузере. Обновления
-						проверяются каждые 30 секунд.
-					</p>
 				</BaseModal>
 			)}
 		</>

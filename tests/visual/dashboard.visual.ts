@@ -5,6 +5,7 @@ test.use({ seedAppearance: false });
 test("shows the shift and opens tools from the dashboard without preloading knowledge", async ({
 	page,
 	network,
+	isMobile,
 }, info) => {
 	await page.goto("/");
 	await expect(
@@ -28,8 +29,41 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	await expect(
 		page.getByRole("link", { name: /Почты проектов/ }),
 	).toBeVisible();
-	const homeLogo = page.getByRole("link", { name: "SupportOS — на главную" });
+	const header = page.getByRole("banner");
+	const homeLogo = header.getByRole("link", { name: "SupportOS — на главную" });
 	await expect(homeLogo).toBeVisible();
+	await expect(header.getByRole("link")).toHaveCount(1);
+	const sections = page.getByRole("region", { name: "Команда и управление" });
+	await expect(
+		sections.getByRole("link", { name: /Контроль качества/ }),
+	).toBeVisible();
+	await expect(
+		sections.getByRole("link", { name: /Администрирование/ }),
+	).toBeVisible();
+	const account = header.getByRole("button", { name: "Меню аккаунта" });
+	if (!isMobile) {
+		const searchBounds = await header
+			.getByRole("textbox", { name: "Глобальный поиск" })
+			.boundingBox();
+		const notificationBounds = await header
+			.getByRole("button", { name: /^Уведомления:/ })
+			.boundingBox();
+		if (!searchBounds || !notificationBounds)
+			throw new Error("Header controls are missing");
+		expect(searchBounds.x + searchBounds.width).toBeLessThan(
+			notificationBounds.x,
+		);
+	}
+	await expect(
+		header.getByRole("button", { name: "Выйти из аккаунта" }),
+	).toHaveCount(0);
+	await account.click();
+	await expect(
+		header.getByRole("button", { name: "Выйти из аккаунта" }),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(account).toBeFocused();
+	await account.blur();
 	const help = page.getByRole("region", { name: "Справка" });
 	await expect(
 		page.getByRole("banner").getByRole("link", { name: /Мануал/ }),
@@ -57,6 +91,22 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	await expect(
 		page.getByRole("heading", { name: "Главная", exact: true }),
 	).toBeVisible();
+	if (isMobile) {
+		await header.getByRole("button", { name: "Поиск", exact: true }).click();
+		const searchDialog = page.getByRole("dialog", { name: "Поиск материалов" });
+		await expect(
+			searchDialog.getByRole("textbox", { name: "Глобальный поиск" }),
+		).toBeFocused();
+		expect((await searchDialog.boundingBox())?.height).toBe(
+			page.viewportSize()?.height,
+		);
+		await searchDialog.getByRole("button", { name: "Закрыть поиск" }).click();
+	}
+	await page.getByRole("button", { name: "Открыть меню пространства" }).click();
+	await expect(
+		page.getByRole("dialog", { name: "Разделы и инструменты" }),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
 	await help.getByRole("link", { name: "Мануал по работе" }).click();
 	await expect(page).toHaveURL("/manual");
 	await expect(

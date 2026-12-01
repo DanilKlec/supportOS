@@ -34,17 +34,16 @@ import {
 	Tag,
 	UserRound,
 	UsersRound,
-	Volume2,
-	VolumeX,
 	X,
 } from "lucide-react";
-import { Fragment, type CSSProperties, type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Fragment, type CSSProperties, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Bind } from "@/entities/bind";
 import { AgentProfileDialog } from "@/features/chatwoot/AgentProfileDialog";
 import { ChatActivityPage, ChatTeamIndicator } from "@/features/chatwoot/ChatActivityPage";
 import { WebsiteDomainsDialog } from "@/features/chatwoot/WebsiteDomainsDialog";
 import { ChatwootWebhookSettingsDialog } from "@/features/chatwoot/ChatwootWebhookSettingsDialog";
-import { CHAT_SOUND_PREFERENCE, hasRecentChatWebhook } from "./chat-alerts";
+import { hasRecentChatWebhook } from "./chat-alerts";
+import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import { ChatDirectorySettingsDialog } from "@/features/chatwoot/ChatDirectorySettingsDialog";
 import { CustomAttributesDialog } from "@/features/chatwoot/CustomAttributesDialog";
 import {
@@ -272,9 +271,6 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const [profileOpen, setProfileOpen] = useState(false);
 	const [agentProfileOpen, setAgentProfileOpen] = useState(false);
 	const editAgentProfile = () => { setProfileOpen(false); setAgentProfileOpen(true); };
-	const [soundEnabled, setSoundEnabled] = useState(() => {
-		try { return localStorage.getItem(CHAT_SOUND_PREFERENCE) !== "off"; } catch { return true; }
-	});
 	const accessToken = useAuthStore((s) => s.session?.accessToken);
 	const canWork = useAuthStore(
 		(s) => s.session?.user.access?.permissions.includes("work") === true,
@@ -562,11 +558,6 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		if (next === "active") setAddingChat(false);
 		setActivePage(1);
 	};
-	const toggleSound = () => {
-		const next = !soundEnabled;
-		try { localStorage.setItem(CHAT_SOUND_PREFERENCE, next ? "on" : "off"); } catch { /* preference remains in session */ }
-		setSoundEnabled(next);
-	};
 	const resizeList = (width: number) => {
 		const next = Math.min(520, Math.max(260, width));
 		setListWidth(next);
@@ -581,6 +572,17 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		selectSection("inbox");
 		placeConversation(id, { title });
 	};
+	const openAlertChat = useEffectEvent((id: number) => {
+		selectSection("inbox");
+		openTakenChat(id, {});
+	});
+	useEffect(() => {
+		if (!destination || !("chatId" in destination)) return;
+		if (Number.isSafeInteger(destination.chatId) && destination.chatId > 0) {
+			openAlertChat(destination.chatId);
+		}
+		void navigate({ to: "/inbox", replace: true, state: (previous) => ({ ...previous, workspaceSearch: undefined }) });
+	}, [destination, navigate]);
 	const prefetchQueue = () => {
 		if (scope === "queue" || activeSection !== "inbox") return;
 		const queueFilters = listFilters.queue;
@@ -631,12 +633,10 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 				profileOpen={profileOpen}
 				profileAgent={agents.find((agent) => agent.id === presence.data?.current.agentId)}
 				onEditProfile={editAgentProfile}
-				soundEnabled={soundEnabled}
 				onAccept={() => accepting.mutate(!presence.data?.current.accepting)}
 				onSelect={selectSection}
 				canSupervise={canSupervise}
 				onToggleProfile={() => setProfileOpen(!profileOpen)}
-				onToggleSound={toggleSound}
 				canOpenChatSettings={canOpenChatSettings}
 				canBrowseContacts={canManageAllChats}
 			/>
@@ -976,7 +976,7 @@ function ResizeHandle({ label, value, min, max, onResize, fromEnd = false, horiz
 	);
 }
 
-function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, accessRole, accepting, acceptingPending, handoffPending, profileOpen, profileAgent, onEditProfile, soundEnabled, onAccept, onSelect, canSupervise, onToggleProfile, onToggleSound, canOpenChatSettings, canBrowseContacts }: {
+function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, accessRole, accepting, acceptingPending, handoffPending, profileOpen, profileAgent, onEditProfile, onAccept, onSelect, canSupervise, onToggleProfile, canOpenChatSettings, canBrowseContacts }: {
 	activeSection: WorkspaceSection;
 	collapsed: boolean;
 	onToggleCollapsed: () => void;
@@ -988,12 +988,10 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 	profileOpen: boolean;
 	profileAgent?: ChatwootAgent;
 	onEditProfile: () => void;
-	soundEnabled: boolean;
 	onAccept: () => void;
 	onSelect: (section: WorkspaceSection) => void;
 	canSupervise: boolean;
 	onToggleProfile: () => void;
-	onToggleSound: () => void;
 	canOpenChatSettings: boolean;
 	canBrowseContacts: boolean;
 }) {
@@ -1040,34 +1038,15 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 						<span><span className="block text-xs font-medium">Приём чатов</span><span className="mt-0.5 block text-[10px] text-muted">{handoffPending ? "Передаём активные чаты после обрыва связи" : accepting ? "Вы в очереди распределения" : "Новые диалоги не назначаются"}</span></span>
 						<span className={`h-5 w-9 rounded-full p-0.5 transition ${accepting ? "bg-emerald-500" : "bg-surface-elevated"}`}><span className={`block size-4 rounded-full bg-white transition ${accepting ? "translate-x-4" : ""}`} /></span>
 					</button>
-					<button type="button" role="switch" aria-label="Звук уведомлений" aria-checked={soundEnabled} onClick={onToggleSound} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated">
-						{soundEnabled ? <Volume2 size={15} className="shrink-0" /> : <VolumeX size={15} className="shrink-0" />}
-						<span className="flex-1">Звук уведомлений</span>
-						<span className="text-[11px] text-muted">{soundEnabled ? "Вкл." : "Выкл."}</span>
+					<button type="button" onClick={() => window.dispatchEvent(new Event(openNotificationCenterEvent))} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated">
+						<Bell size={15} aria-hidden="true" /> Уведомления
 					</button>
-					<BrowserChatNotifications />
 					<button type="button" onClick={onEditProfile} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated"><UserRound size={15} /> Имя и фото в чате</button>
 					<Link to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-3 text-xs text-muted hover:bg-surface-elevated hover:text-foreground"><Settings2 size={15} /> Личные настройки SupportOS</Link>
 				</div>
 			)}
 		</aside>
 	);
-}
-
-function BrowserChatNotifications() {
-	const [permission, setPermission] = useState(() =>
-		typeof Notification === "undefined" ? null : Notification.permission,
-	);
-	if (permission === null) return null;
-	if (permission === "default") return (
-		<button type="button" onClick={() => void Notification.requestPermission().then(setPermission).catch(() => undefined)} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated">
-			<Bell size={15} className="shrink-0" /> Включить уведомления браузера
-		</button>
-	);
-	return <div className="flex items-center gap-2.5 px-3 py-2.5 text-xs text-muted">
-		<Bell size={15} className="shrink-0" />
-		{permission === "granted" ? "Уведомления браузера включены" : "Разрешите уведомления в настройках сайта"}
-	</div>;
 }
 
 function ConversationRow({

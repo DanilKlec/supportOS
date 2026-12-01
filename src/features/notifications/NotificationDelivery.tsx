@@ -1,0 +1,82 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useToast } from "@/shared/hooks/useToast";
+import {
+	type DeliveredNotice,
+	markNotificationsRead,
+	notificationDeliveryEvent,
+	openNotificationCenterEvent,
+} from "./notification-feed";
+import { enableAudio, playNotificationSound } from "./notification-sound";
+import { useTeamNoticeAlerts } from "./team-notices";
+
+export function NotificationDelivery({ userId }: { userId: string }) {
+	const { showToast } = useToast();
+	const navigate = useNavigate();
+	useTeamNoticeAlerts(userId);
+
+	useEffect(() => {
+		const unlock = () => void enableAudio();
+		const deliver = (event: Event) => {
+			const detail = (
+				event as CustomEvent<{ userId: string; events: DeliveredNotice[] }>
+			).detail;
+			if (!detail || detail.userId !== userId || detail.events.length === 0)
+				return;
+			playNotificationSound();
+			const first = detail.events[0];
+			const label =
+				detail.events.length === 1
+					? first.title
+					: `Новых уведомлений: ${detail.events.length}`;
+			const open = () => {
+				if (detail.events.length > 1 || first.source === "team") {
+					window.dispatchEvent(new Event(openNotificationCenterEvent));
+					return;
+				}
+				if (first.source === "chat") {
+					void navigate({
+						to: "/inbox",
+						state: { workspaceSearch: { chatId: first.conversationId } },
+					});
+				} else {
+					void navigate({
+						to: "/mail",
+						state: { workspaceSearch: { mailboxId: first.mailboxId } },
+					});
+				}
+				markNotificationsRead(userId, [first.key]);
+			};
+			if (!document.hidden && document.hasFocus()) {
+				showToast(label, { action: { label: "Открыть", onClick: open } });
+			} else if (
+				typeof Notification !== "undefined" &&
+				Notification.permission === "granted"
+			) {
+				try {
+					const alert = new Notification("SupportOS", {
+						body: label,
+						icon: "/logo192.png",
+						tag: `supportos-${first.source}`,
+					});
+					alert.onclick = () => {
+						window.focus();
+						open();
+						alert.close();
+					};
+				} catch {
+					/* Some browsers require a service worker for system alerts. */
+				}
+			}
+		};
+		window.addEventListener("pointerdown", unlock, true);
+		window.addEventListener("keydown", unlock, true);
+		window.addEventListener(notificationDeliveryEvent, deliver);
+		return () => {
+			window.removeEventListener("pointerdown", unlock, true);
+			window.removeEventListener("keydown", unlock, true);
+			window.removeEventListener(notificationDeliveryEvent, deliver);
+		};
+	}, [navigate, showToast, userId]);
+	return null;
+}

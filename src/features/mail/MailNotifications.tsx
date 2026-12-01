@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import {
+	type ActivityNotice,
+	publishNotifications,
+} from "@/features/notifications/notification-feed";
 import { mailService } from "@/services/mail.service";
-import { useToast } from "@/shared/hooks/useToast";
 import { useAuthStore } from "@/store/auth.store";
 import { useMailNotificationPreference } from "./useMailNotificationPreference";
 
@@ -14,7 +17,6 @@ export function MailNotifications() {
 }
 
 function MailNotificationsSession({ userId }: { userId: string }) {
-	const { showToast } = useToast();
 	const baseline = useRef(new Map<string, number>());
 	const [started, setStarted] = useState(false);
 	useEffect(() => {
@@ -40,40 +42,26 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 		retry: false,
 	});
 	useEffect(() => {
-		const arrivals: string[] = [];
+		const arrivals: ActivityNotice[] = [];
+		const now = Date.now();
 		for (const status of stats.data?.stats ?? []) {
-			const box = list.data?.mailboxes.find(({ id }) => id === status.id);
-			if (!box || status.unread === null) continue;
+			const mailbox = list.data?.mailboxes.find(({ id }) => id === status.id);
+			if (!mailbox || status.unread === null) continue;
 			const previous = baseline.current.get(status.id);
 			const latest = status.recentDate ?? 0;
-			if (previous !== undefined && latest > previous && status.unread > 0)
-				arrivals.push(box.address);
+			if (previous !== undefined && latest > previous && status.unread > 0) {
+				arrivals.push({
+					key: `mail:${status.id}:${latest}`,
+					source: "mail",
+					mailboxId: status.id,
+					address: mailbox.address,
+					title: "Новое входящее письмо",
+					stamp: new Date(now).toISOString(),
+				});
+			}
 			baseline.current.set(status.id, Math.max(previous ?? 0, latest));
 		}
-		if (!arrivals.length) return;
-		const text =
-			arrivals.length === 1
-				? `Новое письмо в ${arrivals[0]}`
-				: `Новая почта в ${arrivals.length} ящиках`;
-		if (document.visibilityState === "visible") showToast(text);
-		if (
-			typeof Notification !== "undefined" &&
-			Notification.permission === "granted"
-		) {
-			try {
-				const alert = new Notification("SupportOS", {
-					body: text,
-					tag: "supportos-mail",
-				});
-				alert.onclick = () => {
-					window.focus();
-					window.location.assign("/mail");
-					alert.close();
-				};
-			} catch {
-				/* Browser notifications are optional. */
-			}
-		}
-	}, [list.data, stats.data, showToast]);
+		publishNotifications(userId, arrivals);
+	}, [list.data, stats.data, userId]);
 	return null;
 }

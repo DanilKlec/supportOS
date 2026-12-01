@@ -4,7 +4,7 @@ const notificationEvent = "supportos-mail-notification-change";
 
 function readingEnabled(key: string) {
 	try {
-		return key !== "" && localStorage.getItem(key) === "true";
+		return key !== "" && localStorage.getItem(key) !== "false";
 	} catch {
 		return false;
 	}

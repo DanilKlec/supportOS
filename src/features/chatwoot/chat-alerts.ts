@@ -1,6 +1,5 @@
 import type { ChatwootConversation } from "@/services/chatwoot.service";
 
-export const CHAT_SOUND_PREFERENCE = "supportos:chatwoot:sound";
 export const assignedChats = {
 	scope: "mine",
 	status: "open",
@@ -24,7 +23,7 @@ export function getChatAlerts(
 	now: number,
 ) {
 	const next = new Map(previous ?? []);
-	const alerts: Array<{ key: string; assignment: boolean }> = [];
+	const alerts: Array<{ key: string; assignment: boolean; conversationId: number }> = [];
 	for (const row of rows) {
 		const message = row.last_non_activity_message;
 		const assignment = !next.has(row.id);
@@ -33,7 +32,7 @@ export function getChatAlerts(
 		next.set(row.id, message?.id);
 		if (!previous) continue;
 		if (assignment) {
-			alerts.push({ key: `${row.id}:assigned`, assignment: true });
+			alerts.push({ key: `${row.id}:assigned`, assignment: true, conversationId: row.id });
 			continue;
 		}
 		const timestamp = Number(message?.created_at);
@@ -47,6 +46,7 @@ export function getChatAlerts(
 			alerts.push({
 				key: `${row.id}:message:${message?.id}`,
 				assignment: false,
+				conversationId: row.id,
 			});
 	}
 	return { next, alerts };
