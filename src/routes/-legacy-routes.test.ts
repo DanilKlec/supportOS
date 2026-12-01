@@ -83,7 +83,7 @@ const bookmarks = [
 		route: Assistant,
 		path: "/ai/assistant",
 		hash: "",
-		to: "/",
+		to: "/binds",
 		target: "composer-answer",
 	},
 	{

@@ -59,7 +59,7 @@ export function searchCommands(access: unknown, query = ""): SearchCommand[] {
 			label: "Открыть Помощник",
 			description: "Подготовить ответ клиенту",
 			keywords: "помощник assistant ai ответ composer",
-			action: { type: "navigate", to: "/", hash: "composer-answer" },
+			action: { type: "navigate", to: "/binds", hash: "composer-answer" },
 		},
 		{
 			id: "materials",

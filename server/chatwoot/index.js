@@ -13,6 +13,7 @@ import { readPersonalToken, removePersonalToken, savePersonalToken } from './per
 
 const activityCache = new Map();
 const teamStatusCache = new Map();
+const dashboardCountCache = new Map();
 const botCountCache = new Map();
 const translationSettingsCache = new Map();
 const chatWebhookEvents = ['conversation_created', 'conversation_status_changed', 'conversation_updated', 'message_created', 'message_updated'];
@@ -63,6 +64,25 @@ function countFromMeta(meta, key) {
 function totalFromMeta(pages, key) {
 	const counts = pages.map((meta) => countFromMeta(meta, key));
 	return counts.some((count) => count === null) ? null : counts.reduce((sum, count) => sum + count, 0);
+}
+
+function chatStatusCounts(cfg, prefix, scope) {
+	return scope?.length === 0 ? [] : Promise.all(activeStatuses.map(async (status) => {
+		const query = scopeConversationQuery(new URLSearchParams({ status }), scope);
+		const result = await api(cfg, `${prefix}/meta?${query}`);
+		return result?.data?.meta ?? result?.meta ?? {};
+	}));
+}
+
+function teamPresence(env, accountKey) {
+	return cachedSnapshot(teamStatusCache, accountKey, 5000, async () => {
+		const rows = await allRows(env, 'supportos_chatwoot_presence?select=chatwoot_agent_id,accepting,heartbeat_at');
+		const fresh = rows.filter((row) => Date.now() - Date.parse(row.heartbeat_at) < 90000);
+		return {
+			online: new Set(fresh.map((row) => Number(row.chatwoot_agent_id))).size,
+			accepting: new Set(fresh.filter((row) => row.accepting).map((row) => Number(row.chatwoot_agent_id))).size,
+		};
+	});
 }
 
 function chatwootError(message, status = 502) {
@@ -408,6 +428,7 @@ const conversationRecord = (result) => result?.payload ?? result;
 const conversationInbox = (row) => Number(row.inbox_id ?? row.meta?.inbox?.id);
 const hasBotAssignee = (row) => Boolean(row.assignee_agent_bot_id || String(row.meta?.assignee_type ?? row.meta?.assignee?.type ?? '').replaceAll('_', '').toLowerCase() === 'agentbot');
 const conversationAssignee = (row) => hasBotAssignee(row) ? null : Number(row.meta?.assignee?.id ?? row.assignee_id) || null;
+const transferableAssignee = (row) => activeStatuses.includes(row.status) ? conversationAssignee(row) : null;
 const conversationContact = (row) => Number(row.meta?.sender?.id ?? row.contact_id) || null;
 
 function publicInbox({ id, name, channel_type, website_url }) {
@@ -1097,17 +1118,26 @@ export default async function handler(req, res) {
 		}
 		if (action === 'team-status' && req.method === 'GET') {
 			const [presence, bots] = await Promise.all([
-				cachedSnapshot(teamStatusCache, accountKey, 5000, async () => {
-					const rows = await allRows(env, 'supportos_chatwoot_presence?select=chatwoot_agent_id,accepting,heartbeat_at');
-					const fresh = rows.filter((row) => Date.now() - Date.parse(row.heartbeat_at) < 90000);
-					return {
-						online: new Set(fresh.map((row) => Number(row.chatwoot_agent_id))).size,
-						accepting: new Set(fresh.filter((row) => row.accepting).map((row) => Number(row.chatwoot_agent_id))).size,
-					};
-				}),
+				teamPresence(env, accountKey),
 				cachedSnapshot(botCountCache, accountKey, 60000, async () => countConnectedBots(activityRequest, await directoryFor(cfg))).catch(() => null),
 			]);
 			return json(res, 200, { ...presence, bots });
+		}
+		if (action === 'dashboard-summary' && req.method === 'GET') {
+			const [counts, presence] = await Promise.all([
+				(async () => {
+					const scope = capabilities.supervise ? null : (await getDirectory()).map((site) => String(site.id)).sort();
+					const key = `${accountKey}/${scope === null ? '*' : scope.join(',')}`;
+					return cachedSnapshot(dashboardCountCache, key, 15000, async () => {
+						const pages = await chatStatusCounts(cfg, prefix, scope);
+						const active = totalFromMeta(pages, 'all_count');
+						const waiting = totalFromMeta(pages, 'unassigned_count');
+						return { handling: active === null || waiting === null ? null : Math.max(0, active - waiting), waiting };
+					});
+				})().catch(() => ({ handling: null, waiting: null })),
+				teamPresence(env, accountKey).catch(() => null),
+			]);
+			return json(res, 200, { ...counts, accepting: presence?.accepting ?? null, online: presence?.online ?? null });
 		}
 		const accessFor = async (id, { fresh = false, needAgent = false } = {}) => {
 			if (!validChatId(id)) throw chatwootError('Некорректный ID диалога', 400);
@@ -1212,15 +1242,10 @@ export default async function handler(req, res) {
 			const allowed = capabilities.supervise ? null : (await getDirectory()).map((item) => String(item.id));
 			if (allowed && inboxId && !allowed.includes(inboxId)) throw chatwootError('Источник недоступен.', 403);
 			const queueInboxes = inboxId ? [inboxId] : allowed;
-			const readStatuses = (scope) => scope?.length === 0 ? [] : Promise.all(activeStatuses.map(async (status) => {
-				const query = scopeConversationQuery(new URLSearchParams({ status }), scope);
-				const result = await api(cfg, `${prefix}/meta?${query}`);
-				return result?.data?.meta ?? result?.meta ?? {};
-			}));
-			const queueStatus = readStatuses(queueInboxes);
+			const queueStatus = chatStatusCounts(cfg, prefix, queueInboxes);
 			const [statuses, allStatuses, mineCount] = await Promise.all([
 				queueStatus,
-				inboxId ? readStatuses(allowed) : queueStatus,
+				inboxId ? chatStatusCounts(cfg, prefix, allowed) : queueStatus,
 				actorId && allowed?.length !== 0 ? api(cfg, `${prefix}/filter?page=1`, {
 					method: 'POST',
 					body: { payload: conversationFilters({ status: activeStatuses, assigneeId: String(actorId), inboxId: allowed }) },
@@ -1483,10 +1508,25 @@ export default async function handler(req, res) {
 			if (!access.seeIp) delete visitor.ip;
 			const coachRecipient = capabilities.supervise && activeStatuses.includes(row.status) && conversationAssignee(row);
 			return json(res, 200, {
-				...(access.seeIp ? row : stripIp(row)), access, visitor,
+				...(access.seeIp ? row : stripIp(row)), access: { ...access, transfer: access.write && Boolean(transferableAssignee(row)) }, visitor,
 				coachRecipient: coachRecipient ? { id: coachRecipient, name: row.meta?.assignee?.name || row.meta?.assignee?.available_name || null } : null,
 				crm: access.seeIp ? operations.inboxes[conversationInbox(row)]?.crm || null : null,
 			});
+		}
+		if (action === 'transfer-targets' && req.method === 'GET') {
+			const { row, access } = await accessFor(url.searchParams.get('id'));
+			requireChatRight(access, 'write');
+			const assigneeId = transferableAssignee(row);
+			if (!assigneeId) throw chatwootError('Передать можно активный диалог с ответственным агентом.', 409);
+			const [members, agents] = await Promise.all([
+				membersFor(cfg, conversationInbox(row)),
+				listAgents(cfg),
+			]);
+			const targets = agents.flatMap((agent) => {
+				const id = Number(agent.id);
+				return id === assigneeId || !members.includes(id) ? [] : [{ id, name: agent.name || agent.available_name || `Агент #${id}` }];
+			});
+			return json(res, 200, { assigneeId, targets });
 		}
 		if (action === 'messages' && req.method === 'GET') {
 			const id = url.searchParams.get('id');
@@ -1683,7 +1723,7 @@ export default async function handler(req, res) {
 			const detail = result?.payload ?? result;
 			return json(res, 200, { inbox: { id: Number(detail.id ?? inboxId), name: detail.name ?? source.name, website_url: detail.website_url ?? detail.channel?.website_url ?? source.websiteUrl, allowed_domains: detail.allowed_domains ?? detail.channel?.allowed_domains ?? source.allowedDomains.join(','), widget_color: detail.widget_color ?? detail.channel?.widget_color ?? source.widgetColor, widget_position: source.widgetPosition, widget_type: source.widgetType, widget_locale: source.widgetLocale, launcher_title: source.launcherTitle, welcome_title: detail.welcome_title ?? detail.channel?.welcome_title ?? source.welcomeTitle, welcome_tagline: detail.welcome_tagline ?? detail.channel?.welcome_tagline ?? source.welcomeTagline, greeting_enabled: detail.greeting_enabled ?? source.greetingEnabled, greeting_message: detail.greeting_message ?? source.greetingMessage, website_token: detail.website_token ?? detail.channel?.website_token ?? null } });
 		}
-		if (!['message', 'status', 'assign', 'take', 'labels', 'priority'].includes(action))
+		if (!['message', 'status', 'assign', 'take', 'transfer', 'labels', 'priority'].includes(action))
 			return json(res, 404, { error: 'Неизвестное действие' });
 		if (!validChatId(body.conversationId)) return json(res, 400, { error: 'Некорректный ID диалога' });
 		const id = String(body.conversationId);
@@ -1755,15 +1795,22 @@ export default async function handler(req, res) {
 			});
 			return json(res, 200, result);
 		}
-		if (action === 'assign' || action === 'take') {
+		if (action === 'assign' || action === 'take' || action === 'transfer') {
 			const self = action === 'take';
-			const setTeam = !self && Object.hasOwn(body, 'teamId');
+			const transfer = action === 'transfer';
+			const setTeam = action === 'assign' && Object.hasOwn(body, 'teamId');
 			const teamId = body.teamId == null ? null : Number(body.teamId);
 			const assigneeId = setTeam ? conversationAssignee(current.row) : self ? current.agentId : body.assigneeId == null ? null : Number(body.assigneeId);
 			if ([assigneeId, teamId].some((value) => value !== null && (!Number.isSafeInteger(value) || value < 1))) return json(res, 400, { error: 'Некорректное назначение' });
+			const expectedAssigneeId = Number(body.expectedAssigneeId);
+			if (transfer && (!assigneeId || !validChatId(expectedAssigneeId) || expectedAssigneeId === assigneeId))
+				return json(res, 400, { error: 'Выберите другого агента.' });
+			if (transfer && transferableAssignee(current.row) !== expectedAssigneeId)
+				throw chatwootError('Диалог уже изменился. Откройте перевод заново.', 409);
 			const result = await changeConversation(env, id, assigneeId, async () => {
 				const fresh = await accessFor(id, { fresh: true, needAgent: self });
-				if (!fresh.access[right] || (setTeam && conversationAssignee(fresh.row) !== assigneeId))
+				if (!fresh.access[right] || (setTeam && conversationAssignee(fresh.row) !== assigneeId) ||
+					(transfer && transferableAssignee(fresh.row) !== expectedAssigneeId))
 					throw chatwootError('Диалог уже изменился. Обновите список.', 409);
 				if (!setTeam && assigneeId !== null && !(await membersFor(cfg, conversationInbox(fresh.row), true)).includes(assigneeId))
 					throw chatwootError('У выбранного сотрудника нет доступа к этому проекту.', 409);

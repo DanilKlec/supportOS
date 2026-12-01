@@ -57,7 +57,7 @@ function MaterialLink({
 }) {
 	return (
 		<Link
-			to="/"
+			to="/binds"
 			hash={`bind=${encodeURIComponent(id)}`}
 			className="ui-button ui-button--secondary"
 		>

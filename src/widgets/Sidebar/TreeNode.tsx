@@ -213,7 +213,7 @@ export function TreeNode({
 	const handleOpen = () => {
 		if (node.type === "bind") {
 			selectBind(node.id);
-			void navigate({ to: "/" });
+			void navigate({ to: "/binds" });
 			onOpenItem?.();
 			return;
 		}
@@ -227,7 +227,7 @@ export function TreeNode({
 		}
 
 		toggle(node.id);
-		void navigate({ to: "/" });
+		void navigate({ to: "/binds" });
 	};
 
 	const createFolder = () => {

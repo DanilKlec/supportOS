@@ -61,6 +61,7 @@ type AppRoute =
 	| "/ai/knowledge"
 	| "/sports-betting"
 	| "/bonus-tools"
+	| "/binds"
 	| "/health"
 	| "/archive"
 	| "/import/google-sheets"

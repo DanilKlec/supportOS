@@ -76,13 +76,13 @@ export function HealthPage() {
 	const openIssue = (issue: KnowledgeHealthIssue) => {
 		if (issue.bindId) {
 			openBind(issue.bindId);
-			void navigate({ to: "/" });
+			void navigate({ to: "/binds" });
 			return;
 		}
 
 		if (issue.folderId) {
 			selectFolder(issue.folderId);
-			void navigate({ to: "/" });
+			void navigate({ to: "/binds" });
 		}
 	};
 

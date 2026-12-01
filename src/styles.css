@@ -418,7 +418,7 @@ textarea.ui-input { height:auto; padding:10px var(--ui-control-padding-x); line-
 .product-spaces .space-tab { min-height:var(--ui-control-small-height); padding-inline:var(--ui-control-padding-x); font-size:11px; }
 .activity-card > h2 { margin:-16px -16px 12px; padding:14px 16px; border-bottom:1px solid var(--color-border); font-size:13px; }
 .monitor-page { font-variant-numeric:tabular-nums; }
-@media (max-width:1100px) { .product-spaces { display:none; } }
+@media (max-width:767px) { .product-spaces { display:none; } }
 .bind-answer-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:20px; padding-top:14px; border-top:1px solid var(--color-border); font-size:11px; color:var(--color-muted); }
 .settings-page section { border-radius:14px; }
 @media (max-width:639px) { .bind-viewer > .fixed { bottom:54px; } }

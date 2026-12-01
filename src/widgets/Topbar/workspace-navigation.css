@@ -25,6 +25,7 @@
 	min-height: 34px;
 	align-items: center;
 	justify-content: center;
+	gap: 6px;
 	border-radius: 8px;
 	padding: 5px 10px;
 	color: var(--color-muted);
@@ -40,8 +41,17 @@
 	color: var(--color-foreground);
 }
 .product-space-link[aria-current="page"] {
-	color: var(--color-foreground);
+	color: var(--color-accent);
 	font-weight: 550;
+}
+@media (768px <= width < 1260px) {
+	.product-space-link span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 }
 .product-space-link[aria-current="page"]::after {
 	content: "";

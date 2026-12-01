@@ -181,7 +181,7 @@ it("preserves validation and the multilingual create payload, omitting empty dra
 			},
 		],
 	});
-	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" });
+	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/binds" });
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -478,7 +478,7 @@ it("finds multilingual target duplicates, excludes archived binds and opens the 
 	expect(candidates).toHaveLength(1);
 	fireEvent.click(candidates[0]);
 	expect(useKnowledgeStore.getState().selectedBind).toBe("duplicate");
-	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" });
+	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/binds" });
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
 

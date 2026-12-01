@@ -29,7 +29,7 @@ export function FindDuplicatesModal({
 
 	const openCandidate = (id: string) => {
 		openBind(id);
-		void navigate({ to: "/" });
+		void navigate({ to: "/binds" });
 		onClose();
 	};
 

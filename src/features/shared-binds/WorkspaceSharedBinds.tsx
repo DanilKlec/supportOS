@@ -7,101 +7,22 @@ import { LocalBindActions } from "@/components/binds/LocalBindActions";
 import { MoreActions } from "@/components/MoreActions";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeTreeNode } from "@/entities/knowledge";
-import { bootstrapApp } from "@/app/bootstrap";
-import {
-	bindWorkspaceKey,
-	readBindWorkspace,
-} from "@/services/bind-workspace.service";
-import { subscribeBindChanges } from "@/services/knowledge/bind-transfers";
 import { knowledgeService } from "@/services/knowledge.service";
-import type { BindBranches } from "@/services/shared-binds.service";
-import { sharedBindsService } from "@/services/shared-binds.service";
+import { type BindBranches, sharedBindsService } from "@/services/shared-binds.service";
 import { useBindHotkeys } from "@/shared/hooks/useBindHotkeys";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useKnowledgeStore } from "@/store";
-import { useAuthStore } from "@/store/auth.store";
-import { EMPTY_BIND_LINKS, useBindLinksStore } from "@/store/bind-links.store";
 import type { LanguageCode } from "@/store/knowledge.store";
 import { Tree } from "@/widgets/Sidebar/Tree";
-import { can } from "../../../shared/access.js";
 import { BindLinkEditor } from "./BindLinkEditor";
 import { BindProposals } from "./BindProposals";
-import { reconcileBindLinks } from "./bind-links";
 import { SharedBindEditor } from "./SharedBindEditor";
 import { ShareRecipientPicker } from "./ShareRecipientPicker";
 import { buildLibraryTree } from "./library-tree";
+import { resolveBranch, useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 import { workspaceTreeBinds } from "./workspace-tree";
-
-export function useWorkspaceSharedBinds({ poll = false } = {}) {
-	const user = useAuthStore((s) => s.session?.user);
-	const client = useQueryClient();
-	const workspace = useQuery({
-		queryKey: bindWorkspaceKey(user?.id),
-		queryFn: ({ signal }) => {
-			if (!user) throw new Error("Войдите с личным аккаунтом");
-			return readBindWorkspace(client, user.id, signal);
-		},
-		enabled: can(user?.access, "binds.read"),
-		staleTime: 30000,
-		refetchInterval: poll ? 30000 : false,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-	});
-	const enabled = can(user?.access, "binds.read") && Boolean(workspace.data);
-	const common = useQuery({
-		queryKey: ["shared-binds", user?.id],
-		queryFn: () => sharedBindsService.list(),
-		enabled,
-		staleTime: 30000,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-	});
-	const personal = useQuery({
-		queryKey: ["personal-binds", user?.id, user?.id],
-		queryFn: () => sharedBindsService.personal(user!.id),
-		enabled,
-		staleTime: 30000,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-	});
-	const branches = useQuery({
-		queryKey: ["bind-branches", user?.id],
-		queryFn: () => sharedBindsService.branches(),
-		enabled,
-		staleTime: 30000,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-	});
-	const locals = useKnowledgeStore((s) => s.binds);
-	const saved = useBindLinksStore((s) =>
-		user?.id ? (s.accounts[user.id] ?? EMPTY_BIND_LINKS) : EMPTY_BIND_LINKS,
-	);
-	const links = useMemo(
-		() => reconcileBindLinks(common.data ?? [], locals, saved),
-		[common.data, locals, saved],
-	);
-	return {
-		user,
-		common: {
-			...common,
-			error: common.error ?? workspace.error,
-			isLoading: common.isLoading || workspace.isLoading,
-			isFetching: common.isFetching || workspace.isFetching,
-			refetch:
-				workspace.data && !workspace.error ? common.refetch : workspace.refetch,
-		},
-		personal: {
-			...personal,
-			error: personal.error ?? workspace.error,
-			isLoading: personal.isLoading || workspace.isLoading,
-		},
-		branches,
-		links,
-		workspace,
-	};
-}
 
 export function matchLocalBind(base: Bind, locals: Bind[]) {
 	const exact = locals.find(
@@ -110,91 +31,6 @@ export function matchLocalBind(base: Bind, locals: Bind[]) {
 	if (exact) return exact;
 	const matches = locals.filter((b) => b.slug === base.slug && !b.archived);
 	return matches.length === 1 ? matches[0] : undefined;
-}
-
-// Keep cloud records separate from the browser's editable knowledge snapshot.
-export function WorkspaceSharedBindsSync() {
-	const { user, common, personal, branches, links, workspace } =
-		useWorkspaceSharedBinds({
-			poll: true,
-		});
-	const client = useQueryClient();
-	useEffect(() => {
-		if (workspace.isSuccess) void bootstrapApp(client).catch(() => undefined);
-	}, [client, workspace.isSuccess, workspace.dataUpdatedAt]);
-	useEffect(
-		() =>
-			subscribeBindChanges(async (actor, result) => {
-				if (actor !== user?.id) return;
-				const commonKey = ["shared-binds", actor],
-					personalKey = ["personal-binds", actor, actor];
-				await Promise.all([
-					client.cancelQueries({ queryKey: bindWorkspaceKey(actor) }),
-					client.cancelQueries({ queryKey: commonKey }),
-					client.cancelQueries({ queryKey: personalKey }),
-				]);
-				if (useAuthStore.getState().session?.user.id !== actor) return;
-				const merge = (old: Bind[] | undefined, rows: Bind[]) => {
-					const updated = new Map(rows.map((b) => [b.id, b]));
-					return [...(old ?? []).filter((b) => !updated.has(b.id)), ...rows];
-				};
-				client.setQueryData<Bind[]>(commonKey, (old) =>
-					merge(
-						old,
-						result.binds.filter((b) => b.ownerId === null),
-					),
-				);
-				client.setQueryData<Bind[]>(personalKey, (old) =>
-					merge(
-						old,
-						result.binds.filter((b) => b.ownerId === actor),
-					),
-				);
-				for (const [source, id] of Object.entries(result.replacements))
-					useBindLinksStore.getState().link(actor, source, id);
-			}),
-		[client, user?.id],
-	);
-	const locals = useKnowledgeStore((s) => s.binds);
-	useEffect(() => {
-		const values = (common.data ?? [])
-			.filter((b) => !b.archived)
-			.filter(
-				(b) =>
-					![...locals, ...(personal.data ?? [])].some(
-						(local) => local.id === links[b.id] && local.archived,
-					),
-			)
-			.map((base) => {
-				const own = (personal.data ?? []).find(
-					(b) => b.sourceBindId === base.id && !b.archived,
-				);
-				const local = locals.find(
-					(b) => b.id === links[base.id] && !b.archived,
-				);
-				return {
-					...resolveBranch(
-						base,
-						own ?? (local?.ownerId === null ? undefined : local),
-						branches.data,
-					).bind,
-					id: local?.id ?? base.id,
-					sourceBindId: base.id,
-				};
-			});
-		useKnowledgeStore.setState({ remoteBinds: values });
-	}, [common.data, personal.data, branches.data, locals, links]);
-	useEffect(() => {
-		if (user?.id && common.data)
-			useBindLinksStore.getState().remember(user.id, links);
-	}, [user?.id, common.data, links]);
-	useEffect(
-		() => () => {
-			useKnowledgeStore.setState({ remoteBinds: [] });
-		},
-		[],
-	);
-	return null;
 }
 
 export function WorkspaceTree({
@@ -269,25 +105,6 @@ export function WorkspaceTree({
 			)}
 		</section>
 	);
-}
-
-export function resolveBranch(
-	base: Bind,
-	own: Bind | undefined,
-	branches: BindBranches | undefined,
-) {
-	const choice = branches?.choices[base.id] ?? (own ? "mine" : "main");
-	const received = branches?.incoming.find(
-		(s) => s.sourceId === base.id && s.id === choice,
-	);
-	if (received)
-		return { branch: choice, bind: received.bind, label: received.sender };
-	if (choice === "main") return { branch: "main", bind: base, label: "Общая" };
-	return {
-		branch: "mine",
-		bind: own ?? base,
-		label: own ? "Моя" : "Моя · из основной",
-	};
 }
 
 export function WorkspaceSharedBindViewer({ id }: { id: string }) {

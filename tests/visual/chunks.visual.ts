@@ -31,7 +31,7 @@ test("home never requests large management workflow chunks", async ({
 	const requests = workflowRequests(page);
 	await page.goto("/");
 	await expect(
-		page.getByRole("heading", { name: "Пространство биндов" }),
+		page.getByRole("heading", { name: "Главная", exact: true }),
 	).toBeVisible();
 	await page.waitForLoadState("networkidle");
 	expect([...requests]).toEqual([]);

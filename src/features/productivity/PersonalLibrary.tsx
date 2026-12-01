@@ -62,7 +62,7 @@ export function PersonalLibrary() {
 	};
 	const visit = (id: string) => {
 		openBind(id);
-		void navigate({ to: "/", hash: `bind=${encodeURIComponent(id)}` });
+		void navigate({ to: "/binds", hash: `bind=${encodeURIComponent(id)}` });
 		setOpen(false);
 		setPreviewId(undefined);
 		setCompareId(undefined);
@@ -199,7 +199,7 @@ export function PersonalLibrary() {
 							className="min-h-10 px-3"
 							onClick={() =>
 								void copy(
-									`${location.origin}/#bind=${encodeURIComponent(preview.id)}`,
+									`${location.origin}/binds#bind=${encodeURIComponent(preview.id)}`,
 								)
 							}
 						>

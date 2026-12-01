@@ -111,7 +111,7 @@ it("expands independently from navigation, supports arrow keys, and opens the lo
 	);
 	fireEvent.click(first);
 	expect(useKnowledgeStore.getState().activeTab).toBe("one");
-	expect(mock.navigate).toHaveBeenCalledWith({ to: "/" });
+	expect(mock.navigate).toHaveBeenCalledWith({ to: "/binds" });
 	expect(
 		screen
 			.getByRole("treeitem", { name: "Ответ one" })

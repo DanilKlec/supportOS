@@ -104,7 +104,7 @@ export function BindCard({ bind }: BindCardProps) {
 					type="button"
 					onClick={() => {
 						openBind(bind.id);
-						void navigate({ to: "/" });
+						void navigate({ to: "/binds" });
 					}}
 					className="min-w-0 flex-1 text-left"
 				>

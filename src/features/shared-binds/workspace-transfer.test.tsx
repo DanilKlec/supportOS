@@ -18,7 +18,7 @@ import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBindLinksStore } from "@/store/bind-links.store";
 import { Sidebar } from "@/widgets/Sidebar/Sidebar";
-import { WorkspaceSharedBindsSync } from "./WorkspaceSharedBinds";
+import { WorkspaceSharedBindsSync } from "./WorkspaceSharedBindsSync";
 
 const mock = vi.hoisted(() => ({
 	fetch: vi.fn(),

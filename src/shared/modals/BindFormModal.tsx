@@ -255,7 +255,7 @@ export function BindFormModal({
 					language: prepared.translations[0]?.language,
 				});
 				showToast("Бинд создан");
-				void navigate({ to: "/" });
+				void navigate({ to: "/binds" });
 			} else if (bind) {
 				knowledgeService.updateBind(bind.id, {
 					slug: trimmedSlug,

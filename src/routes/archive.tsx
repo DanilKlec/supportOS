@@ -53,7 +53,7 @@ export function ArchivePage() {
 		try {
 			await knowledgeService.setPersonalBindArchived(id, false);
 			showToast("Бинд восстановлен");
-			await navigate({ to: "/" });
+			await navigate({ to: "/binds" });
 		} catch (error) {
 			setError(
 				error instanceof Error ? error.message : "Не удалось восстановить бинд",

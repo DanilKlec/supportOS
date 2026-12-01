@@ -55,7 +55,7 @@ import {
 	searchLibraryTree,
 } from "./library-tree";
 import { SharedBindEditor } from "./SharedBindEditor";
-import { useWorkspaceSharedBinds } from "./WorkspaceSharedBinds";
+import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 import "./shared-library.css";
 
 const emptyStructure: LibraryStructure = { categories: [], folders: [] };

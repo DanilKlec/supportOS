@@ -142,7 +142,7 @@ export function FeedbackOverview({
 									{review.source_ids.map((id) => (
 										<Link
 											key={id}
-											to="/"
+											to="/binds"
 											hash={`bind=${encodeURIComponent(id)}`}
 											className="ui-button ui-button--secondary ui-button--small"
 										>

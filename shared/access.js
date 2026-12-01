@@ -19,7 +19,7 @@ export function routePermission(path, hash='') {
  if(path==='/admin')return adminPermissions[hash] ?? (hash==='qc'?'knowledge.write':['integrations','system'].includes(hash)?'technical':'work');
  if(path==='/settings'&&hash.startsWith('integrations'))return 'technical';
  if(path==='/settings'&&hash==='data')return 'binds.read';
- if(path==='/'&&hash.startsWith('composer'))return hash==='composer-translate'?'translator.use':'composer.use';
+ if(['/','/binds'].includes(path)&&hash.startsWith('composer'))return hash==='composer-translate'?'translator.use':'composer.use';
  if(path==='/ai/assistant')return 'composer.use';
  if(['/settings/ai','/settings/translator'].includes(path)) return 'technical';
  if(path==='/ai/knowledge') return 'ai.train';
@@ -31,10 +31,11 @@ export function routePermission(path, hash='') {
  if(path==='/archive')return 'binds.read';
  if(path==='/content')return 'knowledge.write';
  if(path==='/shared-binds')return 'knowledge.write';
- if(['/','/binds','/favorites','/recent'].includes(path))return 'binds.read';
+ if(path==='/'&&hash.startsWith('bind='))return 'binds.read';
+ if(['/binds','/favorites','/recent'].includes(path))return 'binds.read';
  if(path==='/project-emails')return 'projects.read';
  if(['/bonuses','/bonus-tools'].includes(path))return 'bonuses.read';
- return ['/settings','/login'].includes(path)?'work':'tools';
+ return ['/','/settings','/login'].includes(path)?'work':'tools';
 }
 // UI and direct-link gates share the same effective-permission checks.
 export function canAccessPage(access, path, hash='') {
@@ -50,7 +51,7 @@ export function canAccessPage(access, path, hash='') {
  if(path==='/admin'&&hash&&!Object.hasOwn(adminPermissions,hash)&&!['qc','integrations','system'].includes(hash))return false;
  if(['/project-emails','/bonuses','/bonus-tools'].includes(path)&&['content','content-calculator'].includes(hash))return can(access,'knowledge.write')&&can(access,routePermission(path));
  if(path==='/team')return can(access,'monitor.read')||can(access,'users.manage');
- if(path==='/'&&hash.startsWith('composer'))return can(access,'binds.read')&&can(access,'composer.use')&&(hash!=='composer-translate'||can(access,'translator.use'));
+ if(['/','/binds'].includes(path)&&hash.startsWith('composer'))return can(access,'binds.read')&&can(access,'composer.use')&&(hash!=='composer-translate'||can(access,'translator.use'));
  if(['/translator','/ai/translator'].includes(path))return can(access,'binds.read')&&can(access,'composer.use')&&can(access,'translator.use');
  if(path==='/ai/assistant')return can(access,'binds.read')&&can(access,'composer.use');
  if(['/project-emails','/bonuses','/bonus-tools'].includes(path)&&hash.includes('manage'))return can(access,routePermission(path))&&can(access,path==='/project-emails'?'projects.write':'bonuses.write');

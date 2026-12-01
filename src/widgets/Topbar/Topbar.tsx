@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogIn, LogOut, Search, X } from "lucide-react";
+import { BookOpen, House, LogIn, LogOut, Mail, MessagesSquare, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import {
 	type KeyboardEvent as ReactKeyboardEvent,
 	useCallback,
@@ -17,7 +17,6 @@ import { languages } from "@/entities/language";
 import { BonusFreshness } from "@/features/bonuses/BonusFreshness";
 import { KnowledgeGapButton } from "@/features/productivity/KnowledgeSignals";
 import { Inbox } from "@/features/shared-binds/Inbox";
-import { SharedBindEditor } from "@/features/shared-binds/SharedBindEditor";
 import { type SpaceItem, spaces } from "@/features/spaces/navigation";
 import { mailService } from "@/services/mail.service";
 import { contentApi } from "@/services/shared-content.service";
@@ -226,10 +225,9 @@ function SearchResults({
 	);
 }
 
-export function Topbar() {
+export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
-	const [newShared, setNewShared] = useState(false);
 	const [previewResult, setPreview] = useState<CatalogResult | null>(null);
 	const [previewLanguage, setPreviewLanguage] = useState("");
 	const [kind, setKind] = useState("all");
@@ -250,6 +248,11 @@ export function Topbar() {
 	const searchValue = useKnowledgeStore((s) => s.search);
 	const setSearch = useKnowledgeStore((s) => s.setSearch);
 	const queryText = searchValue.trim();
+	const clearSearch = (input: HTMLInputElement | null) => {
+		setSearch("");
+		setActiveResultIndex(0);
+		input?.focus();
+	};
 	const catalogSearch = enabled && queryText.length >= 2;
 	const mailSearch =
 		(kind === "all" || kind === "email") && queryText.length >= 2;
@@ -565,6 +568,7 @@ export function Topbar() {
 		const mobile = window.matchMedia("(max-width: 767px)").matches;
 
 		if (mobile) {
+			onLibraryDemand?.();
 			setMobileSearchOpen(true);
 			window.setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
 			return;
@@ -573,7 +577,7 @@ export function Topbar() {
 		setSearchFocused(true);
 		searchInputRef.current?.focus();
 		searchInputRef.current?.select();
-	}, []);
+	}, [onLibraryDemand]);
 
 	const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
 		if (event.key === "ArrowDown") {
@@ -749,7 +753,7 @@ export function Topbar() {
 												? "/project-emails"
 												: preview.resultKind === "bonus"
 													? "/bonuses"
-													: "/",
+																: "/binds",
 									});
 									setPreview(null);
 								}}
@@ -773,17 +777,19 @@ export function Topbar() {
 
 				<nav className="product-spaces" aria-label="Пространства">
 					{[
-						{ to: "/", label: "Бинды" },
-						{ to: "/inbox", label: "Чаты" },
-						{ to: "/mail", label: "Почта" },
-						{ to: "/qc", label: "QC" },
-						{ to: "/admin", label: "Администрирование" },
+						{ to: "/", label: "Главная", icon: House },
+						{ to: "/binds", label: "Бинды", icon: BookOpen },
+						{ to: "/inbox", label: "Чаты", icon: MessagesSquare },
+						{ to: "/mail", label: "Почта", icon: Mail },
+						{ to: "/qc", label: "QC", icon: ShieldCheck },
+						{ to: "/admin", label: "Администрирование", icon: SlidersHorizontal },
 					]
 						.filter((item) => canAccessPage(access, item.to))
-						.map((item) => (
+						.map(({ icon: Icon, ...item }) => (
 							<Link
 								key={item.to}
 								to={item.to}
+								title={item.label}
 								className="product-space-link"
 								aria-current={
 									(
@@ -794,9 +800,8 @@ export function Topbar() {
 													"/shared-binds",
 													"/health",
 												].includes(pathname)
-											: item.to === "/"
+											: item.to === "/binds"
 												? [
-														"/",
 														"/binds",
 														"/favorites",
 														"/recent",
@@ -808,7 +813,8 @@ export function Topbar() {
 										: undefined
 								}
 							>
-								{item.label}
+								<Icon size={16} strokeWidth={1.7} aria-hidden="true" />
+								<span>{item.label}</span>
 							</Link>
 						))}
 				</nav>
@@ -827,16 +833,20 @@ export function Topbar() {
 								setActiveResultIndex(0);
 							}}
 							onKeyDown={handleSearchKeyDown}
-							onFocus={() => setSearchFocused(true)}
+							onFocus={() => { onLibraryDemand?.(); setSearchFocused(true); }}
 							onBlur={() => {
-								window.setTimeout(() => setSearchFocused(false), 120);
+								window.setTimeout(() => {
+									if (document.activeElement !== searchInputRef.current) setSearchFocused(false);
+								}, 120);
 							}}
 							className="w-full pl-10 pr-20 outline-none transition placeholder:text-muted/80 focus:border-accent focus:ring-2 focus:ring-accent/30"
 							placeholder="Команды, бинды, почты, бонусы…"
 						/>
+						{searchValue ? <IconButton label="Очистить поиск" onClick={() => clearSearch(searchInputRef.current)}
+							className="absolute right-1 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"><X size={16} /></IconButton> :
 						<kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-0.5 text-ui-label font-medium text-muted lg:block">
 							{shortcutLabel}
-						</kbd>
+						</kbd>}
 
 						{searchFocused && !mobileSearchOpen && (
 							<div className="supportos-scroll absolute left-0 right-0 top-12 z-50 max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl">
@@ -905,7 +915,7 @@ export function Topbar() {
 								<LogIn size={16} />
 							</IconButton>
 						))}
-					<Inbox />
+					<Inbox onLibraryDemand={onLibraryDemand} />
 					<ToolsMenu />
 				</div>
 
@@ -930,6 +940,8 @@ export function Topbar() {
 								placeholder="Команды и материалы…"
 								className="min-w-0 flex-1 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
 							/>
+							{searchValue && <IconButton label="Очистить поиск" onClick={() => clearSearch(mobileSearchInputRef.current)}
+								className="shrink-0 text-muted hover:text-foreground"><X size={16} /></IconButton>}
 							<IconButton
 								label="Закрыть поиск"
 								onClick={() => setMobileSearchOpen(false)}
@@ -966,18 +978,6 @@ export function Topbar() {
 					</div>
 				)}
 			</header>
-
-			{newShared && can(authSession?.user.access, "knowledge.write") && (
-				<SharedBindEditor
-					onClose={() => setNewShared(false)}
-					onSaved={() => {
-						setNewShared(false);
-						void queryClient.invalidateQueries({ queryKey: ["shared-binds"] });
-						showToast("Бинд сохранён для всей команды");
-						void navigate({ to: "/shared-binds" });
-					}}
-				/>
-			)}
 		</div>
 	);
 }

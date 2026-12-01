@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BindList } from "#/components/binds/BindList";
 import { modalManager } from "#/shared/modals/modal.store";
 import { useKnowledgeStore } from "#/store";
+import { BindWorkspace } from "@/widgets/Workspace";
 
 const bindsSearchSchema = z.object({
 	categoryId: z.string().optional(),
@@ -26,17 +27,7 @@ function BindsPage() {
 		? binds.filter((bind) => bind.categoryId === categoryId && !bind.archived)
 		: [];
 
-	if (!categoryId) {
-		return (
-			<div className="flex h-full">
-				<main className="flex flex-1 items-center justify-center">
-					<p className="text-sm text-muted">
-						Выберите категорию в левой панели
-					</p>
-				</main>
-			</div>
-		);
-	}
+	if (!categoryId) return <BindWorkspace />;
 
 	return (
 		<div className="flex h-full">

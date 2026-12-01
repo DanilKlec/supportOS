@@ -18,7 +18,7 @@ import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBindLinksStore } from "@/store/bind-links.store";
 import { Sidebar } from "@/widgets/Sidebar/Sidebar";
-import { WorkspaceSharedBindsSync } from "./WorkspaceSharedBinds";
+import { WorkspaceSharedBindsSync } from "./WorkspaceSharedBindsSync";
 
 const mock = vi.hoisted(() => ({
 	fetch: vi.fn(),
@@ -207,7 +207,7 @@ it("archives through the tree, survives reload, previews translations and restor
 	fireEvent.click(screen.getByRole("button", { name: "EN" }));
 	expect(screen.getByText("Personal English answer")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "Восстановить" }));
-	await waitFor(() => expect(mock.navigate).toHaveBeenCalledWith({ to: "/" }));
+	await waitFor(() => expect(mock.navigate).toHaveBeenCalledWith({ to: "/binds" }));
 	expect(useKnowledgeStore.getState().activeTab).toBe("own");
 	expect(useKnowledgeStore.getState().getBind("own")?.archived).toBe(false);
 	expect(

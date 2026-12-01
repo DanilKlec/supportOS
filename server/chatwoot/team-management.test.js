@@ -100,6 +100,71 @@ test('returns account totals for each active status while the queue is filtered 
 	expect(fetch).toHaveBeenCalledTimes(5);
 });
 
+async function callChatwoot(action, body) {
+	const response = { setHeader: vi.fn(), end: vi.fn() };
+	await handler({ url: `/api/chatwoot?action=${action}`, method: body ? 'POST' : 'GET', body }, response);
+	return { status: response.statusCode, body: JSON.parse(response.end.mock.calls[0][0]) };
+}
+
+test.each([
+	['delivery', 12, 13, 200],
+	['stale ownership', 13, 13, 409],
+	['recipient outside the inbox', 12, 14, 409],
+])('transfers an operator chat safely for %s', async (scenario, freshAssignee, recipient, status) => {
+	vi.stubEnv('CHATWOOT_BASE_URL', `https://transfer-${scenario.replaceAll(' ', '-')}.example`);
+	member.access.roles = [{ id: 'support' }];
+	let reserved = false;
+	const assignments = [];
+	const finalized = [];
+	vi.stubGlobal('fetch', async (url, init) => {
+		const { pathname } = new URL(url);
+		if (pathname.endsWith('/agents')) return Response.json([
+			{ id: 12, name: 'Current', email: member.email },
+			{ id: 13, name: 'Available', email: 'private@example.com' },
+			{ id: 14, name: 'Other project' },
+		]);
+		if (pathname.endsWith('/inbox_members/9')) return Response.json([{ id: 12 }, { id: 13 }]);
+		if (pathname.endsWith('/conversations/10')) return Response.json({ id: 10, status: 'open', inbox_id: 9, assignee_id: reserved ? freshAssignee : 12 });
+		if (pathname.endsWith('/supportos_chatwoot_reserve_conversation')) {
+			reserved = true;
+			return Response.json({ reserved: true, previousAgentId: 12 });
+		}
+		if (pathname.endsWith('/assignments')) {
+			assignments.push(JSON.parse(init.body));
+			return Response.json({ id: recipient });
+		}
+		if (pathname.endsWith('/supportos_chatwoot_finish_conversation_operation')) {
+			finalized.push(JSON.parse(init.body).p_assignee_id);
+			return Response.json(true);
+		}
+		throw new Error(`Unexpected call: ${pathname}`);
+	});
+	const targets = await callChatwoot('transfer-targets&id=10');
+	expect(targets).toEqual({ status: 200, body: { assigneeId: 12, targets: [{ id: 13, name: 'Available' }] } });
+	const result = await callChatwoot('transfer', { conversationId: 10, assigneeId: recipient, expectedAssigneeId: 12 });
+	expect(result.status).toBe(status);
+	expect(assignments).toEqual(status === 200 ? [{ assignee_id: 13 }] : []);
+	expect(finalized).toEqual([status === 200 ? 13 : 12]);
+});
+
+test('builds the dashboard with conversation totals and current shift presence', async () => {
+	vi.stubEnv('CHATWOOT_BASE_URL', 'https://dashboard-summary.example');
+	const fetch = vi.fn(async (url) => {
+		const { pathname, searchParams } = new URL(url);
+		if (pathname.endsWith('/meta')) return Response.json({ meta: searchParams.get('status') === 'open'
+			? { all_count: 10, unassigned_count: 3 } : { all_count: 6, unassigned_count: 1 } });
+		if (pathname.endsWith('/supportos_chatwoot_presence')) return Response.json([
+			{ chatwoot_agent_id: 12, accepting: true, heartbeat_at: new Date().toISOString() },
+			{ chatwoot_agent_id: 13, accepting: false, heartbeat_at: new Date().toISOString() },
+			{ chatwoot_agent_id: 14, accepting: true, heartbeat_at: new Date(Date.now() - 120000).toISOString() },
+		]);
+		throw new Error(`Unexpected call: ${pathname}`);
+	});
+	vi.stubGlobal('fetch', fetch);
+	expect(await callChatwoot('dashboard-summary')).toEqual({ status: 200, body: { handling: 12, waiting: 4, accepting: 1, online: 2 } });
+	expect(fetch).toHaveBeenCalledTimes(3);
+});
+
 test('keeps My Chats in arrival order after newer message activity', async () => {
 	vi.stubEnv('CHATWOOT_BASE_URL', 'https://arrival-order.example');
 	const fetch = vi.fn(async (url) => {

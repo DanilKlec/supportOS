@@ -180,7 +180,7 @@ export function QualitySignals() {
 					<ul>
 						{[...totals].map(([id, count]) => (
 							<li key={id} className="py-1 text-sm">
-								<a href={`/#bind=${encodeURIComponent(id)}`}>{id}</a> · полезно:{" "}
+								<a href={`/binds#bind=${encodeURIComponent(id)}`}>{id}</a> · полезно:{" "}
 								{count.helpful} · устарело: {count.outdated}
 							</li>
 						))}

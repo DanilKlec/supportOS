@@ -21,7 +21,7 @@ test("bind keyboard copy, edit, search and help work without production writes",
 			},
 		});
 	});
-	await page.goto("/");
+	await page.goto("/binds");
 	if (isMobile)
 		await page
 			.getByRole("button", { name: "Свернуть папки", exact: true })
@@ -154,7 +154,7 @@ test("common material location/color survives publication and navigation without
 		.click();
 	await expect(editor).toBeHidden();
 	expect(writes).toBe(1);
-	await page.goto("/");
+	await page.goto("/binds");
 	if (isMobile)
 		await page
 			.getByRole("button", { name: "Свернуть папки", exact: true })
@@ -296,7 +296,7 @@ test("library actions survive personal save, returning to common and reloading w
 			.getByRole("button", { name: "Отмена", exact: true })
 			.click();
 	};
-	await page.goto("/");
+	await page.goto("/binds");
 	await openSource();
 	await page
 		.getByRole("button", { name: "Изменить для себя", exact: true })

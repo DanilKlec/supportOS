@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Copy, X } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Button, IconButton, Input, Select, Textarea } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
@@ -109,7 +109,7 @@ export function SupportComposer() {
 	const [expanded, setExpanded] = useViewState("composer", "expanded", false);
 	const projectCatalog = useProjectCatalog({
 		enabled:
-			(expanded || hash.startsWith("composer")) && can(access, "composer.use"),
+			pathname === "/binds" && (expanded || hash.startsWith("composer")) && can(access, "composer.use"),
 	});
 	const [intent, setIntent] = useViewState<
 		import("@/services/answer-assistant.service").AnswerIntent
@@ -168,20 +168,18 @@ export function SupportComposer() {
 			setOutput("");
 			setMode(detail.mode);
 			setExpanded(true);
-			void navigate({ to: "/", hash: `composer-${detail.mode}` });
+			void navigate({ to: "/binds", hash: `composer-${detail.mode}` });
 		};
 		window.addEventListener("supportos:compose-selection", select);
 		return () =>
 			window.removeEventListener("supportos:compose-selection", select);
 	}, [access, setInput, setOutput, setMode, setExpanded, navigate]);
-	const {
-		binds,
-		remoteBinds,
-		categories,
-		folders,
-		activeTab,
-		language: bindLanguage,
-	} = useKnowledgeStore();
+	const binds = useKnowledgeStore((s) => s.binds);
+	const remoteBinds = useKnowledgeStore((s) => s.remoteBinds);
+	const categories = useKnowledgeStore((s) => s.categories);
+	const folders = useKnowledgeStore((s) => s.folders);
+	const activeTab = useKnowledgeStore((s) => s.activeTab);
+	const bindLanguage = preferredMaterialLanguage;
 	const projects = projectCatalog.data ?? [];
 	const project = projects.find((item) => item.id === projectId);
 	const [selectedSourceIds, setSelectedSourceIds] = useViewState<string[]>(
@@ -189,10 +187,9 @@ export function SupportComposer() {
 		"selected-sources",
 		[],
 	);
-	const availableBinds = [...binds, ...remoteBinds];
-	const selectedSources = selectedSourceIds
-		.map((id) => availableBinds.find((bind) => bind.id === id))
-		.filter((bind): bind is Bind => Boolean(bind));
+	const selectedSources = useMemo(() => selectedSourceIds
+		.map((id) => binds.find((bind) => bind.id === id) ?? remoteBinds.find((bind) => bind.id === id))
+		.filter((bind): bind is Bind => Boolean(bind)), [binds, remoteBinds, selectedSourceIds]);
 	const selectedTranslations = selectedSources.map(
 		(bind) =>
 			bind.translations.find(
@@ -228,14 +225,14 @@ export function SupportComposer() {
 				!document.querySelector('[aria-modal="true"]')
 			) {
 				setExpanded(false);
-				if (hash.startsWith("composer")) void navigate({ to: "/", hash: "" });
+				if (hash.startsWith("composer")) void navigate({ to: "/binds", hash: "" });
 			}
 		};
 		window.addEventListener("keydown", close);
 		return () => window.removeEventListener("keydown", close);
 	}, [hash, navigate, setExpanded]);
 	const requested = hash.startsWith("composer");
-	const open = expanded || requested;
+	const open = pathname === "/binds" && (expanded || requested);
 	const aiStatus = useQuery({
 		queryKey: ["composer-ai-status", userId],
 		enabled: open && Boolean(userId) && can(access, "composer.use"),
@@ -261,13 +258,13 @@ export function SupportComposer() {
 		});
 	};
 	const activeMode = requested ? hash.split("-")[1] || mode : mode;
-	const suggestions = input.trim()
+	const suggestions = useMemo(() => open && activeMode === "sources" && input.trim()
 		? searchBinds(
 				[...binds, ...remoteBinds].filter((b) => !b.archived),
 				input,
 				{ language: bindLanguage, categories, folders },
 			).slice(0, 5)
-		: [];
+		: [], [open, activeMode, input, binds, remoteBinds, bindLanguage, categories, folders]);
 	const context = [
 		"Use the material and case notes as factual sources. Do not invent statuses, deadlines, payments or promises.",
 		...selectedTranslations.flatMap((translation) =>
@@ -411,7 +408,7 @@ export function SupportComposer() {
 			!liveTranslate ||
 			activeMode !== "translate" ||
 			!input.trim() ||
-			pathname !== "/"
+			pathname !== "/binds"
 		)
 			return;
 		const signature = JSON.stringify([input, language, fromLanguage]);
@@ -422,7 +419,7 @@ export function SupportComposer() {
 		}, 500);
 		return () => clearTimeout(timer);
 	}, [liveTranslate, input, language, fromLanguage, activeMode, pathname]);
-	if (pathname !== "/" || !can(access, "composer.use")) return null;
+	if (pathname !== "/binds" || !can(access, "composer.use")) return null;
 	return (
 		<>
 			{open && (
@@ -511,7 +508,7 @@ export function SupportComposer() {
 								label="Закрыть помощник"
 								onClick={() => {
 									setExpanded(false);
-									if (requested) void navigate({ to: "/", hash: "" });
+									if (requested) void navigate({ to: "/binds", hash: "" });
 								}}
 							>
 								<X size={16} />
@@ -529,7 +526,7 @@ export function SupportComposer() {
 								onClick={() => {
 									setMode(id);
 									if (requested)
-										void navigate({ to: "/", hash: `composer-${id}` });
+										void navigate({ to: "/binds", hash: `composer-${id}` });
 								}}
 							>
 								{label}

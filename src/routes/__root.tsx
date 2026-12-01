@@ -18,9 +18,7 @@ import { ToastProvider } from "#/shared/hooks/useToast";
 import { LazyModalRoot } from "#/shared/modals/LazyModalRoot";
 import { ApplicationStatus } from "@/app/ApplicationStatus";
 import { safeAuthRedirect } from "@/app/auth-redirect";
-import { bootstrapApp, bootstrapAuth } from "@/app/bootstrap";
 import { cleanupDevelopmentCaches } from "@/app/dev-cleanup";
-import { isLightweightRoute } from "@/app/route-mode";
 import {
 	applyAppearance,
 	getAppearanceSettings,
@@ -94,7 +92,6 @@ function RootComponent() {
 	});
 
 	const hash = useRouterState({ select: (state) => state.location.hash });
-	const lightweight = isLightweightRoute(pathname);
 	const session = useAuthStore((state) => state.session);
 	const loading = useAuthStore((state) => state.loading);
 	const passwordRecovery = useAuthStore((state) => state.passwordRecovery);
@@ -135,21 +132,7 @@ function RootComponent() {
 
 	useEffect(() => {
 		cleanupDevelopmentCaches();
-		if (!accessGranted || isLoginRoute) return;
-
-		const timer = window.setTimeout(() => {
-			if (lightweight) {
-				void bootstrapAuth();
-				return;
-			}
-
-			void bootstrapApp(queryClient).catch(() => {
-				// The workspace query renders its retry state and retries on refresh.
-			});
-		}, 50);
-
-		return () => window.clearTimeout(timer);
-	}, [lightweight, accessGranted, isLoginRoute]);
+	}, []);
 
 	return (
 		<QueryClientProvider client={queryClient}>

@@ -339,7 +339,7 @@ for (const theme of ["dark", "light"]) {
 		}, theme);
 		await installResponsiveData(context);
 		const screens = [
-			["workspace", "/", "Пространство биндов"],
+			["workspace", "/binds", "Пространство биндов"],
 			["qc-overview", "/qc", "Обзор"],
 			["qc-inbox", "/qc#inbox", "Очередь проверки"],
 			["qc-problems", "/qc#problems", "Проблемы материалов"],
@@ -362,7 +362,7 @@ for (const theme of ["dark", "light"]) {
 			["settings-security", "/settings#security", "Безопасность"],
 			["settings-data", "/settings#data", "Данные"],
 			["settings-integrations", "/settings#integrations", "Интеграции"],
-			["assistant", "/#composer-answer", "Помощник ответа"],
+			["assistant", "/binds#composer-answer", "Помощник ответа"],
 			["admin-roles", "/admin#roles", "Роли и доступы"],
 			["admin-overview", "/admin", "Панель администратора"],
 			["admin-ai", "/admin#ai", "Обзор искусственного интеллекта"],

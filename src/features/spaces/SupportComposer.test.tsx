@@ -15,7 +15,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 
 const mocks = vi.hoisted(() => ({
-	location: { pathname: "/", hash: "" },
+	location: { pathname: "/binds", hash: "" },
 	navigate: vi.fn(),
 	generate: vi.fn(),
 	translate: vi.fn(),
@@ -91,7 +91,7 @@ beforeEach(() => {
 	clearSessionViews();
 	sessionStorage.clear();
 	localStorage.clear();
-	mocks.location = { pathname: "/", hash: "" };
+	mocks.location = { pathname: "/binds", hash: "" };
 	mocks.projects = [];
 	useBonusStore.setState({ activeProjectId: undefined });
 	useAuthStore.setState({
@@ -135,7 +135,7 @@ it("keeps the draft when leaving for Email and returning", () => {
 	mocks.location.pathname = "/project-emails";
 	view.rerender(composer());
 	expect(screen.queryByLabelText("Сообщение клиента")).toBeNull();
-	mocks.location.pathname = "/";
+	mocks.location.pathname = "/binds";
 	view.rerender(composer());
 	expect(
 		(screen.getByLabelText("Сообщение клиента") as HTMLTextAreaElement).value,

@@ -322,7 +322,7 @@ export function Sidebar({
 			type="button"
 			onClick={() => {
 				openBind(bind.id);
-				void navigate({ to: "/" });
+				void navigate({ to: "/binds" });
 				onNavigate?.();
 			}}
 			className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-muted hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
@@ -337,7 +337,7 @@ export function Sidebar({
 			type="button"
 			onClick={() => {
 				selectFolder(folder.id);
-				void navigate({ to: "/" });
+				void navigate({ to: "/binds" });
 			}}
 			className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-muted hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
 		>

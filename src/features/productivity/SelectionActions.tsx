@@ -17,7 +17,7 @@ export function SelectionActions() {
 			const parent = selected?.anchorNode?.parentElement;
 			const text = selected?.toString().trim() ?? "";
 			if (
-				pathname !== "/" ||
+				pathname !== "/binds" ||
 				!parent?.closest(".workspace-main") ||
 				parent.closest("input,textarea,[contenteditable],a,button") ||
 				!text ||

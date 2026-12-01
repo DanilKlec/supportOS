@@ -30,6 +30,7 @@ import {
 	RefreshCw,
 	Send,
 	Settings2,
+	UserRoundPlus,
 	Tag,
 	UserRound,
 	UsersRound,
@@ -76,6 +77,7 @@ import { ConversationActions, conversationPriorityLabels, conversationStatusLabe
 import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
+import { ChatTransferDialog } from "./ChatTransferDialog";
 import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
 import { ConversationListToolbar, type ConversationFilters, countConversationFilters, emptyConversationFilters } from "./ConversationListToolbar";
 import { chatWindowsReducer, ConversationWindows, initialChatWindows, MAX_CHAT_WINDOWS } from "./ConversationWindows";
@@ -1241,6 +1243,7 @@ function ConversationPane({
 	const closeBinds = () => { setShowBinds(false); setSlash(null); };
 	const bindMenu = useChatPopover<HTMLDivElement>(visible && bindPickerOpen, closeBinds);
 	const [contextTab, setContextTab] = useState<"player" | "actions" | null>("player");
+	const [transferOpen, setTransferOpen] = useState(false);
 	const [tagPickerRequest, setTagPickerRequest] = useState(0);
 	const [contextOverlay, setContextOverlay] = useState(true);
 	const showCustomer = contextTab === "player";
@@ -1718,6 +1721,7 @@ function ConversationPane({
 	const tags = tagsForProject(conversation.labels ?? [], tagScope);
 	const playerDepositTags = depositTags(tagsForProject([...new Set([...tags, ...(contact.data?.label_list ?? [])])], tagScope));
 	const canResolve = conversation.status !== "resolved" && (resolveObserved || (canChangeStatus && (!inactive && !readOnly || canManageAllChats)));
+	const canTransfer = canWrite && conversation.access?.transfer === true;
 	const statusAction = "chat-thread-primary inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-2.5 text-xs font-medium hover:border-accent disabled:opacity-60";
 	const statusText = conversationStatusLabels[conversation.status];
 	const lastPublicMessage = messages.findLast((message) => !message.private && ["0", "1", "incoming", "outgoing"].includes(String(message.message_type)));
@@ -1730,6 +1734,16 @@ function ConversationPane({
 			className="chat-thread relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
 			data-tiled={tiled}
 		>
+			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
+				setTransferOpen(false);
+				for (const [key, cached] of client.getQueriesData({ queryKey: ["chatwoot", "conversations"] })) {
+					if ((key[2] as ConversationSearch | undefined)?.scope === "mine") client.setQueryData(key, withoutConversation(cached, id));
+				}
+				onClose();
+				client.removeQueries({ queryKey: ["chatwoot", "conversation", id] });
+				client.removeQueries({ queryKey: ["chatwoot", "messages", id] });
+				onChanged();
+			}} />}
 			<div inert={contextVisible && contextOverlay} className="chat-thread-main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 				<header className={`chat-thread-header flex min-h-[60px] shrink-0 items-center justify-between gap-3 border-b border-border px-3 py-2.5 ${docked ? "chat-docked-thread-header" : ""}`}>
 					<div className="flex min-w-0 items-center gap-2.5">
@@ -1769,6 +1783,11 @@ function ConversationPane({
 						{canWrite && <button ref={actionsToggle} type="button" aria-label="Действия с диалогом" title="Действия с диалогом" aria-expanded={contextTab === "actions" && contextVisible}
 							onClick={() => toggleContext("actions")} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated">
 							<Settings2 size={15} />
+						</button>}
+						{canTransfer && <button type="button" aria-label="Передать чат" title="Передать чат" aria-haspopup="dialog"
+							onClick={() => setTransferOpen(true)} className={statusAction}>
+							<UserRoundPlus size={14} aria-hidden="true" />
+							<span>Передать</span>
 						</button>}
 						{canResolve && <button
 							type="button"

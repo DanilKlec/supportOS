@@ -10,7 +10,7 @@ import { BaseModal } from "@/shared/modals/BaseModal";
 import { useKnowledgeStore } from "@/store";
 import { can } from "../../../shared/access.js";
 import { type InboxItem, inboxItems } from "./inbox-items";
-import { useWorkspaceSharedBinds } from "./WorkspaceSharedBinds";
+import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 
 type Profile = { baseline: Record<string, string>; read: string[] };
 const useInbox = create<{
@@ -46,8 +46,9 @@ const useInbox = create<{
 		{ name: "supportos:inbox:v1" },
 	),
 );
-export function Inbox() {
-	const { user, common, branches } = useWorkspaceSharedBinds();
+export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
+	const [open, setOpen] = useState(false);
+	const { user, common, branches } = useWorkspaceSharedBinds({ enabled: open });
 	const navigate = useNavigate();
 	const client = useQueryClient();
 	const results = useQuery({
@@ -58,8 +59,7 @@ export function Inbox() {
 		refetchInterval: 30000,
 	});
 	const profile = useInbox((s) => (user ? s.profiles[user.id] : undefined));
-	const [open, setOpen] = useState(false),
-		[filter, setFilter] = useState("unread"),
+	const [filter, setFilter] = useState("unread"),
 		[busy, setBusy] = useState(""),
 		[error, setError] = useState("");
 	useEffect(() => {
@@ -111,7 +111,7 @@ export function Inbox() {
 			if (!target)
 				throw new Error("Бинд больше недоступен. Обновите входящие.");
 			state.openBind(target.id);
-			await navigate({ to: "/" });
+			await navigate({ to: "/binds" });
 			useInbox.getState().mark(user.id, [item.key]);
 			setOpen(false);
 		} catch (e) {
@@ -128,7 +128,7 @@ export function Inbox() {
 				title="Уведомления"
 				aria-haspopup="dialog"
 				aria-expanded={open}
-				onClick={() => setOpen(true)}
+				onClick={() => { onLibraryDemand?.(); setOpen(true); }}
 				variant="ghost"
 				className="relative"
 			>

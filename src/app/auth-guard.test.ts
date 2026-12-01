@@ -62,6 +62,14 @@ it("permits a signed-in route and the public login", async () => {
 		}),
 	).resolves.toBeUndefined();
 	await expect(
+		requireAppAuth({ location: { pathname: "/", href: "/" } }),
+	).resolves.toBeUndefined();
+	await expect(
+		requireAppAuth({
+			location: { pathname: "/", href: "/#bind=example", hash: "bind=example" },
+		}),
+	).rejects.toMatchObject({ options: { to: "/binds", hash: "bind=example" } });
+	await expect(
 		requireAppAuth({ location: { pathname: "/admin", href: "/admin" } }),
 	).rejects.toMatchObject({ options: { to: "/settings" } });
 });

@@ -42,7 +42,7 @@ export type ChatwootConversation = {
 	status: string;
 	priority?: ChatwootPriority | null;
 	snoozed_until?: string | number | null;
-	access?: { read: boolean; write: boolean; note: boolean; take: boolean; seeIp: boolean };
+	access?: { read: boolean; write: boolean; note: boolean; take: boolean; seeIp: boolean; transfer?: boolean };
 	coachRecipient?: { id: number; name: string | null } | null;
 	inbox_id?: number;
 	labels?: string[];
@@ -269,6 +269,12 @@ export const chatwootService = {
 			inboxes?: { payload?: Array<{ inbox: ChatwootInbox }> };
 		}>("health"),
 	teamStatus: () => request<ChatTeamStatus>("team-status"),
+	dashboardSummary: (signal?: AbortSignal) => request<{
+		handling: number | null;
+		waiting: number | null;
+		accepting: number | null;
+		online: number | null;
+	}>("dashboard-summary", { signal }),
 	siteActivity: () => request<ChatSiteActivity>("site-activity"),
 	conversations: (options: ConversationSearch, signal?: AbortSignal) => {
 		const params = new URLSearchParams({
@@ -488,6 +494,13 @@ export const chatwootService = {
 		}),
 	assignTeam: (conversationId: number, teamId: number | null) => request("assign", {
 		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, teamId }),
+	}),
+	transferTargets: (conversationId: number, signal?: AbortSignal) =>
+		request<{ assigneeId: number; targets: { id: number; name: string }[] }>("transfer-targets", { signal }, `&id=${conversationId}`),
+	transfer: (conversationId: number, assigneeId: number, expectedAssigneeId: number) => request("transfer", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ conversationId, assigneeId, expectedAssigneeId }),
 	}),
 	setPriority: (conversationId: number, priority: ChatwootPriority | null) => request("priority", {
 		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, priority }),

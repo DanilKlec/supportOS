@@ -15,7 +15,6 @@
 - `features/operations/data.ts`: типизированные адаптеры существующих endpoint и ключей React Query.
 - `features/admin/AdminWorkspace.tsx`, `features/admin/pages/PlatformPages.tsx`: сборка платформенных экранов. `AdminPanel` остаётся совместимым экспортом.
 - `features/qc/QCWorkspace.tsx`, `QualityPages.tsx`, `review-model.ts`: QC и нормализация очереди без изменения модели предложений.
-- `services/operations-capabilities.ts`: контракты LearningCandidate, LearningEvidence, LearningPolicy, ModelRouting, AIRequestLog, Usage, ReviewSchedule; явный результат not-configured для отсутствующих backend.
 
 ## Какие данные используются
 

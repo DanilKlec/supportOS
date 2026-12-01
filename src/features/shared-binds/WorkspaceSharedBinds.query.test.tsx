@@ -20,7 +20,7 @@ vi.mock("@/services/shared-binds.service", () => ({
 	sharedBindsService: mock,
 }));
 
-import { useWorkspaceSharedBinds } from "./WorkspaceSharedBinds";
+import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 
 let client: QueryClient;
 const initialAuth = useAuthStore.getState();

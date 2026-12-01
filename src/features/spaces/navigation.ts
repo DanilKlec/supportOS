@@ -9,13 +9,14 @@ export const spaces = [
 	{
 		title: "Рабочее пространство",
 		items: [
-			{ label: "Бинды", to: "/" },
+			{ label: "Главная", to: "/" },
+			{ label: "Бинды", to: "/binds" },
 			{ label: "Чаты", to: "/inbox" },
 			{ label: "Почта", to: "/mail" },
 			{ label: "Личный архив", to: "/archive" },
 			{
 				label: "Помощник ответа",
-				to: "/",
+				to: "/binds",
 				hash: "composer-answer",
 				permission: "composer.use",
 			},
@@ -69,6 +70,8 @@ export type SpaceItem = {
 export function canonicalPage(path: string, hash = "") {
 	path = path.replace(/\/+$/, "") || "/";
 	hash = hash.replace(/^#/, "");
+	if (path === "/" && (hash.startsWith("bind=") || hash.startsWith("composer")))
+		return { to: "/binds", hash };
 	const legacyAI: Record<string, string> = {
 		knowledge: "knowledge",
 		rules: "rules",

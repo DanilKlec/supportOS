@@ -63,7 +63,7 @@ export function CreateCategoryModal({ onClose }: { onClose: () => void }) {
 				color: optional(color),
 			});
 			showToast("Категория создана");
-			void navigate({ to: "/" });
+			void navigate({ to: "/binds" });
 			onClose();
 		} catch (error) {
 			setErrors({ form: getErrorMessage(error) });
@@ -174,7 +174,7 @@ export function CreateFolderModal({
 				color: optional(color),
 			});
 			showToast("Папка создана");
-			void navigate({ to: "/" });
+			void navigate({ to: "/binds" });
 			onClose();
 		} catch (error) {
 			setErrors({ form: getErrorMessage(error) });
@@ -541,7 +541,7 @@ export function MoveBindModal({
 			}
 			knowledgeService.revealLocation(categoryId, folderId);
 			showToast("Перемещение выполнено");
-			void navigate({ to: "/" });
+			void navigate({ to: "/binds" });
 			onClose();
 		} catch (e) {
 			setError(getErrorMessage(e));

@@ -69,10 +69,10 @@ vi.mock("@/shared/lib/clipboard", () => ({ copyToClipboard: mock.copy }));
 
 import {
 	matchLocalBind,
-	resolveBranch,
-	WorkspaceSharedBindsSync,
 	WorkspaceSharedBindViewer,
 } from "./WorkspaceSharedBinds";
+import { WorkspaceSharedBindsSync } from "./WorkspaceSharedBindsSync";
+import { resolveBranch } from "./useWorkspaceSharedBinds";
 
 const base = {
 	id: "common",

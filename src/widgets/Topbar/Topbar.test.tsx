@@ -152,7 +152,8 @@ it("keeps Russian global navigation labels on the existing routes", () => {
 	);
 	expect(
 		navigation.getByRole("link", { name: "Бинды" }).getAttribute("href"),
-	).toBe("/");
+	).toBe("/binds");
+	expect(navigation.getByRole("link", { name: "Главная" }).getAttribute("href")).toBe("/");
 	expect(
 		navigation
 			.getByRole("link", { name: "Администрирование" })
@@ -188,7 +189,7 @@ it.each([
 	["Открыть пользователя", "/admin", "users"],
 	["Открыть проект", "/project-emails", ""],
 	["Открыть настройки", "/settings", ""],
-	["Открыть Помощник", "/", "composer-answer"],
+	["Открыть Помощник", "/binds", "composer-answer"],
 	["Открыть QC → Материалы", "/qc", "materials"],
 ])("executes %s through existing navigation and closes search", (name, to, hash) => {
 	setup();
@@ -499,7 +500,7 @@ it("also switches multilingual bonus previews while keeping single-language bind
 		within(dialog).getByRole("button", { name: "Открыть раздел" }),
 	);
 	expect(useKnowledgeStore.getState().selectedBind).toBe(source.id);
-	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" });
+	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/binds" });
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
 

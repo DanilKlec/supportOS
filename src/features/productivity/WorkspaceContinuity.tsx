@@ -137,7 +137,7 @@ export function WorkspaceContinuity() {
 				return;
 			const route = (
 				{
-					Digit1: "/",
+					Digit1: "/binds",
 					Digit2: "/project-emails",
 					Digit3: "/bonuses",
 					Digit4: "/bonus-tools",
@@ -151,7 +151,7 @@ export function WorkspaceContinuity() {
 				void navigate({ to: route });
 			} else if (mode && can(access, "tools")) {
 				event.preventDefault();
-				void navigate({ to: "/", hash: `composer-${mode}` });
+				void navigate({ to: "/binds", hash: `composer-${mode}` });
 			}
 		};
 		window.addEventListener("online", connection);

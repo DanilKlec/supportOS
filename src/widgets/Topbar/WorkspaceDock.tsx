@@ -7,7 +7,7 @@ import "./workspace-navigation.css";
 
 const [emails, bonuses, calculator] = workspaceReferences;
 const links = [
-	{ to: "/", hash: "", label: "Бинды", icon: BookOpen },
+	{ to: "/binds", hash: "", label: "Бинды", icon: BookOpen },
 	{ ...emails, label: "Почты", icon: Mail },
 	{ ...bonuses, label: "Бонусы", icon: Gift },
 	{ ...calculator, label: "Калькулятор", icon: Calculator },

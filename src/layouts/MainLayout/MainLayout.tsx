@@ -1,30 +1,49 @@
 import { useRouterState } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	lazy,
+	type ReactNode,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { PersonalLibrary } from "@/features/productivity/PersonalLibrary";
 import { SelectionActions } from "@/features/productivity/SelectionActions";
 import { WorkspaceContinuity } from "@/features/productivity/WorkspaceContinuity";
-import { WorkspaceSharedBindsSync } from "@/features/shared-binds/WorkspaceSharedBinds";
+import { WorkspaceSharedBindsSync } from "@/features/shared-binds/WorkspaceSharedBindsSync";
 import { SpaceFrame } from "@/features/spaces/SpaceFrame";
-import { SupportComposer } from "@/features/spaces/SupportComposer";
 import { useScrollContext } from "@/shared/hooks/useScrollContext";
 import { useKnowledgeStore, useWorkspaceStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
-import { Sidebar } from "@/widgets/Sidebar";
 import { Topbar } from "@/widgets/Topbar";
 import { WorkspaceDock } from "@/widgets/Topbar/WorkspaceDock";
+
+const Sidebar = lazy(() =>
+	import("@/widgets/Sidebar").then(({ Sidebar }) => ({ default: Sidebar })),
+);
+const SupportComposer = lazy(() =>
+	import("@/features/spaces/SupportComposer").then(({ SupportComposer }) => ({
+		default: SupportComposer,
+	})),
+);
 
 export function MainLayout({ children }: { children: ReactNode }) {
 	const layout = useWorkspaceStore((state) => state.layout);
 	const setLayout = useWorkspaceStore((state) => state.setLayout);
 	const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 	const pathname = useRouterState({
-		select: (state) => state.location.pathname,
+		select: (state) => state.location.pathname.replace(/\/+$/, "") || "/",
 	});
+	const hash = useRouterState({ select: (state) => state.location.hash });
+	const [visitedBinds, setVisitedBinds] = useState(pathname === "/binds");
 	const scrollRoot = useRef<HTMLElement>(null);
 	const actor = useAuthStore((s) => s.session?.user.id);
+	const [libraryActor, setLibraryActor] = useState<string>();
+	const requestLibrary = useCallback(() => setLibraryActor(actor), [actor]);
 	const activeBind = useKnowledgeStore((s) => s.activeTab);
 	const activeProject = useBonusStore((s) => s.activeProjectId);
 	useScrollContext(
@@ -32,7 +51,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 		JSON.stringify([
 			actor,
 			pathname,
-			pathname === "/"
+			pathname === "/binds"
 				? activeBind
 				: pathname === "/bonuses"
 					? activeProject
@@ -41,12 +60,21 @@ export function MainLayout({ children }: { children: ReactNode }) {
 	);
 	const previousPathnameRef = useRef(pathname);
 	const knowledgeRoute = [
-		"/",
 		"/binds",
 		"/favorites",
 		"/recent",
 		"/archive",
-	].includes(pathname.replace(/\/+$/, "") || "/");
+	].includes(pathname);
+	const needsKnowledge =
+		knowledgeRoute ||
+		["/inbox", "/health", "/import/google-sheets"].includes(pathname) ||
+		(pathname === "/settings" && hash === "data");
+
+	useEffect(() => {
+		window.addEventListener("supportos:library", requestLibrary);
+		return () =>
+			window.removeEventListener("supportos:library", requestLibrary);
+	}, [requestLibrary]);
 
 	useEffect(() => {
 		if (!mobileSidebarOpen) return undefined;
@@ -65,6 +93,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 			previousPathnameRef.current = pathname;
 			setMobileSidebarOpen(false);
 		}
+		if (pathname === "/binds") setVisitedBinds(true);
 	}, [pathname]);
 
 	if (pathname === "/login") {
@@ -75,10 +104,14 @@ export function MainLayout({ children }: { children: ReactNode }) {
 		<div className="app-shell flex h-dvh flex-col">
 			<WorkspaceContinuity key={actor} />
 			<PersonalLibrary key={`library-${actor}`} />
-			<SelectionActions key={`selection-${actor}`} />
-			<WorkspaceSharedBindsSync />
+			{pathname === "/binds" && <SelectionActions key={`selection-${actor}`} />}
+			<WorkspaceSharedBindsSync
+				key={actor}
+				enabled={needsKnowledge || Boolean(actor && libraryActor === actor)}
+				poll={needsKnowledge}
+			/>
 
-			<Topbar />
+			<Topbar onLibraryDemand={requestLibrary} />
 
 			<div className="relative flex min-h-0 flex-1 overflow-hidden">
 				{knowledgeRoute && (
@@ -101,7 +134,9 @@ export function MainLayout({ children }: { children: ReactNode }) {
 				)}
 				{knowledgeRoute && layout.showSidebar && (
 					<div className="hidden min-h-0 md:block">
-						<Sidebar />
+						<Suspense fallback={null}>
+							<Sidebar />
+						</Suspense>
 					</div>
 				)}
 
@@ -114,11 +149,13 @@ export function MainLayout({ children }: { children: ReactNode }) {
 							className="absolute inset-0 bg-black/45"
 						/>
 						<div className="absolute inset-y-0 left-0 w-[min(19rem,calc(100vw-2rem))] max-w-full bg-surface">
-							<Sidebar
-								mobile
-								onRequestClose={() => setMobileSidebarOpen(false)}
-								onNavigate={() => setMobileSidebarOpen(false)}
-							/>
+							<Suspense fallback={null}>
+								<Sidebar
+									mobile
+									onRequestClose={() => setMobileSidebarOpen(false)}
+									onNavigate={() => setMobileSidebarOpen(false)}
+								/>
+							</Suspense>
 						</div>
 					</div>
 				)}
@@ -132,13 +169,16 @@ export function MainLayout({ children }: { children: ReactNode }) {
 						<SpaceFrame>{children}</SpaceFrame>
 					</main>
 					{(knowledgeRoute ||
-						[
-							"/bonuses",
-							"/bonus-tools",
-							"/project-emails",
-						].includes(pathname.replace(/\/+$/, ""))) && <WorkspaceDock />}
+						pathname === "/" ||
+						["/bonuses", "/bonus-tools", "/project-emails"].includes(
+							pathname,
+						)) && <WorkspaceDock />}
 				</div>
-				<SupportComposer key={actor} />
+				{(visitedBinds || pathname === "/binds") && (
+					<Suspense fallback={null}>
+						<SupportComposer key={actor} />
+					</Suspense>
+				)}
 			</div>
 		</div>
 	);

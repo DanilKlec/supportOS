@@ -43,7 +43,7 @@ test("workspace shell and mobile sidebar", async ({
 	network,
 	isMobile,
 }) => {
-	await page.goto("/");
+	await page.goto("/binds");
 	await expect(
 		page.getByRole("heading", { name: "Пространство биндов" }),
 	).toBeVisible();
@@ -108,7 +108,7 @@ test("admin users registry and toolbar", async ({ page }) => {
 });
 
 test("bottom menu opens workspace references and leaves the assistant action clickable", async ({ page }) => {
-	await page.goto("/");
+	await page.goto("/binds");
 	const dock = page.getByRole("navigation", { name: "Рабочие справочники" });
 	await expect(dock).toBeInViewport();
 
@@ -123,7 +123,7 @@ test("bottom menu opens workspace references and leaves the assistant action cli
 		await expect(link).toHaveAttribute("aria-current", "page");
 	}
 
-	await page.goto("/#composer-answer");
+	await page.goto("/binds#composer-answer");
 	const composer = page.getByRole("complementary", { name: "Помощник ответа" });
 	await composer.getByRole("textbox", { name: "Сообщение клиента" }).fill("Когда поступит выплата?");
 	const prepare = composer.getByRole("button", { name: "Подготовить ответ" });
@@ -197,7 +197,7 @@ test("settings header and controls", async ({ page }) => {
 });
 
 test("open SupportComposer header, settings and actions", async ({ page }) => {
-	await page.goto("/#composer-answer");
+	await page.goto("/binds#composer-answer");
 	const composer = page.getByRole("complementary", { name: "Помощник ответа" });
 	await expect(composer).toBeVisible();
 	await expect(
