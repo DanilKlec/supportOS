@@ -1,8 +1,23 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowRightLeft, Check, Search, UsersRound } from "lucide-react";
 import { useId, useState } from "react";
-import { chatwootService } from "@/services/chatwoot.service";
+import { Button } from "@/components/ui";
+import {
+	type ChatTransferTarget,
+	chatwootService,
+} from "@/services/chatwoot.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { BaseModal } from "@/shared/modals/BaseModal";
+import { ChatAvatar } from "./ChatAvatar";
+import "./chat-transfer.css";
+
+const availabilityRank = (target: ChatTransferTarget) => {
+	if (!target.online) return 3;
+	if (!target.accepting) return 2;
+	return target.activeChats != null && target.activeChats >= target.limit
+		? 1
+		: 0;
+};
 
 export function ChatTransferDialog({
 	conversationId,
@@ -14,6 +29,7 @@ export function ChatTransferDialog({
 	onTransferred: () => void;
 }) {
 	const [search, setSearch] = useState("");
+	const [group, setGroup] = useState("");
 	const [recipientId, setRecipientId] = useState<number>();
 	const radioGroup = useId();
 	const { showToast } = useToast();
@@ -29,129 +45,254 @@ export function ChatTransferDialog({
 		mutationFn: ({
 			id,
 			expectedAssignee,
+			teamId,
 		}: {
 			id: number;
 			name: string;
 			expectedAssignee: number;
-		}) => chatwootService.transfer(conversationId, id, expectedAssignee),
-		onSuccess: (_, { name }) => {
-			showToast(`Чат передан · ${name}`);
+			teamId?: number;
+		}) =>
+			chatwootService.transfer(conversationId, id, expectedAssignee, teamId),
+		onSuccess: (result, { name }) => {
+			showToast(result?.warning ?? `Чат передан · ${name}`);
 			onTransferred();
 		},
 	});
 	const targets = roster.data?.targets ?? [];
-	const recipient = targets.find(({ id }) => id === recipientId);
+	const departments = [
+		...new Map(
+			targets
+				.flatMap((agent) => agent.departments ?? [])
+				.map((item) => [item.id, item]),
+		).values(),
+	].sort((a, b) => a.name.localeCompare(b.name, "ru"));
 	const filter = search.trim().toLocaleLowerCase();
-	const visible = targets.filter(({ name }) =>
-		name.toLocaleLowerCase().includes(filter),
-	);
+	const visible = targets
+		.filter((agent) => {
+			const teams = agent.departments ?? [];
+			const inGroup =
+				group === "" ||
+				(group === "none"
+					? teams.length === 0
+					: teams.some(({ id }) => String(id) === group));
+			return (
+				inGroup &&
+				[agent.name, agent.email, ...teams.map(({ name }) => name)].some(
+					(value) => value?.toLocaleLowerCase().includes(filter),
+				)
+			);
+		})
+		.sort(
+			(a, b) =>
+				availabilityRank(a) - availabilityRank(b) ||
+				a.name.localeCompare(b.name, "ru"),
+		);
+	const recipient = visible.find(({ id }) => id === recipientId);
+	const recipientGroups = recipient?.departments ?? [];
+	const department =
+		recipientGroups.find(({ id }) => String(id) === group) ??
+		(recipientGroups.length === 1 ? recipientGroups[0] : undefined);
 
 	return (
 		<BaseModal
-			title="Передать чат"
-			size="sm"
+			title={`Передать чат #${conversationId}`}
+			size="lg"
 			onClose={onClose}
 			closeDisabled={transfer.isPending}
+			className="chat-transfer-dialog"
 		>
-			<div className="space-y-4">
+			<div className="chat-transfer">
 				{roster.isPending && (
-					<output className="block text-sm text-muted">
-						Загружаем список агентов…
+					<output className="chat-transfer-state">
+						Загружаем агентов проекта…
 					</output>
 				)}
 				{roster.isError && (
-					<div className="space-y-2">
-						<p role="alert" className="text-sm chat-text-danger">
+					<div className="chat-transfer-state">
+						<p role="alert" className="chat-text-danger">
 							{roster.error.message}
 						</p>
-						<button
-							type="button"
-							className="ui-button ui-button--ghost"
+						<Button
+							size="small"
+							variant="secondary"
 							onClick={() => void roster.refetch()}
 						>
 							Повторить
-						</button>
+						</Button>
 					</div>
 				)}
 				{roster.isSuccess &&
 					(targets.length ? (
 						<>
-							<label className="block space-y-1 text-sm">
-								<span>Найти агента</span>
-								<input
-									type="search"
-									value={search}
-									onChange={(event) => setSearch(event.target.value)}
-									className="h-9 w-full rounded-lg border border-border bg-background px-3"
-									disabled={transfer.isPending}
-								/>
-							</label>
+							<div className="chat-transfer-controls">
+								<label className="chat-transfer-search">
+									<Search size={17} aria-hidden="true" />
+									<input
+										type="search"
+										value={search}
+										aria-label="Найти агента"
+										placeholder="Имя, почта или команда"
+										onChange={(event) => setSearch(event.target.value)}
+										disabled={transfer.isPending}
+									/>
+								</label>
+								{departments.length > 0 && (
+									<select
+										aria-label="Команда"
+										value={group}
+										disabled={transfer.isPending}
+										onChange={(event) => setGroup(event.target.value)}
+									>
+										<option value="">Все команды</option>
+										{departments.map(({ id, name }) => (
+											<option key={id} value={id}>
+												{name}
+											</option>
+										))}
+										{targets.some((agent) => !agent.departments?.length) && (
+											<option value="none">Без команды</option>
+										)}
+									</select>
+								)}
+							</div>
 							<fieldset
-								className="supportos-scroll max-h-56 space-y-1 overflow-y-auto"
+								className="chat-transfer-roster supportos-scroll"
 								disabled={transfer.isPending}
 							>
 								<legend className="sr-only">Агенты проекта</legend>
-								{visible.map(({ id, name }) => (
-									<label
-										key={id}
-										className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface-elevated"
-									>
-										<input
-											type="radio"
-											name={radioGroup}
-											checked={recipientId === id}
-											onChange={() => {
-												setRecipientId(id);
-												transfer.reset();
-											}}
-										/>
-										<span>{name}</span>
-									</label>
+								{visible.map((agent) => (
+									<TransferAgent
+										key={agent.id}
+										agent={agent}
+										group={radioGroup}
+										checked={recipientId === agent.id}
+										onSelect={() => {
+											setRecipientId(agent.id);
+											transfer.reset();
+										}}
+									/>
 								))}
 								{visible.length === 0 && (
-									<p className="py-2 text-sm text-muted">Агенты не найдены.</p>
+									<p className="chat-transfer-state">Агенты не найдены.</p>
 								)}
 							</fieldset>
 						</>
 					) : (
-						<p className="text-sm text-muted">
-							В этом проекте нет других агентов для передачи.
-						</p>
+						<div className="chat-transfer-state">
+							<UsersRound size={22} aria-hidden="true" />
+							<p>В проекте нет других агентов для передачи.</p>
+						</div>
 					))}
 				{transfer.isError && (
 					<p role="alert" className="text-sm chat-text-danger">
 						{transfer.error.message}
 					</p>
 				)}
-				<div className="modal-actions flex items-center gap-2">
-					<button
-						type="button"
-						className="ui-button ui-button--ghost"
+				<div className="modal-actions chat-transfer-actions">
+					{department && (
+						<span className="chat-transfer-destination">
+							Команда <strong>{department.name}</strong>
+						</span>
+					)}
+					<Button
+						variant="ghost"
 						onClick={onClose}
 						disabled={transfer.isPending}
 					>
 						Отмена
-					</button>
-					<button
-						type="button"
-						className="ui-button ui-button--primary"
+					</Button>
+					<Button
+						variant="primary"
 						disabled={!recipient || !roster.isSuccess || transfer.isPending}
 						onClick={() => {
 							if (recipient && roster.data)
 								transfer.mutate({
 									...recipient,
+									teamId: department?.id,
 									expectedAssignee: roster.data.assigneeId,
 								});
 						}}
 					>
+						<ArrowRightLeft size={16} aria-hidden="true" />
 						{transfer.isPending
 							? "Передаём…"
 							: recipient
 								? `Передать · ${recipient.name}`
 								: "Передать"}
-					</button>
+					</Button>
 				</div>
 			</div>
 		</BaseModal>
+	);
+}
+
+function TransferAgent({
+	agent,
+	group,
+	checked,
+	onSelect,
+}: {
+	agent: ChatTransferTarget;
+	group: string;
+	checked: boolean;
+	onSelect: () => void;
+}) {
+	const presence =
+		agent.online == null
+			? "Статус неизвестен"
+			: agent.online
+				? "Онлайн"
+				: "Не в сети";
+	const intake =
+		agent.accepting == null
+			? undefined
+			: agent.accepting
+				? "Приём включён"
+				: "Приём выключен";
+	const workload =
+		agent.activeChats == null
+			? undefined
+			: `${agent.activeChats}/${agent.limit} чатов`;
+	return (
+		<label className="chat-transfer-agent">
+			<input
+				type="radio"
+				className="sr-only"
+				name={group}
+				aria-label={agent.name}
+				checked={checked}
+				onChange={onSelect}
+			/>
+			<span
+				className="chat-transfer-avatar"
+				data-online={agent.online === true}
+				aria-hidden="true"
+			>
+				<ChatAvatar src={agent.avatar} name={agent.name} />
+			</span>
+			<span className="chat-transfer-agent-copy">
+				<span className="chat-transfer-identity">
+					<strong>{agent.name}</strong>
+					{agent.departments?.length ? (
+						agent.departments.map(({ id, name, vip }) => (
+							<span className="chat-transfer-team" data-vip={vip} key={id}>
+								{name}
+							</span>
+						))
+					) : (
+						<span className="chat-transfer-detail">Без команды</span>
+					)}
+				</span>
+				{agent.email && (
+					<span className="chat-transfer-detail">{agent.email}</span>
+				)}
+				<span className="chat-transfer-detail">
+					{[presence, intake, workload].filter(Boolean).join(" · ")}
+				</span>
+			</span>
+			{checked && (
+				<Check size={18} className="shrink-0 text-accent" aria-hidden="true" />
+			)}
+		</label>
 	);
 }

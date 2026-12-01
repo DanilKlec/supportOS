@@ -17,13 +17,11 @@ function recordPath(cfg, userId) {
 
 const associatedData = (cfg, userId) => Buffer.from(`${userId}:${accountKey(cfg)}`);
 
-export async function readPersonalToken(env, cfg, userId) {
-	const [row] = await db(env, `${recordPath(cfg, userId)}&select=sealed_token&limit=1`);
-	if (!row) return null;
+export function openChatwootCredential(env, cfg, subject, sealedToken) {
 	try {
-		const bytes = Buffer.from(row.sealed_token, 'base64url');
+		const bytes = Buffer.from(sealedToken, 'base64url');
 		const decipher = createDecipheriv('aes-256-gcm', storageKey(env), bytes.subarray(0, 12));
-		decipher.setAAD(associatedData(cfg, userId));
+		decipher.setAAD(associatedData(cfg, subject));
 		decipher.setAuthTag(bytes.subarray(12, 28));
 		return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8');
 	} catch {
@@ -31,12 +29,21 @@ export async function readPersonalToken(env, cfg, userId) {
 	}
 }
 
-export async function savePersonalToken(env, cfg, userId, token) {
+export function sealChatwootCredential(env, cfg, subject, token) {
 	const iv = randomBytes(12);
 	const cipher = createCipheriv('aes-256-gcm', storageKey(env), iv);
-	cipher.setAAD(associatedData(cfg, userId));
+	cipher.setAAD(associatedData(cfg, subject));
 	const encrypted = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
-	const sealed = Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+	return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+}
+
+export async function readPersonalToken(env, cfg, userId) {
+	const [row] = await db(env, `${recordPath(cfg, userId)}&select=sealed_token&limit=1`);
+	return row ? openChatwootCredential(env, cfg, userId, row.sealed_token) : null;
+}
+
+export async function savePersonalToken(env, cfg, userId, token) {
+	const sealed = sealChatwootCredential(env, cfg, userId, token);
 	const response = await fetch(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${table}?on_conflict=user_id,account_key`, {
 		method: 'POST',
 		headers: {

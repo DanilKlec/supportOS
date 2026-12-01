@@ -103,6 +103,8 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 			if (path === "/api/notifications") return json({ notices: [] });
 			if (path === "/api/chatwoot" && action === "health")
 				return json({ configured: false });
+			if (path === "/api/chatwoot" && action === "vip-reply-profiles")
+				return json({ profiles: [] });
 			if (path === "/api/chatwoot" && action === "dashboard-summary")
 				return json({ handling: 18, waiting: 4, accepting: 6, online: 8 });
 			if (path === "/api/chatwoot" && action === "team-status")

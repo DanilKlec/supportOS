@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Settings2, X } from "lucide-react";
 import { useState } from "react";
 import { InboxModal } from "./InboxModal";
+import { VipProfilesSettings } from "./VipProfilesSettings";
 import { chatwootService, type ChatDirectoryItem, type ChatDirectoryKind, type ChatwootAgent } from "@/services/chatwoot.service";
 
 const control = "rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus-visible:border-accent";
@@ -15,6 +16,7 @@ export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: Chatw
 	const [draft, setDraft] = useState(defaultDraft);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [editingMembers, setEditingMembers] = useState(false);
+	const [editingProfiles, setEditingProfiles] = useState(false);
 	const client = useQueryClient();
 	const list = useQuery({ queryKey: ["chatwoot", kind], queryFn: () => chatwootService.directoryItems(kind) });
 	const refresh = async () => {
@@ -29,6 +31,7 @@ export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: Chatw
 		setDraft(item ? { name: item.name ?? item.title ?? "", description: item.description ?? "", color: item.color ?? defaultDraft.color, showOnSidebar: item.show_on_sidebar ?? true } : defaultDraft);
 		setConfirmDelete(false);
 		setEditingMembers(false);
+		setEditingProfiles(false);
 	};
 	const save = useMutation({
 		mutationFn: () => chatwootService.saveDirectoryItem(kind, { ...draft, id: selected?.id }),
@@ -64,9 +67,15 @@ export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: Chatw
 					</aside>
 					<div className="min-w-0 p-3 sm:p-4">
 						{error && <p role="alert" className="mb-3 rounded-lg bg-red-500/10 p-2 text-xs chat-text-danger">{error.message}</p>}
-						{editingMembers && selected ? <TeamMembers key={selected.id} id={selected.id} agents={agents} onClose={() => setEditingMembers(false)} /> : (
+						{editingMembers && selected ? <TeamMembers key={selected.id} id={selected.id} agents={agents} onClose={() => setEditingMembers(false)} /> : editingProfiles && selected ? (
+							<VipProfilesSettings key={selected.id} teamId={selected.id} agents={agents} onClose={() => setEditingProfiles(false)} />
+						) : (
 							<form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
 								<h3 className="text-sm font-semibold">{selected ? (kind === "chat-team" ? "Настройки команды" : "Настройки тега") : (kind === "chat-team" ? "Новая команда" : "Новый тег")}</h3>
+								{!selected && kind === "chat-team" && <div className="flex flex-wrap gap-2">
+									{["Support", "VIP"].map((name) => <button key={name} type="button" className={button}
+										aria-pressed={draft.name === name} onClick={() => setDraft({ ...draft, name })}>{name}</button>)}
+								</div>}
 								<label className="flex flex-col gap-1.5 text-xs font-medium">Название<input required maxLength={60} className={control} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
 								<label className="flex flex-col gap-1.5 text-xs font-medium">Описание<textarea maxLength={400} className={control} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
 								{kind === "chat-label" && <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -76,6 +85,9 @@ export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: Chatw
 								<div className="flex flex-wrap gap-2">
 									<button type="submit" className={button} disabled={busy}>{selected ? "Сохранить" : "Создать"}</button>
 									{selected && kind === "chat-team" && <button type="button" className={button} onClick={() => setEditingMembers(true)}>Участники</button>}
+									{selected && kind === "chat-team" && /^(?:vip|вип)(?:$|[\s_-])/iu.test(selected.name?.trim() ?? "") && (
+										<button type="button" className={button} onClick={() => setEditingProfiles(true)}>VIP-профили</button>
+									)}
 									{selected && <button type="button" className={`${button} chat-text-danger`} onClick={() => setConfirmDelete(true)}>Удалить</button>}
 								</div>
 								{selected && confirmDelete && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-500/30 p-2 text-xs"><span className="mr-auto">Удалить «{selected.title ?? selected.name}» в Chatwoot?</span><button type="button" className={button} onClick={() => setConfirmDelete(false)}>Отмена</button><button type="button" disabled={busy} className={`${button} chat-text-danger`} onClick={() => remove.mutate(selected.id)}>Да, удалить</button></div>}

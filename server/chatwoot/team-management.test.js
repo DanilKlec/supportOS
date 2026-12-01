@@ -107,31 +107,47 @@ async function callChatwoot(action, body) {
 }
 
 test.each([
-	['delivery', 12, 13, 200],
-	['stale ownership', 13, 13, 409],
-	['recipient outside the inbox', 12, 14, 409],
-])('transfers an operator chat safely for %s', async (scenario, freshAssignee, recipient, status) => {
+	['delivery', 12, 13, 7, 200],
+	['stale ownership', 13, 13, 7, 409],
+	['recipient outside the inbox', 12, 14, 7, 409],
+	['recipient outside the team', 12, 13, 8, 409],
+	['team update fails', 12, 13, 7, 200],
+	['alias account', 12, 15, 7, 409],
+])('transfers an operator chat safely for %s', async (scenario, freshAssignee, recipient, teamId, status) => {
 	vi.stubEnv('CHATWOOT_BASE_URL', `https://transfer-${scenario.replaceAll(' ', '-')}.example`);
 	member.access.roles = [{ id: 'support' }];
 	let reserved = false;
 	const assignments = [];
 	const finalized = [];
 	vi.stubGlobal('fetch', async (url, init) => {
-		const { pathname } = new URL(url);
+		const { pathname, searchParams } = new URL(url);
 		if (pathname.endsWith('/agents')) return Response.json([
 			{ id: 12, name: 'Current', email: member.email },
 			{ id: 13, name: 'Available', email: 'private@example.com' },
 			{ id: 14, name: 'Other project' },
+			{ id: 15, name: 'VIP alias' },
 		]);
-		if (pathname.endsWith('/inbox_members/9')) return Response.json([{ id: 12 }, { id: 13 }]);
+		if (pathname.endsWith('/inbox_members/9')) return Response.json([{ id: 12 }, { id: 13 }, { id: 15 }]);
+		if (pathname.endsWith('/teams')) return Response.json([{ id: 7, name: 'VIP' }, { id: 8, name: 'Support' }]);
+		if (pathname.endsWith('/7/team_members')) return Response.json([{ id: 13 }, { id: 15 }]);
+		if (pathname.endsWith('/8/team_members')) return Response.json([{ id: 12 }]);
+		if (pathname.endsWith('/conversations')) return Response.json(searchParams.get('status') === 'open'
+			? { payload: [{ id: 11, status: 'open', assignee_id: 13 }], meta: { all_count: 1 } }
+			: { payload: [], meta: { all_count: 0 } });
+		if (pathname.endsWith('/supportos_chatwoot_presence'))
+			return Response.json([{ chatwoot_agent_id: 13, accepting: true, heartbeat_at: new Date().toISOString() }]);
+		if (pathname.endsWith('/supportos_chatwoot_agent_limits')) return Response.json([{ chatwoot_agent_id: 13, max_active_chats: 6 }]);
+		if (pathname.endsWith('/supportos_chatwoot_vip_profiles')) return Response.json([{ vip_agent_id: 15 }]);
 		if (pathname.endsWith('/conversations/10')) return Response.json({ id: 10, status: 'open', inbox_id: 9, assignee_id: reserved ? freshAssignee : 12 });
 		if (pathname.endsWith('/supportos_chatwoot_reserve_conversation')) {
 			reserved = true;
 			return Response.json({ reserved: true, previousAgentId: 12 });
 		}
 		if (pathname.endsWith('/assignments')) {
-			assignments.push(JSON.parse(init.body));
-			return Response.json({ id: recipient });
+			const selection = JSON.parse(init.body);
+			assignments.push(selection);
+			if (selection.team_id && scenario === 'team update fails') return Response.json({}, { status: 502 });
+			return Response.json({ id: selection.team_id ?? recipient });
 		}
 		if (pathname.endsWith('/supportos_chatwoot_finish_conversation_operation')) {
 			finalized.push(JSON.parse(init.body).p_assignee_id);
@@ -140,11 +156,15 @@ test.each([
 		throw new Error(`Unexpected call: ${pathname}`);
 	});
 	const targets = await callChatwoot('transfer-targets&id=10');
-	expect(targets).toEqual({ status: 200, body: { assigneeId: 12, targets: [{ id: 13, name: 'Available' }] } });
-	const result = await callChatwoot('transfer', { conversationId: 10, assigneeId: recipient, expectedAssigneeId: 12 });
+	expect(targets).toEqual({ status: 200, body: { assigneeId: 12, targets: [{
+		id: 13, name: 'Available', departments: [{ id: 7, name: 'VIP', vip: true }],
+		online: true, accepting: true, activeChats: 1, limit: 6,
+	}] } });
+	const result = await callChatwoot('transfer', { conversationId: 10, assigneeId: recipient, expectedAssigneeId: 12, teamId });
 	expect(result.status).toBe(status);
-	expect(assignments).toEqual(status === 200 ? [{ assignee_id: 13 }] : []);
-	expect(finalized).toEqual([status === 200 ? 13 : 12]);
+	expect(assignments).toEqual(status === 200 ? [{ assignee_id: 13 }, { team_id: 7 }] : []);
+	expect(finalized).toEqual(scenario === 'alias account' ? [] : [status === 200 ? 13 : 12]);
+	if (scenario === 'team update fails') expect(result.body.warning).toContain('назначен');
 });
 
 test('builds the dashboard with conversation totals and current shift presence', async () => {

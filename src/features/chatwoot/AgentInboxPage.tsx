@@ -197,7 +197,7 @@ function InboxSession({ parentClient }: { parentClient: QueryClient }) {
 type CoachingDraft = { text: string; coachTo?: CoachingRecipient };
 type MessageDraft = { text: string; files: File[] };
 type ComposerMode = "reply" | "note";
-type OperatorDraft = { mode: ComposerMode; reply: MessageDraft; note: MessageDraft; replyLanguage?: string };
+type OperatorDraft = { mode: ComposerMode; reply: MessageDraft; note: MessageDraft; replyLanguage?: string; vipAgentId?: number };
 type UpdateOperatorDraft = (id: number, change: (current: OperatorDraft) => OperatorDraft) => void;
 const emptyMessageDraft: MessageDraft = { text: "", files: [] };
 const emptyOperatorDraft: OperatorDraft = { mode: "reply", reply: emptyMessageDraft, note: emptyMessageDraft };
@@ -242,7 +242,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 			const next = change(draft);
 			if (next === draft) return previous;
 			const updated = new Map(previous);
-			if (next.mode === "reply" && !next.replyLanguage && !next.reply.text && !next.note.text && !next.reply.files.length && !next.note.files.length)
+			if (next.mode === "reply" && !next.replyLanguage && !next.vipAgentId && !next.reply.text && !next.note.text && !next.reply.files.length && !next.note.files.length)
 				updated.delete(id);
 			else updated.set(id, next);
 			return updated;
@@ -1286,6 +1286,16 @@ function ConversationPane({
 	const inactive = conversation?.status === "resolved" || conversation?.status === "snoozed";
 	const canChangeStatus = !docked && !supervising && conversation?.access?.write === true;
 	const canWrite = canChangeStatus && !readOnly && !inactive;
+	const vipProfiles = useQuery({
+		queryKey: ["chatwoot", "vip-reply-profiles"],
+		queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal),
+		enabled: visible && canWrite,
+		staleTime: 30_000,
+		retry: false,
+	});
+	const teamId = conversation?.team_id ?? conversation?.meta?.team?.id;
+	const vipOptions = (vipProfiles.data?.profiles ?? []).filter((profile) => !teamId || profile.teamId === teamId);
+	const invalidVipSelection = operatorDraft.vipAgentId != null && !vipOptions.some(({ id }) => id === operatorDraft.vipAgentId);
 	const canNote = !supervising && !readOnly && !inactive && conversation?.access?.note === true;
 	const editorVisible = visible && editorExpanded && !privateOnly && (canWrite || canNote);
 	const editorLimit = Math.max(minEditorHeight, Math.min(maxEditorHeight, Math.floor(threadHeight * (tiled ? 0.36 : 0.46))));
@@ -1494,7 +1504,7 @@ function ConversationPane({
 		staleTime: 60000,
 	});
 	const send = useMutation({
-		mutationFn: async (message: { id: number; mode: ComposerMode; draft: MessageDraft; replyLanguage: string; nativeTranslation: boolean }) => {
+		mutationFn: async (message: { id: number; mode: ComposerMode; draft: MessageDraft; replyLanguage: string; nativeTranslation: boolean; vipAgentId?: number }) => {
 			const isNote = message.mode === "note";
 			if (supervising || (isNote ? !canNote : !canWrite))
 				throw new Error("Отправка в этом режиме недоступна");
@@ -1511,7 +1521,7 @@ function ConversationPane({
 					content_attributes: message.nativeTranslation ? { translation_pending: true } : undefined,
 					attachments: message.draft.files.map((file) => ({ file_name: file.name, file_type: file.type })) });
 			}
-			return chatwootService.sendMessage(message.id, content, isNote, attachments, message.nativeTranslation || undefined);
+			return chatwootService.sendMessage(message.id, content, isNote, attachments, message.nativeTranslation || undefined, message.vipAgentId);
 		},
 		onSuccess: (_result, message) => {
 			onOperatorDraft?.(message.id, (current) => current[message.mode] === message.draft ? { ...current, [message.mode]: emptyMessageDraft } : current);
@@ -1639,9 +1649,10 @@ function ConversationPane({
 	};
 	const submitMessage = () => {
 		if (id == null || slash || (!text.trim() && !selectedFiles.length) || send.isPending) return;
+		if (mode === "reply" && invalidVipSelection) return;
 		const nativeTranslation = mode === "reply" && replyLanguage === "auto" && canUseNativeTranslation && /\p{L}/u.test(text);
 		const outgoingLanguage = mode === "reply" && (nativeTranslation || canTranslate) ? replyLanguage : "off";
-		send.mutate({ id, mode, draft, replyLanguage: outgoingLanguage, nativeTranslation });
+		send.mutate({ id, mode, draft, replyLanguage: outgoingLanguage, nativeTranslation, vipAgentId: mode === "reply" ? operatorDraft.vipAgentId : undefined });
 	};
 	const handleMessageKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -1970,6 +1981,20 @@ function ConversationPane({
 					<div className="mt-2 flex flex-wrap items-center justify-between gap-2">
 						<div className="flex flex-wrap items-center gap-1.5">
 							<button type="button" title="Прикрепить файл" aria-label="Прикрепить файл" onClick={() => fileInput.current?.click()} disabled={send.isPending || selectedFiles.length >= 5} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated hover:text-foreground disabled:opacity-50"><Paperclip size={14} /></button>
+							{!sendAsNote && (vipOptions.length > 0 || operatorDraft.vipAgentId != null) && <div className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs">
+								<UserRound size={14} className="shrink-0 text-muted" aria-hidden="true" />
+								<select aria-label="Имя для ответа" value={operatorDraft.vipAgentId ?? ""} disabled={send.isPending}
+									className="min-w-0 max-w-44 bg-surface text-foreground"
+									onChange={(event) => {
+										const value = event.target.value;
+										if (id != null) onOperatorDraft?.(id, (current) => ({ ...current, vipAgentId: value ? Number(value) : undefined }));
+										if (send.isError) send.reset();
+									}}>
+									<option value="">Основной профиль</option>
+									{invalidVipSelection && <option value={operatorDraft.vipAgentId} disabled>VIP-профиль недоступен</option>}
+									{vipOptions.map((profile) => <option key={profile.id} value={profile.id}>VIP · {profile.name}</option>)}
+								</select>
+							</div>}
 							{!sendAsNote && (canTranslate || canUseNativeTranslation) && <label className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
 								<Languages size={14} className="shrink-0" aria-hidden="true" />
 								<select aria-label="Язык ответа" value={replyLanguage} disabled={send.isPending}
@@ -2055,7 +2080,7 @@ function ConversationPane({
 								type="button"
 								aria-label={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
 								title={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
-								disabled={Boolean(slash) || (!text.trim() && !selectedFiles.length) || send.isPending}
+								disabled={Boolean(slash) || (!text.trim() && !selectedFiles.length) || send.isPending || (!sendAsNote && invalidVipSelection)}
 								onClick={submitMessage}
 								className="inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-white disabled:opacity-50"
 							>

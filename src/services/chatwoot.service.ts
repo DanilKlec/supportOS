@@ -16,6 +16,20 @@ export type ChatwootConversationCounts = {
 	openCount: number | null;
 	pendingCount: number | null;
 };
+
+export type ChatTransferDepartment = { id: number; name: string; vip: boolean };
+export type ChatTransferTarget = {
+	id: number;
+	name: string;
+	email?: string;
+	avatar?: string;
+	departments: ChatTransferDepartment[];
+	online: boolean | null;
+	accepting: boolean | null;
+	activeChats: number | null;
+	limit: number;
+};
+export type VipReplyProfile = { id: number; name: string; teamId: number };
 export type ActiveChatSort = "last_activity_at_desc" | "last_activity_at_asc" | "created_at_asc" | "created_at_desc" | "priority_desc" | "waiting_since_asc";
 export type ActiveChatRow = {
 	id: number; inboxId?: number; player?: string; email?: string; agent?: string; team?: string; project?: string;
@@ -39,6 +53,7 @@ export type ChatwootCapabilities = {
 
 export type ChatwootConversation = {
 	id: number;
+	team_id?: number | null;
 	status: string;
 	priority?: ChatwootPriority | null;
 	snoozed_until?: string | number | null;
@@ -470,11 +485,11 @@ export const chatwootService = {
 		>("labels"),
 	inboxes: () =>
 		request<{ payload?: ChatwootInbox[] } | ChatwootInbox[]>("inboxes"),
-	sendMessage: (conversationId: number, content: string, isPrivate: boolean, attachments: ChatwootUpload[] = [], autoTranslate?: boolean) =>
+	sendMessage: (conversationId: number, content: string, isPrivate: boolean, attachments: ChatwootUpload[] = [], autoTranslate?: boolean, vipAgentId?: number) =>
 		request("message", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ conversationId, content, private: isPrivate, attachments, autoTranslate }),
+			body: JSON.stringify({ conversationId, content, private: isPrivate, attachments, autoTranslate, vipAgentId }),
 		}),
 	setStatus: (
 		conversationId: number,
@@ -496,12 +511,26 @@ export const chatwootService = {
 		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, teamId }),
 	}),
 	transferTargets: (conversationId: number, signal?: AbortSignal) =>
-		request<{ assigneeId: number; targets: { id: number; name: string }[] }>("transfer-targets", { signal }, `&id=${conversationId}`),
-	transfer: (conversationId: number, assigneeId: number, expectedAssigneeId: number) => request("transfer", {
+		request<{ assigneeId: number; targets: ChatTransferTarget[] }>("transfer-targets", { signal }, `&id=${conversationId}`),
+	transfer: (conversationId: number, assigneeId: number, expectedAssigneeId: number, teamId?: number) => request<{ warning?: string }>("transfer", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ conversationId, assigneeId, expectedAssigneeId }),
+		body: JSON.stringify({ conversationId, assigneeId, expectedAssigneeId, teamId }),
 	}),
+	vipReplyProfiles: (signal?: AbortSignal) =>
+		request<{ profiles: VipReplyProfile[] }>("vip-reply-profiles", { signal }),
+	vipProfiles: (teamId: number, signal?: AbortSignal) =>
+		request<{ platformConfigured: boolean; profiles: { operator_agent_id: number; vip_agent_id: number }[]; memberIds: number[] }>("vip-profiles", { signal }, `&teamId=${teamId}`),
+	saveVipProfile: (teamId: number, operatorAgentId: number, vipAgentId: number, token?: string) =>
+		request<{ ok: true }>("vip-profiles", {
+			method: "POST", headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ teamId, operatorAgentId, vipAgentId, token }),
+		}),
+	disableVipProfile: (teamId: number, vipAgentId: number) =>
+		request<{ ok: true }>("vip-profiles", {
+			method: "DELETE", headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ teamId, vipAgentId }),
+		}),
 	setPriority: (conversationId: number, priority: ChatwootPriority | null) => request("priority", {
 		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, priority }),
 	}),

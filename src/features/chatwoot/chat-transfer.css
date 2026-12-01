@@ -1,0 +1,169 @@
+.chat-transfer-dialog {
+	max-width: 620px;
+}
+
+.chat-transfer {
+	display: grid;
+	gap: 14px;
+}
+
+.chat-transfer-controls {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(132px, max-content);
+	gap: 8px;
+}
+
+.chat-transfer-controls:not(:has(select)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.chat-transfer-search,
+.chat-transfer-controls select {
+	display: flex;
+	min-height: 42px;
+	align-items: center;
+	gap: 8px;
+	padding-inline: 12px;
+	border: 1px solid var(--color-border);
+	border-radius: 10px;
+	background: var(--color-background);
+	color: var(--color-muted);
+	font-size: 13px;
+}
+
+.chat-transfer-search:focus-within {
+	border-color: var(--color-accent);
+}
+
+.chat-transfer-search input {
+	width: 100%;
+	min-width: 0;
+	outline: none;
+	color: var(--color-foreground);
+}
+
+.chat-transfer-roster {
+	display: grid;
+	max-height: min(45dvh, 410px);
+	min-width: 0;
+	gap: 7px;
+	overflow: auto;
+	padding: 2px;
+}
+
+.chat-transfer-agent {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: 12px;
+	padding: 11px;
+	border: 1px solid var(--color-border);
+	border-radius: 11px;
+	background: var(--color-surface);
+	cursor: pointer;
+}
+
+.chat-transfer-agent:hover,
+.chat-transfer-agent:has(input:focus-visible) {
+	border-color: var(--color-accent);
+}
+
+.chat-transfer-agent:has(input:checked) {
+	border-color: var(--color-accent);
+	background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+}
+
+.chat-transfer-avatar {
+	position: relative;
+	display: grid;
+	width: 40px;
+	height: 40px;
+	flex: none;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--color-surface-elevated);
+	color: var(--color-accent);
+	font-size: 13px;
+	font-weight: 650;
+}
+
+.chat-transfer-avatar[data-online="true"]::after {
+	position: absolute;
+	inset: auto -1px -1px auto;
+	width: 12px;
+	height: 12px;
+	border: 2px solid var(--color-surface);
+	border-radius: 50%;
+	background: var(--color-success);
+	content: "";
+}
+
+.chat-transfer-agent-copy {
+	display: grid;
+	min-width: 0;
+	flex: 1;
+	gap: 3px;
+	overflow-wrap: anywhere;
+}
+
+.chat-transfer-identity {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px 7px;
+	font-size: 14px;
+}
+
+.chat-transfer-team {
+	padding: 2px 6px;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+	color: var(--color-accent);
+	font-size: 11px;
+}
+
+.chat-transfer-team[data-vip="true"] {
+	background: color-mix(
+		in srgb,
+		var(--color-warning) 14%,
+		var(--color-surface)
+	);
+	color: var(--color-warning);
+}
+
+.chat-transfer-detail,
+.chat-transfer-destination,
+.chat-transfer-state {
+	color: var(--color-muted);
+	font-size: 12px;
+}
+
+.chat-transfer-state {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	padding: 24px 8px;
+	text-align: center;
+}
+
+.chat-transfer-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.chat-transfer-destination {
+	margin-inline-end: auto;
+}
+
+@media (max-width: 420px) {
+	.chat-transfer-controls {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.chat-transfer-destination {
+		flex: 1 0 100%;
+		text-align: right;
+	}
+}
