@@ -234,47 +234,27 @@ export function DashboardPage() {
 					aria-labelledby="dashboard-help-heading"
 				>
 					<h2 id="dashboard-help-heading">Справка</h2>
-					<div className="dashboard-help-grid">
-						<Link
-							className="dashboard-card dashboard-help-card"
-							to="/manual"
-							aria-labelledby="dashboard-manual-label"
-						>
-							<span className="dashboard-icon" data-tone="blue">
-								<BookOpen size={19} aria-hidden="true" />
+					<Link
+						className="dashboard-card dashboard-help-card"
+						to="/manual"
+						aria-labelledby="dashboard-manual-label"
+					>
+						<span className="dashboard-icon" data-tone="blue">
+							<BookOpen size={19} aria-hidden="true" />
+						</span>
+						<span className="dashboard-help-copy">
+							<span
+								id="dashboard-manual-label"
+								className="dashboard-card-title"
+							>
+								Мануал по работе
 							</span>
-							<span className="dashboard-help-copy">
-								<span
-									id="dashboard-manual-label"
-									className="dashboard-card-title"
-								>
-									Мануал по работе
-								</span>
-								<span className="dashboard-card-description">
-									Чаты, бинды, почта и справочники
-								</span>
+							<span className="dashboard-card-description">
+								Рабочие разделы и настройка 2FA
 							</span>
-							<ArrowUpRight size={17} aria-hidden="true" />
-						</Link>
-						<a
-							className="dashboard-card dashboard-help-card"
-							href="/2fa.html"
-							aria-labelledby="dashboard-2fa-label"
-						>
-							<span className="dashboard-icon" data-tone="green">
-								<ShieldCheck size={19} aria-hidden="true" />
-							</span>
-							<span className="dashboard-help-copy">
-								<span id="dashboard-2fa-label" className="dashboard-card-title">
-									Настройка 2FA
-								</span>
-								<span className="dashboard-card-description">
-									Подключение Google Authenticator
-								</span>
-							</span>
-							<ArrowUpRight size={17} aria-hidden="true" />
-						</a>
-					</div>
+						</span>
+						<ArrowUpRight size={17} aria-hidden="true" />
+					</Link>
 				</section>
 				{sections.map(({ title, cards }) => {
 					const visible = cards.filter((card) =>

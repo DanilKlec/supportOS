@@ -98,8 +98,25 @@ export function ManualPage() {
 					</h2>
 					<ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
 						<li>
-							Установите Google Authenticator на телефон из Google Play или App
-							Store.
+							Установите Google Authenticator на телефон из{" "}
+							<a
+								className="text-accent underline underline-offset-4"
+								href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+								target="_blank"
+								rel="noopener"
+							>
+								Google Play
+							</a>{" "}
+							или{" "}
+							<a
+								className="text-accent underline underline-offset-4"
+								href="https://apps.apple.com/app/google-authenticator/id388497605"
+								target="_blank"
+								rel="noopener"
+							>
+								App Store
+							</a>
+							.
 						</li>
 						<li>
 							Откройте{" "}
@@ -123,13 +140,6 @@ export function ManualPage() {
 							приложения.
 						</li>
 					</ol>
-					<a
-						href="/2fa.html"
-						className="inline-flex min-h-10 items-center gap-1.5 text-sm text-accent underline-offset-4 hover:underline"
-					>
-						Отдельная инструкция по 2FA{" "}
-						<ArrowUpRight size={15} aria-hidden="true" />
-					</a>
 				</section>
 				<div className="grid gap-3 md:grid-cols-2">
 					{guides.map(({ icon: Icon, ...guide }) => {

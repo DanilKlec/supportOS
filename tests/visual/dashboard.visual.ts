@@ -40,9 +40,8 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	await expect(
 		help.getByRole("link", { name: "Мануал по работе" }),
 	).toBeInViewport();
-	await expect(
-		help.getByRole("link", { name: "Настройка 2FA" }),
-	).toBeInViewport();
+	await expect(help.getByRole("link")).toHaveCount(1);
+	await expect(page.locator('a[href="/2fa.html"]')).toHaveCount(0);
 	await page.screenshot({ path: info.outputPath("dashboard.png") });
 	await page.getByRole("link", { name: /База знаний/ }).click();
 	await expect(page).toHaveURL(/\/binds\/?$/);
@@ -68,15 +67,9 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	).toHaveCount(0);
 	const setup = page.getByRole("region", { name: "Настройка 2FA" });
 	await expect(setup.getByText(/Введите шестизначный код/)).toBeVisible();
-	await expect(
-		setup.getByRole("link", { name: "Отдельная инструкция по 2FA" }),
-	).toHaveAttribute("href", "/2fa.html");
-	await homeLogo.click();
-	await help.getByRole("link", { name: "Настройка 2FA" }).click();
-	await expect(page).toHaveURL("/2fa.html");
-	await expect(
-		page.getByRole("heading", { name: "Как настроить 2FA" }),
-	).toBeVisible();
+	await expect(setup.getByRole("link", { name: "Google Play" })).toBeVisible();
+	await expect(setup.getByRole("link", { name: "App Store" })).toBeVisible();
+	await expect(page.locator('a[href="/2fa.html"]')).toHaveCount(0);
 	await page.goto("/binds#composer-translate");
 	await expect(page).toHaveURL("/assistant#composer-translate");
 	await expect(
