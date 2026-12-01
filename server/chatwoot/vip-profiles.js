@@ -24,6 +24,25 @@ export async function getVipProfiles(env, cfg, userId) {
 	return db(env, `${scope(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&enabled=eq.true&select=team_id,operator_agent_id,vip_agent_id,sealed_token,locked_at,ready`);
 }
 
+export async function reserveManagedVipProfile(env, cfg, { teamId, operatorUserId, operatorAgentId, vipAgentId }) {
+	try {
+		await db(env, table, {
+			account_key: account(cfg), team_id: teamId, operator_user_id: operatorUserId,
+			operator_agent_id: operatorAgentId, vip_agent_id: vipAgentId, ready: false,
+		});
+		return { ready: false };
+	} catch (error) {
+		if (error.storageCode !== "23505") throw error;
+		const [profile] = await db(env,
+			`${scope(cfg)}&vip_agent_id=eq.${vipAgentId}&select=team_id,operator_user_id,operator_agent_id,enabled,ready,locked_at`,
+		);
+		if (profile?.enabled && profile.operator_user_id === operatorUserId &&
+			Number(profile.operator_agent_id) === operatorAgentId && Number(profile.team_id) === teamId)
+			return profile;
+		throw Object.assign(new Error("Этот VIP-профиль недоступен для создания."), { status: 409 });
+	}
+}
+
 export async function getVipChatIdentity(env, cfg, userId, id) {
 	const [row] = await db(env, `supportos_chatwoot_vip_chat_identity?account_key=eq.${account(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&conversation_id=eq.${id}&select=vip_agent_id&limit=1`);
 	return row ? { profileId: row.vip_agent_id == null ? null : Number(row.vip_agent_id) } : null;
@@ -40,13 +59,18 @@ export async function chooseVipChatIdentity(env, cfg, userId, id, profileId) {
 	}
 }
 
-export async function withVipProfileEdit(env, cfg, userId, profileId, update) {
+export async function withVipProfileEdit(env, cfg, userId, profileId, update, { creating = false } = {}) {
 	const path = `${scope(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&vip_agent_id=eq.${profileId}`;
 	const now = Date.now();
 	const token = randomUUID();
-	const edits = await db(env, `${path}&enabled=eq.true&locked_at=is.null&or=(edit_until.is.null,edit_until.lt.${encodeURIComponent(new Date(now).toISOString())})&select=vip_agent_id`,
+	const edits = await db(env, `${path}&enabled=eq.true&locked_at=is.null${creating ? "&ready=eq.false" : ""}&or=(edit_until.is.null,edit_until.lt.${encodeURIComponent(new Date(now).toISOString())})&select=vip_agent_id`,
 		{ edit_token: token, edit_until: new Date(now + 90_000).toISOString() }, "PATCH", { returnRows: true });
-	if (!edits.length) throw Object.assign(new Error("Профиль уже используется в чате или редактируется. Выберите свободный VIP-профиль."), { status: 409 });
+	if (!edits.length) {
+		const message = creating
+			? "Профиль уже создаётся. Повторите попытку."
+			: "Профиль уже используется в чате или редактируется. Выберите свободный VIP-профиль.";
+		throw Object.assign(new Error(message), { status: 409 });
+	}
 	const release = (ready) => db(env, `${path}&edit_token=eq.${token}`, {
 		edit_token: null, edit_until: null, ...(ready ? { ready: true } : {}),
 	}, "PATCH");

@@ -187,9 +187,9 @@ test("shows departments and workloads, sends with a VIP profile and hands off th
 	await page
 		.getByRole("button", { name: "Профиль агента", exact: true })
 		.click();
-	await page.getByRole("button", { name: "Имя и фото в чате" }).click();
+	await page.getByRole("button", { name: "VIP-профили", exact: true }).click();
 	const profiles = page.getByRole("region", { name: "Профили для чатов" });
-	await profiles.getByRole("button", { name: "Создать профиль" }).click();
+	await profiles.getByRole("button", { name: "Задать имя и фото" }).click();
 	await profiles.getByLabel("Имя для клиентов").fill("Алиса");
 	await profiles.getByLabel("Фото профиля").setInputFiles({
 		name: "profile.png",
@@ -250,6 +250,119 @@ test("shows departments and workloads, sends with a VIP profile and hands off th
 	await expect(page.getByText("Чат передан · Мария")).toBeVisible();
 	await expect(chat).toHaveCount(0);
 	await expect(page.getByRole("region", { name: "Чат #21" })).toHaveCount(0);
+});
+
+test("asks the receiving VIP to choose a profile as soon as a chat is assigned", async ({
+	page,
+	context,
+}) => {
+	const existing = {
+		id: 20,
+		inbox_id: 2,
+		team_id: 8,
+		status: "open",
+		meta: { sender: { name: "Открытый чат" }, assignee: { id: 12 } },
+		access: { read: true, write: true, note: true, take: false, seeIp: false },
+	};
+	const incoming = { ...existing, id: 21, team_id: 7, meta: {
+		...existing.meta, sender: { name: "Переданный чат" },
+	} };
+	let transferred = false;
+	let chosen: number | null = null;
+	const createdProfiles: Array<{ id: number; teamId: number; name: string }> = [];
+	await context.routeWebSocket(
+		"wss://supportos-visual.invalid/realtime/v1/websocket?**",
+		(socket) => socket.close(),
+	);
+	await context.route("**/api/chatwoot?**", (route) => {
+		const request = route.request();
+		const { searchParams } = new URL(request.url());
+		if (request.headers().authorization !== `Bearer ${accessToken}`)
+			return route.fallback();
+		switch (searchParams.get("action")) {
+			case "health":
+				return route.fulfill({ json: { configured: true } });
+			case "agents":
+				return route.fulfill({ json: { agents: [], teams: [], inboxes: [], presence: [] } });
+			case "presence":
+				return route.fulfill({ json: { current: { accepting: false } } });
+			case "conversation-counts":
+				return route.fulfill({ json: { mineCount: transferred ? 2 : 1, queueCount: 0 } });
+			case "conversations":
+				return route.fulfill({ json: {
+					payload: searchParams.get("scope") === "mine"
+						? (transferred ? [incoming, existing] : [existing]) : [],
+				} });
+			case "conversation":
+				return route.fulfill({ json: searchParams.get("id") === "21" ? incoming : existing });
+			case "vip-reply-profiles":
+				if (request.method() === "POST") {
+					const payload = request.postDataJSON();
+					expect(Object.keys(payload).sort()).toEqual(
+						(createdProfiles.length ? ["displayName", "requestId", "teamId"] : ["avatar", "displayName", "requestId", "teamId"]),
+					);
+					expect(payload.teamId).toBe(7);
+					const profile = { id: 93 + createdProfiles.length, teamId: 7, name: payload.displayName };
+					createdProfiles.push(profile);
+					return route.fulfill({ json: profile });
+				}
+				return route.fulfill({ json: { profiles: createdProfiles, teams: [{ id: 7, name: "VIP" }], canCreate: true } });
+			case "agent-profile":
+				return route.fulfill({ json: { name: "Оператор", displayName: "Оператор", avatarUrl: "", connection: "required" } });
+			case "vip-chat-identity":
+				if (request.method() === "POST") {
+					expect(request.postDataJSON()).toEqual({ conversationId: 21, profileId: 93 });
+					chosen = 93;
+				}
+				return route.fulfill({ json: { eligible: true, identity: chosen ? { profileId: chosen } : null } });
+			case "messages":
+			case "labels":
+			case "custom-attributes":
+				return route.fulfill({ json: { payload: [] } });
+			case "coaching-notes":
+				return route.fulfill({ json: { notes: [] } });
+			default:
+				return route.fallback();
+		}
+	});
+	await page.goto("/inbox");
+	await page.getByRole("button", { name: "Профиль агента", exact: true }).click();
+	await page.getByRole("button", { name: "VIP-профили", exact: true }).click();
+	const library = page.getByRole("region", { name: "Профили для чатов" });
+	await expect(page.getByLabel("Личный API-токен Chatwoot")).toBeHidden();
+	for (const name of ["Алиса", "Марина"]) {
+		await library.getByRole("button", { name: "Создать профиль", exact: true }).click();
+		await library.getByLabel("Имя для клиентов").fill(name);
+		if (name === "Алиса") {
+			await library.getByLabel("Фото профиля").setInputFiles({
+				name: "profile.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64"),
+			});
+		}
+		await library.getByRole("button", { name: "Создать", exact: true }).click();
+		await expect(library.getByText(name, { exact: true })).toBeVisible();
+	}
+	expect(createdProfiles).toHaveLength(2);
+	await page.getByRole("button", { name: "Закрыть профиль" }).click();
+	await page.getByRole("button", { name: /Открытый чат/ }).click();
+	const reply = page.getByRole("textbox", { name: "Ответ игроку" });
+	await reply.fill("Незаконченный ответ");
+	await expect(page.getByRole("dialog", { name: /Вам назначен чат/ })).toHaveCount(0);
+
+	transferred = true;
+	await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+	const chooser = page.getByRole("dialog", { name: "Вам назначен чат #21" });
+	await expect(chooser).toBeVisible();
+	await expect(chooser.getByRole("radio", { name: "Марина" })).toBeVisible();
+	await expect(chooser.getByRole("button", { name: "Войти в чат" })).toBeDisabled();
+	await chooser.getByText("Алиса", { exact: true }).click();
+	await chooser.getByRole("button", { name: "Войти в чат" }).click();
+	await expect(chooser).toBeHidden();
+	await expect(page.getByText("Алиса", { exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Переданный чат" })).toBeVisible();
+	const tabs = page.getByRole("navigation", { name: "Открытые чаты" });
+	await expect(tabs.getByRole("button", { name: "Переданный чат #21" })).toHaveAttribute("aria-pressed", "true");
+	await tabs.getByRole("button", { name: "Открытый чат #20" }).click();
+	await expect(page.getByRole("region", { name: "Чат #20" }).getByRole("textbox", { name: "Ответ игроку" })).toHaveValue("Незаконченный ответ");
 });
 
 test.describe("chat administrator", () => {

@@ -29,7 +29,9 @@ export type ChatTransferTarget = {
 	activeChats: number | null;
 	limit: number;
 };
-export type VipReplyProfile = { id: number; name: string; teamId: number; avatar?: string; locked?: boolean; ready?: boolean };
+export type VipReplyProfile = { id: number; name: string; teamId: number; avatar?: string; locked?: boolean; ready?: boolean; teamOnly?: boolean };
+export type VipProfileTeam = { id: number; name: string };
+export type VipReplyProfiles = { profiles: VipReplyProfile[]; teams?: VipProfileTeam[]; canCreate?: boolean };
 export type VipChatIdentity = { profileId: number | null };
 export type ActiveChatSort = "last_activity_at_desc" | "last_activity_at_asc" | "created_at_asc" | "created_at_desc" | "priority_desc" | "waiting_since_asc";
 export type ActiveChatRow = {
@@ -519,7 +521,13 @@ export const chatwootService = {
 		body: JSON.stringify({ conversationId, assigneeId, expectedAssigneeId, teamId }),
 	}),
 	vipReplyProfiles: (signal?: AbortSignal) =>
-		request<{ profiles: VipReplyProfile[] }>("vip-reply-profiles", { signal }),
+		request<VipReplyProfiles>("vip-reply-profiles", { signal }),
+	createVipReplyProfile: async (teamId: number, requestId: string, displayName: string, photo?: File) =>
+		request<VipReplyProfile>("vip-reply-profiles", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ teamId, requestId, displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
+		}),
 	updateVipReplyProfile: async (vipAgentId: number, displayName: string, photo?: File) =>
 		request<Pick<VipReplyProfile, "id" | "name" | "avatar" | "ready">>("vip-reply-profiles", {
 			method: "PUT",

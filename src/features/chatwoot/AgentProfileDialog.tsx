@@ -12,8 +12,8 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 	const titleId = useId();
 	const client = useQueryClient();
 	const profile = useQuery({ queryKey: profileKey, queryFn: ({ signal }) => chatwootService.agentProfile(signal), retry: false });
-	const vip = useQuery({ queryKey: vipProfilesKey, queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal), retry: false });
-	const vipProfiles = vip.data?.profiles ?? [];
+	const vip = useQuery({ queryKey: vipProfilesKey, queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal), staleTime: 30_000, retry: false });
+	const showVip = Boolean(vip.data?.profiles.length || vip.data?.teams?.length);
 	const [changingConnection, setChangingConnection] = useState(false);
 	const editing = useRef(false);
 	const close = () => { if (!editing.current) onClose(); };
@@ -44,13 +44,18 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 			</div>
 			<button type="button" aria-label="Закрыть профиль" className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-elevated" onClick={close}><X size={16} /></button>
 		</header>
-		{vipProfiles.length ? <>
-			<VipProfileLibrary profiles={vipProfiles} onSaving={onSaving} />
+		{vip.isPending && <output className="block p-5 text-sm text-muted">Загружаем профили для чатов…</output>}
+		{vip.isError && <div className="space-y-3 p-5 text-sm">
+			<p role="alert" className="chat-text-danger">Не удалось загрузить VIP-профили.</p>
+			<button type="button" onClick={() => void vip.refetch()} className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-surface-elevated">Повторить</button>
+		</div>}
+		{showVip && vip.data ? <>
+			<VipProfileLibrary data={vip.data} onSaving={onSaving} />
 			<details className="border-t border-border">
 				<summary className="cursor-pointer px-5 py-3 text-sm font-medium">Основной профиль</summary>
 				{primaryProfile}
 			</details>
-		</> : primaryProfile}
+		</> : !vip.isPending && primaryProfile}
 	</InboxModal>;
 }
 

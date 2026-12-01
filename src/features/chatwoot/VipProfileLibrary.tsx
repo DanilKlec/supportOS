@@ -3,31 +3,60 @@ import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui";
 import {
 	chatwootService,
+	type VipProfileTeam,
 	type VipReplyProfile,
+	type VipReplyProfiles,
 } from "@/services/chatwoot.service";
 import { ChatAvatar } from "./ChatAvatar";
 import { vipProfilesKey } from "./VipIdentityDialog";
 
 export function VipProfileLibrary({
-	profiles,
+	data,
 	onSaving,
 }: {
-	profiles: VipReplyProfile[];
+	data: VipReplyProfiles;
 	onSaving: (saving: boolean) => void;
 }) {
-	const [editing, setEditing] = useState<number>();
-	if (!profiles.length) return null;
+	const [editing, setEditing] = useState<number | "new">();
+	const { profiles, teams = [], canCreate = false } = data;
 
 	return (
 		<section
 			aria-label="Профили для чатов"
 			className="grid gap-3 border-t border-border px-5 py-4"
 		>
-			<h3 className="text-sm font-semibold">Профили для чатов</h3>
-			<p className="text-xs text-muted">
-				Добавьте имя и фото в свободный VIP-профиль. Выбранный профиль
-				закрепляется за чатом.
-			</p>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<h3 className="text-sm font-semibold">Профили для чатов</h3>
+				{canCreate && teams.length > 0 && (
+					<Button
+						type="button"
+						variant="primary"
+						size="small"
+						disabled={editing != null}
+						onClick={() => setEditing("new")}
+					>
+						Создать профиль
+					</Button>
+				)}
+			</div>
+			{!canCreate && teams.length > 0 && (
+				<p className="text-xs text-muted">
+					Создание профилей недоступно до подключения серверной интеграции
+					Chatwoot.
+				</p>
+			)}
+			{editing === "new" && (
+				<VipProfileForm
+					teams={teams}
+					onSaving={onSaving}
+					onClose={() => setEditing(undefined)}
+				/>
+			)}
+			{profiles.length === 0 && editing !== "new" && canCreate && (
+				<p className="text-xs text-muted">
+					Добавьте имя и фото, которые клиенты будут видеть в чате.
+				</p>
+			)}
 			<ul className="grid gap-2">
 				{profiles.map((item) => (
 					<li
@@ -54,7 +83,7 @@ export function VipProfileLibrary({
 									disabled={editing != null}
 									onClick={() => setEditing(item.id)}
 								>
-									{item.ready === false ? "Создать профиль" : "Настроить"}
+									{item.ready === false ? "Задать имя и фото" : "Настроить"}
 								</Button>
 							)}
 						</div>
@@ -74,14 +103,20 @@ export function VipProfileLibrary({
 
 function VipProfileForm({
 	profile,
+	teams = [],
 	onSaving,
 	onClose,
 }: {
-	profile: VipReplyProfile;
+	profile?: VipReplyProfile;
+	teams?: VipProfileTeam[];
 	onSaving: (saving: boolean) => void;
 	onClose: () => void;
 }) {
-	const [name, setName] = useState(profile.ready === false ? "" : profile.name);
+	const [name, setName] = useState(
+		!profile || profile.ready === false ? "" : profile.name,
+	);
+	const [teamId, setTeamId] = useState(teams[0]?.id);
+	const [requestId] = useState(() => (profile ? "" : crypto.randomUUID()));
 	const [file, setFile] = useState<File>();
 	const [preview, setPreview] = useState("");
 	const [fileError, setFileError] = useState("");
@@ -98,18 +133,28 @@ function VipProfileForm({
 	}, [file]);
 	const save = useMutation({
 		mutationFn: () =>
-			chatwootService.updateVipReplyProfile(profile.id, name.trim(), file),
+			profile
+				? chatwootService.updateVipReplyProfile(profile.id, name.trim(), file)
+				: chatwootService.createVipReplyProfile(
+						Number(teamId),
+						requestId,
+						name.trim(),
+						file,
+					),
 		onMutate: () => onSaving(true),
 		onSuccess: (updated) => {
-			client.setQueryData<{ profiles: VipReplyProfile[] }>(
-				vipProfilesKey,
-				(previous) =>
-					previous && {
-						profiles: previous.profiles.map((item) =>
-							item.id === updated.id ? { ...item, ...updated } : item,
-						),
-					},
-			);
+			client.setQueryData<VipReplyProfiles>(vipProfilesKey, (previous) => {
+				if (!previous) return previous;
+				const exists = previous.profiles.some(({ id }) => id === updated.id);
+				return {
+					...previous,
+					profiles: exists
+						? previous.profiles.map((item) =>
+								item.id === updated.id ? { ...item, ...updated } : item,
+							)
+						: [...previous.profiles, { teamId: Number(teamId), ...updated }],
+				};
+			});
 			onClose();
 		},
 		onError: () => void client.invalidateQueries({ queryKey: vipProfilesKey }),
@@ -119,7 +164,9 @@ function VipProfileForm({
 		name.trim() &&
 			!save.isPending &&
 			!fileError &&
-			(profile.ready === false || name.trim() !== profile.name || file),
+			(profile
+				? profile.ready === false || name.trim() !== profile.name || file
+				: teamId),
 	);
 
 	return (
@@ -130,6 +177,24 @@ function VipProfileForm({
 				if (canSave) save.mutate();
 			}}
 		>
+			{!profile && teams.length > 1 && (
+				<label className="grid gap-1 text-xs" htmlFor={`${formId}-team`}>
+					VIP-команда
+					<select
+						id={`${formId}-team`}
+						className="ui-input w-full"
+						disabled={save.isPending}
+						value={teamId}
+						onChange={(event) => setTeamId(Number(event.target.value))}
+					>
+						{teams.map(({ id, name: teamName }) => (
+							<option key={id} value={id}>
+								{teamName}
+							</option>
+						))}
+					</select>
+				</label>
+			)}
 			<label className="grid gap-1 text-xs" htmlFor={`${formId}-name`}>
 				Имя для клиентов
 				<input
@@ -186,7 +251,7 @@ function VipProfileForm({
 					disabled={!canSave}
 					loading={save.isPending}
 				>
-					Сохранить
+					{profile ? "Сохранить" : "Создать"}
 				</Button>
 			</div>
 		</form>

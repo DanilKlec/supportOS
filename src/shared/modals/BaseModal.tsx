@@ -7,6 +7,7 @@ interface BaseModalProps {
 	children: ReactNode;
 	onClose: () => void;
 	closeDisabled?: boolean;
+	restoreFocusWhen?: () => boolean;
 	size?: "sm" | "md" | "lg" | "xl";
 	placement?: "center" | "right";
 	className?: string;
@@ -25,14 +26,15 @@ export function BaseModal({
 	children,
 	onClose,
 	closeDisabled = false,
+	restoreFocusWhen,
 	size = "md",
 	placement = "center",
 	className = "",
 }: BaseModalProps) {
 	const titleId = useId();
 	const dialog = useRef<HTMLElement>(null);
-	const close = useRef({ onClose, closeDisabled });
-	close.current = { onClose, closeDisabled };
+	const close = useRef({ onClose, closeDisabled, restoreFocusWhen });
+	close.current = { onClose, closeDisabled, restoreFocusWhen };
 
 	useEffect(() => {
 		const handleEscape = (event: KeyboardEvent) => {
@@ -73,7 +75,11 @@ export function BaseModal({
 		return () => {
 			modalStack.splice(modalStack.indexOf(titleId), 1);
 			window.removeEventListener("keydown", handleEscape, true);
-			if (previous instanceof HTMLElement && previous.isConnected)
+			if (
+				previous instanceof HTMLElement &&
+				previous.isConnected &&
+				close.current.restoreFocusWhen?.() !== false
+			)
 				previous.focus();
 		};
 	}, [titleId]);

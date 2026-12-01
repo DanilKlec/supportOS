@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import {
 	chatwootService,
 	type VipReplyProfile,
+	type VipReplyProfiles,
 } from "@/services/chatwoot.service";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { ChatAvatar } from "./ChatAvatar";
@@ -15,29 +16,38 @@ export const vipChatIdentityKey = (id: number | null) =>
 export function VipIdentityDialog({
 	conversationId,
 	profiles,
+	assigned = false,
+	onEditProfiles,
 	onClose,
+	onChosen = onClose,
 }: {
 	conversationId: number;
 	profiles: VipReplyProfile[];
+	assigned?: boolean;
+	onEditProfiles?: () => void;
 	onClose: () => void;
+	onChosen?: () => void;
 }) {
-	const [selected, setSelected] = useState<number | null>(null);
+	const [selected, setSelected] = useState<number | null>();
 	const [draft, setDraft] = useState<string>();
+	const chosen = useRef(false);
 	const fieldId = useId();
 	const queryClient = useQueryClient();
 	const profile = profiles.find(({ id }) => id === selected);
 	const name = draft ?? profile?.name ?? "";
 	const save = useMutation({
 		mutationFn: async () => {
+			if (selected === undefined) throw new Error("Выберите профиль для чата.");
 			if (profile && !profile.locked && name.trim() !== profile.name) {
 				const updated = await chatwootService.updateVipReplyProfile(
 					profile.id,
 					name.trim(),
 				);
-				queryClient.setQueryData<{ profiles: VipReplyProfile[] }>(
+				queryClient.setQueryData<VipReplyProfiles>(
 					vipProfilesKey,
 					(previous) =>
 						previous && {
+							...previous,
 							profiles: previous.profiles.map((item) =>
 								item.id === updated.id ? { ...item, ...updated } : item,
 							),
@@ -51,16 +61,18 @@ export function VipIdentityDialog({
 				eligible: true,
 				identity,
 			});
-			queryClient.setQueryData<{ profiles: VipReplyProfile[] }>(
+			queryClient.setQueryData<VipReplyProfiles>(
 				vipProfilesKey,
 				(previous) =>
 					previous && {
+						...previous,
 						profiles: previous.profiles.map((item) =>
 							item.id === identity.profileId ? { ...item, locked: true } : item,
 						),
 					},
 			);
-			onClose();
+			chosen.current = true;
+			onChosen();
 		},
 		onError: () =>
 			void queryClient.invalidateQueries({
@@ -70,16 +82,26 @@ export function VipIdentityDialog({
 
 	return (
 		<BaseModal
-			title={`Выберите профиль для чата #${conversationId}`}
+			title={
+				assigned
+					? `Вам назначен чат #${conversationId}`
+					: `Выберите профиль для чата #${conversationId}`
+			}
 			size="md"
 			onClose={onClose}
 			closeDisabled={save.isPending}
+			restoreFocusWhen={() => !assigned || !chosen.current}
 		>
 			<form
 				className="grid gap-4"
 				onSubmit={(event) => {
 					event.preventDefault();
-					if (!save.isPending && (!profile || name.trim())) save.mutate();
+					if (
+						selected !== undefined &&
+						!save.isPending &&
+						(!profile || name.trim())
+					)
+						save.mutate();
 				}}
 			>
 				<fieldset
@@ -87,7 +109,7 @@ export function VipIdentityDialog({
 					className="grid gap-2 sm:grid-cols-2"
 				>
 					<legend className="pb-2 text-sm text-muted">
-						Клиент будет видеть имя и фото выбранного профиля.
+						Выберите имя и фото, которые клиент увидит в этом чате.
 					</legend>
 					{[
 						{ id: null, name: "Основной профиль", avatar: undefined },
@@ -118,6 +140,12 @@ export function VipIdentityDialog({
 						</label>
 					))}
 				</fieldset>
+				{profiles.length === 0 && onEditProfiles && (
+					<p className="text-sm text-muted">
+						Задайте имя и фото в настройках VIP-профилей, чтобы добавить ещё
+						вариант.
+					</p>
+				)}
 				{profile && !profile.locked && (
 					<label htmlFor={`${fieldId}-name`} className="grid gap-1.5 text-sm">
 						VIP-имя для клиентов
@@ -140,7 +168,18 @@ export function VipIdentityDialog({
 						{save.error.message}
 					</p>
 				)}
-				<div className="modal-actions flex justify-end gap-2">
+				<div className="modal-actions flex flex-wrap justify-end gap-2">
+					{onEditProfiles && (
+						<Button
+							type="button"
+							variant="ghost"
+							className="mr-auto"
+							onClick={onEditProfiles}
+							disabled={save.isPending}
+						>
+							Настроить VIP-профили
+						</Button>
+					)}
 					<Button
 						type="button"
 						variant="ghost"
@@ -152,7 +191,9 @@ export function VipIdentityDialog({
 					<Button
 						type="submit"
 						variant="primary"
-						disabled={Boolean(profile && !name.trim())}
+						disabled={
+							selected === undefined || Boolean(profile && !name.trim())
+						}
 						loading={save.isPending}
 					>
 						Войти в чат

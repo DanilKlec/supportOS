@@ -81,8 +81,8 @@ export function VipProfilesSettings({
 				</Button>
 			</div>
 			<p className="text-xs text-muted">
-				Свяжите основной и VIP-профиль сотрудника один раз. Имя для клиентов
-				сотрудник сможет выбрать или изменить при открытии чата.
+				Здесь можно привязать уже существующий профиль Chatwoot. Новые профили
+				сотрудники VIP создают в своём меню агента.
 			</p>
 			{error && (
 				<p role="alert" className="text-xs chat-text-danger">

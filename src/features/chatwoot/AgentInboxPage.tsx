@@ -77,6 +77,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
+import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
 import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
 import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
 import { ConversationListToolbar, type ConversationFilters, countConversationFilters, emptyConversationFilters } from "./ConversationListToolbar";
@@ -291,6 +292,13 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		retry: false,
 	});
 	const capabilities = connection.data?.capabilities;
+	const vipProfiles = useQuery({
+		queryKey: vipProfilesKey,
+		queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal),
+		enabled: canWork && connection.data?.configured === true,
+		staleTime: 30_000,
+		retry: false,
+	});
 	const canManageSites = capabilities?.manageProjects === true;
 	const canManageChatCapacity = capabilities?.manageRouting === true;
 	const canManageWebhookSettings = capabilities?.manageWebhooks === true;
@@ -632,6 +640,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 				acceptingPending={accepting.isPending || presence.isLoading || !presence.data}
 				handoffPending={presence.data?.current.handoffPending === true}
 				profileOpen={profileOpen}
+				hasVipProfiles={Boolean(vipProfiles.data?.profiles.length || vipProfiles.data?.teams?.length)}
 				profileAgent={agents.find((agent) => agent.id === presence.data?.current.agentId)}
 				onEditProfile={editAgentProfile}
 				onAccept={() => accepting.mutate(!presence.data?.current.accepting)}
@@ -897,6 +906,8 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							takeDisabled={takeConversation.isPending}
 							onChanged={reload}
 							onChoose={openEmptyPane}
+							onEditVipProfiles={editAgentProfile}
+							pauseVipPrompt={agentProfileOpen}
 						/>}
 					/>
 					)}
@@ -915,6 +926,14 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 				<CustomAttributesDialog onClose={() => setAttributesOpen(false)} />
 			)}
 			{directorySettingsOpen && canManageSites && <ChatDirectorySettingsDialog agents={agents} onClose={() => setDirectorySettingsOpen(false)} />}
+			<IncomingVipChat
+				notificationClient={notificationClient}
+				vip={vipProfiles.data}
+				paused={activeSection !== "inbox" || scope === "active" || profileOpen || agentProfileOpen || bulkBusy}
+				openChats={chatWindows.panes}
+				onOpen={(chat) => openTakenChat(chat.id, { add: chatWindows.panes.length < MAX_CHAT_WINDOWS })}
+				onEditProfiles={editAgentProfile}
+			/>
 			{agentProfileOpen && <AgentProfileDialog onClose={() => setAgentProfileOpen(false)} profileUrl={connection.data?.profileUrl} />}
 		</div>
 	);
@@ -977,7 +996,7 @@ function ResizeHandle({ label, value, min, max, onResize, fromEnd = false, horiz
 	);
 }
 
-function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, accessRole, accepting, acceptingPending, handoffPending, profileOpen, profileAgent, onEditProfile, onAccept, onSelect, canSupervise, onToggleProfile, canOpenChatSettings, canBrowseContacts }: {
+function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, accessRole, accepting, acceptingPending, handoffPending, profileOpen, hasVipProfiles, profileAgent, onEditProfile, onAccept, onSelect, canSupervise, onToggleProfile, canOpenChatSettings, canBrowseContacts }: {
 	activeSection: WorkspaceSection;
 	collapsed: boolean;
 	onToggleCollapsed: () => void;
@@ -987,6 +1006,7 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 	acceptingPending: boolean;
 	handoffPending: boolean;
 	profileOpen: boolean;
+	hasVipProfiles: boolean;
 	profileAgent?: ChatwootAgent;
 	onEditProfile: () => void;
 	onAccept: () => void;
@@ -1042,7 +1062,7 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 					<button type="button" onClick={() => window.dispatchEvent(new Event(openNotificationCenterEvent))} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated">
 						<Bell size={15} aria-hidden="true" /> Уведомления
 					</button>
-					<button type="button" onClick={onEditProfile} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated"><UserRound size={15} /> Имя и фото в чате</button>
+					<button type="button" onClick={onEditProfile} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated"><UserRound size={15} /> {hasVipProfiles ? "VIP-профили" : "Имя и фото в чате"}</button>
 					<Link to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-3 text-xs text-muted hover:bg-surface-elevated hover:text-foreground"><Settings2 size={15} /> Личные настройки SupportOS</Link>
 				</div>
 			)}
@@ -1164,6 +1184,8 @@ function ConversationPane({
 	takeDisabled = false,
 	onChanged,
 	onChoose,
+	onEditVipProfiles,
+	pauseVipPrompt = false,
 }: {
 	id: number | null;
 	listControl?: ReactNode;
@@ -1203,6 +1225,8 @@ function ConversationPane({
 	takeDisabled?: boolean;
 	onChanged: () => void;
 	onChoose: () => void;
+	onEditVipProfiles?: () => void;
+	pauseVipPrompt?: boolean;
 }) {
 	const client = useQueryClient();
 	const poll = useChatPolling(realtimeConnected);
@@ -1295,9 +1319,9 @@ function ConversationPane({
 		staleTime: 30_000,
 		retry: false,
 	});
-	const teamId = conversation?.team_id ?? conversation?.meta?.team?.id;
-	const vipOptions = (vipProfiles.data?.profiles ?? []).filter((profile) => profile.ready !== false && (!teamId || profile.teamId === teamId));
-	const checkIdentity = visible && canWrite && id != null && vipOptions.length > 0;
+	const teamProfiles = (vipProfiles.data?.profiles ?? []).filter((profile) => matchesChatTeam(profile, conversation));
+	const vipOptions = teamProfiles.filter(({ ready }) => ready !== false);
+	const checkIdentity = visible && canWrite && id != null && canChooseVipProfile(vipProfiles.data, conversation);
 	const chatIdentity = useQuery({
 		queryKey: vipChatIdentityKey(id),
 		queryFn: ({ signal }) => chatwootService.vipChatIdentity(id as number, signal),
@@ -1308,7 +1332,8 @@ function ConversationPane({
 	const selectedVipId = chatIdentity.data?.identity?.profileId ?? undefined;
 	const vipIdentity = vipOptions.find(({ id }) => id === selectedVipId);
 	const needsVipChoice = chatIdentity.data?.eligible === true && !chatIdentity.data.identity;
-	const vipReplyBlocked = (checkIdentity && (chatIdentity.isPending || chatIdentity.isError || needsVipChoice)) ||
+	const vipReplyBlocked = (canWrite && vipProfiles.isPending) ||
+		(checkIdentity && (chatIdentity.isPending || chatIdentity.isError || needsVipChoice)) ||
 		(selectedVipId != null && !vipIdentity);
 	const canNote = !supervising && !readOnly && !inactive && conversation?.access?.note === true;
 	const editorVisible = visible && editorExpanded && !privateOnly && (canWrite || canNote);
@@ -1738,8 +1763,8 @@ function ConversationPane({
 			className="chat-thread relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
 			data-tiled={tiled}
 		>
-			{checkIdentity && selected && !transferOpen && needsVipChoice && dismissedIdentityChat !== id && (
-				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} onClose={() => setDismissedIdentityChat(id)} />
+			{checkIdentity && selected && !transferOpen && !pauseVipPrompt && needsVipChoice && dismissedIdentityChat !== id && (
+				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
 			)}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);
