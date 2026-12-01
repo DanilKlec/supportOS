@@ -29,7 +29,8 @@ export type ChatTransferTarget = {
 	activeChats: number | null;
 	limit: number;
 };
-export type VipReplyProfile = { id: number; name: string; teamId: number };
+export type VipReplyProfile = { id: number; name: string; teamId: number; avatar?: string; locked?: boolean; ready?: boolean };
+export type VipChatIdentity = { profileId: number | null };
 export type ActiveChatSort = "last_activity_at_desc" | "last_activity_at_asc" | "created_at_asc" | "created_at_desc" | "priority_desc" | "waiting_since_asc";
 export type ActiveChatRow = {
 	id: number; inboxId?: number; player?: string; email?: string; agent?: string; team?: string; project?: string;
@@ -519,12 +520,26 @@ export const chatwootService = {
 	}),
 	vipReplyProfiles: (signal?: AbortSignal) =>
 		request<{ profiles: VipReplyProfile[] }>("vip-reply-profiles", { signal }),
+	updateVipReplyProfile: async (vipAgentId: number, displayName: string, photo?: File) =>
+		request<Pick<VipReplyProfile, "id" | "name" | "avatar" | "ready">>("vip-reply-profiles", {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ vipAgentId, displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
+		}),
+	vipChatIdentity: (id: number, signal?: AbortSignal) =>
+		request<{ eligible: boolean; identity: VipChatIdentity | null }>("vip-chat-identity", { signal }, `&id=${id}`),
+	chooseVipChatIdentity: (conversationId: number, profileId: number | null) =>
+		request<{ identity: VipChatIdentity }>("vip-chat-identity", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ conversationId, profileId }),
+		}),
 	vipProfiles: (teamId: number, signal?: AbortSignal) =>
 		request<{ platformConfigured: boolean; profiles: { operator_agent_id: number; vip_agent_id: number }[]; memberIds: number[] }>("vip-profiles", { signal }, `&teamId=${teamId}`),
-	saveVipProfile: (teamId: number, operatorAgentId: number, vipAgentId: number, token?: string) =>
+	saveVipProfile: (teamId: number, operatorAgentId: number, vipAgentId: number) =>
 		request<{ ok: true }>("vip-profiles", {
 			method: "POST", headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ teamId, operatorAgentId, vipAgentId, token }),
+			body: JSON.stringify({ teamId, operatorAgentId, vipAgentId }),
 		}),
 	disableVipProfile: (teamId: number, vipAgentId: number) =>
 		request<{ ok: true }>("vip-profiles", {

@@ -41,6 +41,15 @@ test("shows the shift and opens tools from the dashboard without preloading know
 		sections.getByRole("link", { name: /Администрирование/ }),
 	).toBeVisible();
 	const account = header.getByRole("button", { name: "Меню аккаунта" });
+	const viewport = page.viewportSize();
+	const brandBounds = await homeLogo.boundingBox();
+	const accountBounds = await account.boundingBox();
+	if (!viewport || !brandBounds || !accountBounds)
+		throw new Error("Header bounds are missing");
+	expect(brandBounds.x).toBeLessThanOrEqual(42);
+	expect(
+		viewport.width - accountBounds.x - accountBounds.width,
+	).toBeLessThanOrEqual(42);
 	if (!isMobile) {
 		const searchBounds = await header
 			.getByRole("textbox", { name: "Глобальный поиск" })
@@ -53,17 +62,50 @@ test("shows the shift and opens tools from the dashboard without preloading know
 		expect(searchBounds.x + searchBounds.width).toBeLessThan(
 			notificationBounds.x,
 		);
+		if (viewport.width >= 1440) {
+			expect(
+				Math.abs(searchBounds.x + searchBounds.width / 2 - viewport.width / 2),
+			).toBeLessThan(2);
+		}
 	}
 	await expect(
 		header.getByRole("button", { name: "Выйти из аккаунта" }),
 	).toHaveCount(0);
 	await account.click();
+	const profile = header.getByRole("navigation", {
+		name: "Настройки аккаунта",
+	});
+	await expect(profile.getByRole("link", { name: "Профиль" })).toHaveAttribute(
+		"href",
+		/\/settings\/?$/,
+	);
+	await expect(
+		profile.getByRole("link", { name: "Безопасность" }),
+	).toHaveAttribute("href", /#security$/);
+	await expect(
+		profile.getByRole("link", { name: "Устройства" }),
+	).toHaveAttribute("href", /#sessions$/);
+	await expect(
+		profile.getByRole("link", { name: "Импорт и экспорт" }),
+	).toHaveAttribute("href", /#data$/);
+	await page.screenshot({
+		path: info.outputPath("account-menu.png"),
+		animations: "disabled",
+	});
 	await expect(
 		header.getByRole("button", { name: "Выйти из аккаунта" }),
 	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(account).toBeFocused();
 	await account.blur();
+	await account.click();
+	await profile.getByRole("link", { name: "Оформление" }).click();
+	await expect(page).toHaveURL(/\/settings\/?#appearance$/);
+	await expect(
+		page.getByRole("heading", { name: "Оформление", exact: true }),
+	).toBeVisible();
+	await homeLogo.click();
+	await expect(page).toHaveURL("/");
 	const help = page.getByRole("region", { name: "Справка" });
 	await expect(
 		page.getByRole("banner").getByRole("link", { name: /Мануал/ }),
@@ -102,11 +144,37 @@ test("shows the shift and opens tools from the dashboard without preloading know
 		);
 		await searchDialog.getByRole("button", { name: "Закрыть поиск" }).click();
 	}
-	await page.getByRole("button", { name: "Открыть меню пространства" }).click();
+	const tools = page.getByRole("button", {
+		name: "Меню пространства",
+		exact: true,
+	});
+	await tools.click();
+	const workspace = page.getByRole("region", { name: "Разделы и инструменты" });
+	await expect(workspace).toBeVisible();
+	await expect(workspace.getByRole("link", { name: "Бинды" })).toBeVisible();
+	const triggerBox = await tools.boundingBox();
+	const workspaceBox = await workspace.boundingBox();
+	if (!triggerBox || !workspaceBox)
+		throw new Error("Workspace bounds are missing");
+	expect(workspaceBox.y).toBeGreaterThanOrEqual(
+		triggerBox.y + triggerBox.height,
+	);
+	expect(workspaceBox.x + workspaceBox.width).toBeLessThanOrEqual(
+		viewport.width,
+	);
+	await workspace.getByRole("searchbox").fill("Калькулятор");
+	await expect(workspace.getByRole("link", { name: "Бинды" })).toHaveCount(0);
 	await expect(
-		page.getByRole("dialog", { name: "Разделы и инструменты" }),
+		workspace.getByRole("link", { name: "Калькулятор бонусов" }),
 	).toBeVisible();
+	await workspace.getByRole("searchbox").clear();
+	await page.screenshot({
+		path: info.outputPath("workspace-menu.png"),
+		animations: "disabled",
+	});
 	await page.keyboard.press("Escape");
+	await expect(workspace).toBeHidden();
+	await expect(tools).toBeFocused();
 	await help.getByRole("link", { name: "Мануал по работе" }).click();
 	await expect(page).toHaveURL("/manual");
 	await expect(
@@ -143,6 +211,34 @@ test.describe("operator dashboard", () => {
 		await expect(
 			page.getByRole("link", { name: /Администрирование/ }),
 		).toHaveCount(0);
+	});
+
+	test("opens notification preferences and workspace controls from the account", async ({
+		page,
+	}) => {
+		await page.goto("/");
+		const account = page.getByRole("button", { name: "Меню аккаунта" });
+		const header = page.getByRole("banner");
+		await account.click();
+		await header.getByRole("button", { name: "Настройки уведомлений" }).click();
+		const notifications = page.getByRole("dialog", { name: "Уведомления" });
+		await expect(
+			notifications.getByRole("checkbox", { name: "Звуковой сигнал" }),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(notifications).toBeHidden();
+		await expect(account).toBeFocused();
+		await account.click();
+		await header.getByRole("button", { name: "Рабочий вид" }).click();
+		await expect(
+			page.getByRole("dialog", { name: "Рабочий вид" }),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
+		await account.click();
+		await header.getByRole("button", { name: "Горячие клавиши" }).click();
+		await expect(
+			page.getByRole("dialog", { name: "Горячие клавиши" }),
+		).toBeVisible();
 	});
 });
 

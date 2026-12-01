@@ -154,8 +154,10 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	}, [userId, canReadMaterials, common.data, materialProfile]);
 	useEffect(() => {
 		if (!userId) return;
-		const show = () => {
+		const show = (event: Event) => {
 			if (canReadMaterials) onLibraryDemand?.();
+			if (event instanceof CustomEvent && event.detail?.settings === true)
+				setSettings(true);
 			setOpen(true);
 		};
 		window.addEventListener(openNotificationCenterEvent, show);

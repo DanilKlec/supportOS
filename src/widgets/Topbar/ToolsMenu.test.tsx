@@ -1,23 +1,32 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/store/auth.store";
 
-const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({
-	useNavigate: () => mocks.navigate,
-	useRouterState: () => "/",
-}));
-vi.mock("@/shared/hooks/useToast", () => ({
-	useToast: () => ({ showToast: vi.fn() }),
+	Link: ({
+		to,
+		hash,
+		children,
+		...props
+	}: ComponentProps<"a"> & { to: string; hash?: string }) => (
+		<a href={hash ? `${to}#${hash}` : to} {...props}>
+			{children}
+		</a>
+	),
 }));
 
 import { ToolsMenu } from "./ToolsMenu";
 
-afterEach(() => {
-	cleanup();
-	vi.clearAllMocks();
-});
+afterEach(cleanup);
+
 function setup(permissions: string[]) {
 	useAuthStore.setState({
 		session: {
@@ -34,59 +43,46 @@ function setup(permissions: string[]) {
 					display_name: "",
 				},
 			},
-		} as any,
+		},
 	});
-	const root = document.createElement("div");
-	root.id = "app";
-	document.body.append(root);
-	render(<ToolsMenu />, { container: root });
-	fireEvent.click(
-		screen.getByRole("button", { name: "Открыть меню пространства" }),
-	);
-	return root;
+	render(<ToolsMenu />);
+	const trigger = screen.getByRole("button", { name: "Меню пространства" });
+	fireEvent.click(trigger);
+	return trigger;
 }
-it("groups allowed routes, searches and hides administration from Support", () => {
+
+it("groups allowed destinations and searches within the page", () => {
 	setup(["work", "binds.read", "tools"]);
-	expect(screen.getByRole("dialog")).toBeTruthy();
-	expect(screen.queryByText("Пользователи и роли")).toBeNull();
-	expect(screen.queryByText("Восстановить локальную копию")).toBeNull();
-	expect(screen.queryByText("Общая база")).toBeNull();
-	expect(screen.getByText("Бинды")).toBeTruthy();
-	expect(screen.queryByRole("button", { name: "Материалы" })).toBeNull();
-	expect(screen.queryByRole("button", { name: "Оформление" })).toBeNull();
-	fireEvent.change(screen.getByRole("textbox"), {
-		target: { value: "Оформление" },
-	});
-	expect(screen.getByRole("button", { name: "Оформление" })).toBeTruthy();
-	fireEvent.change(screen.getByRole("textbox"), {
-		target: { value: "Спортивные" },
-	});
-	expect(screen.queryByText("Бинды")).toBeNull();
-	expect(screen.queryByText("Спортивные ставки")).toBeNull();
-	fireEvent.change(screen.getByRole("textbox"), {
-		target: { value: "Бинды" },
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Бинды" }));
-	expect(mocks.navigate).toHaveBeenCalledWith({
-		to: "/binds",
-		hash: "",
-	});
-	expect(screen.queryByRole("dialog")).toBeNull();
+	const panel = within(
+		screen.getByRole("region", { name: "Разделы и инструменты" }),
+	);
+	expect(panel.getByRole("link", { name: "Бинды" }).getAttribute("href")).toBe(
+		"/binds",
+	);
+	expect(panel.queryByRole("link", { name: "Администрирование" })).toBeNull();
+	expect(panel.queryByRole("link", { name: "Оформление" })).toBeNull();
+	const search = panel.getByRole("searchbox");
+	fireEvent.change(search, { target: { value: "чаты" } });
+	expect(panel.getByRole("link", { name: "Чаты" }).getAttribute("href")).toBe(
+		"/inbox",
+	);
+	expect(panel.queryByRole("link", { name: "Бинды" })).toBeNull();
+	fireEvent.change(search, { target: { value: "Спортивные" } });
+	expect(panel.getByText("Разделы не найдены")).toBeTruthy();
 });
-it("traps keyboard focus, closes with Escape and restores the page", () => {
-	const root = setup(["work", "binds.read", "users.manage", "knowledge.write"]);
-	expect(root.inert).toBe(true);
-	expect(document.activeElement).toBe(screen.getByRole("textbox"));
-	const close = screen.getByRole("button", { name: "Закрыть меню" });
-	close.focus();
-	fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-	expect(document.activeElement).toBe(
-		screen.getByRole("button", { name: /анимацию фона/ }),
-	);
-	fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+it("keeps the surrounding page interactive and restores focus on Escape", () => {
+	const trigger = setup(["work", "binds.read", "users.manage"]);
 	expect(screen.queryByRole("dialog")).toBeNull();
-	expect(root.inert).toBe(false);
-	expect(document.activeElement).toBe(
-		screen.getByRole("button", { name: "Открыть меню пространства" }),
-	);
+	const panel = screen.getByRole("region", { name: "Разделы и инструменты" });
+	expect(document.activeElement).toBe(panel);
+	expect(
+		within(panel).getByRole("link", { name: "Администрирование" }),
+	).toBeTruthy();
+	fireEvent.keyDown(panel, { key: "Escape" });
+	expect(
+		screen.queryByRole("region", { name: "Разделы и инструменты" }),
+	).toBeNull();
+	expect(trigger.getAttribute("aria-expanded")).toBe("false");
+	expect(document.activeElement).toBe(trigger);
 });

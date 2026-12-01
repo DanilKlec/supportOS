@@ -10,7 +10,7 @@ import { allRows, config as serverConfig, db, equal } from '../supabase-rest.js'
 import { getOperations, onShift, saveOperations, slaSnapshot } from './operations.js';
 import { activityBySite, cachedSnapshot, countConnectedBots } from './activity.js';
 import { readPersonalToken, removePersonalToken, savePersonalToken } from './personal-profiles.js';
-import { addVipProfile, departmentId, disableVipProfile, getVipProfiles, isVipTeam, listVipProfiles, vipAliases, vipProfileName, vipProfileToken } from './vip-profiles.js';
+import { addVipProfile, chooseVipChatIdentity, departmentId, disableVipProfile, getVipChatIdentity, getVipProfiles, isVipTeam, listVipProfiles, vipAliases, vipProfileName, vipProfileToken, withVipProfileEdit } from './vip-profiles.js';
 
 const activityCache = new Map();
 const teamStatusCache = new Map();
@@ -500,10 +500,10 @@ async function verifyVipMember(cfg, profile, operatorId, fresh) {
 const staffWithChatEmail = (env, email) =>
 	db(env, `supportos_users?${new URLSearchParams({ email: `eq.${email}`, select: 'id,status', limit: '1' })}`);
 
-async function vipSenderCredentials(env, cfg, userId, operatorId, row, vipId) {
+async function vipSenderCredentials(env, cfg, userId, operatorId, row, vipId, editing = false) {
 	const teamId = departmentId(row);
 	const profile = (await getVipProfiles(env, cfg, userId)).find((item) =>
-		Number(item.vip_agent_id) === vipId && (!teamId || Number(item.team_id) === teamId),
+		Number(item.vip_agent_id) === vipId && (item.ready !== false || editing) && (!teamId || Number(item.team_id) === teamId),
 	);
 	if (!profile || !await verifyVipMember(cfg, profile, operatorId, true))
 		throw chatwootError('VIP-профиль недоступен в этом диалоге. Выберите обычный профиль.', 403);
@@ -1145,7 +1145,9 @@ export default async function handler(req, res) {
 			const token = typeof body.token === 'string' ? body.token.trim() : '';
 			if (!validChatId(operatorAgentId) || operatorAgentId === vipAgentId)
 				throw chatwootError('Выберите оператора и его отдельный VIP-профиль.', 400);
-			if ((token || !env.CHATWOOT_PLATFORM_APP_TOKEN?.trim()) && !/^[\x21-\x7e]{16,512}$/.test(token))
+			if (!token && !env.CHATWOOT_PLATFORM_APP_TOKEN?.trim())
+				throw chatwootError('Для подключения новых VIP-профилей администратор должен настроить Platform App Chatwoot.', 503);
+			if (token && !/^[\x21-\x7e]{16,512}$/.test(token))
 				throw chatwootError('Вставьте API-токен из отдельного профиля Chatwoot.', 400);
 			const [agents, members, aliases] = await Promise.all([listAgents(cfg), getTeamMembers(cfg, teamId, true), vipAliases(env, cfg)]);
 			const operator = agents.find((agent) => Number(agent.id) === operatorAgentId);
@@ -1177,7 +1179,12 @@ export default async function handler(req, res) {
 				const id = Number(profile.vip_agent_id);
 				const alias = agents.find((agent) => Number(agent.id) === id && agent.role === 'agent');
 				const name = vipProfileName(alias);
-				return name ? { id, name, teamId: Number(profile.team_id) } : null;
+				const avatar = alias?.thumbnail || alias?.avatar_url;
+				return name ? { id, name, teamId: Number(profile.team_id),
+					...(typeof avatar === 'string' && /^https:\/\//i.test(avatar) ? { avatar } : {}),
+					...(profile.locked_at ? { locked: true } : {}),
+					...(profile.ready === false ? { ready: false } : {}),
+				} : null;
 			}));
 			return json(res, 200, { profiles: available.filter(Boolean) });
 		}
@@ -1265,6 +1272,42 @@ export default async function handler(req, res) {
 			});
 			return { row, access, agentId };
 		};
+		if (action === 'vip-chat-identity' && ['GET', 'POST'].includes(req.method)) {
+			const id = Number(req.method === 'GET' ? url.searchParams.get('id') : body.conversationId);
+			const current = await accessFor(id, { fresh: req.method === 'POST', needAgent: true });
+			requireChatRight(current.access, 'write');
+			const eligible = Boolean(current.agentId && transferableAssignee(current.row) === current.agentId);
+			if (!eligible && req.method === 'GET') return json(res, 200, { eligible: false, identity: null });
+			if (!eligible)
+				throw chatwootError('Этот чат должен быть назначен вам.', 403);
+			const saved = await getVipChatIdentity(env, cfg, user.id, id);
+			if (req.method === 'GET') return json(res, 200, { eligible: true, identity: saved });
+			const { profileId } = body;
+			if (profileId !== null && (!Number.isSafeInteger(profileId) || !validChatId(profileId)))
+				throw chatwootError('Выберите профиль для чата.', 400);
+			if (!saved && profileId !== null)
+				await vipSenderCredentials(env, cfg, user.id, current.agentId, current.row, profileId);
+			if (saved ? saved.profileId !== profileId : !await chooseVipChatIdentity(env, cfg, user.id, id, profileId))
+				throw chatwootError('Для этого чата уже выбран профиль.', 409);
+			return json(res, 200, { identity: { profileId } });
+		}
+		if (action === 'vip-reply-profiles' && req.method === 'PUT') {
+			const { vipAgentId } = body;
+			if (!Number.isSafeInteger(vipAgentId) || !validChatId(vipAgentId) ||
+				typeof body.displayName !== 'string' || !body.displayName.trim())
+				throw chatwootError('Выберите VIP-профиль и укажите имя до 100 символов.', 400);
+			const payload = profileAppearancePayload(body);
+			const credentials = await vipSenderCredentials(env, cfg, user.id, await getAgentId(), {}, vipAgentId, true);
+			const updated = await withVipProfileEdit(env, cfg, user.id, vipAgentId, async () => {
+				const profile = await api(credentials, '/profile', { method: 'PUT', body: payload });
+				if (Number(profile?.id) !== vipAgentId || profile.display_name !== body.displayName.trim())
+					throw chatwootError('Chatwoot не подтвердил обновление VIP-профиля.');
+				return profile;
+			});
+			agentDirectoryCache.delete(accountKey);
+			const { avatarUrl } = profileAppearance(updated);
+			return json(res, 200, { id: vipAgentId, name: updated.display_name, avatar: avatarUrl, ready: true });
+		}
 		if (action === 'chat-label' || action === 'chat-team') {
 			const team = action === 'chat-team';
 			const resource = team ? 'teams' : 'labels';
@@ -1862,9 +1905,10 @@ export default async function handler(req, res) {
 		const vipReply = action === 'message' && body.vipAgentId != null;
 		if (vipReply && (body.private === true || !Number.isSafeInteger(body.vipAgentId) || !validChatId(body.vipAgentId)))
 			throw chatwootError('VIP-профиль доступен только для ответов клиенту.', 400);
-		const [current, personalToken] = await Promise.all([
+		const [current, personalToken, identity] = await Promise.all([
 			accessFor(id, { fresh: true, needAgent: action === 'take' || vipReply }),
 			action === 'message' && !vipReply ? readPersonalToken(env, cfg, user.id) : null,
+			action === 'message' && body.private !== true ? getVipChatIdentity(env, cfg, user.id, id) : null,
 		]);
 		if (action === 'take' && current.access.read && !current.access.take)
 			return json(res, 409, { error: 'Диалог уже взяли или закрыли. Обновите очередь.' });
@@ -1906,9 +1950,14 @@ export default async function handler(req, res) {
 					form.append('attachments[]', new Blob([file.bytes], { type: file.type }), file.name);
 				payload = form;
 			}
-			const credentials = vipReply
-				? await vipSenderCredentials(env, cfg, user.id, current.agentId, current.row, body.vipAgentId)
+			if (identity && vipReply && identity.profileId !== body.vipAgentId)
+				throw chatwootError('Для этого чата уже выбран другой профиль.', 409);
+			const vipId = identity ? identity.profileId : body.vipAgentId;
+			const credentials = vipId
+				? await vipSenderCredentials(env, cfg, user.id, current.agentId ?? await getAgentId(), current.row, vipId)
 				: await messageCredentials(env, cfg, user.email, getAgentId, personalToken);
+			if (vipId && !identity && !await chooseVipChatIdentity(env, cfg, user.id, Number(id), vipId))
+				throw chatwootError('Для этого чата уже выбран другой профиль.', 409);
 			const result = await api(credentials, `${prefix}/${id}/messages`, { method: 'POST', body: payload });
 			return json(res, 200, result);
 		}

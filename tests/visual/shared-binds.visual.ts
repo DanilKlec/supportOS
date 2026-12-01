@@ -3,7 +3,6 @@ import { expect, test } from "./fixture";
 
 test("bind keyboard copy, edit, search and help work without production writes", async ({
 	page,
-	isMobile,
 }) => {
 	const copies: string[] = [];
 	await page.exposeFunction("captureBindCopy", (text: string) => {
@@ -22,12 +21,8 @@ test("bind keyboard copy, edit, search and help work without production writes",
 		});
 	});
 	await page.goto("/binds");
-	if (isMobile)
-		await page
-			.getByRole("button", { name: "Свернуть папки", exact: true })
-			.click();
 	await page
-		.getByRole("region", { name: "Общие бинды", exact: true })
+		.locator('main[data-page="/binds"]')
 		.getByRole("button", { name: "Ответ на обращение", exact: true })
 		.click();
 	await expect(
@@ -66,11 +61,7 @@ test("bind keyboard copy, edit, search and help work without production writes",
 	await page.keyboard.press("Control+k");
 	await expect(search).toBeFocused();
 	await search.press("Escape");
-	await page.getByRole("link", { name: "SupportOS — на главную" }).click();
-	await page
-		.getByRole("button", { name: "Открыть меню пространства", exact: true })
-		.click();
-	await page.getByRole("button", { name: "Быстрые действия", exact: true }).click();
+	await page.getByRole("button", { name: "Меню аккаунта", exact: true }).click();
 	await page.getByRole("button", { name: "Горячие клавиши", exact: true }).click();
 	await expect(
 		page.getByRole("heading", { name: "Горячие клавиши", exact: true }),

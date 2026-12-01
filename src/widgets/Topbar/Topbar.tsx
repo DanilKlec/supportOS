@@ -904,6 +904,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 								<AccountMenu
 									email={authSession.user.email}
 									name={authSession.user.access?.display_name}
+									access={authSession.user.access}
 									onSignOut={signOut}
 								/>
 							) : (

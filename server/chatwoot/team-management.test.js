@@ -50,7 +50,9 @@ test('provisions memberships and a verified personal connection without exposing
 });
 
 function stubFetch(upstream, storage = () => Response.json([])) {
-	vi.stubGlobal('fetch', (url, init) => String(url).includes('/rest/v1/supportos_chatwoot_personal_profiles?')
+	vi.stubGlobal('fetch', (url, init) => String(url).includes('/rest/v1/supportos_chatwoot_vip_chat_identity?')
+		? Response.json([])
+		: String(url).includes('/rest/v1/supportos_chatwoot_personal_profiles?')
 		? storage(url, init)
 		: upstream(url, init));
 }

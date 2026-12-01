@@ -1,0 +1,164 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { Button } from "@/components/ui";
+import {
+	chatwootService,
+	type VipReplyProfile,
+} from "@/services/chatwoot.service";
+import { BaseModal } from "@/shared/modals/BaseModal";
+import { ChatAvatar } from "./ChatAvatar";
+
+export const vipProfilesKey = ["chatwoot", "vip-reply-profiles"] as const;
+export const vipChatIdentityKey = (id: number | null) =>
+	["chatwoot", "vip-chat-identity", id] as const;
+
+export function VipIdentityDialog({
+	conversationId,
+	profiles,
+	onClose,
+}: {
+	conversationId: number;
+	profiles: VipReplyProfile[];
+	onClose: () => void;
+}) {
+	const [selected, setSelected] = useState<number | null>(null);
+	const [draft, setDraft] = useState<string>();
+	const fieldId = useId();
+	const queryClient = useQueryClient();
+	const profile = profiles.find(({ id }) => id === selected);
+	const name = draft ?? profile?.name ?? "";
+	const save = useMutation({
+		mutationFn: async () => {
+			if (profile && !profile.locked && name.trim() !== profile.name) {
+				const updated = await chatwootService.updateVipReplyProfile(
+					profile.id,
+					name.trim(),
+				);
+				queryClient.setQueryData<{ profiles: VipReplyProfile[] }>(
+					vipProfilesKey,
+					(previous) =>
+						previous && {
+							profiles: previous.profiles.map((item) =>
+								item.id === updated.id ? { ...item, ...updated } : item,
+							),
+						},
+				);
+			}
+			return chatwootService.chooseVipChatIdentity(conversationId, selected);
+		},
+		onSuccess: ({ identity }) => {
+			queryClient.setQueryData(vipChatIdentityKey(conversationId), {
+				eligible: true,
+				identity,
+			});
+			queryClient.setQueryData<{ profiles: VipReplyProfile[] }>(
+				vipProfilesKey,
+				(previous) =>
+					previous && {
+						profiles: previous.profiles.map((item) =>
+							item.id === identity.profileId ? { ...item, locked: true } : item,
+						),
+					},
+			);
+			onClose();
+		},
+		onError: () =>
+			void queryClient.invalidateQueries({
+				queryKey: vipChatIdentityKey(conversationId),
+			}),
+	});
+
+	return (
+		<BaseModal
+			title={`Выберите профиль для чата #${conversationId}`}
+			size="md"
+			onClose={onClose}
+			closeDisabled={save.isPending}
+		>
+			<form
+				className="grid gap-4"
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (!save.isPending && (!profile || name.trim())) save.mutate();
+				}}
+			>
+				<fieldset
+					disabled={save.isPending}
+					className="grid gap-2 sm:grid-cols-2"
+				>
+					<legend className="pb-2 text-sm text-muted">
+						Клиент будет видеть имя и фото выбранного профиля.
+					</legend>
+					{[
+						{ id: null, name: "Основной профиль", avatar: undefined },
+						...profiles,
+					].map((item) => (
+						<label
+							key={item.id ?? "main"}
+							className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-background p-3 text-sm has-checked:border-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
+						>
+							<input
+								type="radio"
+								className="sr-only"
+								name={fieldId}
+								checked={selected === item.id}
+								onChange={() => {
+									setSelected(item.id);
+									setDraft(undefined);
+									save.reset();
+								}}
+							/>
+							<span
+								className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-elevated text-accent"
+								aria-hidden="true"
+							>
+								<ChatAvatar src={item.avatar} name={item.name} />
+							</span>
+							<span className="min-w-0 break-words">{item.name}</span>
+						</label>
+					))}
+				</fieldset>
+				{profile && !profile.locked && (
+					<label htmlFor={`${fieldId}-name`} className="grid gap-1.5 text-sm">
+						VIP-имя для клиентов
+						<input
+							id={`${fieldId}-name`}
+							value={name}
+							maxLength={100}
+							required
+							disabled={save.isPending}
+							className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-accent"
+							onChange={(event) => {
+								setDraft(event.target.value);
+								save.reset();
+							}}
+						/>
+					</label>
+				)}
+				{save.isError && (
+					<p className="text-sm text-danger" role="alert">
+						{save.error.message}
+					</p>
+				)}
+				<div className="modal-actions flex justify-end gap-2">
+					<Button
+						type="button"
+						variant="ghost"
+						onClick={onClose}
+						disabled={save.isPending}
+					>
+						Позже
+					</Button>
+					<Button
+						type="submit"
+						variant="primary"
+						disabled={Boolean(profile && !name.trim())}
+						loading={save.isPending}
+					>
+						Войти в чат
+					</Button>
+				</div>
+			</form>
+		</BaseModal>
+	);
+}

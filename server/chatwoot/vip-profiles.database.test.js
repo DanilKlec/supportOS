@@ -47,3 +47,46 @@ test("VIP mappings are private, alias identities cannot be reused, and only the 
 		await db.close();
 	}
 });
+
+test("locks ready VIP aliases per owner and chat, rejects changing the choice, and allows several profiles", async () => {
+	const db = new PGlite();
+	const first = "00000000-0000-4000-8000-000000000001";
+	const second = "00000000-0000-4000-8000-000000000002";
+	const account = "b".repeat(64);
+	try {
+		await db.exec(`
+			create role anon;
+			create role authenticated;
+			create role service_role bypassrls;
+			create schema auth;
+			create table auth.users (id uuid primary key);
+		`);
+		for (const file of ["20261201112352_chatwoot_vip_profiles.sql", "20261201112832_chatwoot_vip_profile_credentials.sql", "20261201120502_chatwoot_vip_chat_identity.sql"]) {
+			await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), "utf8"));
+		}
+		await db.query("insert into auth.users values ($1), ($2)", [first, second]);
+		await db.exec("set role service_role");
+		await db.query(`
+			insert into public.supportos_chatwoot_vip_profiles (account_key, team_id, operator_user_id, operator_agent_id, vip_agent_id, ready)
+			values ($1, 7, $2, 12, 93, true), ($1, 7, $2, 12, 94, false), ($1, 7, $3, 13, 95, true)
+		`, [account, first, second]);
+		const choose = (userId, chat, profile) => db.query(
+			"select public.supportos_choose_vip_chat_identity($1, $2, $3, $4) as ok",
+			[account, userId, chat, profile],
+		);
+		await expect(choose(first, 21, 94)).rejects.toMatchObject({ code: "23514" });
+		await expect(choose(first, 21, 95)).rejects.toMatchObject({ code: "23514" });
+		await db.exec("update public.supportos_chatwoot_vip_profiles set edit_until = now() + interval '1 minute' where vip_agent_id = 93");
+		await expect(choose(first, 21, 93)).rejects.toMatchObject({ code: "23514" });
+		await db.exec("update public.supportos_chatwoot_vip_profiles set edit_until = null, ready = true where vip_agent_id in (93, 94)");
+		expect((await choose(first, 21, 93)).rows).toEqual([{ ok: true }]);
+		expect((await choose(first, 21, 93)).rows).toEqual([{ ok: true }]);
+		expect((await choose(first, 21, 94)).rows).toEqual([{ ok: false }]);
+		expect((await choose(first, 22, 94)).rows).toEqual([{ ok: true }]);
+		expect((await choose(second, 21, 95)).rows).toEqual([{ ok: true }]);
+		expect((await db.query("select count(*)::int as count from public.supportos_chatwoot_vip_profiles where locked_at is not null")).rows).toEqual([{ count: 3 }]);
+		expect((await db.query(`select has_function_privilege('authenticated', 'public.supportos_choose_vip_chat_identity(text, uuid, bigint, bigint)', 'execute') as allowed`)).rows).toEqual([{ allowed: false }]);
+	} finally {
+		await db.close();
+	}
+});

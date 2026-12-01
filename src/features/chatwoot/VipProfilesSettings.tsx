@@ -17,7 +17,6 @@ export function VipProfilesSettings({
 }) {
 	const [operatorId, setOperator] = useState("");
 	const [aliasId, setAlias] = useState("");
-	const [token, setToken] = useState("");
 	const formId = useId();
 	const client = useQueryClient();
 	const settings = useQuery({
@@ -45,12 +44,10 @@ export function VipProfilesSettings({
 				teamId,
 				Number(operatorId),
 				Number(aliasId),
-				token.trim() || undefined,
 			),
 		onSuccess: async () => {
 			setOperator("");
 			setAlias("");
-			setToken("");
 			await refresh();
 		},
 	});
@@ -64,8 +61,7 @@ export function VipProfilesSettings({
 			aliasId &&
 			operatorId !== aliasId &&
 			!busy &&
-			(token.trim().length >= 16 ||
-				(!token.trim() && settings.data?.platformConfigured)),
+			settings.data?.platformConfigured,
 	);
 	const error = settings.error || save.error || disable.error;
 	const field =
@@ -85,8 +81,8 @@ export function VipProfilesSettings({
 				</Button>
 			</div>
 			<p className="text-xs text-muted">
-				Добавьте в эту команду основной профиль сотрудника и отдельный профиль
-				агента Chatwoot с именем для клиентов. Затем свяжите их здесь.
+				Свяжите основной и VIP-профиль сотрудника один раз. Имя для клиентов
+				сотрудник сможет выбрать или изменить при открытии чата.
 			</p>
 			{error && (
 				<p role="alert" className="text-xs chat-text-danger">
@@ -98,6 +94,12 @@ export function VipProfilesSettings({
 			)}
 			{settings.data && (
 				<>
+					{!settings.data.platformConfigured && (
+						<p className="text-xs text-muted">
+							Для новых подключений администратор настраивает общий Platform App
+							Chatwoot.
+						</p>
+					)}
 					{settings.data.profiles.length > 0 && (
 						<ul className="space-y-2">
 							{settings.data.profiles.map(
@@ -129,7 +131,6 @@ export function VipProfilesSettings({
 					)}
 					<form
 						className="space-y-3"
-						autoComplete="off"
 						onSubmit={(event) => {
 							event.preventDefault();
 							if (canSave) {
@@ -148,12 +149,11 @@ export function VipProfilesSettings({
 									id={`${formId}-operator`}
 									className={field}
 									value={operatorId}
-									disabled={busy}
+									disabled={busy || !settings.data.platformConfigured}
 									onChange={(event) => {
 										setOperator(event.target.value);
 										if (event.target.value === aliasId) {
 											setAlias("");
-											setToken("");
 										}
 										save.reset();
 									}}
@@ -172,10 +172,9 @@ export function VipProfilesSettings({
 									id={`${formId}-alias`}
 									className={field}
 									value={aliasId}
-									disabled={busy}
+									disabled={busy || !settings.data.platformConfigured}
 									onChange={(event) => {
 										setAlias(event.target.value);
-										setToken("");
 										save.reset();
 									}}
 								>
@@ -193,30 +192,6 @@ export function VipProfilesSettings({
 								</select>
 							</label>
 						</div>
-						<label htmlFor={`${formId}-token`} className="grid gap-1 text-xs">
-							API-токен отдельного профиля
-							{settings.data.platformConfigured ? " (необязательно)" : ""}
-							<input
-								id={`${formId}-token`}
-								type="password"
-								className={field}
-								autoComplete="new-password"
-								spellCheck={false}
-								maxLength={512}
-								required={!settings.data.platformConfigured}
-								disabled={busy}
-								value={token}
-								onChange={(event) => {
-									setToken(event.target.value);
-									save.reset();
-								}}
-							/>
-							{!settings.data.platformConfigured && (
-								<span className="text-muted">
-									Найдите Access Token в настройках отдельного профиля Chatwoot.
-								</span>
-							)}
-						</label>
 						<Button
 							type="submit"
 							size="small"

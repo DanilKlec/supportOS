@@ -77,6 +77,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
+import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
 import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
 import { ConversationListToolbar, type ConversationFilters, countConversationFilters, emptyConversationFilters } from "./ConversationListToolbar";
 import { chatWindowsReducer, ConversationWindows, initialChatWindows, MAX_CHAT_WINDOWS } from "./ConversationWindows";
@@ -197,7 +198,7 @@ function InboxSession({ parentClient }: { parentClient: QueryClient }) {
 type CoachingDraft = { text: string; coachTo?: CoachingRecipient };
 type MessageDraft = { text: string; files: File[] };
 type ComposerMode = "reply" | "note";
-type OperatorDraft = { mode: ComposerMode; reply: MessageDraft; note: MessageDraft; replyLanguage?: string; vipAgentId?: number };
+type OperatorDraft = { mode: ComposerMode; reply: MessageDraft; note: MessageDraft; replyLanguage?: string };
 type UpdateOperatorDraft = (id: number, change: (current: OperatorDraft) => OperatorDraft) => void;
 const emptyMessageDraft: MessageDraft = { text: "", files: [] };
 const emptyOperatorDraft: OperatorDraft = { mode: "reply", reply: emptyMessageDraft, note: emptyMessageDraft };
@@ -242,7 +243,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 			const next = change(draft);
 			if (next === draft) return previous;
 			const updated = new Map(previous);
-			if (next.mode === "reply" && !next.replyLanguage && !next.vipAgentId && !next.reply.text && !next.note.text && !next.reply.files.length && !next.note.files.length)
+			if (next.mode === "reply" && !next.replyLanguage && !next.reply.text && !next.note.text && !next.reply.files.length && !next.note.files.length)
 				updated.delete(id);
 			else updated.set(id, next);
 			return updated;
@@ -1223,6 +1224,7 @@ function ConversationPane({
 	const bindMenu = useChatPopover<HTMLDivElement>(visible && bindPickerOpen, closeBinds);
 	const [contextTab, setContextTab] = useState<"player" | "actions" | null>("player");
 	const [transferOpen, setTransferOpen] = useState(false);
+	const [dismissedIdentityChat, setDismissedIdentityChat] = useState<number>();
 	const [tagPickerRequest, setTagPickerRequest] = useState(0);
 	const [contextOverlay, setContextOverlay] = useState(true);
 	const showCustomer = contextTab === "player";
@@ -1287,15 +1289,27 @@ function ConversationPane({
 	const canChangeStatus = !docked && !supervising && conversation?.access?.write === true;
 	const canWrite = canChangeStatus && !readOnly && !inactive;
 	const vipProfiles = useQuery({
-		queryKey: ["chatwoot", "vip-reply-profiles"],
+		queryKey: vipProfilesKey,
 		queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal),
 		enabled: visible && canWrite,
 		staleTime: 30_000,
 		retry: false,
 	});
 	const teamId = conversation?.team_id ?? conversation?.meta?.team?.id;
-	const vipOptions = (vipProfiles.data?.profiles ?? []).filter((profile) => !teamId || profile.teamId === teamId);
-	const invalidVipSelection = operatorDraft.vipAgentId != null && !vipOptions.some(({ id }) => id === operatorDraft.vipAgentId);
+	const vipOptions = (vipProfiles.data?.profiles ?? []).filter((profile) => profile.ready !== false && (!teamId || profile.teamId === teamId));
+	const checkIdentity = visible && canWrite && id != null && vipOptions.length > 0;
+	const chatIdentity = useQuery({
+		queryKey: vipChatIdentityKey(id),
+		queryFn: ({ signal }) => chatwootService.vipChatIdentity(id as number, signal),
+		enabled: checkIdentity,
+		staleTime: 30_000,
+		retry: false,
+	});
+	const selectedVipId = chatIdentity.data?.identity?.profileId ?? undefined;
+	const vipIdentity = vipOptions.find(({ id }) => id === selectedVipId);
+	const needsVipChoice = chatIdentity.data?.eligible === true && !chatIdentity.data.identity;
+	const vipReplyBlocked = (checkIdentity && (chatIdentity.isPending || chatIdentity.isError || needsVipChoice)) ||
+		(selectedVipId != null && !vipIdentity);
 	const canNote = !supervising && !readOnly && !inactive && conversation?.access?.note === true;
 	const editorVisible = visible && editorExpanded && !privateOnly && (canWrite || canNote);
 	const editorLimit = Math.max(minEditorHeight, Math.min(maxEditorHeight, Math.floor(threadHeight * (tiled ? 0.36 : 0.46))));
@@ -1649,10 +1663,10 @@ function ConversationPane({
 	};
 	const submitMessage = () => {
 		if (id == null || slash || (!text.trim() && !selectedFiles.length) || send.isPending) return;
-		if (mode === "reply" && invalidVipSelection) return;
+		if (mode === "reply" && vipReplyBlocked) return;
 		const nativeTranslation = mode === "reply" && replyLanguage === "auto" && canUseNativeTranslation && /\p{L}/u.test(text);
 		const outgoingLanguage = mode === "reply" && (nativeTranslation || canTranslate) ? replyLanguage : "off";
-		send.mutate({ id, mode, draft, replyLanguage: outgoingLanguage, nativeTranslation, vipAgentId: mode === "reply" ? operatorDraft.vipAgentId : undefined });
+		send.mutate({ id, mode, draft, replyLanguage: outgoingLanguage, nativeTranslation, vipAgentId: mode === "reply" ? selectedVipId : undefined });
 	};
 	const handleMessageKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -1724,6 +1738,9 @@ function ConversationPane({
 			className="chat-thread relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
 			data-tiled={tiled}
 		>
+			{checkIdentity && selected && !transferOpen && needsVipChoice && dismissedIdentityChat !== id && (
+				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} onClose={() => setDismissedIdentityChat(id)} />
+			)}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);
 				for (const [key, cached] of client.getQueriesData({ queryKey: ["chatwoot", "conversations"] })) {
@@ -1981,20 +1998,16 @@ function ConversationPane({
 					<div className="mt-2 flex flex-wrap items-center justify-between gap-2">
 						<div className="flex flex-wrap items-center gap-1.5">
 							<button type="button" title="Прикрепить файл" aria-label="Прикрепить файл" onClick={() => fileInput.current?.click()} disabled={send.isPending || selectedFiles.length >= 5} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated hover:text-foreground disabled:opacity-50"><Paperclip size={14} /></button>
-							{!sendAsNote && (vipOptions.length > 0 || operatorDraft.vipAgentId != null) && <div className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs">
-								<UserRound size={14} className="shrink-0 text-muted" aria-hidden="true" />
-								<select aria-label="Имя для ответа" value={operatorDraft.vipAgentId ?? ""} disabled={send.isPending}
-									className="min-w-0 max-w-44 bg-surface text-foreground"
-									onChange={(event) => {
-										const value = event.target.value;
-										if (id != null) onOperatorDraft?.(id, (current) => ({ ...current, vipAgentId: value ? Number(value) : undefined }));
-										if (send.isError) send.reset();
-									}}>
-									<option value="">Основной профиль</option>
-									{invalidVipSelection && <option value={operatorDraft.vipAgentId} disabled>VIP-профиль недоступен</option>}
-									{vipOptions.map((profile) => <option key={profile.id} value={profile.id}>VIP · {profile.name}</option>)}
-								</select>
-							</div>}
+							{!sendAsNote && needsVipChoice && <button type="button" aria-haspopup="dialog"
+								onClick={() => setDismissedIdentityChat(undefined)}
+								className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2 text-xs hover:bg-surface-elevated">
+								<UserRound size={14} aria-hidden="true" /> Выбрать профиль
+							</button>}
+							{!sendAsNote && chatIdentity.data?.identity && <span className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
+								<UserRound size={14} aria-hidden="true" />
+								<span className="max-w-44 truncate">{vipIdentity?.name ?? (selectedVipId == null ? "Основной профиль" : "VIP-профиль недоступен")}</span>
+							</span>}
+							{!sendAsNote && checkIdentity && chatIdentity.isError && <button type="button" onClick={() => void chatIdentity.refetch()} className="text-xs text-danger">Повторить загрузку профиля</button>}
 							{!sendAsNote && (canTranslate || canUseNativeTranslation) && <label className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
 								<Languages size={14} className="shrink-0" aria-hidden="true" />
 								<select aria-label="Язык ответа" value={replyLanguage} disabled={send.isPending}
@@ -2080,7 +2093,7 @@ function ConversationPane({
 								type="button"
 								aria-label={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
 								title={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
-								disabled={Boolean(slash) || (!text.trim() && !selectedFiles.length) || send.isPending || (!sendAsNote && invalidVipSelection)}
+								disabled={Boolean(slash) || (!text.trim() && !selectedFiles.length) || send.isPending || (!sendAsNote && vipReplyBlocked)}
 								onClick={submitMessage}
 								className="inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-white disabled:opacity-50"
 							>

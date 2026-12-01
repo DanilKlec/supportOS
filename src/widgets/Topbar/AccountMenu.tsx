@@ -1,14 +1,29 @@
-import { ChevronDown, LogOut } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+	Bell,
+	ChevronDown,
+	Keyboard,
+	LayoutPanelLeft,
+	LogOut,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { accountIdentity } from "@/features/settings/account-sections";
+import { AmbientMotionButton } from "@/components/brand/AmbientBackground";
+import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
+import {
+	accountIdentity,
+	accountSections,
+} from "@/features/settings/account-sections";
+import { type Access, can, canAccessPage } from "../../../shared/access.js";
 
 export function AccountMenu({
 	email,
 	name,
+	access,
 	onSignOut,
 }: {
 	email?: string;
 	name?: string;
+	access?: Access;
 	onSignOut: () => Promise<void>;
 }) {
 	const { name: label, initials, address } = accountIdentity(email, name);
@@ -16,6 +31,15 @@ export function AccountMenu({
 	const container = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
 	const panelId = useId();
+	const close = () => {
+		setOpen(false);
+		trigger.current?.focus();
+	};
+
+	const openTool = (event: Event) => {
+		close();
+		window.dispatchEvent(event);
+	};
 
 	useEffect(() => {
 		if (!open) return;
@@ -66,15 +90,70 @@ export function AccountMenu({
 			{open && (
 				<div className="product-account-panel" id={panelId}>
 					<div className="product-account-identity">
-						<strong>{label}</strong>
-						{address && <span>{address}</span>}
+						<span className="product-account-avatar" aria-hidden="true">
+							{initials}
+						</span>
+						<div className="product-account-user">
+							<strong>{label}</strong>
+							{address && <span>{address}</span>}
+						</div>
 					</div>
+					<nav
+						className="product-account-links"
+						aria-label="Настройки аккаунта"
+					>
+						{accountSections
+							.filter(({ hash }) => canAccessPage(access, "/settings", hash))
+							.map(({ id, hash, title, icon: Icon }) => (
+								<Link
+									key={id}
+									to="/settings"
+									hash={hash}
+									onClick={close}
+									className="product-account-item"
+								>
+									<Icon size={16} aria-hidden="true" />{" "}
+									{id === "data" ? "Импорт и экспорт" : title}
+								</Link>
+							))}
+					</nav>
+					{can(access, "work") && (
+						<div className="product-account-links">
+							<button
+								type="button"
+								className="product-account-item"
+								onClick={() =>
+									openTool(
+										new CustomEvent(openNotificationCenterEvent, {
+											detail: { settings: true },
+										}),
+									)
+								}
+							>
+								<Bell size={16} aria-hidden="true" /> Настройки уведомлений
+							</button>
+							<button
+								type="button"
+								className="product-account-item"
+								onClick={() => openTool(new Event("supportos:workspace-view"))}
+							>
+								<LayoutPanelLeft size={16} aria-hidden="true" /> Рабочий вид
+							</button>
+							<button
+								type="button"
+								className="product-account-item"
+								onClick={() => openTool(new Event("supportos:shortcuts"))}
+							>
+								<Keyboard size={16} aria-hidden="true" /> Горячие клавиши
+							</button>
+							<AmbientMotionButton />
+						</div>
+					)}
 					<button
 						type="button"
 						className="ui-button ui-button--ghost product-account-signout"
 						onClick={() => {
-							setOpen(false);
-							trigger.current?.focus();
+							close();
 							void onSignOut();
 						}}
 					>

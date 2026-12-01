@@ -2,31 +2,26 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
 	Activity,
-	Archive,
 	ArrowRight,
 	ArrowUpRight,
 	BookOpen,
 	Calculator,
 	Clock3,
-	Database,
 	Gift,
 	Headphones,
-	Keyboard,
 	LayoutPanelLeft,
 	Mail,
 	Mailbox,
 	MessagesSquare,
-	Palette,
 	Radio,
 	RefreshCw,
 	ShieldCheck,
 	SlidersHorizontal,
-	UserRound,
 } from "lucide-react";
 import { chatwootService } from "@/services/chatwoot.service";
 import { useAuthStore } from "@/store/auth.store";
 import { ToolsMenu } from "@/widgets/Topbar/ToolsMenu";
-import { can, canAccessPage } from "../../../shared/access.js";
+import { canAccessPage } from "../../../shared/access.js";
 import { workspaceReferences } from "../spaces/navigation";
 import "./dashboard.css";
 
@@ -107,13 +102,6 @@ const sections = [
 			},
 		],
 	},
-] as const;
-
-const personalLinks = [
-	{ to: "/archive", hash: "", label: "Личный архив", icon: Archive },
-	{ to: "/settings", hash: "", label: "Профиль", icon: UserRound },
-	{ to: "/settings", hash: "appearance", label: "Оформление", icon: Palette },
-	{ to: "/settings", hash: "data", label: "Импорт и экспорт", icon: Database },
 ] as const;
 
 const counts = new Intl.NumberFormat("ru-RU");
@@ -295,44 +283,12 @@ export function DashboardPage() {
 						</section>
 					);
 				})}
-				<section className="dashboard-section" aria-label="Личные инструменты">
-					<h2>Личные инструменты</h2>
-					<div className="dashboard-utilities">
-						{can(access, "binds.read") && (
-							<button
-								type="button"
-								onClick={() =>
-									window.dispatchEvent(new Event("supportos:library"))
-								}
-							>
-								<BookOpen size={16} aria-hidden="true" /> Рабочая подборка
-							</button>
-						)}
-						{personalLinks
-							.filter(({ to, hash }) => canAccessPage(access, to, hash))
-							.map(({ to, hash, label, icon: Icon }) => (
-								<Link key={label} to={to} hash={hash}>
-									<Icon size={16} aria-hidden="true" /> {label}
-								</Link>
-							))}
-						<button
-							type="button"
-							onClick={() =>
-								window.dispatchEvent(new Event("supportos:workspace-view"))
-							}
-						>
-							<LayoutPanelLeft size={16} aria-hidden="true" /> Рабочий вид
-						</button>
-						<button
-							type="button"
-							onClick={() =>
-								window.dispatchEvent(new Event("supportos:shortcuts"))
-							}
-						>
-							<Keyboard size={16} aria-hidden="true" /> Горячие клавиши
-						</button>
-						<ToolsMenu />
-					</div>
+				<section
+					className="dashboard-section"
+					aria-label="Инструменты пространства"
+				>
+					<h2>Инструменты пространства</h2>
+					<ToolsMenu />
 				</section>
 			</div>
 		</div>

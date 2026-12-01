@@ -23,8 +23,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mocks.navigate,
 	useRouterState: () => "/",
-	Link: ({ to, children, ...props }: ComponentProps<"a"> & { to: string }) => (
-		<a href={to} {...props}>
+	Link: ({
+		to,
+		hash,
+		children,
+		...props
+	}: ComponentProps<"a"> & { to: string; hash?: string }) => (
+		<a href={hash ? `${to}#${hash}` : to} {...props}>
 			{children}
 		</a>
 	),
@@ -156,7 +161,7 @@ it("uses the logo as the only direct navigation link in the header", () => {
 	).toBeNull();
 });
 
-it("shows sign-out only after opening the account disclosure", () => {
+it("groups the profile, personal settings and sign-out in the account disclosure", () => {
 	const search = setup();
 	act(() => useAuthStore.setState({ configured: true }));
 	const account = screen.getByRole("button", { name: "Меню аккаунта" });
@@ -165,6 +170,29 @@ it("shows sign-out only after opening the account disclosure", () => {
 	).toBeNull();
 	fireEvent.click(account);
 	expect(screen.getByText("test@example.com")).toBeTruthy();
+	const settings = within(
+		screen.getByRole("navigation", { name: "Настройки аккаунта" }),
+	);
+	expect(
+		settings.getByRole("link", { name: "Профиль" }).getAttribute("href"),
+	).toBe("/settings");
+	expect(
+		settings.getByRole("link", { name: "Безопасность" }).getAttribute("href"),
+	).toBe("/settings#security");
+	expect(
+		settings.getByRole("link", { name: "Устройства" }).getAttribute("href"),
+	).toBe("/settings#sessions");
+	expect(
+		settings.getByRole("link", { name: "Оформление" }).getAttribute("href"),
+	).toBe("/settings#appearance");
+	expect(
+		settings
+			.getByRole("link", { name: "Импорт и экспорт" })
+			.getAttribute("href"),
+	).toBe("/settings#data");
+	expect(
+		screen.getByRole("button", { name: "Настройки уведомлений" }),
+	).toBeTruthy();
 	expect(
 		screen.getByRole("button", { name: "Выйти из аккаунта" }),
 	).toBeTruthy();
@@ -178,6 +206,14 @@ it("shows sign-out only after opening the account disclosure", () => {
 		screen.queryByRole("button", { name: "Выйти из аккаунта" }),
 	).toBeNull();
 	expect(document.activeElement).toBe(account);
+});
+
+it("keeps knowledge data controls subject to workspace permissions", () => {
+	setup(["work"]);
+	act(() => useAuthStore.setState({ configured: true }));
+	fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+	expect(screen.getByRole("link", { name: "Профиль" })).toBeTruthy();
+	expect(screen.queryByRole("link", { name: "Импорт и экспорт" })).toBeNull();
 });
 
 it("shows one Commands group above content results in the existing search", () => {

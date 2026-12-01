@@ -3,6 +3,8 @@ import { Camera, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { type ChatwootAgentProfile, chatwootService } from "@/services/chatwoot.service";
 import { InboxModal } from "./InboxModal";
+import { vipProfilesKey } from "./VipIdentityDialog";
+import { VipProfileLibrary } from "./VipProfileLibrary";
 
 const profileKey = ["chatwoot", "agent-profile"] as const;
 
@@ -10,19 +12,14 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 	const titleId = useId();
 	const client = useQueryClient();
 	const profile = useQuery({ queryKey: profileKey, queryFn: ({ signal }) => chatwootService.agentProfile(signal), retry: false });
+	const vip = useQuery({ queryKey: vipProfilesKey, queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal), retry: false });
+	const vipProfiles = vip.data?.profiles ?? [];
 	const [changingConnection, setChangingConnection] = useState(false);
 	const editing = useRef(false);
 	const close = () => { if (!editing.current) onClose(); };
 	const onSaving = (value: boolean) => { editing.current = value; };
 
-	return <InboxModal labelledBy={titleId} className="w-full max-w-md overflow-auto rounded-2xl border border-border bg-surface shadow-xl" onClose={close}>
-		<header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-			<div>
-				<h2 id={titleId} className="text-base font-semibold">Имя и фото в чате</h2>
-				<p className="mt-1 text-xs text-muted">Эти данные видит клиент в ваших ответах.</p>
-			</div>
-			<button type="button" aria-label="Закрыть профиль" className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-elevated" onClick={close}><X size={16} /></button>
-		</header>
+	const primaryProfile = <>
 		{profile.isPending && <output className="block p-5 text-sm text-muted">Загружаем профиль…</output>}
 		{profile.isError && <div className="space-y-3 p-5 text-sm">
 			<p role="alert" className="chat-text-danger">{profile.error.message}</p>
@@ -37,6 +34,23 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 					setChangingConnection(false);
 				}} />
 			: <AgentAppearanceForm profile={profile.data} onSaving={onSaving} onReconnect={() => setChangingConnection(true)} />)}
+	</>;
+
+	return <InboxModal labelledBy={titleId} className="w-full max-w-md overflow-auto rounded-2xl border border-border bg-surface shadow-xl" onClose={close}>
+		<header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+			<div>
+				<h2 id={titleId} className="text-base font-semibold">Имя и фото в чате</h2>
+				<p className="mt-1 text-xs text-muted">Эти данные видит клиент в ваших ответах.</p>
+			</div>
+			<button type="button" aria-label="Закрыть профиль" className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-elevated" onClick={close}><X size={16} /></button>
+		</header>
+		{vipProfiles.length ? <>
+			<VipProfileLibrary profiles={vipProfiles} onSaving={onSaving} />
+			<details className="border-t border-border">
+				<summary className="cursor-pointer px-5 py-3 text-sm font-medium">Основной профиль</summary>
+				{primaryProfile}
+			</details>
+		</> : primaryProfile}
 	</InboxModal>;
 }
 

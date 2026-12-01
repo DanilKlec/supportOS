@@ -39,7 +39,7 @@ export function AmbientMotionButton() {
 			onClick={() => setPaused((value) => !value)}
 		>
 			{paused ? <Play size={14} /> : <Pause size={14} />}
-			<span className="hidden lg:inline">Фон</span>
+			<span>Анимация фона</span>
 		</button>
 	);
 }

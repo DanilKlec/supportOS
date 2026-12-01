@@ -38,8 +38,9 @@ async function call(action, body, method = body ? "POST" : "GET") {
 	return { status: response.statusCode, body: JSON.parse(response.end.mock.calls[0][0]) };
 }
 
-function backend({ teamId = 7, membership = [12, 93], saved = true, aliasIsStaff = false, sealedToken } = {}) {
+function backend({ teamId = 7, membership = [12, 93], saved = true, aliasIsStaff = false, sealedToken, locked = false } = {}) {
 	const writes = [];
+	let choice;
 	const fetch = vi.fn(async (url, init) => {
 		const { pathname, searchParams } = new URL(url);
 		const auth = init.headers["api-access-token"];
@@ -57,8 +58,19 @@ function backend({ teamId = 7, membership = [12, 93], saved = true, aliasIsStaff
 				writes.push({ profile: JSON.parse(init.body) });
 				return new Response(null, { status: 201 });
 			}
+			if (init.method === "PATCH") return Response.json(locked ? [] : [{ vip_agent_id: alias.id }]);
 			if (searchParams.has("operator_user_id")) expect(searchParams.get("operator_user_id")).toBe(`eq.${actor.id}`);
 			return Response.json(saved ? [{ ...profile, sealed_token: sealedToken }] : []);
+		}
+		if (pathname.endsWith("/supportos_chatwoot_vip_chat_identity"))
+			return Response.json(choice ? [choice] : []);
+		if (pathname.endsWith("/supportos_chatwoot_personal_profiles"))
+			return Response.json([]);
+		if (pathname.endsWith("/supportos_choose_vip_chat_identity")) {
+			const selected = JSON.parse(init.body);
+			expect(selected).toMatchObject({ p_operator: actor.id, p_conversation: 21 });
+			if (!choice) choice = { vip_agent_id: selected.p_vip_agent };
+			return Response.json(choice.vip_agent_id === selected.p_vip_agent);
 		}
 		if (pathname.endsWith("/users/93/token")) {
 			expect(auth).toBe("synthetic-platform");
@@ -66,6 +78,11 @@ function backend({ teamId = 7, membership = [12, 93], saved = true, aliasIsStaff
 		}
 		if (pathname.endsWith("/profile")) {
 			expect(auth).toBe("synthetic-vip-token");
+			if (init.method === "PUT") {
+				const name = init.body instanceof FormData ? init.body.get("profile[display_name]") : JSON.parse(init.body).profile.display_name;
+				writes.push({ name, uploaded: init.body instanceof FormData });
+				return Response.json({ ...alias, display_name: name, avatar_url: "https://vip-profiles.example.test/photo.png" });
+			}
 			return Response.json(alias);
 		}
 		if (pathname.endsWith("/messages")) {
@@ -113,7 +130,7 @@ test("allows only admins to link a separate profile and verifies that it is not 
 	mock = backend({ saved: false });
 	expect((await call("vip-profiles", link)).status).toBe(200);
 	expect(mock.writes).toEqual([{
-		profile: { ...profile, account_key: expect.stringMatching(/^[0-9a-f]{64}$/), operator_user_id: actor.id },
+		profile: { ...profile, ready: false, account_key: expect.stringMatching(/^[0-9a-f]{64}$/), operator_user_id: actor.id },
 	}]);
 });
 
@@ -121,7 +138,7 @@ test("links and uses an encrypted token when Platform App is unavailable", async
 	vi.stubEnv("CHATWOOT_PLATFORM_APP_TOKEN", "");
 	actor.access.roles = [{ id: "admin" }];
 	const mock = backend({ saved: false });
-	expect((await call("vip-profiles", { teamId: 7, operatorAgentId: 12, vipAgentId: 93 })).status).toBe(400);
+	expect((await call("vip-profiles", { teamId: 7, operatorAgentId: 12, vipAgentId: 93 })).status).toBe(503);
 	const token = "synthetic-vip-token";
 	expect((await call("vip-profiles", { teamId: 7, operatorAgentId: 12, vipAgentId: 93, token })).status).toBe(200);
 	expect(mock.writes).toHaveLength(1);
@@ -135,4 +152,28 @@ test("links and uses an encrypted token when Platform App is unavailable", async
 	});
 	expect((await call("message", { conversationId: 21, content: "Здравствуйте", vipAgentId: 93 })).status).toBe(200);
 	expect(linked.writes[0].auth).toBe(token);
+});
+
+test("locks one profile per operator and chat, and reuses it for a reply without a supplied id", async () => {
+	const { writes } = backend();
+	const selection = { conversationId: 21, profileId: alias.id };
+	expect(await call("vip-chat-identity&id=21")).toEqual({ status: 200, body: { eligible: true, identity: null } });
+	expect((await call("vip-chat-identity", selection)).status).toBe(200);
+	expect((await call("vip-chat-identity", selection)).status).toBe(200);
+	expect((await call("vip-chat-identity", { ...selection, profileId: null })).status).toBe(409);
+	expect((await call("vip-chat-identity&id=21")).body.identity).toEqual({ profileId: alias.id });
+	expect((await call("message", { conversationId: 21, content: "Здравствуйте" })).status).toBe(200);
+	expect(writes[0].auth).toBe("synthetic-vip-token");
+});
+
+test("uses server credentials to update a free profile photo and rejects changes after selection", async () => {
+	const input = { vipAgentId: alias.id, displayName: "Марина", avatar: "iVBORw0KGgo=" };
+	const free = backend();
+	expect(await call("vip-reply-profiles", input, "PUT")).toEqual({
+		status: 200, body: { id: alias.id, name: "Марина", avatar: "https://vip-profiles.example.test/photo.png", ready: true },
+	});
+	expect(free.writes).toEqual([{ name: "Марина", uploaded: true }]);
+	const used = backend({ locked: true });
+	expect((await call("vip-reply-profiles", input, "PUT")).status).toBe(409);
+	expect(used.writes).toEqual([]);
 });

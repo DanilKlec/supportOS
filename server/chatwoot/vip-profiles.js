@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { db } from "../supabase-rest.js";
 import { openChatwootCredential, sealChatwootCredential } from "./personal-profiles.js";
 
@@ -21,7 +21,40 @@ export function listVipProfiles(env, cfg, teamId) {
 }
 
 export async function getVipProfiles(env, cfg, userId) {
-	return db(env, `${scope(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&enabled=eq.true&select=team_id,operator_agent_id,vip_agent_id,sealed_token`);
+	return db(env, `${scope(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&enabled=eq.true&select=team_id,operator_agent_id,vip_agent_id,sealed_token,locked_at,ready`);
+}
+
+export async function getVipChatIdentity(env, cfg, userId, id) {
+	const [row] = await db(env, `supportos_chatwoot_vip_chat_identity?account_key=eq.${account(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&conversation_id=eq.${id}&select=vip_agent_id&limit=1`);
+	return row ? { profileId: row.vip_agent_id == null ? null : Number(row.vip_agent_id) } : null;
+}
+
+export async function chooseVipChatIdentity(env, cfg, userId, id, profileId) {
+	try {
+		return await db(env, "rpc/supportos_choose_vip_chat_identity", {
+			p_account: account(cfg), p_operator: userId, p_conversation: id, p_vip_agent: profileId,
+		});
+	} catch (error) {
+		if (error.storageCode !== "23514" && error.storageCode !== "23503") throw error;
+		throw Object.assign(new Error("Профиль изменяется или отключён. Обновите список профилей."), { status: 409 });
+	}
+}
+
+export async function withVipProfileEdit(env, cfg, userId, profileId, update) {
+	const path = `${scope(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&vip_agent_id=eq.${profileId}`;
+	const now = Date.now();
+	const token = randomUUID();
+	const edits = await db(env, `${path}&enabled=eq.true&locked_at=is.null&or=(edit_until.is.null,edit_until.lt.${encodeURIComponent(new Date(now).toISOString())})&select=vip_agent_id`,
+		{ edit_token: token, edit_until: new Date(now + 90_000).toISOString() }, "PATCH", { returnRows: true });
+	if (!edits.length) throw Object.assign(new Error("Профиль уже используется в чате или редактируется. Выберите свободный VIP-профиль."), { status: 409 });
+	const release = (ready) => db(env, `${path}&edit_token=eq.${token}`, {
+		edit_token: null, edit_until: null, ...(ready ? { ready: true } : {}),
+	}, "PATCH");
+	let updated;
+	try { updated = await update(); }
+	catch (error) { await release(false).catch(() => undefined); throw error; }
+	await release(true);
+	return updated;
 }
 
 export async function addVipProfile(env, cfg, { teamId, operatorUserId, operatorAgentId, vipAgentId, token }) {
@@ -32,7 +65,7 @@ export async function addVipProfile(env, cfg, { teamId, operatorUserId, operator
 		operator_user_id: operatorUserId,
 		operator_agent_id: operatorAgentId,
 		vip_agent_id: vipAgentId,
-		...(sealed ? { sealed_token: sealed } : {}),
+		...(sealed ? { sealed_token: sealed } : { ready: false }),
 	};
 	try {
 		await db(env, table, body);
@@ -46,7 +79,7 @@ export async function addVipProfile(env, cfg, { teamId, operatorUserId, operator
 		} catch (conflict) {
 			if (conflict.storageCode !== "23505") throw conflict;
 		}
-		throw Object.assign(new Error("Профиль уже связан с сотрудником или у сотрудника есть активный VIP-профиль."), { status: 409 });
+		throw Object.assign(new Error("Этот профиль уже связан с сотрудником."), { status: 409 });
 	}
 }
 
