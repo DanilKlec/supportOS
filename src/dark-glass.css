@@ -329,7 +329,7 @@ html.dark[data-palette="glass"] ::selection {
 	}
 
 	/* The chat container is a transparent frame; its two children are the panels. */
-	html.dark[data-palette="glass"] .chat-thread {
+	html.dark[data-palette="glass"] .supportos-inbox .chat-thread {
 		background: transparent;
 		border: 0;
 		border-radius: 0;
