@@ -6,6 +6,7 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 	isMobile,
 	page,
 }, info) => {
+	test.slow();
 	let watching = false;
 	let openCount = 1;
 	let activeParameters = new URLSearchParams();
@@ -561,7 +562,10 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 	await draft.fill("Проверьте статус заявки");
 	await assertLayout("supervision-draft");
 	assignedAgent = { id: 6, name: "Новый тестовый агент" };
-	await expect(observation.getByText(/Агент сменился/)).toBeVisible();
+	// Without realtime the chat reconciles by polling (10–20 s), so wait one poll.
+	await expect(observation.getByText(/Агент сменился/)).toBeVisible({
+		timeout: 25_000,
+	});
 	await expect(sendHint).toBeDisabled();
 	await draft.press("Enter");
 	expect(notesSent).toBe(0);
@@ -815,10 +819,10 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 		page.getByRole("switch", { name: /Приём чатов/ }),
 	).toBeInViewport({ ratio: 1 });
 	await assertLayout("profile");
-	const sound = page.getByRole("switch", { name: "Звук уведомлений" });
-	await expect(sound).toHaveAttribute("aria-checked", "true");
-	await sound.click();
-	await expect(sound).toHaveAttribute("aria-checked", "false");
+	// Sound and other alert preferences now live in the shared notification center.
+	await expect(
+		page.getByRole("button", { name: "Уведомления", exact: true }),
+	).toBeVisible();
 	await expect(
 		page.getByRole("link", { name: "Личные настройки SupportOS" }),
 	).toBeInViewport({ ratio: 1 });
@@ -1032,7 +1036,15 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 		const old = Number(await resize.getAttribute("aria-valuenow"));
 		await resize.press("ArrowRight");
 		await expect(resize).toHaveAttribute("aria-valuenow", String(old + 16));
-		const handle = await resize.boundingBox();
+		// Wait until the handle has moved to its new width before dragging it.
+		let handle: Awaited<ReturnType<typeof resize.boundingBox>> = null;
+		await expect
+			.poll(async () => {
+				const previous = handle;
+				handle = await resize.boundingBox();
+				return previous !== null && previous.x === handle?.x;
+			})
+			.toBe(true);
 		expect(handle).not.toBeNull();
 		if (handle) {
 			const x = handle.x + handle.width / 2;

@@ -30,3 +30,46 @@ jobs:
       - run: npx --no-install tsc --noEmit
       - run: npm test -- --testTimeout=20000
       - run: npm run build
+
+  visual:
+    # Screenshots depend on fonts and the browser build, so baselines are only
+    # comparable inside this exact image. Keep the tag in step with
+    # @playwright/test in package-lock.json.
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - name: Playwright
+        run: |
+          touch "$RUNNER_TEMP/before-visual"
+          npx playwright test --update-snapshots=missing --trace off
+      - name: Reject newly written baselines
+        if: always()
+        run: |
+          created=$(find tests/visual/__screenshots__ -name '*.png' -newer "$RUNNER_TEMP/before-visual")
+          if [ -n "$created" ]; then
+            echo "::error::Missing visual baselines were generated. Review the 'visual-baselines' artifact and commit it to tests/visual/__screenshots__/."
+            echo "$created"
+            exit 1
+          fi
+      - name: Upload generated baselines
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/visual/__screenshots__/
+          retention-days: 7
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/visual/
+          retention-days: 7

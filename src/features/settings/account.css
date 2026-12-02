@@ -264,6 +264,7 @@
 }
 .account-profile-fields dd {
 	font-size: 13px;
+	overflow-wrap: anywhere;
 }
 .account-profile-roles {
 	padding: 0 0 22px;
@@ -654,7 +655,7 @@
 	}
 	.account-profile-fields,
 	.account-shortcuts {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 19px;
 	}
 	.account-profile-fields {

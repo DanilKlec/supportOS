@@ -22,6 +22,9 @@ test("work in up to four independent chat windows", async ({
 		labels: id === 21 ? ["b2b-deposit-100-eur", "b2c-vip"] : [],
 		access: { read: true, write: true, note: true, take: false, seeIp: false },
 		meta: { sender: { name: `Игрок ${id}` } },
+		// A short player message is below the language detector's confidence
+		// threshold, so the conversation language drives the reply translation.
+		additional_attributes: id === 22 ? { conversation_language: "de" } : {},
 	}));
 	await context.routeWebSocket(
 		"wss://supportos-visual.invalid/realtime/v1/websocket?**",
@@ -217,7 +220,9 @@ test("work in up to four independent chat windows", async ({
 			"aria-valuenow",
 			String(cardBox.width + 16),
 		);
-		expect((await card.boundingBox())?.width).toBe(cardBox.width + 16);
+		await expect
+			.poll(async () => (await card.boundingBox())?.width)
+			.toBe(cardBox.width + 16);
 		await divider.press("ArrowRight");
 	}
 	await page.screenshot({
