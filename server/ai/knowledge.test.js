@@ -1,5 +1,6 @@
 import {afterEach,expect,it,vi} from 'vitest';
-const mock=vi.hoisted(()=>({requireUser:vi.fn(),db:vi.fn(),read:vi.fn(),generate:vi.fn(),authorize:vi.fn(),glossary:vi.fn()}));
+const mock=vi.hoisted(()=>({requireUser:vi.fn(),db:vi.fn(),read:vi.fn(),generate:vi.fn(),authorize:vi.fn(),glossary:vi.fn(),quota:vi.fn()}));
+vi.mock('./_quota.js',()=>({takeAIQuota:mock.quota}));
 vi.mock('./_glossary.js',()=>({readPublishedGlossary:mock.glossary}));
 vi.mock('../_auth.js',()=>({requireUser:mock.requireUser,authorize:mock.authorize}));
 vi.mock('../supabase-rest.js',()=>({config:()=>({}),db:mock.db}));
@@ -121,3 +122,13 @@ it('imports legacy local terms as drafts without replacing existing team terms',
  expect(value.entries[1].published).toBeNull();
 });
 
+it('refuses a generation over the AI rate limit before calling the provider',async()=>{
+ mock.requireUser.mockResolvedValue({id:'agent',access:{status:'active',permissions:['composer.use']}});
+ mock.quota.mockRejectedValue(Object.assign(new Error('Слишком много запросов к ИИ. Повторите через 42 с.'),{status:429,code:'ai_rate_limited',retryAfter:42}));
+ const headers={};const response={...res(),setHeader(name,value){headers[name]=value;}};
+ await generate({method:'POST',body:{purpose:'composer',customerMessage:'help'}},response);
+ expect(mock.quota).toHaveBeenCalledWith('agent','composer');
+ expect(response.statusCode).toBe(429);expect(headers['Retry-After']).toBe('42');
+ expect(response.body).toEqual({code:'ai_rate_limited',error:'Слишком много запросов к ИИ. Повторите через 42 с.'});
+ expect(mock.read).not.toHaveBeenCalled();expect(mock.generate).not.toHaveBeenCalled();
+});
