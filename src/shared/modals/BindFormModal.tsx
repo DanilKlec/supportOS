@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { BindTranslation } from "@/entities/bind";
 import { languages } from "@/entities/language";
 import { knowledgeService } from "@/services/knowledge.service";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { useKnowledgeStore } from "@/store";
 
@@ -84,6 +85,11 @@ export function BindFormModal({
 	const [errors, setErrors] = useState<FieldErrors>({});
 	const [saving, setSaving] = useState(false);
 	const [closeConfirmationOpen, setCloseConfirmationOpen] = useState(false);
+	const closeConfirmation = useRef<HTMLDivElement>(null);
+	useModalFocus(closeConfirmation, {
+		active: closeConfirmationOpen,
+		onEscape: () => setCloseConfirmationOpen(false),
+	});
 	const initialFingerprintRef = useRef("");
 
 	if (!initialFingerprintRef.current) {
@@ -509,6 +515,8 @@ export function BindFormModal({
 				{closeConfirmationOpen && (
 					<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
 						<div
+							ref={closeConfirmation}
+							tabIndex={-1}
 							role="alertdialog"
 							aria-modal="true"
 							aria-label="Отменить изменения"
@@ -521,6 +529,7 @@ export function BindFormModal({
 							<div className="ui-actions items-center mt-5 flex justify-end gap-2">
 								<button
 									type="button"
+									data-autofocus
 									onClick={() => setCloseConfirmationOpen(false)}
 									className="min-h-10 rounded-lg border border-border px-4 text-sm font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 								>

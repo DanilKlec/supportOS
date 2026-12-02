@@ -15,6 +15,7 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
@@ -32,6 +33,7 @@ import {
 	normalizeBonusToolsSearch,
 } from "@/services/bonus-tools.service";
 import { useProjectCatalog } from "@/services/project-catalog.service";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { useBonusStore } from "@/store/bonus.store";
@@ -371,17 +373,11 @@ export function BonusToolsPage({
 		],
 	);
 
-	useEffect(() => {
-		if (!ruleEditorOpen) return;
-
-		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setRuleEditorOpen(false);
-		};
-
-		document.addEventListener("keydown", closeOnEscape);
-
-		return () => document.removeEventListener("keydown", closeOnEscape);
-	}, [ruleEditorOpen]);
+	const ruleEditor = useRef<HTMLDivElement>(null);
+	useModalFocus(ruleEditor, {
+		active: canEdit && ruleEditorOpen,
+		onEscape: () => setRuleEditorOpen(false),
+	});
 
 	const filteredRules = useMemo(
 		() =>
@@ -997,6 +993,8 @@ export function BonusToolsPage({
 			{canEdit && ruleEditorOpen && (
 				<div
 					className="fixed inset-0 z-50 flex items-end bg-black/45 p-0 sm:items-center sm:justify-center sm:p-4"
+					ref={ruleEditor}
+					tabIndex={-1}
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="bonus-rule-editor-title"

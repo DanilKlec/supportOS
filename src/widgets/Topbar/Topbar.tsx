@@ -21,6 +21,7 @@ import { type SpaceItem, spaces } from "@/features/spaces/navigation";
 import { mailService } from "@/services/mail.service";
 import { contentApi } from "@/services/shared-content.service";
 import { supabaseService } from "@/services/supabase.service";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -255,6 +256,11 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const [activeResultIndex, setActiveResultIndex] = useState(0);
 	const searchInputRef = useRef<HTMLInputElement>(null);
 	const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+	const mobileSearchDialog = useRef<HTMLDivElement>(null);
+	useModalFocus(mobileSearchDialog, {
+		active: mobileSearchOpen,
+		onEscape: () => setMobileSearchOpen(false),
+	});
 	const desktopResultsRef = useRef<HTMLDivElement>(null);
 	const mobileResultsRef = useRef<HTMLDivElement>(null);
 	const { showToast } = useToast();
@@ -923,6 +929,8 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 
 			{mobileSearchOpen && (
 				<div
+					ref={mobileSearchDialog}
+					tabIndex={-1}
 					role="dialog"
 					aria-modal="true"
 					aria-label="Поиск материалов"
@@ -932,6 +940,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						<Search size={18} className="shrink-0 text-muted" />
 						<Input
 							ref={mobileSearchInputRef}
+							data-autofocus
 							aria-label="Глобальный поиск"
 							value={searchValue}
 							onChange={(event) => {

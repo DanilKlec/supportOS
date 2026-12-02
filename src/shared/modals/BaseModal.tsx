@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useModalFocus } from "../hooks/useModalFocus";
 
 interface BaseModalProps {
 	title: string;
@@ -19,7 +20,6 @@ const widths = {
 	lg: "max-w-2xl",
 	xl: "max-w-4xl",
 };
-const modalStack: string[] = [];
 
 export function BaseModal({
 	title,
@@ -33,56 +33,11 @@ export function BaseModal({
 }: BaseModalProps) {
 	const titleId = useId();
 	const dialog = useRef<HTMLElement>(null);
-	const close = useRef({ onClose, closeDisabled, restoreFocusWhen });
-	close.current = { onClose, closeDisabled, restoreFocusWhen };
-
-	useEffect(() => {
-		const handleEscape = (event: KeyboardEvent) => {
-			if (modalStack.at(-1) !== titleId) return;
-			if (event.key === "Escape" && !close.current.closeDisabled) {
-				event.preventDefault();
-				event.stopImmediatePropagation();
-				close.current.onClose();
-			}
-			if (event.key === "Tab") {
-				const nodes = Array.from(
-					dialog.current?.querySelectorAll<HTMLElement>(
-						'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
-					) ?? [],
-				).filter((node) => node.getClientRects().length > 0);
-				const first = nodes[0];
-				const last = nodes.at(-1);
-				if (!first) {
-					event.preventDefault();
-					dialog.current?.focus();
-				} else if (
-					event.shiftKey &&
-					(document.activeElement === first ||
-						document.activeElement === dialog.current)
-				) {
-					event.preventDefault();
-					last?.focus();
-				} else if (!event.shiftKey && document.activeElement === last) {
-					event.preventDefault();
-					first.focus();
-				}
-			}
-		};
-		const previous = document.activeElement;
-		modalStack.push(titleId);
-		dialog.current?.focus();
-		window.addEventListener("keydown", handleEscape, true);
-		return () => {
-			modalStack.splice(modalStack.indexOf(titleId), 1);
-			window.removeEventListener("keydown", handleEscape, true);
-			if (
-				previous instanceof HTMLElement &&
-				previous.isConnected &&
-				close.current.restoreFocusWhen?.() !== false
-			)
-				previous.focus();
-		};
-	}, [titleId]);
+	useModalFocus(dialog, {
+		onEscape: onClose,
+		escapeDisabled: closeDisabled,
+		restoreFocusWhen,
+	});
 
 	useEffect(() => {
 		const previousOverflow = document.body.style.overflow;
