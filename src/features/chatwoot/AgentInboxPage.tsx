@@ -925,7 +925,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 			{attributesOpen && canManageSites && (
 				<CustomAttributesDialog onClose={() => setAttributesOpen(false)} />
 			)}
-			{directorySettingsOpen && canManageSites && <ChatDirectorySettingsDialog agents={agents} onClose={() => setDirectorySettingsOpen(false)} />}
+			{directorySettingsOpen && canManageSites && <ChatDirectorySettingsDialog agents={agents} nativeProfiles={connection.data?.nativeOperatorProfiles} onClose={() => setDirectorySettingsOpen(false)} />}
 			<IncomingVipChat
 				notificationClient={notificationClient}
 				vip={vipProfiles.data}
@@ -1319,7 +1319,7 @@ function ConversationPane({
 		staleTime: 30_000,
 		retry: false,
 	});
-	const teamProfiles = (vipProfiles.data?.profiles ?? []).filter((profile) => matchesChatTeam(profile, conversation));
+	const teamProfiles = (vipProfiles.data?.profiles ?? []).filter((profile) => matchesChatTeam(profile, conversation, vipProfiles.data));
 	const vipOptions = teamProfiles.filter(({ ready }) => ready !== false);
 	const checkIdentity = visible && canWrite && id != null && canChooseVipProfile(vipProfiles.data, conversation);
 	const chatIdentity = useQuery({
@@ -1334,7 +1334,7 @@ function ConversationPane({
 	const needsVipChoice = chatIdentity.data?.eligible === true && !chatIdentity.data.identity;
 	const vipReplyBlocked = (canWrite && vipProfiles.isPending) ||
 		(checkIdentity && (chatIdentity.isPending || chatIdentity.isError || needsVipChoice)) ||
-		(selectedVipId != null && !vipIdentity);
+		(typeof selectedVipId === "number" && !vipIdentity);
 	const canNote = !supervising && !readOnly && !inactive && conversation?.access?.note === true;
 	const editorVisible = visible && editorExpanded && !privateOnly && (canWrite || canNote);
 	const editorLimit = Math.max(minEditorHeight, Math.min(maxEditorHeight, Math.floor(threadHeight * (tiled ? 0.36 : 0.46))));
@@ -1691,7 +1691,7 @@ function ConversationPane({
 		if (mode === "reply" && vipReplyBlocked) return;
 		const nativeTranslation = mode === "reply" && replyLanguage === "auto" && canUseNativeTranslation && /\p{L}/u.test(text);
 		const outgoingLanguage = mode === "reply" && (nativeTranslation || canTranslate) ? replyLanguage : "off";
-		send.mutate({ id, mode, draft, replyLanguage: outgoingLanguage, nativeTranslation, vipAgentId: mode === "reply" ? selectedVipId : undefined });
+		send.mutate({ id, mode, draft, replyLanguage: outgoingLanguage, nativeTranslation, vipAgentId: mode === "reply" && typeof selectedVipId === "number" ? selectedVipId : undefined });
 	};
 	const handleMessageKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -1764,7 +1764,7 @@ function ConversationPane({
 			data-tiled={tiled}
 		>
 			{checkIdentity && selected && !transferOpen && !pauseVipPrompt && needsVipChoice && dismissedIdentityChat !== id && (
-				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
+				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
 			)}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);
@@ -2030,7 +2030,7 @@ function ConversationPane({
 							</button>}
 							{!sendAsNote && chatIdentity.data?.identity && <span className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
 								<UserRound size={14} aria-hidden="true" />
-								<span className="max-w-44 truncate">{vipIdentity?.name ?? (selectedVipId == null ? "Основной профиль" : "VIP-профиль недоступен")}</span>
+								<span className="max-w-44 truncate">{chatIdentity.data.identity.name ?? vipIdentity?.name ?? (selectedVipId == null ? "Основной профиль" : "VIP-профиль недоступен")}</span>
 							</span>}
 							{!sendAsNote && checkIdentity && chatIdentity.isError && <button type="button" onClick={() => void chatIdentity.refetch()} className="text-xs text-danger">Повторить загрузку профиля</button>}
 							{!sendAsNote && (canTranslate || canUseNativeTranslation) && <label className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
@@ -2120,7 +2120,7 @@ function ConversationPane({
 								title={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
 								disabled={Boolean(slash) || (!text.trim() && !selectedFiles.length) || send.isPending || (!sendAsNote && vipReplyBlocked)}
 								onClick={submitMessage}
-								className="inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-white disabled:opacity-50"
+								className="inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground disabled:opacity-50"
 							>
 								<Send size={13} />
 								<span className="chat-send-caption">{send.isPending ? (send.variables.replyLanguage !== "off" && send.variables.draft.text.trim() ? "Переводим и отправляем…" : "Отправляем…") : sendAsNote ? "Отправить команде" : "Отправить игроку"}</span>
@@ -2138,7 +2138,7 @@ function ConversationPane({
 					)}
 				</footer> : readOnly || inactive ? null : <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted">
 					<span>{canTake ? "Возьмите диалог, чтобы ответить игроку." : "Диалог доступен для просмотра."}</span>
-					{canTake && <button type="button" disabled={takeDisabled || take.isPending} onClick={() => { if (onTake) onTake(id); else take.mutate(); }} className="rounded-md bg-accent px-3 py-2 font-medium text-white disabled:opacity-50">Взять в работу</button>}
+					{canTake && <button type="button" disabled={takeDisabled || take.isPending} onClick={() => { if (onTake) onTake(id); else take.mutate(); }} className="rounded-md bg-accent px-3 py-2 font-medium text-accent-foreground disabled:opacity-50">Взять в работу</button>}
 				</footer>}
 			</div>
 			{visible && contextVisible && (

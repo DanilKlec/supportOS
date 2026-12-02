@@ -12,7 +12,7 @@ test("shows the shift and opens tools from the dashboard without preloading know
 		page.getByRole("heading", { name: "Главная", exact: true }),
 	).toBeVisible();
 	await expect(page.locator("html")).toHaveAttribute("data-palette", "glass");
-	await expect(page.locator("html")).toHaveCSS("--color-accent", "#d4b98c");
+	await expect(page.locator("html")).toHaveCSS("--color-accent", "#c4c4cb");
 	await expect(page.locator(".dashboard-hero")).toHaveCSS("background-image", /linear-gradient.*linear-gradient/);
 	await expect(page.locator(".dashboard-card-description").first()).toHaveCSS("color", "rgb(204, 205, 213)");
 	const summary = page.getByRole("region", { name: "Состояние смены" });

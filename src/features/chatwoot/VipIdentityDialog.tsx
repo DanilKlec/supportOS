@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import {
 	chatwootService,
+	type VipProfileId,
 	type VipReplyProfile,
 	type VipReplyProfiles,
 } from "@/services/chatwoot.service";
@@ -16,6 +17,7 @@ export const vipChatIdentityKey = (id: number | null) =>
 export function VipIdentityDialog({
 	conversationId,
 	profiles,
+	primaryProfile,
 	assigned = false,
 	onEditProfiles,
 	onClose,
@@ -23,12 +25,13 @@ export function VipIdentityDialog({
 }: {
 	conversationId: number;
 	profiles: VipReplyProfile[];
+	primaryProfile?: VipReplyProfiles["primaryProfile"];
 	assigned?: boolean;
 	onEditProfiles?: () => void;
 	onClose: () => void;
 	onChosen?: () => void;
 }) {
-	const [selected, setSelected] = useState<number | null>();
+	const [selected, setSelected] = useState<VipProfileId | null>();
 	const [draft, setDraft] = useState<string>();
 	const chosen = useRef(false);
 	const fieldId = useId();
@@ -38,21 +41,27 @@ export function VipIdentityDialog({
 	const save = useMutation({
 		mutationFn: async () => {
 			if (selected === undefined) throw new Error("Выберите профиль для чата.");
-			if (profile && !profile.locked && name.trim() !== profile.name) {
+			if (
+				profile &&
+				typeof profile.id === "number" &&
+				!profile.locked &&
+				name.trim() !== profile.name
+			) {
 				const updated = await chatwootService.updateVipReplyProfile(
 					profile.id,
 					name.trim(),
 				);
-				queryClient.setQueryData<VipReplyProfiles>(
-					vipProfilesKey,
-					(previous) =>
-						previous && {
-							...previous,
-							profiles: previous.profiles.map((item) =>
-								item.id === updated.id ? { ...item, ...updated } : item,
-							),
-						},
-				);
+				if (!("profiles" in updated))
+					queryClient.setQueryData<VipReplyProfiles>(
+						vipProfilesKey,
+						(previous) =>
+							previous && {
+								...previous,
+								profiles: previous.profiles.map((item) =>
+									item.id === updated.id ? { ...item, ...updated } : item,
+								),
+							},
+					);
 			}
 			return chatwootService.chooseVipChatIdentity(conversationId, selected);
 		},
@@ -64,12 +73,17 @@ export function VipIdentityDialog({
 			queryClient.setQueryData<VipReplyProfiles>(
 				vipProfilesKey,
 				(previous) =>
-					previous && {
-						...previous,
-						profiles: previous.profiles.map((item) =>
-							item.id === identity.profileId ? { ...item, locked: true } : item,
-						),
-					},
+					previous &&
+					(typeof identity.profileId !== "number"
+						? previous
+						: {
+								...previous,
+								profiles: previous.profiles.map((item) =>
+									item.id === identity.profileId
+										? { ...item, locked: true }
+										: item,
+								),
+							}),
 			);
 			chosen.current = true;
 			onChosen();
@@ -112,7 +126,11 @@ export function VipIdentityDialog({
 						Выберите имя и фото, которые клиент увидит в этом чате.
 					</legend>
 					{[
-						{ id: null, name: "Основной профиль", avatar: undefined },
+						{
+							id: null,
+							name: primaryProfile?.name ?? "Основной профиль",
+							avatar: primaryProfile?.avatar,
+						},
 						...profiles,
 					].map((item) => (
 						<label
@@ -146,7 +164,7 @@ export function VipIdentityDialog({
 						вариант.
 					</p>
 				)}
-				{profile && !profile.locked && (
+				{profile && typeof profile.id === "number" && !profile.locked && (
 					<label htmlFor={`${fieldId}-name`} className="grid gap-1.5 text-sm">
 						VIP-имя для клиентов
 						<input

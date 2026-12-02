@@ -87,13 +87,15 @@ export function IncomingVipChat({
 	)
 		return null;
 	const teamProfiles =
-		vip?.profiles.filter((profile) => matchesChatTeam(profile, chat)) ?? [];
+		vip?.profiles.filter((profile) => matchesChatTeam(profile, chat, vip)) ??
+		[];
 	return (
 		<VipIdentityDialog
 			key={chat.id}
 			conversationId={chat.id}
 			assigned
 			profiles={teamProfiles.filter(({ ready }) => ready !== false)}
+			primaryProfile={vip?.primaryProfile}
 			onEditProfiles={onEditProfiles}
 			onClose={skip}
 			onChosen={() => {
@@ -107,8 +109,10 @@ export function IncomingVipChat({
 export function matchesChatTeam(
 	profile: VipReplyProfile,
 	chat: ChatwootConversation | undefined,
+	vip?: VipReplyProfiles,
 ) {
 	const teamId = chat?.team_id ?? chat?.meta?.team?.id;
+	if (vip?.native) return vip.teams?.some(({ id }) => id === teamId) ?? false;
 	return teamId ? profile.teamId === teamId : !profile.teamOnly;
 }
 
@@ -118,7 +122,7 @@ export function canChooseVipProfile(
 ) {
 	const teamId = chat?.team_id ?? chat?.meta?.team?.id;
 	return Boolean(
-		vip?.profiles.some((profile) => matchesChatTeam(profile, chat)) ||
+		vip?.profiles.some((profile) => matchesChatTeam(profile, chat, vip)) ||
 			(vip?.canCreate && vip.teams?.some(({ id }) => id === teamId)),
 	);
 }

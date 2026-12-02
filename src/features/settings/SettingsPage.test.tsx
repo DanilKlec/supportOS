@@ -170,7 +170,7 @@ it("keeps appearance, language and workspace persistence keys and reset behavior
 	render(<SettingsPage />);
 	const defaultAppearance = {
 		themeMode: "dark",
-		accent: "#d4b98c",
+		accent: "#c4c4cb",
 		density: "compact",
 		palette: "glass",
 		radius: "rounded",
@@ -179,14 +179,14 @@ it("keeps appearance, language and workspace persistence keys and reset behavior
 	expect(getAppearanceSettings()).toMatchObject(defaultAppearance);
 	expect(
 		document.documentElement.style.getPropertyValue("--color-accent"),
-	).toBe("#d4b98c");
+	).toBe("#c4c4cb");
 	expect(
 		document.documentElement.style.getPropertyValue("--supportos-font-size"),
 	).toBe("14px");
 	fireEvent.click(screen.getByRole("button", { name: /Светлая/ }));
 	expect(
 		document.documentElement.style.getPropertyValue("--color-accent"),
-	).toBe("#785725");
+	).toBe("#55555e");
 	expect(
 		screen
 			.getByRole("option", { name: "Английский (EN)" })
@@ -232,13 +232,14 @@ it("keeps appearance, language and workspace persistence keys and reset behavior
 it("adopts the new defaults on upgrade and keeps choices made afterward", () => {
 	localStorage.setItem("supportos-accent", "#f43f5e");
 	localStorage.setItem("supportos-accent:v2", "#3b82f6");
+	localStorage.setItem("supportos-accent:v3", "#D4B98C");
 	localStorage.setItem("supportos-palette", "slate");
 	localStorage.setItem("supportos-theme-mode", "light");
 	localStorage.setItem("supportos-density", "comfortable");
 	mock.hash = "appearance";
 	const view = render(<SettingsPage />);
 	expect(getAppearanceSettings()).toMatchObject({
-		accent: "#d4b98c",
+		accent: "#c4c4cb",
 		palette: "glass",
 		themeMode: "light",
 		density: "comfortable",

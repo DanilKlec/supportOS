@@ -153,7 +153,7 @@ export function TeamWorkspace({
 								type="button"
 								aria-expanded={inviteOpen}
 								onClick={() => setInviteOpen(!inviteOpen)}
-								className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-xs font-semibold text-white"
+								className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-xs font-semibold text-accent-foreground"
 							>
 								<Plus size={14} /> Добавить агента
 							</button>

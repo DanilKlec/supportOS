@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui";
 import {
 	chatwootService,
+	type VipProfileId,
 	type VipProfileTeam,
 	type VipReplyProfile,
 	type VipReplyProfiles,
@@ -17,7 +18,7 @@ export function VipProfileLibrary({
 	data: VipReplyProfiles;
 	onSaving: (saving: boolean) => void;
 }) {
-	const [editing, setEditing] = useState<number | "new">();
+	const [editing, setEditing] = useState<VipProfileId>();
 	const { profiles, teams = [], canCreate = false } = data;
 
 	return (
@@ -41,13 +42,13 @@ export function VipProfileLibrary({
 			</div>
 			{!canCreate && teams.length > 0 && (
 				<p className="text-xs text-muted">
-					Создание профилей недоступно до подключения серверной интеграции
-					Chatwoot.
+					{data.creationError ??
+						"Создание профилей недоступно до подключения серверной интеграции Chatwoot."}
 				</p>
 			)}
 			{editing === "new" && (
 				<VipProfileForm
-					teams={teams}
+					teams={data.native ? teams.slice(0, 1) : teams}
 					onSaving={onSaving}
 					onClose={() => setEditing(undefined)}
 				/>
@@ -145,6 +146,7 @@ function VipProfileForm({
 		onSuccess: (updated) => {
 			client.setQueryData<VipReplyProfiles>(vipProfilesKey, (previous) => {
 				if (!previous) return previous;
+				if ("profiles" in updated) return { ...previous, ...updated };
 				const exists = previous.profiles.some(({ id }) => id === updated.id);
 				return {
 					...previous,

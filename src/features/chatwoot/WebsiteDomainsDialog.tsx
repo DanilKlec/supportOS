@@ -311,7 +311,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 							<button
 								type="button"
 								onClick={openNew}
-								className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-white hover:brightness-110"
+								className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground hover:brightness-110"
 							>
 								<Plus size={14} /> Добавить сайт
 							</button>
@@ -361,7 +361,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										<button
 											type="button"
 											onClick={openNew}
-											className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-white"
+											className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground"
 										>
 											<Plus size={14} /> Добавить сайт
 										</button>
@@ -739,7 +739,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 									save.reset();
 									setMode("operators");
 								}}
-								className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white disabled:opacity-40"
+								className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-xs font-semibold text-accent-foreground disabled:opacity-40"
 							>
 								Операторы <ArrowRight size={14} />
 							</button>
@@ -840,7 +840,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 														</span>
 													</span>
 													<span
-														className={`grid size-5 shrink-0 place-items-center rounded-md border ${form.operatorIds.includes(agent.id) ? "border-accent bg-accent text-white" : "border-border text-transparent"}`}
+														className={`grid size-5 shrink-0 place-items-center rounded-md border ${form.operatorIds.includes(agent.id) ? "border-accent bg-accent text-accent-foreground" : "border-border text-transparent"}`}
 													>
 														<Check size={13} />
 													</span>
@@ -895,7 +895,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										!sourceValid
 									}
 									onClick={() => save.mutate()}
-									className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white disabled:opacity-40"
+									className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-xs font-semibold text-accent-foreground disabled:opacity-40"
 								>
 									{save.isPending ? (
 										<LoaderCircle size={14} className="animate-spin" />

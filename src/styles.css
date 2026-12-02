@@ -10,7 +10,7 @@
   --color-surface-elevated: #e2e2e5;
   --color-border: #c8c8cd;
   --color-muted: #585861;
-  --color-accent: #785725;
+  --color-accent: #55555e;
   --color-accent-foreground: #ffffff;
   --color-success: #147550;
   --color-warning: #92530d;
@@ -35,8 +35,8 @@
   --color-surface-elevated: #2a2b32;
   --color-border: #474954;
   --color-muted: #cccdd5;
-  --color-accent: #d4b98c;
-  --color-accent-foreground: #181614;
+  --color-accent: #c4c4cb;
+  --color-accent-foreground: #101014;
   --color-success: #6cdda8;
   --color-warning: #f8c272;
   --color-danger: #ff8fa3;

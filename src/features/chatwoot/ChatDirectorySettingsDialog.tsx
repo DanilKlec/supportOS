@@ -9,7 +9,7 @@ const control = "rounded-lg border border-border bg-background px-3 py-2 text-xs
 const button = "inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs hover:bg-surface-elevated disabled:opacity-50";
 const defaultDraft = { name: "", description: "", color: "#6366f1", showOnSidebar: true };
 
-export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: ChatwootAgent[]; onClose: () => void }) {
+export function ChatDirectorySettingsDialog({ agents, nativeProfiles, onClose }: { agents: ChatwootAgent[]; nativeProfiles?: boolean; onClose: () => void }) {
 	const [kind, setKind] = useState<ChatDirectoryKind>("chat-team");
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ChatDirectoryItem | null>(null);
@@ -67,7 +67,7 @@ export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: Chatw
 					</aside>
 					<div className="min-w-0 p-3 sm:p-4">
 						{error && <p role="alert" className="mb-3 rounded-lg bg-red-500/10 p-2 text-xs chat-text-danger">{error.message}</p>}
-						{editingMembers && selected ? <TeamMembers key={selected.id} id={selected.id} agents={agents} onClose={() => setEditingMembers(false)} /> : editingProfiles && selected ? (
+						{editingMembers && selected ? <TeamMembers key={selected.id} id={selected.id} agents={agents} onClose={() => setEditingMembers(false)} /> : editingProfiles && selected && !nativeProfiles ? (
 							<VipProfilesSettings key={selected.id} teamId={selected.id} agents={agents} onClose={() => setEditingProfiles(false)} />
 						) : (
 							<form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
@@ -85,7 +85,7 @@ export function ChatDirectorySettingsDialog({ agents, onClose }: { agents: Chatw
 								<div className="flex flex-wrap gap-2">
 									<button type="submit" className={button} disabled={busy}>{selected ? "Сохранить" : "Создать"}</button>
 									{selected && kind === "chat-team" && <button type="button" className={button} onClick={() => setEditingMembers(true)}>Участники</button>}
-									{selected && kind === "chat-team" && /^(?:vip|вип)(?:$|[\s_-])/iu.test(selected.name?.trim() ?? "") && (
+									{selected && kind === "chat-team" && !nativeProfiles && /^(?:vip|вип)(?:$|[\s_-])/iu.test(selected.name?.trim() ?? "") && (
 										<button type="button" className={button} onClick={() => setEditingProfiles(true)}>VIP-профили</button>
 									)}
 									{selected && <button type="button" className={`${button} chat-text-danger`} onClick={() => setConfirmDelete(true)}>Удалить</button>}

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import handler, { config } from './index.js';
 import webhook from './webhook.js';
-import { chatwootInstance, requireChatwootInstance } from './instance.js';
+import { chatwootEnvironment, chatwootInstance, requireChatwootInstance } from './instance.js';
 
 const newInstance = {
 	CHATWOOT_BASE_URL: 'https://new-chatwoot.example',
@@ -45,4 +45,17 @@ test('a staged connection never falls back to the previous account token', () =>
 	expect(config({ ...env, CHATWOOT_CONNECTION: 'next', CHATWOOT_NEXT_ACCESS_TOKEN: 'staged-token' })).toEqual({
 		base: newInstance.CHATWOOT_BASE_URL, accountId: '2', token: 'staged-token',
 	});
+});
+
+test('the next connection and native profiles ignore installation-level credentials', () => {
+	const env = {
+		CHATWOOT_PLATFORM_APP_TOKEN: 'legacy-platform', CHATWOOT_PLATFORM_PILOT_EMAIL: 'legacy@example.test',
+		CHATWOOT_NEXT_PLATFORM_APP_TOKEN: 'unexpected-platform', CHATWOOT_NEXT_PLATFORM_PILOT_EMAIL: 'vip@example.test',
+		CHATWOOT_NEXT_AGENT_TOKENS: '{"vip@example.test":"agent-token"}',
+	};
+	expect(chatwootEnvironment(env).CHATWOOT_PLATFORM_APP_TOKEN).toBe('legacy-platform');
+	expect(chatwootEnvironment({ ...env, CHATWOOT_CONNECTION: 'next' })).toMatchObject({
+		CHATWOOT_PLATFORM_APP_TOKEN: undefined, CHATWOOT_PLATFORM_PILOT_EMAIL: undefined, CHATWOOT_AGENT_TOKENS: env.CHATWOOT_NEXT_AGENT_TOKENS,
+	});
+	expect(chatwootEnvironment({ ...env, CHATWOOT_NATIVE_OPERATOR_PROFILES: '1' }).CHATWOOT_PLATFORM_APP_TOKEN).toBeUndefined();
 });

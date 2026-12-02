@@ -13,6 +13,7 @@ import { readPersonalToken, removePersonalToken, savePersonalToken } from './per
 import { addVipProfile, chooseVipChatIdentity, departmentId, disableVipProfile, getVipChatIdentity, getVipProfiles, isVipTeam, listVipProfiles, reserveManagedVipProfile, vipAliases, vipProfileName, vipProfileToken, withVipProfileEdit } from './vip-profiles.js';
 import { createManagedVipUser, ensureManagedVipAgent, isManagedVipEmail } from './vip-provisioning.js';
 import { chatwootEnvironment, requireChatwootInstance } from './instance.js';
+import { chooseOperatorProfile, getOperatorAssignment, isOperatorProfileKey, operatorProfiles } from './operator-profiles.js';
 
 const activityCache = new Map();
 const teamStatusCache = new Map();
@@ -371,15 +372,20 @@ async function messageCredentials(env, cfg, email, getAgentId, personalToken = n
 	}
 	if (normalized && normalized === env.CHATWOOT_PLATFORM_PILOT_EMAIL?.trim().toLowerCase())
 		return platformAgentCredentials(env, cfg, normalized, getAgentId);
-	if (!env.CHATWOOT_AGENT_TOKENS) return cfg;
+	const token = configuredAgentToken(env, normalized);
+	return token ? verifiedAgentCredentials({ ...cfg, token }, normalized) : cfg;
+}
+
+function configuredAgentToken(env, email) {
+	if (!env.CHATWOOT_AGENT_TOKENS) return null;
 	let tokens;
 	try { tokens = JSON.parse(env.CHATWOOT_AGENT_TOKENS); } catch { /* server configuration is invalid */ }
 	if (!tokens || typeof tokens !== 'object' || Array.isArray(tokens))
 		throw chatwootError('Не удалось прочитать настройки персональных профилей Chatwoot', 503);
-	if (!Object.hasOwn(tokens, normalized)) return cfg;
-	const token = typeof tokens[normalized] === 'string' ? tokens[normalized].trim() : '';
+	if (!Object.hasOwn(tokens, email)) return null;
+	const token = typeof tokens[email] === 'string' ? tokens[email].trim() : '';
 	if (!token) throw chatwootError('Персональный профиль Chatwoot настроен без токена', 503);
-	return verifiedAgentCredentials({ ...cfg, token }, normalized);
+	return token;
 }
 
 async function verifiedAgentCredentials(credentials, email, agentId = null) {
@@ -495,11 +501,11 @@ const vipTeamsForAccount = (cfg) =>
 		),
 	);
 
-async function listOperatorVipTeams(cfg, operator) {
+async function listOperatorVipTeams(cfg, operator, fresh = false) {
 	if (!validChatId(operator?.id) || isManagedVipEmail(operator.email)) return [];
 	const teams = await vipTeamsForAccount(cfg);
 	const allowed = await Promise.all(teams.map(async ({ id, name }) =>
-		(await getTeamMembers(cfg, id)).includes(Number(operator.id)) ? { id: Number(id), name } : null,
+		(await getTeamMembers(cfg, id, fresh)).includes(Number(operator.id)) ? { id: Number(id), name } : null,
 	));
 	return allowed.filter(Boolean);
 }
@@ -1119,7 +1125,9 @@ export default async function handler(req, res) {
 			const [, events, nativeAutoTranslate] = await Promise.all([
 				api(cfg, '/profile'), lastEvent, nativeAutoTranslateEnabled(cfg).catch(() => false),
 			]);
+			const nativeOperatorProfiles = chatwootEnvironment(process.env).CHATWOOT_NATIVE_OPERATOR_PROFILES === '1';
 			return json(res, 200, { configured: true, capabilities, nativeAutoTranslate, lastWebhookAt: events?.[0]?.received_at ?? null,
+				...(nativeOperatorProfiles ? { nativeOperatorProfiles } : {}),
 				profileUrl: `${cfg.base}/app/accounts/${cfg.accountId}/profile/settings` });
 		}
 		const cfg = config();
@@ -1154,7 +1162,46 @@ export default async function handler(req, res) {
 		let agentRequest;
 		const getAgent = () => agentRequest ??= matchAgent(cfg, user.email);
 		const getAgentId = async () => Number((await getAgent())?.id) || null;
+		const nativeProfiles = env.CHATWOOT_NATIVE_OPERATOR_PROFILES === '1';
+		const nativeVipTeam = async (row) => nativeProfiles && (await vipTeamsForAccount(cfg))
+			.find(({ id }) => Number(id) === departmentId(row));
+		let personalTokenRequest;
+		const getPersonalToken = () => personalTokenRequest ??= readPersonalToken(env, cfg, user.id);
+		let operatorCredentials;
+		const getOperatorCredentials = () => operatorCredentials ??= (async () => {
+			const agentId = await getAgentId();
+			if (!validChatId(agentId)) throw chatwootError('В Chatwoot не найден агент с вашей рабочей почтой.', 409);
+			const email = user.email.trim().toLowerCase();
+			const token = (await getPersonalToken()) ?? configuredAgentToken(env, email);
+			if (!token) throw chatwootError('Для вашего агента нужно подключить личный доступ Chatwoot в SupportOS.', 409);
+			return verifiedAgentCredentials({ ...cfg, token }, email, agentId);
+		})();
+		if (nativeProfiles && action === 'vip-reply-profiles' && ['GET', 'POST', 'PUT'].includes(req.method)) {
+			const teams = await listOperatorVipTeams(cfg, await getAgent(), req.method !== 'GET');
+			if (req.method === 'GET') {
+				const empty = { native: true, profiles: [], teams, canCreate: false };
+				if (!teams.length) return json(res, 200, empty);
+				const credentials = await getOperatorCredentials().catch((error) => {
+					if (error.status === 409 || [401, 403].includes(error.chatwootStatus)) return null;
+					throw error;
+				});
+				if (!credentials) return json(res, 200, { ...empty, creationError: 'Администратор SupportOS должен подключить личный доступ Chatwoot для вашего агента.' });
+				return json(res, 200, { native: true, ...await operatorProfiles(credentials, teams[0].id), teams, canCreate: true });
+			}
+			const team = req.method === 'POST' ? teams.find(({ id }) => id === body.teamId) : teams[0];
+			if (!team) throw chatwootError('Профили доступны сотрудникам VIP-команды.', 403);
+			const { operatorProfileKey: key } = body;
+			if (req.method === 'PUT' && (!isOperatorProfileKey(key) || key === 'default'))
+				throw chatwootError('Выберите дополнительный профиль для редактирования.', 400);
+			const appearance = profileAppearancePayload(body);
+			const name = body.displayName.trim();
+			if (!name) throw chatwootError('Укажите имя профиля для клиентов.', 400);
+			const avatar = appearance instanceof FormData ? appearance.get('profile[avatar]') : undefined;
+			const credentials = await getOperatorCredentials();
+			return json(res, 200, await operatorProfiles(credentials, team.id, { name, avatar, key: req.method === 'PUT' ? key : undefined }));
+		}
 		if (action === 'vip-profiles' && ['GET', 'POST', 'DELETE'].includes(req.method)) {
+			if (nativeProfiles) throw chatwootError('Агент управляет чат-профилями в меню «Имя и фото в чате».', 409);
 			const teamId = Number(req.method === 'GET' ? url.searchParams.get('teamId') : body.teamId);
 			if (!validChatId(teamId)) throw chatwootError('Выберите команду VIP.', 400);
 			const teams = itemList(await api(cfg, `/accounts/${cfg.accountId}/teams`));
@@ -1299,10 +1346,11 @@ export default async function handler(req, res) {
 				return json(res, 200, { ...profileAppearance(profile), connection: 'personal' });
 			}
 			try {
-				const token = await readPersonalToken(env, cfg, user.id);
-				const credentials = await messageCredentials(env, cfg, email, getAgentId, token);
+				const token = await getPersonalToken();
+				const nativeVip = nativeProfiles && (await listOperatorVipTeams(cfg, agent)).length > 0;
+				const credentials = nativeVip ? await getOperatorCredentials() : await messageCredentials(env, cfg, email, getAgentId, token);
 				const profile = await ownChatwootProfile(credentials, email, agentId);
-				const connection = token ? 'personal' : 'managed';
+				const connection = token && !nativeVip ? 'personal' : 'managed';
 				if (!payload) return json(res, 200, { ...profileAppearance(profile), connection });
 				const updated = await api(credentials, '/profile', { method: 'PUT', body: payload });
 				if (Number(updated?.id) !== agentId) throw chatwootError('Chatwoot не подтвердил обновление профиля', 502);
@@ -1365,6 +1413,20 @@ export default async function handler(req, res) {
 			const current = await accessFor(id, { fresh: req.method === 'POST', needAgent: true });
 			requireChatRight(current.access, 'write');
 			const eligible = Boolean(current.agentId && transferableAssignee(current.row) === current.agentId);
+			if (nativeProfiles) {
+				const team = eligible ? await nativeVipTeam(current.row) : null;
+				if (!team || !(await getTeamMembers(cfg, team.id, req.method === 'POST')).includes(current.agentId)) {
+					if (req.method === 'GET') return json(res, 200, { eligible: false, identity: null });
+					throw chatwootError('Профиль можно выбрать в назначенном вам чате VIP-команды.', 403);
+				}
+				const profileKey = body.profileId === null ? 'default' : body.profileId;
+				if (req.method === 'POST' && !isOperatorProfileKey(profileKey))
+					throw chatwootError('Выберите профиль для чата.', 400);
+				const credentials = await getOperatorCredentials();
+				return json(res, 200, req.method === 'GET'
+					? await getOperatorAssignment(credentials, id, current.agentId)
+					: await chooseOperatorProfile(credentials, id, current.agentId, profileKey));
+			}
 			if (!eligible && req.method === 'GET') return json(res, 200, { eligible: false, identity: null });
 			if (!eligible)
 				throw chatwootError('Этот чат должен быть назначен вам.', 403);
@@ -1993,10 +2055,12 @@ export default async function handler(req, res) {
 		const vipReply = action === 'message' && body.vipAgentId != null;
 		if (vipReply && (body.private === true || !Number.isSafeInteger(body.vipAgentId) || !validChatId(body.vipAgentId)))
 			throw chatwootError('VIP-профиль доступен только для ответов клиенту.', 400);
+		if (vipReply && nativeProfiles) throw chatwootError('Профиль для ответа выбирается в чате. Обновите страницу.', 409);
+		const nativePublicReply = nativeProfiles && action === 'message' && body.private !== true;
 		const [current, personalToken, identity] = await Promise.all([
-			accessFor(id, { fresh: true, needAgent: action === 'take' || vipReply }),
-			action === 'message' && !vipReply ? readPersonalToken(env, cfg, user.id) : null,
-			action === 'message' && body.private !== true ? getVipChatIdentity(env, cfg, user.id, id) : null,
+			accessFor(id, { fresh: true, needAgent: action === 'take' || vipReply || nativePublicReply }),
+			action === 'message' && !vipReply ? getPersonalToken() : null,
+			action === 'message' && body.private !== true && !nativeProfiles ? getVipChatIdentity(env, cfg, user.id, id) : null,
 		]);
 		if (action === 'take' && current.access.read && !current.access.take)
 			return json(res, 409, { error: 'Диалог уже взяли или закрыли. Обновите очередь.' });
@@ -2041,12 +2105,20 @@ export default async function handler(req, res) {
 			if (identity && vipReply && identity.profileId !== body.vipAgentId)
 				throw chatwootError('Для этого чата уже выбран другой профиль.', 409);
 			const vipId = identity ? identity.profileId : body.vipAgentId;
-			const credentials = vipId
+			const nativeTeam = nativePublicReply ? await nativeVipTeam(current.row) : null;
+			if (nativeTeam && (!current.agentId || transferableAssignee(current.row) !== current.agentId ||
+				!(await getTeamMembers(cfg, nativeTeam.id, true)).includes(current.agentId)))
+				throw chatwootError('Отвечать в чате VIP может назначенный участник команды.', 403);
+			const credentials = nativeTeam ? await getOperatorCredentials() : vipId
 				? await vipSenderCredentials(env, cfg, user.id, current.agentId ?? await getAgentId(), current.row, vipId)
 				: await messageCredentials(env, cfg, user.email, getAgentId, personalToken);
 			if (vipId && !identity && !await chooseVipChatIdentity(env, cfg, user.id, Number(id), vipId))
 				throw chatwootError('Для этого чата уже выбран другой профиль.', 409);
-			const result = await api(credentials, `${prefix}/${id}/messages`, { method: 'POST', body: payload });
+			const result = await api(credentials, `${prefix}/${id}/messages`, { method: 'POST', body: payload }).catch((error) => {
+				if (nativeTeam && error.chatwootStatus === 409)
+					throw chatwootError('Сначала выберите профиль для ответа в этом чате. Если чат передали, обновите диалог.', 409);
+				throw error;
+			});
 			return json(res, 200, result);
 		}
 		if (action === 'status') {

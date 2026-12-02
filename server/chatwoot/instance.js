@@ -1,15 +1,18 @@
 import { createHash } from 'node:crypto';
 
 export function chatwootEnvironment(env) {
-	if (env.CHATWOOT_CONNECTION !== 'next') return env;
+	const withoutPlatform = { CHATWOOT_PLATFORM_APP_TOKEN: undefined, CHATWOOT_PLATFORM_PILOT_EMAIL: undefined };
+	if (env.CHATWOOT_CONNECTION !== 'next') {
+		return env.CHATWOOT_NATIVE_OPERATOR_PROFILES === '1' ? { ...env, ...withoutPlatform } : env;
+	}
 	return {
 		...env,
 		CHATWOOT_BASE_URL: env.CHATWOOT_NEXT_BASE_URL,
 		CHATWOOT_ACCOUNT_ID: env.CHATWOOT_NEXT_ACCOUNT_ID,
 		CHATWOOT_ACCESS_TOKEN: env.CHATWOOT_NEXT_ACCESS_TOKEN,
 		CHATWOOT_AGENT_TOKENS: env.CHATWOOT_NEXT_AGENT_TOKENS,
-		CHATWOOT_PLATFORM_APP_TOKEN: env.CHATWOOT_NEXT_PLATFORM_APP_TOKEN,
-		CHATWOOT_PLATFORM_PILOT_EMAIL: env.CHATWOOT_NEXT_PLATFORM_PILOT_EMAIL,
+		...withoutPlatform,
+		CHATWOOT_NATIVE_OPERATOR_PROFILES: env.CHATWOOT_NEXT_NATIVE_OPERATOR_PROFILES,
 	};
 }
 

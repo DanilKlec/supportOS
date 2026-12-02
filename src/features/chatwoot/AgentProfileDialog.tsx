@@ -14,6 +14,7 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 	const profile = useQuery({ queryKey: profileKey, queryFn: ({ signal }) => chatwootService.agentProfile(signal), retry: false });
 	const vip = useQuery({ queryKey: vipProfilesKey, queryFn: ({ signal }) => chatwootService.vipReplyProfiles(signal), staleTime: 30_000, retry: false });
 	const showVip = Boolean(vip.data?.profiles.length || vip.data?.teams?.length);
+	const nativeVip = Boolean(vip.data?.native && vip.data.teams?.length);
 	const [changingConnection, setChangingConnection] = useState(false);
 	const editing = useRef(false);
 	const close = () => { if (!editing.current) onClose(); };
@@ -26,7 +27,9 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 			<button type="button" onClick={() => void profile.refetch()} className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-surface-elevated">Повторить</button>
 			{profileUrl && <a href={profileUrl} target="_blank" rel="noreferrer" className="ml-3 text-xs text-accent hover:underline">Открыть профиль в Chatwoot</a>}
 		</div>}
-		{profile.data && (profile.data.connection === "required" || changingConnection
+		{profile.data && (nativeVip && profile.data.connection === "required"
+			? <p className="p-5 text-sm text-muted">Администратор SupportOS должен подключить личный доступ Chatwoot для вашего агента.</p>
+			: profile.data.connection === "required" || changingConnection
 			? <ProfileConnectionForm profileUrl={profileUrl} onSaving={onSaving}
 				onCancel={profile.data.connection !== "required" ? () => setChangingConnection(false) : undefined}
 				onConnected={(connected) => {
@@ -91,7 +94,7 @@ function ProfileConnectionForm({ profileUrl, onSaving, onCancel, onConnected }: 
 		{connect.isError && <p role="alert" className="text-xs chat-text-danger">{connect.error.message}</p>}
 		<div className="flex justify-end gap-2">
 			{onCancel && <button type="button" disabled={connect.isPending} onClick={onCancel} className="rounded-lg border border-border px-3 py-2 text-xs">Отмена</button>}
-			<button type="submit" disabled={token.trim().length < 16 || connect.isPending} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{connect.isPending ? "Подключаем…" : "Подключить профиль"}</button>
+			<button type="submit" disabled={token.trim().length < 16 || connect.isPending} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50">{connect.isPending ? "Подключаем…" : "Подключить профиль"}</button>
 		</div>
 	</form>;
 }
@@ -121,6 +124,7 @@ function AgentAppearanceForm({ profile, onSaving, onReconnect }: { profile: Chat
 			setFile(null);
 			void client.invalidateQueries({ queryKey: ["chatwoot", "directory"] });
 			void client.invalidateQueries({ queryKey: ["chatwoot", "messages"] });
+			void client.invalidateQueries({ queryKey: vipProfilesKey });
 		},
 		onSettled: () => onSaving(false),
 	});
@@ -164,7 +168,7 @@ function AgentAppearanceForm({ profile, onSaving, onReconnect }: { profile: Chat
 		{(fileError || save.isError || disconnect.isError) && <p role="alert" className="text-xs chat-text-danger">{fileError || save.error?.message || disconnect.error?.message}</p>}
 		<div className="flex flex-wrap items-center justify-between gap-2">
 			{save.isSuccess && <output className="text-xs chat-text-success">Профиль обновлён в Chatwoot</output>}
-			<button type="submit" disabled={!dirty || Boolean(fileError) || saving} className="ml-auto rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{save.isPending ? "Сохраняем…" : "Сохранить"}</button>
+			<button type="submit" disabled={!dirty || Boolean(fileError) || saving} className="ml-auto rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50">{save.isPending ? "Сохраняем…" : "Сохранить"}</button>
 		</div>
 		{profile.connection === "personal" && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-muted">
 			<span className="mr-auto">Личный профиль подключён</span>

@@ -5,8 +5,9 @@ test.use({ seedAppearance: false, colorScheme: "light" });
 test("first visit, custom appearance and reset use the same workspace settings", async ({ page }) => {
 	await page.goto("/settings#appearance");
 	const root = page.locator("html");
-	const champagne = page.getByRole("button", { name: "Шампань", exact: true });
-	await expect(champagne).toHaveCSS("border-top-color", "rgb(212, 185, 140)");
+	const silver = page.getByRole("button", { name: "Серебристый", exact: true });
+	await expect(silver).toHaveCSS("border-top-color", "rgb(196, 196, 203)");
+	await expect(page.getByRole("button", { name: "Шампань", exact: true })).toHaveCount(0);
 	await expect(root).toHaveAttribute("data-density", "compact");
 	await expect(root).toHaveAttribute("data-theme-mode", "dark");
 	await expect(root).toHaveAttribute("data-radius", "rounded");
@@ -22,7 +23,7 @@ test("first visit, custom appearance and reset use the same workspace settings",
 	await page.getByRole("button", { name: /^Светлая/ }).click();
 	await expect(root).toHaveCSS("--color-background", "#eeeeef");
 	await expect(root).toHaveCSS("--workspace-glow", "#585861");
-	await expect(root).toHaveCSS("--color-accent", "#785725");
+	await expect(root).toHaveCSS("--color-accent", "#55555e");
 	await page.getByRole("button", { name: /^Тёмная/ }).click();
 
 	await page.getByRole("button", { name: "Комфортная", exact: true }).click();
@@ -34,7 +35,7 @@ test("first visit, custom appearance and reset use the same workspace settings",
 	await expect(page.getByRole("button", { name: "Изумрудный", exact: true }))
 		.toHaveCSS("border-top-color", "rgb(16, 185, 129)");
 	await page.getByRole("button", { name: "Сбросить", exact: true }).click();
-	await expect(champagne).toHaveCSS("border-top-color", "rgb(212, 185, 140)");
+	await expect(silver).toHaveCSS("border-top-color", "rgb(196, 196, 203)");
 	await expect(root).toHaveAttribute("data-palette", "glass");
 	await expect(root).toHaveCSS("--color-background", "#101014");
 	await expect(root).toHaveAttribute("data-density", "compact");

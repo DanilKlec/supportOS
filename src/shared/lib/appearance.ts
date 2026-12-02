@@ -26,10 +26,11 @@ export interface AppearanceSettings {
 const GRAPHITE_ACCENT = "#a1a1aa";
 const TURQUOISE_ACCENT = "#70d5d5";
 const BLUE_ACCENT = "#3b82f6";
-const CHAMPAGNE_ACCENT = "#d4b98c";
+const SILVER_ACCENT = "#c4c4cb";
+const RETIRED_ACCENT = "#d4b98c";
 
 export const ACCENT_COLORS = [
-	{ name: "Шампань", value: CHAMPAGNE_ACCENT },
+	{ name: "Серебристый", value: SILVER_ACCENT },
 	{ name: "Бирюзовый", value: TURQUOISE_ACCENT },
 	{ name: "Индиго", value: "#8b9cff" },
 	{ name: "Графит", value: GRAPHITE_ACCENT },
@@ -121,7 +122,7 @@ const DEFAULT_CUSTOM_PALETTE: PaletteColors = {
 
 const DEFAULT_APPEARANCE: AppearanceSettings = {
 	themeMode: "dark",
-	accent: CHAMPAGNE_ACCENT,
+	accent: SILVER_ACCENT,
 	density: "compact",
 	palette: "glass",
 	customPalette: DEFAULT_CUSTOM_PALETTE,
@@ -297,7 +298,7 @@ function isHexColor(value: unknown): value is string {
 }
 
 function getAccentForeground(hexColor: string) {
-	if (hexColor === CHAMPAGNE_ACCENT) return "#181614";
+	if (hexColor === SILVER_ACCENT) return "#101014";
 
 	const channels = hexColor
 		.slice(1)
@@ -315,7 +316,7 @@ function getAccentForeground(hexColor: string) {
 }
 
 function resolveAccent(accent: string, theme: "light" | "dark") {
-	if (accent === CHAMPAGNE_ACCENT && theme === "light") return "#785725";
+	if (accent === SILVER_ACCENT && theme === "light") return "#55555e";
 	if (accent === BLUE_ACCENT) return theme === "dark" ? "#60a5fa" : "#1d4ed8";
 	if (accent === TURQUOISE_ACCENT && theme === "light") return "#166b73";
 	return accent;
@@ -388,7 +389,9 @@ export function getAppearanceSettings(): AppearanceSettings {
 		themeMode: isThemeMode(themeMode)
 			? themeMode
 			: DEFAULT_APPEARANCE.themeMode,
-		accent: isHexColor(accent) ? accent : DEFAULT_APPEARANCE.accent,
+		accent: isHexColor(accent) && accent.toLowerCase() !== RETIRED_ACCENT
+			? accent
+			: DEFAULT_APPEARANCE.accent,
 		density: isDensityMode(density) ? density : DEFAULT_APPEARANCE.density,
 		palette: isPaletteMode(palette) ? palette : DEFAULT_APPEARANCE.palette,
 		customPalette,

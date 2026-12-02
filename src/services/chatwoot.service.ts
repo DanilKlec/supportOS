@@ -29,10 +29,12 @@ export type ChatTransferTarget = {
 	activeChats: number | null;
 	limit: number;
 };
-export type VipReplyProfile = { id: number; name: string; teamId: number; avatar?: string; locked?: boolean; ready?: boolean; teamOnly?: boolean };
+export type VipProfileId = number | string;
+export type VipReplyProfile = { id: VipProfileId; name: string; teamId: number; avatar?: string; locked?: boolean; ready?: boolean; teamOnly?: boolean };
 export type VipProfileTeam = { id: number; name: string };
-export type VipReplyProfiles = { profiles: VipReplyProfile[]; teams?: VipProfileTeam[]; canCreate?: boolean };
-export type VipChatIdentity = { profileId: number | null };
+export type VipReplyProfiles = { profiles: VipReplyProfile[]; teams?: VipProfileTeam[]; canCreate?: boolean; native?: boolean; creationError?: string; primaryProfile?: Pick<VipReplyProfile, "name" | "avatar"> };
+type VipProfileList = Pick<VipReplyProfiles, "profiles" | "primaryProfile">;
+export type VipChatIdentity = { profileId: VipProfileId | null; name?: string; avatar?: string };
 export type ActiveChatSort = "last_activity_at_desc" | "last_activity_at_asc" | "created_at_asc" | "created_at_desc" | "priority_desc" | "waiting_since_asc";
 export type ActiveChatRow = {
 	id: number; inboxId?: number; player?: string; email?: string; agent?: string; team?: string; project?: string;
@@ -283,6 +285,7 @@ export const chatwootService = {
 			profileUrl?: string;
 			lastWebhookAt?: string | null;
 			nativeAutoTranslate?: boolean;
+			nativeOperatorProfiles?: boolean;
 			capabilities?: ChatwootCapabilities;
 			inboxes?: { payload?: Array<{ inbox: ChatwootInbox }> };
 		}>("health"),
@@ -523,20 +526,20 @@ export const chatwootService = {
 	vipReplyProfiles: (signal?: AbortSignal) =>
 		request<VipReplyProfiles>("vip-reply-profiles", { signal }),
 	createVipReplyProfile: async (teamId: number, requestId: string, displayName: string, photo?: File) =>
-		request<VipReplyProfile>("vip-reply-profiles", {
+		request<VipReplyProfile | VipProfileList>("vip-reply-profiles", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ teamId, requestId, displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
 		}),
-	updateVipReplyProfile: async (vipAgentId: number, displayName: string, photo?: File) =>
-		request<Pick<VipReplyProfile, "id" | "name" | "avatar" | "ready">>("vip-reply-profiles", {
+	updateVipReplyProfile: async (id: VipProfileId, displayName: string, photo?: File) =>
+		request<Pick<VipReplyProfile, "id" | "name" | "avatar" | "ready"> | VipProfileList>("vip-reply-profiles", {
 			method: "PUT",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ vipAgentId, displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
+			body: JSON.stringify({ ...(typeof id === "number" ? { vipAgentId: id } : { operatorProfileKey: id }), displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
 		}),
 	vipChatIdentity: (id: number, signal?: AbortSignal) =>
 		request<{ eligible: boolean; identity: VipChatIdentity | null }>("vip-chat-identity", { signal }, `&id=${id}`),
-	chooseVipChatIdentity: (conversationId: number, profileId: number | null) =>
+	chooseVipChatIdentity: (conversationId: number, profileId: VipProfileId | null) =>
 		request<{ identity: VipChatIdentity }>("vip-chat-identity", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
