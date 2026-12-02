@@ -308,3 +308,57 @@ html.dark[data-palette="glass"] ::selection {
 		backdrop-filter: none !important;
 	}
 }
+
+/* ---------- Inbox: the selected conversation flows into the open chat ----------
+ * The list and the chat share one glass block. The active row takes the chat's
+ * tone, drops its right edge and gets concave corners, so it reads as a tab that
+ * continues into the conversation on the right. */
+@media (min-width: 768px) {
+	html.dark[data-palette="glass"] .supportos-inbox > .flex-col > .flex-1 {
+		gap: 0;
+	}
+	html.dark[data-palette="glass"] .chat-list {
+		border-right: 0;
+		border-radius: var(--g-radius) 0 0 var(--g-radius);
+	}
+	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-thread,
+	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread {
+		border-left: 0;
+		border-radius: 0 var(--g-radius) var(--g-radius) 0;
+	}
+	html.dark[data-palette="glass"] .chat-thread {
+		background: linear-gradient(var(--g-fill-2), var(--g-fill-2)), var(--g-panel);
+	}
+	html.dark[data-palette="glass"] .chat-list-results {
+		padding-right: 0;
+		scrollbar-gutter: auto;
+	}
+	html.dark[data-palette="glass"] .chat-list-row {
+		margin-right: 0.55rem;
+		width: auto;
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"] {
+		margin-right: 0;
+		border-color: transparent;
+		border-radius: 0.8rem 0 0 0.8rem;
+		background: var(--g-fill-2);
+		box-shadow: inset 2px 0 0 #e6e8ee;
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before,
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
+		position: absolute;
+		right: 0;
+		width: 0.8rem;
+		height: 0.8rem;
+		pointer-events: none;
+		content: "";
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before {
+		top: -0.8rem;
+		background: radial-gradient(circle at 0 0, transparent 0.8rem, var(--g-fill-2) calc(0.8rem + 0.5px));
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
+		bottom: -0.8rem;
+		background: radial-gradient(circle at 0 100%, transparent 0.8rem, var(--g-fill-2) calc(0.8rem + 0.5px));
+	}
+}
