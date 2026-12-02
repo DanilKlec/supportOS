@@ -26,8 +26,10 @@ export interface AppearanceSettings {
 const GRAPHITE_ACCENT = "#a1a1aa";
 const TURQUOISE_ACCENT = "#70d5d5";
 const BLUE_ACCENT = "#3b82f6";
+const CHAMPAGNE_ACCENT = "#d4b98c";
 
 export const ACCENT_COLORS = [
+	{ name: "Шампань", value: CHAMPAGNE_ACCENT },
 	{ name: "Бирюзовый", value: TURQUOISE_ACCENT },
 	{ name: "Индиго", value: "#8b9cff" },
 	{ name: "Графит", value: GRAPHITE_ACCENT },
@@ -101,8 +103,8 @@ export const FONT_SCALE_OPTIONS = [
 const THEME_MODE_KEY = "supportos-theme-mode";
 const LEGACY_THEME_KEY = "supportos-theme";
 const DENSITY_KEY = "supportos-density";
-// The new defaults apply to existing browsers until they save a new choice.
-const ACCENT_KEY = "supportos-accent:v2";
+const ACCENT_KEY = "supportos-accent:v3";
+const LEGACY_ACCENT_KEY = "supportos-accent:v2";
 const PALETTE_KEY = "supportos-palette:v2";
 const CUSTOM_PALETTE_KEY = "supportos-custom-palette";
 const RADIUS_KEY = "supportos-radius";
@@ -119,7 +121,7 @@ const DEFAULT_CUSTOM_PALETTE: PaletteColors = {
 
 const DEFAULT_APPEARANCE: AppearanceSettings = {
 	themeMode: "dark",
-	accent: BLUE_ACCENT,
+	accent: CHAMPAGNE_ACCENT,
 	density: "compact",
 	palette: "glass",
 	customPalette: DEFAULT_CUSTOM_PALETTE,
@@ -161,12 +163,12 @@ const PALETTES: Record<
 			muted: "#585861",
 		},
 		dark: {
-			background: "#131316",
-			foreground: "#f1f1f3",
-			surface: "#202024",
-			surfaceElevated: "#2a2a30",
-			border: "#3d3d46",
-			muted: "#b5b5be",
+			background: "#101014",
+			foreground: "#fafafc",
+			surface: "#1c1d22",
+			surfaceElevated: "#2a2b32",
+			border: "#474954",
+			muted: "#cccdd5",
 		},
 	},
 	slate: {
@@ -295,6 +297,8 @@ function isHexColor(value: unknown): value is string {
 }
 
 function getAccentForeground(hexColor: string) {
+	if (hexColor === CHAMPAGNE_ACCENT) return "#181614";
+
 	const channels = hexColor
 		.slice(1)
 		.match(/.{2}/g)
@@ -311,6 +315,7 @@ function getAccentForeground(hexColor: string) {
 }
 
 function resolveAccent(accent: string, theme: "light" | "dark") {
+	if (accent === CHAMPAGNE_ACCENT && theme === "light") return "#785725";
 	if (accent === BLUE_ACCENT) return theme === "dark" ? "#60a5fa" : "#1d4ed8";
 	if (accent === TURQUOISE_ACCENT && theme === "light") return "#166b73";
 	return accent;
@@ -366,7 +371,13 @@ export function resolveThemeMode(themeMode: ThemeMode): "light" | "dark" {
 export function getAppearanceSettings(): AppearanceSettings {
 	const themeMode =
 		getStoredValue(THEME_MODE_KEY) ?? getStoredValue(LEGACY_THEME_KEY);
-	const accent = getStoredValue(ACCENT_KEY);
+	const savedAccent = getStoredValue(ACCENT_KEY);
+	const legacyAccent = getStoredValue(LEGACY_ACCENT_KEY);
+	const accent = isHexColor(savedAccent)
+		? savedAccent
+		: legacyAccent?.toLowerCase() === BLUE_ACCENT
+			? null
+			: legacyAccent;
 	const density = getStoredValue(DENSITY_KEY);
 	const palette = getStoredValue(PALETTE_KEY);
 	const customPalette = getStoredCustomPalette();

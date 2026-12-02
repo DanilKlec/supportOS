@@ -63,6 +63,11 @@
 	content: "";
 }
 
+:where(.dark[data-palette="glass"]) .dashboard-hero {
+	background: var(--glass-sheen), var(--glass-panel);
+	box-shadow: var(--glass-rim), 0 18px 42px rgb(0 0 0 / 34%);
+}
+
 .dashboard-hero-copy,
 .dashboard-summary {
 	position: relative;
@@ -204,6 +209,11 @@
 		border-color 150ms,
 		background 150ms;
 }
+:where(.dark[data-palette="glass"]) .dashboard-card {
+	background: var(--glass-sheen), var(--glass-panel);
+	box-shadow: var(--glass-rim);
+}
+
 .dashboard-card:hover,
 .dashboard-utilities :is(a, button):hover {
 	border-color: color-mix(
@@ -244,7 +254,7 @@
 .dashboard-card-description {
 	margin-top: 2px;
 	color: var(--color-muted);
-	font-size: 12px;
+	font-size: 13px;
 	line-height: 1.4;
 }
 .dashboard-utilities {

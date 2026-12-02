@@ -18,7 +18,7 @@ export function SupportOSLogo({
 			<rect width="48" height="48" rx="12" fill="var(--color-accent)" />
 			<path
 				d="M14 15.5C14 13.6 15.6 12 17.5 12h13c1.9 0 3.5 1.6 3.5 3.5v17c0 1.9-1.6 3.5-3.5 3.5h-13c-1.9 0-3.5-1.6-3.5-3.5v-17Z"
-				fill="white"
+				fill="var(--color-accent-foreground)"
 				fillOpacity="0.96"
 			/>
 			<path

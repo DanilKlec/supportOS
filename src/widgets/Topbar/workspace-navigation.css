@@ -21,6 +21,10 @@
 	color: var(--color-foreground);
 	backdrop-filter: blur(16px);
 }
+:where(.dark[data-palette="glass"]) .product-topbar {
+	background: var(--glass-sheen), var(--glass-panel);
+	box-shadow: var(--glass-rim);
+}
 .product-topbar-inner {
 	display: grid;
 	grid-template-columns: minmax(130px, 1fr) minmax(225px, 520px) minmax(
@@ -87,6 +91,10 @@
 	background: var(--product-control);
 	font-size: 14px;
 	box-shadow: none;
+}
+.product-search .product-search-input::placeholder {
+	color: var(--color-muted);
+	opacity: 1;
 }
 .product-search .product-search-input:focus {
 	border-color: var(--color-accent);
