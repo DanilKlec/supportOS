@@ -147,6 +147,19 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 						return json({ feedback: [], gaps: [] });
 					case "knowledge":
 						return json(knowledge);
+					case "shared-structure":
+						if (request.method() === "GET")
+							return json({
+								categories: knowledge.categories.map((category) => ({
+									...category,
+									updatedAt: fixedTime,
+								})),
+								folders: knowledge.folders.map((folder) => ({
+									...folder,
+									updatedAt: fixedTime,
+								})),
+							});
+						break;
 					case "shared":
 						return json({ rows: bindRows });
 					case "branches":

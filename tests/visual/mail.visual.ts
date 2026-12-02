@@ -873,9 +873,13 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 	received = true;
 	recentDate += 10_000;
 	await mail.getByRole("button", { name: "Обновить письма" }).click();
+	// New mail now raises a badge on its mailbox; the alert itself goes to the
+	// shared notification center.
 	await expect(
-		mail.getByText("Новая почта в desk31@example.invalid", { exact: true }),
-	).toBeVisible();
+		mail.locator(
+			'[aria-label="desk31@example.invalid · Непрочитанных: 1"]',
+		),
+	).toHaveCount(1);
 	if (isMobile) await page.getByRole("button", { name: "Поиск", exact: true }).click();
 	await page.getByRole("textbox", { name: "Глобальный поиск", exact: true }).fill("desk0@");
 	await page

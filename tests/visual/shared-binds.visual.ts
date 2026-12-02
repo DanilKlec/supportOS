@@ -1,6 +1,26 @@
 import { accessToken, bindRows, fixedTime, knowledge, userId } from "./data";
 import { expect, test } from "./fixture";
 
+// /binds reads one combined workspace payload instead of separate shared rows.
+const workspaceFromRows = (rows: (typeof bindRows[number] & { color?: string })[]) => ({
+	...knowledge,
+	binds: rows.map((row) => ({
+		id: row.id,
+		slug: row.slug,
+		ownerId: row.owner_id,
+		categoryId: row.category_id,
+		folderId: row.folder_id,
+		tags: row.tags,
+		color: row.color,
+		translations: row.translations,
+		favorite: false,
+		archived: false,
+		createdAt: row.created_at,
+		updatedAt: row.updated_at,
+	})),
+	branches: { choices: {}, incoming: [], outgoing: [] },
+});
+
 test("bind keyboard copy, edit, search and help work without production writes", async ({
 	page,
 }) => {
@@ -91,6 +111,11 @@ test("common material location/color survives publication and navigation without
 			url.searchParams.get("action") === "shared"
 		)
 			return route.fulfill({ json: { rows } });
+		if (
+			request.method() === "GET" &&
+			url.searchParams.get("action") === "workspace"
+		)
+			return route.fulfill({ json: workspaceFromRows(rows) });
 		if (request.method() !== "POST") return route.fallback();
 		const body = request.postDataJSON();
 		// Only this exact synthetic operation is accepted. Never forward writes.
@@ -114,15 +139,16 @@ test("common material location/color survives publication and navigation without
 	});
 	await page.goto("/qc#materials");
 	await page
-		.getByRole("button", { name: "Добавить бинд", exact: true })
+		.getByRole("button", { name: "Новый бинд", exact: true })
 		.click();
-	const editor = page.getByRole("dialog", { name: "Новый общий бинд" });
+	const editor = page.getByRole("region", { name: "Новый общий бинд" });
 	await editor
 		.getByLabel("Название", { exact: true })
 		.fill("Новый ответ команды");
 	await editor
 		.getByLabel("Текст ответа", { exact: true })
 		.fill("Синтетический ответ команды для проверки публикации.");
+	await editor.getByText("Расположение и оформление").click();
 	await editor
 		.getByRole("combobox", { name: "Раздел", exact: true })
 		.selectOption("visual-category");
@@ -149,12 +175,10 @@ test("common material location/color survives publication and navigation without
 	await page.goto("/binds");
 	if (isMobile)
 		await page
-			.getByRole("button", { name: "Свернуть папки", exact: true })
+			.getByRole("button", { name: "Развернуть дерево биндов", exact: true })
 			.click();
-	const common = page.getByRole("region", { name: "Общие бинды", exact: true });
-	await expect(
-		common.getByRole("button", { name: "Общие", exact: true }),
-	).toBeVisible();
+	// Common and personal binds now share one material tree.
+	const common = page.getByRole("region", { name: "Материалы", exact: true });
 	await expect(
 		common.getByRole("button", { name: "Новый ответ команды", exact: true }),
 	).toHaveCount(1);
@@ -213,20 +237,28 @@ test("library actions survive personal save, returning to common and reloading w
 				return route.fulfill({
 					json: { choices: { [source.id]: choice }, incoming: [], outgoing: [] },
 				});
-			if (url.searchParams.get("action") === "knowledge" && saved)
+			if (url.searchParams.get("action") === "workspace")
 				return route.fulfill({
 					json: {
 						...knowledge,
-						binds: [
-							knowledge.binds[1],
-							{
-								...knowledge.binds[0],
-								id: own.id,
-								ownerId: userId,
-								sourceBindId: source.id,
-								translations: own.translations,
-							},
-						],
+						// The workspace returns the shared source and the personal branch.
+						binds: saved
+							? [
+									...knowledge.binds,
+									{
+										...knowledge.binds[0],
+										id: own.id,
+										ownerId: userId,
+										sourceBindId: source.id,
+										translations: own.translations,
+									},
+								]
+							: knowledge.binds,
+						branches: {
+							choices: { [source.id]: choice },
+							incoming: [],
+							outgoing: [],
+						},
 					},
 				});
 			return route.fallback();
@@ -254,10 +286,10 @@ test("library actions survive personal save, returning to common and reloading w
 		return route.fallback();
 	});
 	const openSource = async () => {
-		const common = page.getByRole("region", { name: "Общие бинды", exact: true });
+		const common = page.getByRole("region", { name: "Материалы", exact: true });
 		if (isMobile && !(await common.isVisible()))
 			await page
-				.getByRole("button", { name: "Свернуть папки", exact: true })
+				.getByRole("button", { name: "Развернуть дерево биндов", exact: true })
 				.click();
 		await common
 			.getByRole("button", { name: "Ответ на обращение", exact: true })

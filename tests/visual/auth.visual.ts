@@ -82,7 +82,7 @@ test.describe("anonymous", () => {
 		await page
 			.getByLabel("Новый пароль", { exact: true })
 			.fill("test-invited-password");
-		await page.getByLabel("Повторите пароль").fill("test-invited-password");
+		await page.getByLabel("Повторите пароль", { exact: true }).fill("test-invited-password");
 		await page.getByRole("button", { name: "Сохранить пароль" }).click();
 		await expect(
 			page.getByText("Пароль установлен. Войдите в SupportOS."),

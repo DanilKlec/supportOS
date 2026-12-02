@@ -48,7 +48,7 @@ test("workspace shell and mobile sidebar", async ({
 		page.getByRole("heading", { name: "Пространство биндов" }),
 	).toBeVisible();
 	await expect
-		.poll(() => network.reads.has("/api/binds?action=knowledge"))
+		.poll(() => network.reads.has("/api/binds?action=workspace"))
 		.toBe(true);
 	await expect(
 		page
@@ -58,7 +58,7 @@ test("workspace shell and mobile sidebar", async ({
 	await screenshot(page, "workspace.png");
 	if (isMobile) {
 		await page
-			.getByRole("button", { name: "Свернуть папки", exact: true })
+			.getByRole("button", { name: "Развернуть дерево биндов", exact: true })
 			.click();
 		await expect(
 			page
@@ -170,28 +170,29 @@ test("qc materials navigation and toolbar", async ({ page }) => {
 		page.getByRole("button", { name: "Обновить общие бинды" }),
 	).toBeEnabled();
 	await expect(
-		page.getByText("Спасибо за обращение.", { exact: false }).first(),
+		page.getByRole("button", { name: /^Ответ на обращение/ }).first(),
 	).toBeVisible();
 	await screenshot(page, "qc-materials.png");
 	const toolbar = page
-		.locator("div")
-		.filter({
-			has: page.getByPlaceholder("Найти ответ, название или тег…"),
-		})
-		.filter({ has: page.getByRole("combobox", { name: "Язык ответа" }) })
-		.last();
+		.getByRole("region", { name: "Редактор общей базы" })
+		.locator("header")
+		.filter({ has: page.getByRole("heading", { name: "Общие бинды" }) });
 	await toolbar.scrollIntoViewIfNeeded();
 	await page.mouse.move(0, 0);
 	await expect(toolbar).toHaveScreenshot("qc-materials-toolbar.png");
 });
 
-test("settings header and controls", async ({ page }) => {
+test("settings header and controls", async ({ page, isMobile }) => {
 	await page.goto("/settings");
 	await expect(
-		page.getByRole("heading", { name: "Общие", exact: true }),
+		page.getByRole("heading", { name: "Профиль", exact: true }),
 	).toBeVisible();
+	// On phones the settings sidebar is replaced by tabs; sign-out stays in the
+	// account menu.
 	await expect(
-		page.getByRole("button", { name: "Выйти", exact: true }),
+		isMobile
+			? page.getByRole("button", { name: "Меню аккаунта", exact: true })
+			: page.getByRole("button", { name: "Выйти", exact: true }),
 	).toBeVisible();
 	await screenshot(page, "settings.png");
 });
