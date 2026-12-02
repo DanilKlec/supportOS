@@ -96,7 +96,8 @@ html.dark[data-palette="glass"] .product-topbar {
 		gap: 12px;
 		padding: 12px;
 	}
-	html.dark[data-palette="glass"] .supportos-inbox > .flex-col {
+	html.dark[data-palette="glass"] .supportos-inbox > .flex-col,
+	html.dark[data-palette="glass"] .supportos-inbox .flex-col:has(> .chat-scope-bar) {
 		gap: 12px;
 	}
 	html.dark[data-palette="glass"] :is(.chat-rail, .chat-scope-bar, .chat-list, .chat-thread) {
@@ -313,14 +314,16 @@ html.dark[data-palette="glass"] ::selection {
  * player card floats as its own, slightly lighter panel. */
 @media (min-width: 768px) {
 	html.dark[data-palette="glass"] {
-		--g-tab: 0.75rem; /* concave corner radius and the strip it lives in */
-		--g-chat: linear-gradient(var(--g-fill-2), var(--g-fill-2)), var(--g-panel);
+		--g-tab: 1rem; /* concave corner radius and the strip it lives in */
+		--g-list: rgb(8 9 12 / 66%);
+		--g-tab-fill: rgb(255 255 255 / 7.5%);
+		--g-chat: linear-gradient(var(--g-tab-fill), var(--g-tab-fill)), var(--g-list);
 	}
-	html.dark[data-palette="glass"] .supportos-inbox > .flex-col > .flex-1 {
+	html.dark[data-palette="glass"] .supportos-inbox .chat-scope-bar ~ .flex-1 {
 		gap: 0;
 	}
 	html.dark[data-palette="glass"] .chat-list {
-		background: var(--g-panel);
+		background: var(--g-list);
 		border-right: 0;
 		border-radius: var(--g-radius) 0 0 var(--g-radius);
 	}
@@ -360,8 +363,23 @@ html.dark[data-palette="glass"] ::selection {
 		margin-right: 0;
 		border: 0;
 		border-radius: var(--g-tab) 0 0 var(--g-tab);
-		background: var(--g-fill-2);
-		box-shadow: inset 2px 0 0 #e6e8ee;
+		background: var(--g-tab-fill);
+		box-shadow: none;
+	}
+	/* Glowing silver pill marks the open conversation. */
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"] .chat-list-item {
+		position: relative;
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"] .chat-list-item::before {
+		position: absolute;
+		top: 24%;
+		bottom: 24%;
+		left: 0;
+		width: 3px;
+		border-radius: 0 3px 3px 0;
+		background: linear-gradient(180deg, #ffffff, #c9ccd6);
+		box-shadow: 0 0 12px 1px rgb(226 231 245 / 55%);
+		content: "";
 	}
 	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before,
 	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
@@ -374,11 +392,11 @@ html.dark[data-palette="glass"] ::selection {
 	}
 	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before {
 		bottom: 100%;
-		background: radial-gradient(circle at 0 0, transparent calc(var(--g-tab) - 0.5px), var(--g-fill-2) calc(var(--g-tab) + 0.5px));
+		background: radial-gradient(circle at 0 0, transparent calc(var(--g-tab) - 0.5px), var(--g-tab-fill) calc(var(--g-tab) + 0.5px));
 	}
 	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
 		top: 100%;
-		background: radial-gradient(circle at 0 100%, transparent calc(var(--g-tab) - 0.5px), var(--g-fill-2) calc(var(--g-tab) + 0.5px));
+		background: radial-gradient(circle at 0 100%, transparent calc(var(--g-tab) - 0.5px), var(--g-tab-fill) calc(var(--g-tab) + 0.5px));
 	}
 }
 
@@ -386,6 +404,7 @@ html.dark[data-palette="glass"] ::selection {
 @container chat-thread (min-width: 640px) {
 	html.dark[data-palette="glass"] .chat-thread-customer {
 		margin-left: 12px;
+		scrollbar-gutter: auto;
 		padding-top: 0;
 		border: 1px solid var(--g-line-strong);
 		border-radius: var(--g-radius);
@@ -396,7 +415,8 @@ html.dark[data-palette="glass"] ::selection {
 	}
 	html.dark[data-palette="glass"] .chat-thread-customer > .sticky {
 		margin-top: 0;
-		background: rgb(30 31 38 / 72%);
+		border-radius: var(--g-radius) var(--g-radius) 0 0;
+		background: rgb(34 35 43 / 70%);
 		backdrop-filter: var(--g-blur);
 		border-color: var(--g-line);
 	}
