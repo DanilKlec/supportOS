@@ -25,7 +25,7 @@ beforeAll(async()=>{
   grant usage on schema auth to authenticated,service_role;`);
  for(const [id,role] of [[admin,'admin'],[support,'support'],[creator,'creator']])
   await pg.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)',[id,id+'@example.test',{role}]);
- for(const path of ['supabase/schema.sql','supabase/migrations/20260912194913_knowledge_signals.sql','supabase/migrations/20260929070633_server_only_supportos_grants.sql'])
+ for(const path of ['supabase/schema.sql','supabase/migrations/20260914072540_knowledge_signals.sql','supabase/migrations/20260929070633_server_only_supportos_grants.sql'])
   await pg.exec(await readFile(new URL('../'+path,import.meta.url),'utf8'));
  await pg.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[pending,'pending@example.test',{role:'creator'}]);
  await pg.exec("insert into supportos_binds(id,slug,category_id,translations) values('shared-fixture','shared-fixture','category','[]')");

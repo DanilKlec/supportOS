@@ -46,12 +46,12 @@ beforeAll(async () => {
   alter default privileges in schema public grant all on sequences to anon,authenticated,service_role;`);
  await pg.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3),($4,$5,$6)',
   [actor,'admin@example.test',{role:'admin'},target,'support@example.test',{role:'support'}]);
- for (const path of ['schema.sql','migrations/20260912194913_knowledge_signals.sql','migrations/20260913013915_admin_ai_runtime.sql',
-  'migrations/20260925031553_normalized_support_content.sql','migrations/20260925050000_normalized_content_crud.sql',
+ for (const path of ['schema.sql','migrations/20260914072540_knowledge_signals.sql','migrations/20260914072551_admin_ai_runtime.sql',
+  'migrations/20261008105546_normalized_support_content.sql','unapplied/20260925050000_normalized_content_crud.sql',
   'migrations/20260929070633_server_only_supportos_grants.sql',
   'migrations/20260923081810_telegram_registration.sql','migrations/20260923192252_telegram_login_2fa.sql',
-  'migrations/20260923194400_telegram_password_confirmation.sql','migrations/20261006132526_normalized_team_glossary.sql',
-  'migrations/20261006214000_ai_feedback_reviews.sql','migrations/20261007191041_login_security_history.sql',
+  'migrations/20260923194400_telegram_password_confirmation.sql','migrations/20261009052938_normalized_team_glossary.sql',
+  'migrations/20261009052941_ai_feedback_reviews.sql','migrations/20261007191041_login_security_history.sql',
   'migrations/20261007194247_telegram_critical_confirmation.sql','migrations/20261007203642_critical_security_access_audit.sql',
   'migrations/20261007204222_audit_registration_claim_completion.sql','migrations/20261007205438_restrict_access_helper_execute.sql'])
   await pg.exec(await readFile(new URL('../supabase/'+path, import.meta.url), 'utf8'));

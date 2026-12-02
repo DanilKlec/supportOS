@@ -42,7 +42,7 @@ beforeAll(async () => {
  for (const [id, role] of [[admin, 'admin'], [support, 'support']])
   await pg.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)', [id, `${role}@example.com`, JSON.stringify({ role })]);
  await pg.exec(await readFile(new URL('../../supabase/schema.sql', import.meta.url), 'utf8'));
- await pg.exec(await migration('20260925031553_normalized_support_content'));
+ await pg.exec(await migration('20261008105546_normalized_support_content'));
  await pg.exec("insert into public.supportos_shared_content(id,data,version) values ('emails','[]',3),('bonuses','[]',3),('bonus-tools','[]',3)");
  // Reproduce the deployed state: read tables/revisions exist, but publish RPCs do not.
  await pg.exec(await migration('20261008114523_normalized_content_revisions'));

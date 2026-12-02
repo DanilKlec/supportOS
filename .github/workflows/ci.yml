@@ -29,6 +29,21 @@ jobs:
       - run: npm test -- --testTimeout=20000
       - run: npm run build
 
+  migrations:
+    # Compares supabase/migrations with the live project's history (read-only).
+    # Skipped until a SUPABASE_ACCESS_TOKEN repository secret is added.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node scripts/check-migrations.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
   visual:
     # Screenshots depend on fonts and the browser build, so baselines are only
     # comparable inside this exact image. Keep the tag in step with

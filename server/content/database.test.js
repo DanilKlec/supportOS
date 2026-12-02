@@ -45,7 +45,7 @@ it('publishes with current permissions, conflicts, atomic imports and audit',asy
  expect((await pg.query('select owner_id from supportos_personal_content')).rows).toEqual([{owner_id:admin}]);
  await pg.exec("delete from supportos_role_permissions where role_id='admin' and permission_id='projects.write'");
  await expect(save(admin,2)).rejects.toThrow('Нет права');
- await pg.exec(await readFile(new URL('../../supabase/shared-content.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../../supabase/migrations/20260911075217_shared_bonus_tools_and_import_conflicts.sql',import.meta.url),'utf8'));
  await expect(save(admin,2)).rejects.toThrow('Нет права');
  } finally {await pg.close();}
 },30000);
@@ -56,8 +56,8 @@ it('publishes normalized content atomically without changing the legacy document
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,raw_app_meta_data jsonb,raw_user_meta_data jsonb,is_anonymous boolean default false);create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
   await pg.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)',[admin,'admin@example.com',JSON.stringify({role:'admin'})]);
   await pg.exec(await readFile(new URL('../../supabase/schema.sql',import.meta.url),'utf8'));
-  await pg.exec(await readFile(new URL('../../supabase/migrations/20260925031553_normalized_support_content.sql',import.meta.url),'utf8'));
-  await pg.exec(await readFile(new URL('../../supabase/migrations/20260925050000_normalized_content_crud.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261008105546_normalized_support_content.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/unapplied/20260925050000_normalized_content_crud.sql',import.meta.url),'utf8'));
   await pg.exec(await readFile(new URL('../../supabase/migrations/20261009085144_safe_normalized_content_publication.sql',import.meta.url),'utf8'));
   await pg.exec('set role service_role');
   await expect(pg.query("insert into supportos_shared_content(id,data) values('emails','[]')")).rejects.toThrow('permission denied');
