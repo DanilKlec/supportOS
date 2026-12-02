@@ -20,18 +20,7 @@
       .dark #startup-retry { background: #c4c4cb; color: #101014; }
     </style>
 
-    <script>
-      (() => {
-        try {
-          const mode = localStorage.getItem("supportos-theme-mode") || localStorage.getItem("supportos-theme") || "dark";
-          const theme = mode === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
-          document.documentElement.classList.toggle("dark", theme !== "light");
-          document.documentElement.style.colorScheme = theme === "light" ? "light" : "dark";
-        } catch {
-          document.documentElement.classList.add("dark");
-        }
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
 
   <body class="bg-background text-foreground antialiased">

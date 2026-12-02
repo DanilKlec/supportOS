@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 import {
 	accessToken,
@@ -12,6 +13,16 @@ import {
 	userId,
 	users,
 } from "./data";
+
+// Every CSP the deployment sends, so a violation of it fails the test.
+const deploymentCsp = (
+	JSON.parse(readFileSync("vercel.json", "utf8")).headers as {
+		headers: { key: string; value: string }[];
+	}[]
+)
+	.flatMap((rule) => rule.headers)
+	.filter(({ key }) => key.startsWith("Content-Security-Policy"))
+	.flatMap(({ value }) => value.split(";").map((part) => part.trim()));
 
 type VisualAuth = "admin" | "support" | "anonymous" | "invalid";
 type Network = { reads: Set<string>; blocked: string[] };
@@ -218,12 +229,25 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 	page: async ({ page, network }, use) => {
 		void network; // Install network/auth fixture before navigation.
 		const errors: string[] = [];
+		const cspViolations: string[] = [];
 		page.on("pageerror", (error) => errors.push(error.name));
+		page.on("console", (message) => {
+			const directive = /Content Security Policy directive: "([^"]+)"/.exec(
+				message.text(),
+			)?.[1];
+			// Email previews carry their own stricter srcdoc CSP (images off until asked).
+			if (directive && deploymentCsp.includes(directive))
+				cspViolations.push(message.text());
+		});
 		await page.clock.setFixedTime(new Date(fixedTime));
 		await use(page);
 		expect(
 			errors,
 			"Screenshots must not accept an application crash as a baseline",
+		).toEqual([]);
+		expect(
+			cspViolations,
+			"The deployment CSP (vercel.json) must not block anything the app needs",
 		).toEqual([]);
 	},
 });
