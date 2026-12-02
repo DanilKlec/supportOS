@@ -136,6 +136,7 @@ function AgentEditor({ value, pending, onSave }: { value: AgentRule; pending: bo
 		<p className="text-muted">Смены повторяются каждую неделю. Пустой список означает приём в любое время.</p>
 		{agent.shifts.map((shift, index) => {
 			const update = (next: Partial<typeof shift>) => setAgent({ ...agent, shifts: agent.shifts.map((row, i) => i === index ? { ...row, ...next } : row) });
+			// biome-ignore lint/suspicious/noArrayIndexKey: shift rows have no id and are edited in place by position.
 			return <div key={index} className="flex flex-wrap items-center gap-2">
 				<select aria-label="День недели" className={field} value={shift.day} onChange={(event) => update({ day: Number(event.target.value) })}>{days.map((label, day) => <option key={label} value={day}>{label}</option>)}</select>
 				<input aria-label="Начало смены" required type="time" className={field} value={shift.start} onChange={(event) => update({ start: event.target.value })} />

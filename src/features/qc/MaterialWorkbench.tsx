@@ -59,7 +59,7 @@ export function MaterialWorkbench({
 		tree = useRef<HTMLUListElement>(null);
 	useEffect(() => {
 		const added = nodes.filter((n) => !known.current.has(n.id));
-		added.forEach((n) => known.current.add(n.id));
+		for (const n of added) known.current.add(n.id);
 		if (added.length)
 			setExpanded((old) => new Set([...old, ...added.map((n) => n.id)]));
 	}, [nodes]);
@@ -76,6 +76,7 @@ export function MaterialWorkbench({
 			const open = !!query || expanded.has(node.id),
 				NodeIcon = node.icon ?? (open ? FolderOpen : Folder);
 			return (
+				// biome-ignore lint/a11y/useFocusableInteractive: focus moves between the row's own buttons; a roving-tabindex tree is a separate change.
 				<li
 					key={node.id}
 					role="treeitem"
@@ -195,6 +196,7 @@ export function MaterialWorkbench({
 					<div className="library-tree-scroll">
 						<ul
 							ref={tree}
+							// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ul with role="tree" is the WAI-ARIA tree pattern.
 							role="tree"
 							aria-label={`Дерево: ${title}`}
 							className="library-tree"

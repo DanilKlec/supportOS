@@ -120,6 +120,7 @@ export function InvitationSettings() {
 					)}
 					{invitationFields.map(
 						({ key, label, limit, multiline, optional }) => (
+							// biome-ignore lint/a11y/noLabelWithoutControl: wraps a textarea or an input, chosen per field below.
 							<label className="ui-field" key={key}>
 								{label}
 								{multiline ? (

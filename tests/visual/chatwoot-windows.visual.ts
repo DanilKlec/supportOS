@@ -254,6 +254,17 @@ test("work in up to four independent chat windows", async ({
 		knowledge.binds[1].translations[0].content,
 	);
 	expect(publicMessages).toBe(0);
+	// Inserting a bind puts the caret after it on the next frame. Typing before
+	// that frame would land at the moved caret instead of replacing the text.
+	await expect
+		.poll(() =>
+			reply(21).evaluate(
+				(field: HTMLTextAreaElement) =>
+					document.activeElement === field &&
+					field.selectionStart === field.value.length,
+			),
+		)
+		.toBe(true);
 	await reply(21).fill("Черновик первого чата");
 	const openNote = () =>
 		pane(21)

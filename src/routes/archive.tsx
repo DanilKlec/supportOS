@@ -179,6 +179,7 @@ export function ArchivePage() {
 												</summary>
 												<div
 													className="mt-3 flex flex-wrap gap-1"
+													role="group"
 													aria-label={`Языки: ${getBindTitle(bind, language)}`}
 												>
 													{bind.translations.map((item) => (
