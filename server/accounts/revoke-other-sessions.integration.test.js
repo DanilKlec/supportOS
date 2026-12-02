@@ -165,7 +165,7 @@ beforeAll(async()=>{
   'migrations/20261007205438_restrict_access_helper_execute.sql','migrations/20261007210927_harden_all_supportos_relation_grants.sql','migrations/20261013102133_google_authenticator_auth.sql','migrations/20261013104812_optional_mfa_enrollment.sql'])
   await pg.exec(await readFile(new URL('../../supabase/'+path,import.meta.url),'utf8'));
  await pg.exec('create table public.supportos_content_revisions(id text primary key,updated_by uuid references public.supportos_users(id));');
- await pg.exec(await readFile(new URL('../../supabase/migrations/20261006214000_ai_feedback_reviews.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../../supabase/migrations/20261009052941_ai_feedback_reviews.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014111330_admin_account_management.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014112108_admin_password_session_completion.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014112652_admin_account_confirmation_dialog.sql',import.meta.url),'utf8'));

@@ -8,7 +8,7 @@ it('serializes AI edits, retains feedback and denies unprivileged database acces
   for(const [id,role] of [[admin,'admin'],[support,'support']])await pg.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)',[id,`${role}@example.test`,JSON.stringify({role})]);
   await pg.exec(await readFile(new URL('../../supabase/schema.sql',import.meta.url),'utf8'));
   await pg.exec("insert into supportos_role_permissions(role_id,permission_id) values('support','tools')");
-  await pg.exec(await readFile(new URL('../../supabase/migrations/20260913013915_admin_ai_runtime.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20260914072551_admin_ai_runtime.sql',import.meta.url),'utf8'));
   const permissions=(await pg.query('select supportos_rbac_context($1) ctx',[admin])).rows[0].ctx.permissions;
   expect(permissions).toEqual(expect.arrayContaining(['composer.use','translator.use','ai.rules','ai.tests','ai.playground','ai.publish']));
   const filtered=(await pg.query("select supportos_rbac_list_users('',1,'active','support') data")).rows[0].data;

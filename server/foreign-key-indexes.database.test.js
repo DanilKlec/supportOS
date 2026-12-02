@@ -47,8 +47,8 @@ beforeAll(async () => {
  await pg.exec(`insert into auth.users(id,email,raw_app_meta_data)
   select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
    'fixture-'||n||'@example.test','{"role":"support"}'::jsonb from generate_series(1,20) n`);
- for (const path of ['schema.sql','migrations/20260912194913_knowledge_signals.sql',
-  'migrations/20260913013915_admin_ai_runtime.sql',
+ for (const path of ['schema.sql','migrations/20260914072540_knowledge_signals.sql',
+  'migrations/20260914072551_admin_ai_runtime.sql',
   'migrations/20261007210927_harden_all_supportos_relation_grants.sql'])
   await pg.exec(await readFile(new URL('../supabase/'+path, import.meta.url), 'utf8'));
 

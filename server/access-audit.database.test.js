@@ -21,7 +21,7 @@ beforeAll(async()=>{
   create function auth.jwt() returns jsonb language sql as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
   grant usage on schema auth to authenticated;`);
  await pg.query("insert into auth.users(id,email,encrypted_password,raw_app_meta_data) values($1,'admin@example.test','synthetic-old-hash',$3),($2,'user@example.test','synthetic-old-hash',$4)",[actor,target,{role:'admin'},{role:'support'}]);
- for(const path of ['supabase/schema.sql','supabase/migrations/20260913013915_admin_ai_runtime.sql',
+ for(const path of ['supabase/schema.sql','supabase/migrations/20260914072551_admin_ai_runtime.sql',
   'supabase/migrations/20260923081810_telegram_registration.sql','supabase/migrations/20260923192252_telegram_login_2fa.sql',
   'supabase/migrations/20260923194400_telegram_password_confirmation.sql','supabase/migrations/20261007191041_login_security_history.sql',
   'supabase/migrations/20261007194247_telegram_critical_confirmation.sql','supabase/migrations/20261007203642_critical_security_access_audit.sql',

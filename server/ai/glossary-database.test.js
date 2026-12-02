@@ -12,11 +12,11 @@ it("backfills published terms and follows QC draft, publish and archive atomical
 			[admin, "admin@example.test", JSON.stringify({ role: "admin" })],
 		);
 		await pg.exec(await readFile(new URL("../../supabase/schema.sql", import.meta.url), "utf8"));
-		await pg.exec(await readFile(new URL("../../supabase/migrations/20260913013915_admin_ai_runtime.sql", import.meta.url), "utf8"));
+		await pg.exec(await readFile(new URL("../../supabase/migrations/20260914072551_admin_ai_runtime.sql", import.meta.url), "utf8"));
 		const published = { kind: "glossary", title: "KYC", content: "Проверка", language: "ru", enabled: true };
 		const entry = { id: "term-1", kind: "glossary", status: "published", ...published, published };
 		await pg.query("update supportos_ai_guidance set document=$1 where id='main'", [JSON.stringify({ entries: [entry], feedback: [] })]);
-		await pg.exec(await readFile(new URL("../../supabase/migrations/20261006132526_normalized_team_glossary.sql", import.meta.url), "utf8"));
+		await pg.exec(await readFile(new URL("../../supabase/migrations/20261009052938_normalized_team_glossary.sql", import.meta.url), "utf8"));
 		const terms = () => pg.query("select id,source,target,active from supportos_glossary_terms order by id");
 		expect((await terms()).rows).toEqual([{ id: "term-1", source: "KYC", target: "Проверка", active: true }]);
 		const save = (expected, operation, entries) => pg.query("select supportos_save_ai_runtime($1,$2,$3,$4)", [admin, expected, operation, JSON.stringify({ entries, feedback: [] })]);

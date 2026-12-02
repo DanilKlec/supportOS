@@ -4,7 +4,7 @@ import {expect,it} from 'vitest';
 it('uses current server roles for RLS, prevents escalation and isolates personal records',async()=>{
  const pg=new PGlite();try{
  await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,raw_app_meta_data jsonb);create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
- const sql=await readFile(new URL('../supabase/access-control.sql',import.meta.url),'utf8');await pg.exec(sql);await pg.exec(sql);
+ const sql=await readFile(new URL('../supabase/migrations/20260909195000_personal_accounts_access_control.sql',import.meta.url),'utf8');await pg.exec(sql);await pg.exec(sql);
  const id='11111111-1111-4111-8111-111111111111';
  await pg.query('insert into auth.users values($1,$2)',[id,JSON.stringify({role:'support'})]);
  await pg.exec(`insert into supportos_categories(id,name) values('shared','Shared');set role authenticated;set request.jwt.claim.sub='${id}';`);

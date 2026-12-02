@@ -12,7 +12,7 @@ it('isolates feedback, toggles once per user, and denies direct writes and block
  await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,raw_app_meta_data jsonb,raw_user_meta_data jsonb,is_anonymous boolean default false);create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
  for(const id of [actor,other])await pg.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)',[id,'support@example.com',JSON.stringify({role:'support'})]);
  await pg.exec(await readFile(new URL('../supabase/schema.sql',import.meta.url),'utf8'));
- const sql=await readFile(new URL('../supabase/migrations/20260912194913_knowledge_signals.sql',import.meta.url),'utf8');await pg.exec(sql);await pg.exec(sql);
+ const sql=await readFile(new URL('../supabase/migrations/20260914072540_knowledge_signals.sql',import.meta.url),'utf8');await pg.exec(sql);await pg.exec(sql);
  await pg.exec("insert into supportos_categories(id,name) values('test','Test');insert into supportos_binds(id,slug,category_id) values('test','test','test');");
  const call=async(who,operation,payload)=>(await pg.query('select supportos_knowledge_signal($1,$2,$3) value',[who,operation,JSON.stringify(payload)])).rows[0].value;
  expect(await call(actor,'feedback',{bindId:'test',kind:'helpful'})).toEqual({kind:'helpful'});

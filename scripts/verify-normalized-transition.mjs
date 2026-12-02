@@ -26,10 +26,10 @@ try {
  const legacyBefore=(await pg.query('select * from supportos_shared_content order by id')).rows;
  const bindsBefore=(await pg.query('select id,slug,translations,tags from supportos_binds order by id')).rows;
  for (const name of [
-  '20260925031553_normalized_support_content.sql',
-  '20260925034948_backfill_normalized_support_content.sql',
-  '20260925040616_map_legacy_knowledge_structure.sql',
-  '20260925050000_normalized_content_crud.sql',
+  '20261008105546_normalized_support_content.sql',
+  '20261008105550_backfill_normalized_support_content.sql',
+  '20261008105611_map_legacy_knowledge_structure.sql',
+  '../unapplied/20260925050000_normalized_content_crud.sql',
  ]) await pg.exec(await migration(`migrations/${name}`));
  assert.deepEqual((await pg.query('select * from supportos_shared_content order by id')).rows,legacyBefore);
  assert.deepEqual((await pg.query('select id,slug,translations,tags from supportos_binds order by id')).rows,bindsBefore);

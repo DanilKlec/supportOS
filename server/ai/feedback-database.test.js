@@ -8,7 +8,7 @@ it("keeps feedback reviews server-only with RLS and a verified actor FK", async 
 	try {
 		await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); grant usage on schema public to service_role;");
 		await pg.query("insert into auth.users values ($1)", [actor]);
-		await pg.exec(await readFile(new URL("../../supabase/migrations/20261006214000_ai_feedback_reviews.sql", import.meta.url), "utf8"));
+		await pg.exec(await readFile(new URL("../../supabase/migrations/20261009052941_ai_feedback_reviews.sql", import.meta.url), "utf8"));
 		expect((await pg.query("select relrowsecurity from pg_class where oid='public.supportos_ai_feedback_reviews'::regclass")).rows[0].relrowsecurity).toBe(true);
 		await pg.exec("set role service_role");
 		await pg.query("insert into public.supportos_ai_feedback_reviews(id,comment,answer_ref,actor_id) values ('synthetic-review','Не тот язык','synthetic-answer-hash',$1)", [actor]);

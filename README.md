@@ -154,6 +154,7 @@ src/
   store/             Zustand-хранилища
   widgets/           крупные блоки интерфейса
 supabase/schema.sql  схема БД и RLS-политики
+supabase/migrations  все миграции, применённые к продовой базе (сверяет scripts/check-migrations.mjs)
 ```
 
 Файл `src/routeTree.gen.ts` создаётся автоматически TanStack Router и не должен редактироваться вручную.

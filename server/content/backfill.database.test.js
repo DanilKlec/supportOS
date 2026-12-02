@@ -19,8 +19,8 @@ it('backfills existing DB documents without changing legacy content and is repea
   };
   for (const [id,data] of Object.entries(documents)) await pg.query('insert into supportos_shared_content(id,data,version) values($1,$2,7)',[id,JSON.stringify(data)]);
   const before=(await pg.query('select * from supportos_shared_content order by id')).rows;
-  await pg.exec(await sql('migrations/20260925031553_normalized_support_content.sql'));
-  const backfill=await sql('migrations/20260925034948_backfill_normalized_support_content.sql');
+  await pg.exec(await sql('migrations/20261008105546_normalized_support_content.sql'));
+  const backfill=await sql('migrations/20261008105550_backfill_normalized_support_content.sql');
   await pg.exec(backfill);
   const counts=async()=> (await pg.query(`select (select count(*)::int from supportos_projects) projects,
    (select count(*)::int from supportos_project_emails) emails,
@@ -34,7 +34,7 @@ it('backfills existing DB documents without changing legacy content and is repea
   expect((await pg.query('select min_deposit_amount from supportos_welcome_bonuses')).rows[0].min_deposit_amount).toBe('0');
   await pg.exec(backfill);
   expect(await counts()).toEqual({projects:1,emails:2,bonuses:1,translations:2,rules:1,currency_rows:1,currency_values:2});
-  await pg.exec(await sql('migrations/20260925050000_normalized_content_crud.sql'));
+  await pg.exec(await sql('unapplied/20260925050000_normalized_content_crud.sql'));
   expect((await pg.query('select * from supportos_shared_content order by id')).rows).toEqual(before);
   expect((await pg.query('select version from supportos_content_revisions')).rows.every(row=>row.version===7)).toBe(true);
   await pg.exec('set role authenticated');
