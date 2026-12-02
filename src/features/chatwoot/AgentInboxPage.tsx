@@ -1473,6 +1473,7 @@ function ConversationPane({
 		const page = latestMessagesQuery.data.payload ?? latestMessagesQuery.data.data?.payload ?? latestMessagesQuery.data.messages ?? [];
 		if (page.length < 20) setHasOlderMessages(false);
 	}, [latestMessagesQuery.data]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: new messages and the private-notes filter change the scroll height, so the view is re-pinned to the bottom.
 	useLayoutEffect(() => {
 		const viewport = messageViewport.current;
 		if (!visible || !viewport || (latestMessageId == null && !latestCoachingId)) return;
@@ -1991,6 +1992,7 @@ function ConversationPane({
 					{selectedFiles.length > 0 && (
 						<div className="mb-2 flex flex-wrap gap-2">
 							{selectedFiles.map((file, index) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: two picked files can share name and timestamp; position tells them apart.
 								<div key={`${file.name}-${file.lastModified}-${index}`} className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs">
 									<FileText size={13} className="shrink-0 text-accent" />
 									<span className="max-w-56 truncate">{file.name}</span>
@@ -2080,9 +2082,11 @@ function ConversationPane({
 												</button>
 											))}
 										</div>
+										{/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the label is only set together with role="listbox" in slash mode. */}
 										<div id={bindOptionsId} role={slash ? "listbox" : undefined} aria-label={slash ? "Быстрые бинды" : undefined} className="max-h-52 overflow-y-auto">
 											{filteredBinds.length ? (
 												filteredBinds.map((bind, index) => (
+													// biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-selected is only set together with role="option" in slash mode.
 													<button
 														key={bind.id}
 														id={`${bindOptionsId}-${index}`}
@@ -2330,13 +2334,14 @@ function CustomFieldValue({ definition, value, subjectId, conversationId, contac
 			]);
 		},
 	});
+	const fieldId = useId();
 	const className = "h-8 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-[11px] outline-none focus:border-accent/60 disabled:opacity-60";
 	const type = definition.attribute_display_type;
 	return (
 		<div className="min-w-0">
-			<label className="mb-1 block truncate text-[10px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
+			<label htmlFor={fieldId} className="mb-1 block truncate text-[10px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
 			<div className="flex min-w-0 items-center gap-1.5">
-				{type === 7 ? <select disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">Нет</option><option value="true">Да</option></select> : type === 6 ? <select disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">Не выбрано</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Не заполнено" className={className} />}
+				{type === 7 ? <select id={fieldId} disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">Нет</option><option value="true">Да</option></select> : type === 6 ? <select id={fieldId} disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">Не выбрано</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input id={fieldId} disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Не заполнено" className={className} />}
 				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[10px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : "Сохранить"}</button>}
 			</div>
 			{save.isError && <p role="alert" className="mt-1 text-[10px] chat-text-danger">{save.error instanceof Error ? save.error.message : "Не удалось сохранить"}</p>}

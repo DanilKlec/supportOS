@@ -22,8 +22,6 @@ jobs:
       - name: Load production API entry points as JavaScript
         run: node --no-experimental-strip-types --input-type=module -e "await import('./api/accounts/index.js'); await import('./api/chatwoot/index.js');"
       - name: Biome
-        # Existing repository-wide lint findings are still being migrated.
-        continue-on-error: true
         run: npm run lint -- --diagnostic-level=error
       - name: Format server authentication and storage
         run: npm run format -- server/_auth.ts server/_rbac.ts server/mfa.ts server/supabase-rest.ts

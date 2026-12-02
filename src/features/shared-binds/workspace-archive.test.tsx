@@ -129,7 +129,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
-	clients.forEach((client) => client.clear());
+	for (const client of clients) client.clear();
 	clients = [];
 	useKnowledgeStore.setState(initial);
 	useAuthStore.setState(initialAuth);

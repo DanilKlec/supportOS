@@ -354,6 +354,7 @@ export function CreateUser({
 			(role) => selected.includes(role.id) && role.permissions.includes("work"),
 		);
 	const linkChatwoot = canLink && configureChatwoot;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: directoryAttempt is the retry counter: bumping it reloads the directory.
 	useEffect(() => {
 		if (!linkChatwoot) return;
 		let current = true;

@@ -216,6 +216,7 @@ export function AuthenticatorForm({
 							<div className="grid w-full max-w-md grid-cols-6 gap-2 sm:gap-3">
 								{digits.map((digit, index) => (
 									<input
+										// biome-ignore lint/suspicious/noArrayIndexKey: the six code cells are fixed positions.
 										key={`digit-${index + 1}`}
 										ref={(input) => {
 											inputs.current[index] = input;

@@ -531,6 +531,7 @@ export function TreeNode({
 	);
 
 	return (
+		// biome-ignore lint/a11y/useFocusableInteractive: focus moves between the row's own buttons; a roving-tabindex tree is a separate change.
 		<div
 			role="treeitem"
 			aria-label={name}
@@ -538,6 +539,7 @@ export function TreeNode({
 			aria-selected={selected}
 			aria-expanded={node.type !== "bind" ? expanded : undefined}
 		>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: drop target for pointer drag; keyboard users move items from the row menu. */}
 			<div
 				className={`workspace-tree-row${selected ? " is-selected" : ""}${bindSelected ? " is-checked" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drop-target" : ""}`}
 				style={{ paddingLeft: 8 + level * 10 }}
@@ -593,11 +595,11 @@ export function TreeNode({
 					<span>{name}</span>
 				</button>
 				{node.type !== "bind" && (
-					<small
-						className="workspace-tree-count"
-						aria-label={`Материалов: ${countTreeBinds(node.children)}`}
-					>
-						{countTreeBinds(node.children)}
+					<small className="workspace-tree-count">
+						<span aria-hidden="true">{countTreeBinds(node.children)}</span>
+						<span className="sr-only">
+							Материалов: {countTreeBinds(node.children)}
+						</span>
 					</small>
 				)}
 
@@ -608,6 +610,7 @@ export function TreeNode({
 				)}
 
 				{node.type !== "category" && (
+					// biome-ignore lint/a11y/noStaticElementInteractions: pointer drag handle; keyboard users move items from the row menu.
 					<span
 						className="workspace-tree-drag"
 						title={`Перетащить: ${name}`}

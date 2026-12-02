@@ -203,6 +203,7 @@ function EmployeeLibraryCanvas({
 		}
 		path.push(...chain);
 	}
+	// biome-ignore lint/correctness/useExhaustiveDependencies: expands newly loaded categories once per fetch; data is rebuilt every render.
 	useEffect(() => {
 		const added = data.categories.filter((c) => !known.current.has(c.id));
 		for (const c of added) known.current.add(c.id);
@@ -465,6 +466,7 @@ function EmployeeLibraryCanvas({
 							aria-label="Расположение материала"
 						>
 							{path.map((part, i) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: breadcrumb steps are identified by their depth.
 								<span key={i}>
 									{i > 0 && <ChevronRight size={12} />}
 									<button
@@ -594,6 +596,7 @@ function EmployeeLibraryCanvas({
 								)}
 								<div
 									className="library-language-tabs"
+									role="group"
 									aria-label="Язык материала"
 								>
 									{languages.map((l) => (

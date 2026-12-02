@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Plus, Save, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { InboxModal } from "./InboxModal";
 import {
 	type ChatwootCustomAttributeDefinition,
@@ -70,6 +70,8 @@ export function CustomAttributesDialog({ onClose }: { onClose: () => void }) {
 		},
 	});
 	const items = definitions.data?.payload ?? [];
+	const fieldId = useId();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: switching between contact and conversation fields must close the open editor.
 	useEffect(() => {
 		setDraft(null);
 		setDeleteId(null);
@@ -104,13 +106,13 @@ export function CustomAttributesDialog({ onClose }: { onClose: () => void }) {
 					</div>
 					<div className="supportos-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-3 sm:p-5">
 						{draft ? <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }} className="space-y-4">
-							<div><label className="mb-1.5 block text-xs font-medium">Название поля</label><input autoFocus value={draft.attribute_display_name} onChange={(event) => setName(event.target.value)} maxLength={80} required placeholder="Например, ID игрока" className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent/60" /></div>
-							<div><label className="mb-1.5 block text-xs font-medium">Ключ (API)</label><input value={draft.attribute_key} onChange={(event) => update("attribute_key", event.target.value)} maxLength={40} required pattern="[A-Za-z][A-Za-z0-9_]{0,39}" placeholder="player_id" className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs outline-none focus:border-accent/60" /><p className="mt-1 text-[10px] text-muted">Только латиница, цифры и подчёркивание; первый символ — буква.</p></div>
-							<div><label className="mb-1.5 block text-xs font-medium">Тип поля</label><select value={draft.attribute_display_type} onChange={(event) => update("attribute_display_type", Number(event.target.value))} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent/60">{displayTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-							{draft.attribute_display_type === 6 && <div><label className="mb-1.5 block text-xs font-medium">Варианты списка</label><textarea value={draft.attribute_values.join("\n")} onChange={(event) => update("attribute_values", event.target.value.split("\n"))} rows={4} placeholder={"Одна опция на строку\nRU\nEN"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent/60" /></div>}
-							<div><label className="mb-1.5 block text-xs font-medium">Описание</label><textarea value={draft.attribute_description} onChange={(event) => update("attribute_description", event.target.value)} maxLength={500} rows={3} placeholder="Подсказка для оператора" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent/60" /></div>
+							<div><label htmlFor={`${fieldId}-name`} className="mb-1.5 block text-xs font-medium">Название поля</label>{/* biome-ignore lint/a11y/noAutofocus: first field of a modal form */}<input id={`${fieldId}-name`} autoFocus value={draft.attribute_display_name} onChange={(event) => setName(event.target.value)} maxLength={80} required placeholder="Например, ID игрока" className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent/60" /></div>
+							<div><label htmlFor={`${fieldId}-key`} className="mb-1.5 block text-xs font-medium">Ключ (API)</label><input id={`${fieldId}-key`} value={draft.attribute_key} onChange={(event) => update("attribute_key", event.target.value)} maxLength={40} required pattern="[A-Za-z][A-Za-z0-9_]{0,39}" placeholder="player_id" className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs outline-none focus:border-accent/60" /><p className="mt-1 text-[10px] text-muted">Только латиница, цифры и подчёркивание; первый символ — буква.</p></div>
+							<div><label htmlFor={`${fieldId}-type`} className="mb-1.5 block text-xs font-medium">Тип поля</label><select id={`${fieldId}-type`} value={draft.attribute_display_type} onChange={(event) => update("attribute_display_type", Number(event.target.value))} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent/60">{displayTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+							{draft.attribute_display_type === 6 && <div><label htmlFor={`${fieldId}-values`} className="mb-1.5 block text-xs font-medium">Варианты списка</label><textarea id={`${fieldId}-values`} value={draft.attribute_values.join("\n")} onChange={(event) => update("attribute_values", event.target.value.split("\n"))} rows={4} placeholder={"Одна опция на строку\nRU\nEN"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent/60" /></div>}
+							<div><label htmlFor={`${fieldId}-description`} className="mb-1.5 block text-xs font-medium">Описание</label><textarea id={`${fieldId}-description`} value={draft.attribute_description} onChange={(event) => update("attribute_description", event.target.value)} maxLength={500} rows={3} placeholder="Подсказка для оператора" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent/60" /></div>
 							{save.isError && <p role="alert" className="text-xs chat-text-danger">{save.error instanceof Error ? save.error.message : "Не удалось сохранить поле"}</p>}
-							<div className="flex justify-end gap-2 border-t border-border pt-3"><button type="button" onClick={() => setDraft(null)} className="rounded-lg border border-border px-3 py-2 text-xs">Отмена</button><button disabled={save.isPending} className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50"><Save size={13} />{save.isPending ? "Сохраняем…" : "Сохранить"}</button></div>
+							<div className="flex justify-end gap-2 border-t border-border pt-3"><button type="button" onClick={() => setDraft(null)} className="rounded-lg border border-border px-3 py-2 text-xs">Отмена</button><button type="submit" disabled={save.isPending} className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50"><Save size={13} />{save.isPending ? "Сохраняем…" : "Сохранить"}</button></div>
 						</form> : <div className="flex h-full min-h-48 flex-col items-center justify-center text-center"><div className="grid size-12 place-items-center rounded-2xl border border-border bg-background text-muted"><Save size={19} /></div><p className="mt-3 text-sm font-medium">Выберите поле или создайте новое</p><p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">Поля диалога относятся к одному обращению. Поля игрока общие для всех его обращений.</p></div>}
 					</div>
 				</div>
