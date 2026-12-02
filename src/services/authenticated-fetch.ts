@@ -12,6 +12,10 @@ export async function authenticatedFetch(
 	)
 		return fetch(input, init);
 	const headers = new Headers(init?.headers);
+	const instance = import.meta.env.SUPPORTOS_CHATWOOT_INSTANCE;
+	if (instance && ["/api/chatwoot", "/api/accounts"].includes(url.pathname)) {
+		headers.set("X-SupportOS-Chatwoot-Instance", instance);
+	}
 	headers.set(
 		"Authorization",
 		`Bearer ${await supabaseService.getAccessToken()}`,

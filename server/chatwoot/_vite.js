@@ -1,9 +1,14 @@
 import { loadEnv } from 'vite';
 import handler from './_http.js';
+import { chatwootInstance } from './instance.js';
 
 export function chatwootPlugin() {
 	return {
 		name: 'supportos-chatwoot-api',
+		config(config, { mode }) {
+			const env = loadEnv(mode, config.envDir ?? config.root ?? process.cwd(), 'CHATWOOT_');
+			return { define: { 'import.meta.env.SUPPORTOS_CHATWOOT_INSTANCE': JSON.stringify(chatwootInstance(env)) } };
+		},
 		configureServer(server) {
 			const env = loadEnv(server.config.mode, server.config.root, '');
 			for (const [key, value] of Object.entries(env)) {

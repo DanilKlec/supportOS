@@ -12,6 +12,7 @@ import { activityBySite, cachedSnapshot, countConnectedBots } from './activity.j
 import { readPersonalToken, removePersonalToken, savePersonalToken } from './personal-profiles.js';
 import { addVipProfile, chooseVipChatIdentity, departmentId, disableVipProfile, getVipChatIdentity, getVipProfiles, isVipTeam, listVipProfiles, reserveManagedVipProfile, vipAliases, vipProfileName, vipProfileToken, withVipProfileEdit } from './vip-profiles.js';
 import { createManagedVipUser, ensureManagedVipAgent, isManagedVipEmail } from './vip-provisioning.js';
+import { chatwootEnvironment, requireChatwootInstance } from './instance.js';
 
 const activityCache = new Map();
 const teamStatusCache = new Map();
@@ -29,6 +30,8 @@ const json = (res, status, body) => {
 };
 
 export function config(env = process.env) {
+	if (env.CHATWOOT_CUTOVER_PAUSE === '1') return null;
+	env = chatwootEnvironment(env);
 	const base = (env.CHATWOOT_BASE_URL ?? '').trim().replace(/\/+$/, '');
 	const accountId = (env.CHATWOOT_ACCOUNT_ID ?? '').trim();
 	const token = (env.CHATWOOT_ACCESS_TOKEN ?? '').trim();
@@ -271,6 +274,7 @@ export function normalizeStaffChatwoot(setup) {
 }
 
 export async function provisionStaffChatwoot(env, cfg, { actorId, userId, email, name, setup }) {
+	env = chatwootEnvironment(env);
 	const { agent } = await ensureChatwootAgent(cfg, email, setup.name || name.slice(0, 100) || email.split('@')[0].slice(0, 100));
 	const id = Number(agent?.id ?? agent?.payload?.id);
 	if (!validChatId(id)) throw chatwootError('Chatwoot не подтвердил создание агента');
@@ -1036,6 +1040,7 @@ export default async function handler(req, res) {
 	try {
 		const url = new URL(req.url ?? '/', 'http://localhost');
 		const action = url.searchParams.get('action') ?? 'health';
+		if (action !== 'routing-tick' && action !== 'widget-config') requireChatwootInstance(req, process.env);
 		if (action === 'routing-tick') {
 			if (req.method !== 'POST') return json(res, 405, { error: 'Метод не поддерживается' });
 			const authorization = req.headers?.authorization ?? '';
@@ -1109,7 +1114,7 @@ export default async function handler(req, res) {
 			const cfg = config();
 			if (!cfg) return json(res, 200, { configured: false });
 			const lastEvent = Promise.resolve().then(() =>
-				db(serverConfig(), 'supportos_chatwoot_webhook_events?select=received_at&order=received_at.desc&limit=1'),
+				db(serverConfig(), `supportos_chatwoot_webhook_events?select=received_at&account_id=eq.${cfg.accountId}&order=received_at.desc&limit=1`),
 			).catch(() => []);
 			const [, events, nativeAutoTranslate] = await Promise.all([
 				api(cfg, '/profile'), lastEvent, nativeAutoTranslateEnabled(cfg).catch(() => false),
@@ -1119,7 +1124,7 @@ export default async function handler(req, res) {
 		}
 		const cfg = config();
 		if (!cfg) return json(res, 503, { error: 'Добавьте CHATWOOT_BASE_URL, CHATWOOT_ACCOUNT_ID и CHATWOOT_ACCESS_TOKEN в серверные переменные окружения' });
-		const env = serverConfig(process.env);
+		const env = serverConfig(chatwootEnvironment(process.env));
 		const prefix = `/accounts/${cfg.accountId}/conversations`;
 		const supervisionContext = { env, account: cfg.accountId, userId: user.id, upstream: (path, options) => api(cfg, path, options) };
 		if (action === 'active-overview' && req.method === 'GET')
@@ -1459,7 +1464,7 @@ export default async function handler(req, res) {
 		if (action === 'webhook-secret' && ['GET', 'POST'].includes(req.method)) {
 			if (req.method === 'GET') {
 				const saved = (await db(env, 'supportos_chatwoot_webhook_config?select=updated_at&id=eq.main&limit=1'))?.[0];
-				const recent = saved && (await db(env, `supportos_chatwoot_webhook_events?select=received_at&received_at=gte.${encodeURIComponent(saved.updated_at)}&order=received_at.desc&limit=1`))?.[0];
+				const recent = saved && (await db(env, `supportos_chatwoot_webhook_events?select=received_at&account_id=eq.${cfg.accountId}&received_at=gte.${encodeURIComponent(saved.updated_at)}&order=received_at.desc&limit=1`))?.[0];
 				return json(res, 200, { configured: Boolean(saved), lastReceivedAt: recent?.received_at ?? null });
 			}
 			if (body.connect === true && process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production')

@@ -51,6 +51,7 @@ async function saveEvent(env, event) {
 
 export default async function chatwootWebhook(req, res) {
 	if (req.method !== 'POST') return respond(res, 405, { error: 'Method not allowed' });
+	if (process.env.CHATWOOT_CUTOVER_PAUSE === '1') return respond(res, 503, { error: 'Chatwoot is paused for a cutover' });
 	try {
 		const bytes = await readBytes(req, MAX_BODY_BYTES);
 		if (!bytes.length || bytes.length > MAX_BODY_BYTES) return respond(res, 413, { error: 'Webhook payload is empty or too large' });

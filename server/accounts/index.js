@@ -4,6 +4,7 @@ import {can} from '../../shared/access.js';
 import {changeAccess,loadAccess} from '../_rbac.js';
 import {chatCapabilities} from '../../shared/chatwoot-access.js';
 import {config as chatwootConfig,normalizeStaffChatwoot,provisionStaffChatwoot} from '../chatwoot/index.js';
+import {chatwootInstance,requireChatwootInstance} from '../chatwoot/instance.js';
 import {config,db,allRows} from '../supabase-rest.js';
 import {displayIdentity} from '../../shared/login-identity.js';
 import {criticalAction,criticalSpec,executeCritical} from '../critical-confirmation.js';
@@ -44,6 +45,8 @@ async function sendStaffInvitation(env, actor, user, name, redirectTo) {
  let warning;
  if (setup) {
   const cfg = chatwootConfig(env);
+  if ((setup.instance || env.CHATWOOT_REQUIRE_CLIENT_INSTANCE === '1') && setup.instance !== chatwootInstance(env))
+   return { invited: false, warning: 'Настройки приглашения относятся к другому Chatwoot. Обновите настройки агента.' };
   if (!cfg || !chatCapabilities(actor.access).manageProjects)
    return { invited: false, warning: 'Сотрудник создан. Для настройки Chatwoot и повторной отправки приглашения нужен администратор чатов.' };
   try {
@@ -190,6 +193,7 @@ export default async function handler(req,res) {
    const redirectTo=inviteRedirect(env);
    const invitation=await pendingInvitation(env,actor,body.id);
    if(!invitation.pending||invitation.access.status!=='active')throw fail('Повторная отправка доступна для активных сотрудников, которые ещё не подтвердили почту',409);
+   if(invitation.user.app_metadata?.supportos_chatwoot_pending) requireChatwootInstance(req,env);
    if(invitation.user.app_metadata?.supportos_chatwoot_pending&&!invitation.access.permissions.includes('work')) throw fail('Для подключения Chatwoot сотруднику нужен доступ к чатам',409);
    return send(200,await sendStaffInvitation(env,actor,invitation.user,invitation.access.display_name??'',redirectTo));
   }
@@ -209,6 +213,8 @@ export default async function handler(req,res) {
     if(!chatCapabilities(actor.access).manageProjects)throw fail('Настройка Chatwoot доступна администраторам чатов',403);
     if(!data.roles.some(role=>body.roles.includes(role.id)&&role.permissions.includes('work')))throw fail('Выберите роль с доступом к чатам');
     if(!chatwootConfig(env))throw fail('Подключите Chatwoot перед созданием агента',503);
+    requireChatwootInstance(req,env);
+    setup.instance=chatwootInstance(env);
    }
    if(body.confirmed!==true)throw fail('Подтвердите создание аккаунта во всплывающем окне',400);
    const requestId=randomUUID(),metadata=securityMetadata(req,env);
