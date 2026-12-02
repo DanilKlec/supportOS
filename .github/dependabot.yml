@@ -1,0 +1,38 @@
+# Weekly dependency updates, grouped so each week brings at most a few PRs.
+# Every PR runs the full CI (verify, visual, migrations) before merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Bucharest
+    open-pull-requests-limit: 5
+    groups:
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+    ignore:
+      # The visual job runs in mcr.microsoft.com/playwright:<version>, and the
+      # screenshots depend on that image. Update the package, the image in
+      # .github/workflows/ci.yml and the baselines together, by hand.
+      - dependency-name: "@playwright/test"
+      # Biome is pinned to match the $schema version in biome.json.
+      - dependency-name: "@biomejs/biome"
+        update-types: [version-update:semver-minor, version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Bucharest
+    groups:
+      actions:
+        patterns: ["*"]
