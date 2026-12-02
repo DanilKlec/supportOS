@@ -4,12 +4,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-background: #e8eff5;
-  --color-foreground: #192e43;
-  --color-surface: #f6faff;
-  --color-surface-elevated: #dfeaf3;
-  --color-border: #b3c6d7;
-  --color-muted: #4b6277;
+  --color-background: #eeeeef;
+  --color-foreground: #202024;
+  --color-surface: #fafafb;
+  --color-surface-elevated: #e2e2e5;
+  --color-border: #c8c8cd;
+  --color-muted: #585861;
   --color-accent: #1d4ed8;
   --color-accent-foreground: #ffffff;
   --color-success: #147550;
@@ -29,12 +29,12 @@
 }
 
 .dark {
-  --color-background: #101b2b;
-  --color-foreground: #edf5ff;
-  --color-surface: #203045;
-  --color-surface-elevated: #2c4058;
-  --color-border: #42576d;
-  --color-muted: #afc1d4;
+  --color-background: #131316;
+  --color-foreground: #f1f1f3;
+  --color-surface: #202024;
+  --color-surface-elevated: #2a2a30;
+  --color-border: #3d3d46;
+  --color-muted: #b5b5be;
   --color-accent: #60a5fa;
   --color-accent-foreground: #101426;
   --color-success: #6cdda8;
@@ -104,9 +104,11 @@ textarea {
 .supportos-tree-scroll { scrollbar-gutter: stable; }
 .dark { color-scheme: dark; }
 
+:root { --workspace-glow: var(--color-accent); }
 html[data-palette="glass"] {
-  --glass-wash: radial-gradient(ellipse at 6% 0%, rgb(78 171 181 / 18%), transparent 54%),
-    radial-gradient(ellipse at 95% 12%, rgb(138 121 208 / 18%), transparent 52%);
+  --workspace-glow: var(--color-muted);
+  --glass-wash: radial-gradient(ellipse at 9% 0%, color-mix(in srgb, var(--workspace-glow) 13%, transparent), transparent 56%),
+    radial-gradient(ellipse at 95% 20%, color-mix(in srgb, var(--workspace-glow) 7%, transparent), transparent 53%);
   --glass-panel: color-mix(in srgb, var(--color-surface) 78%, transparent);
   --glass-sheen: linear-gradient(120deg, rgb(255 255 255 / 9%), transparent 48%);
 }
@@ -161,7 +163,7 @@ input { accent-color: var(--color-accent); }
 .login-input::placeholder { color: var(--color-muted); font-size: 14px; }
 .login-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb,var(--color-accent) 12%,transparent); }
 .login-input:disabled { opacity: .5; }
-.app-shell { --ui-page-gap:20px; position:relative; isolation:isolate; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:radial-gradient(circle at 70% -20%,color-mix(in srgb,var(--color-accent) 6%,transparent),transparent 32%),var(--color-background); }
+.app-shell { --ui-page-gap:20px; position:relative; isolation:isolate; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:radial-gradient(circle at 70% -20%,color-mix(in srgb,var(--workspace-glow) 6%,transparent),transparent 32%),var(--color-background); }
 .auth-surface { --ui-control-height:var(--auth-control-height); --ui-control-radius:var(--auth-control-radius); }
 .auth-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:var(--auth-control-height); padding:12px 16px; border-radius:var(--auth-control-radius); font-size:14px; line-height:20px; max-width:100%; overflow-wrap:anywhere; }
 .auth-button svg { width:16px; height:16px; flex-shrink:0; }
@@ -170,9 +172,9 @@ input { accent-color: var(--color-accent); }
 .login-headline { background: linear-gradient(135deg, var(--color-foreground) 25%, var(--color-accent) 90%); background-clip: text; color: transparent; }
 .login-feature { border: 1px solid #ffffff0d; border-radius: 16px; padding: 16px; background: #ffffff02; }
 .ambient-background { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
-.ambient-glow { position: absolute; width: min(850px, 100vw); aspect-ratio: 1; border-radius: 50%; opacity: .5; animation: ambient-drift 24s ease-in-out infinite alternate; background: radial-gradient(circle, color-mix(in srgb,var(--color-accent) 16%,transparent) 0%, color-mix(in srgb,var(--color-accent) 6%,transparent) 35%, transparent 65%); }
+.ambient-glow { position: absolute; width: min(850px, 100vw); aspect-ratio: 1; border-radius: 50%; opacity: .5; animation: ambient-drift 24s ease-in-out infinite alternate; background: radial-gradient(circle, color-mix(in srgb,var(--workspace-glow) 16%,transparent) 0%, color-mix(in srgb,var(--workspace-glow) 6%,transparent) 35%, transparent 65%); }
 .ambient-glow-one { left: -20%; top: -35%; }
-.ambient-glow-two { right: -25%; bottom: -55%; animation-delay: -12s; background: radial-gradient(circle, color-mix(in srgb,var(--color-accent) 12%,transparent), transparent 65%); }
+.ambient-glow-two { right: -25%; bottom: -55%; animation-delay: -12s; background: radial-gradient(circle, color-mix(in srgb,var(--workspace-glow) 12%,transparent), transparent 65%); }
 .ambient-grid { position: absolute; inset: 0; background-image: linear-gradient(#ffffff04 1px, transparent 1px), linear-gradient(90deg, #ffffff04 1px, transparent 1px); background-size: 72px 72px; mask-image: linear-gradient(145deg, black, transparent 70%); }
 .login-scene .ambient-glow { opacity: 1; width: min(1100px, 130vw); }
 .login-scene .ambient-glow-one { left: -15%; top: -35%; }

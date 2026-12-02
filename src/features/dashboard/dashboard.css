@@ -4,7 +4,7 @@
 	overflow: auto;
 	background: radial-gradient(
 		ellipse at 48% 0%,
-		color-mix(in srgb, var(--color-accent) 8%, transparent),
+		color-mix(in srgb, var(--workspace-glow) 8%, transparent),
 		transparent 46%
 	);
 }
@@ -24,18 +24,22 @@
 	overflow: hidden;
 	padding: clamp(20px, 3vw, 40px);
 	border: 1px solid
-		color-mix(in srgb, var(--color-accent) 23%, var(--color-border));
+		color-mix(in srgb, var(--workspace-glow) 23%, var(--color-border));
 	border-radius: 24px;
 	background:
 		radial-gradient(
 			ellipse at 5% 20%,
-			color-mix(in srgb, var(--color-accent) 18%, transparent),
+			color-mix(in srgb, var(--workspace-glow) 18%, transparent),
 			transparent 72%
 		),
 		linear-gradient(
 			120deg,
-			var(--color-surface),
-			color-mix(in srgb, var(--color-accent) 8%, var(--color-surface))
+			var(--glass-panel, var(--color-surface)),
+			color-mix(
+				in srgb,
+				var(--workspace-glow) 8%,
+				var(--glass-panel, var(--color-surface))
+			)
 		);
 	box-shadow: 0 14px 38px
 		color-mix(in srgb, var(--color-background) 38%, transparent);
@@ -46,7 +50,7 @@
 	inset: 0;
 	pointer-events: none;
 	background-image: radial-gradient(
-		color-mix(in srgb, var(--color-accent) 30%, transparent) 1px,
+		color-mix(in srgb, var(--workspace-glow) 30%, transparent) 1px,
 		transparent 1px
 	);
 	background-size: 18px 18px;
@@ -193,7 +197,7 @@
 	border-radius: 14px;
 	background: linear-gradient(
 		145deg,
-		color-mix(in srgb, var(--color-accent) 4%, var(--color-surface)),
+		color-mix(in srgb, var(--workspace-glow) 4%, var(--color-surface)),
 		var(--color-surface)
 	);
 	transition:

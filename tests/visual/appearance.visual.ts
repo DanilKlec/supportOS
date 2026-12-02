@@ -11,8 +11,17 @@ test("first visit, custom appearance and reset use the same workspace settings",
 	await expect(root).toHaveAttribute("data-theme-mode", "dark");
 	await expect(root).toHaveAttribute("data-radius", "rounded");
 	await expect(root).toHaveAttribute("data-palette", "glass");
+	await expect(root).toHaveCSS("--color-background", "#131316");
+	await expect(root).toHaveCSS("--workspace-glow", "#b5b5be");
+	await expect(page.getByRole("button", { name: /^Графитовое стекло/ })).toBeVisible();
 	await expect(page.locator(".account-page")).toHaveCSS("background-image", /radial-gradient/);
 	await expect(root).toHaveCSS("font-size", "14px");
+
+	await page.getByRole("button", { name: /^Светлая/ }).click();
+	await expect(root).toHaveCSS("--color-background", "#eeeeef");
+	await expect(root).toHaveCSS("--workspace-glow", "#585861");
+	await expect(root).toHaveCSS("--color-accent", "#1d4ed8");
+	await page.getByRole("button", { name: /^Тёмная/ }).click();
 
 	await page.getByRole("button", { name: "Комфортная", exact: true }).click();
 	await page.getByRole("button", { name: /^Графитовый/ }).click();
@@ -25,5 +34,6 @@ test("first visit, custom appearance and reset use the same workspace settings",
 	await page.getByRole("button", { name: "Сбросить", exact: true }).click();
 	await expect(blue).toHaveCSS("border-top-color", "rgb(96, 165, 250)");
 	await expect(root).toHaveAttribute("data-palette", "glass");
+	await expect(root).toHaveCSS("--color-background", "#131316");
 	await expect(root).toHaveAttribute("data-density", "compact");
 });

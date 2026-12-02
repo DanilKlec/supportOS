@@ -8,11 +8,11 @@
 	z-index: 30;
 	flex-shrink: 0;
 	border-bottom: 1px solid
-		color-mix(in srgb, var(--color-accent) 15%, var(--color-border));
+		color-mix(in srgb, var(--workspace-glow) 15%, var(--color-border));
 	background:
 		linear-gradient(
 			108deg,
-			color-mix(in srgb, var(--color-accent) 11%, transparent),
+			color-mix(in srgb, var(--workspace-glow) 11%, transparent),
 			transparent 38%
 		),
 		color-mix(in srgb, var(--color-surface) 92%, transparent);

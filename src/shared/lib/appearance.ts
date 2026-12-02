@@ -45,9 +45,9 @@ export const PALETTE_OPTIONS = [
 		description: "Мягкий графитовый фон и выразительные поверхности.",
 	},
 	{
-		name: "Стекло",
+		name: "Графитовое стекло",
 		value: "glass",
-		description: "Полупрозрачные панели и мягкие цветные блики.",
+		description: "Полупрозрачные панели и мягкий свет на графитовых поверхностях.",
 	},
 	{
 		name: "Нейтральный",
@@ -153,20 +153,20 @@ const PALETTES: Record<
 > = {
 	glass: {
 		light: {
-			background: "#e8eff5",
-			foreground: "#192e43",
-			surface: "#f6faff",
-			surfaceElevated: "#dfeaf3",
-			border: "#b3c6d7",
-			muted: "#4b6277",
+			background: "#eeeeef",
+			foreground: "#202024",
+			surface: "#fafafb",
+			surfaceElevated: "#e2e2e5",
+			border: "#c8c8cd",
+			muted: "#585861",
 		},
 		dark: {
-			background: "#101b2b",
-			foreground: "#edf5ff",
-			surface: "#203045",
-			surfaceElevated: "#2c4058",
-			border: "#42576d",
-			muted: "#afc1d4",
+			background: "#131316",
+			foreground: "#f1f1f3",
+			surface: "#202024",
+			surfaceElevated: "#2a2a30",
+			border: "#3d3d46",
+			muted: "#b5b5be",
 		},
 	},
 	slate: {
