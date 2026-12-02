@@ -436,53 +436,68 @@ html.dark[data-palette="glass"] .chat-windows-toolbar {
 	border-bottom: 0;
 }
 
-/* List ↔ chat seam: one shared top edge (same hairline, no extra rim) and a soft
- * tonal ramp at the list's right side instead of a hard step. */
+/* ---------- List and chat: two rounded panels, bridged by the open conversation ----------
+ * Both panels are fully rounded and sit a gap apart. The list's panel is painted by a
+ * pseudo-element that stops short of the gap, so the active row can run through the
+ * gap into the chat, with concave corners on the chat side. Left/right edges facing
+ * each other carry no hairline, so nothing cuts across the bridge. */
 @media (min-width: 768px) {
-	html.dark[data-palette="glass"] .supportos-inbox :is(.chat-list, .chat-thread-main) {
-		border-top-color: rgb(255 255 255 / 10%);
-		box-shadow: none;
+	html.dark[data-palette="glass"] {
+		--g-gap: 12px;
 	}
 	html.dark[data-palette="glass"] .supportos-inbox .chat-list {
-		background:
-			linear-gradient(90deg, transparent 55%, rgb(255 255 255 / 3.5%)),
-			var(--g-list);
+		position: relative;
+		isolation: isolate;
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		backdrop-filter: none;
 	}
-}
-@media (min-width: 768px) {
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list > :not(.chat-list-results),
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list :is(.chat-list-heading, .chat-batch-trigger) {
-		background: transparent;
-	}
-}
-
-/* Chat panel keeps its rounded top-left and bottom-left corners even where it meets
- * the list: the list's tone fills in behind those corners, so the list "wraps" the
- * chat like a tab strip and the active row is the only place the two merge. */
-@media (min-width: 768px) {
-	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread::before,
-	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread::after {
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list::before {
 		position: absolute;
-		left: 0;
-		z-index: 0;
-		width: var(--g-radius);
-		height: var(--g-radius);
+		inset: 0 var(--g-gap) 0 0;
+		z-index: -1;
+		border: 1px solid var(--g-line);
+		border-top-color: rgb(255 255 255 / 10%);
+		border-right-color: transparent;
+		border-radius: var(--g-radius);
 		background: var(--g-list);
 		pointer-events: none;
 		content: "";
 	}
-	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread::before {
-		top: 0;
-		border-top: 1px solid rgb(255 255 255 / 10%);
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list > :not(.chat-list-results) {
+		margin-right: var(--g-gap);
 	}
-	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread::after {
-		bottom: 0;
-		border-bottom: 1px solid var(--g-line);
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row {
+		margin-right: calc(var(--g-gap) + 0.55rem);
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"] {
+		margin-right: 0;
+		background:
+			linear-gradient(var(--g-tab-fill), var(--g-tab-fill)),
+			linear-gradient(90deg, transparent calc(100% - var(--g-gap)), var(--g-list) 0);
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::before,
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::after {
+		width: var(--g-gap);
+		height: var(--g-gap);
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::before {
+		background:
+			radial-gradient(circle at 0 0, transparent calc(var(--g-gap) - 0.5px), var(--g-tab-fill) calc(var(--g-gap) + 0.5px)),
+			radial-gradient(circle at 0 0, transparent calc(var(--g-gap) - 0.5px), var(--g-list) calc(var(--g-gap) + 0.5px));
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::after {
+		background:
+			radial-gradient(circle at 0 100%, transparent calc(var(--g-gap) - 0.5px), var(--g-tab-fill) calc(var(--g-gap) + 0.5px)),
+			radial-gradient(circle at 0 100%, transparent calc(var(--g-gap) - 0.5px), var(--g-list) calc(var(--g-gap) + 0.5px));
 	}
 	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread-main {
-		position: relative;
-		z-index: 1;
-		border-left: 0;
+		border: 1px solid var(--g-line);
+		border-top-color: rgb(255 255 255 / 10%);
+		border-left-color: transparent;
 		border-radius: var(--g-radius);
+		box-shadow: none;
 	}
 }
