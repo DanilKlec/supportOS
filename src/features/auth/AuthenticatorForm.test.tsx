@@ -77,7 +77,8 @@ it("advances while typing and keeps a missing digit from submitting", async () =
 	const cells = await screen.findAllByRole("textbox", {
 		name: /Цифра \d из 6/,
 	});
-	expect(document.activeElement).toBe(cells[0]);
+	// The first cell is focused once the factor finishes loading, which can land after the cells render.
+	await waitFor(() => expect(document.activeElement).toBe(cells[0]));
 	fireEvent.change(cells[0], { target: { value: "0" } });
 	expect(document.activeElement).toBe(cells[1]);
 	fireEvent.keyDown(cells[1], { key: "Backspace" });
