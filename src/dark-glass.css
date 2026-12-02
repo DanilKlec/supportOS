@@ -425,3 +425,13 @@ html.dark[data-palette="glass"] ::selection {
 		background-color: rgb(255 255 255 / 4%);
 	}
 }
+
+/* Containers around the chat panels stay invisible, so only the panels themselves
+ * (list, chat, player card) are drawn on the scene. */
+html.dark[data-palette="glass"] :is(.chat-windows, .chat-window-grid, .chat-window-cell) {
+	background: transparent;
+}
+html.dark[data-palette="glass"] .chat-windows-toolbar {
+	background: transparent;
+	border-bottom: 0;
+}
