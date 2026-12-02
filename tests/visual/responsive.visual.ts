@@ -257,7 +257,11 @@ async function installResponsiveData(context: BrowserContext) {
 async function assertLayout(page: Page, screen: string) {
 	await page.evaluate(async () => {
 		await document.fonts.ready;
-		for (const animation of document.getAnimations()) animation.finish();
+		for (const animation of document.getAnimations()) {
+			// A looping spinner can still be on screen; it has no end to jump to.
+			if (animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY) continue;
+			animation.finish();
+		}
 	});
 	const overflow = await page.evaluate(() => {
 		const roots = [
