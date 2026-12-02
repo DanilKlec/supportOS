@@ -1037,14 +1037,15 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 		await resize.press("ArrowRight");
 		await expect(resize).toHaveAttribute("aria-valuenow", String(old + 16));
 		// Wait until the handle has moved to its new width before dragging it.
-		let handle: Awaited<ReturnType<typeof resize.boundingBox>> = null;
+		let lastX: number | undefined;
 		await expect
 			.poll(async () => {
-				const previous = handle;
-				handle = await resize.boundingBox();
-				return previous !== null && previous.x === handle?.x;
+				const previousX = lastX;
+				lastX = (await resize.boundingBox())?.x;
+				return previousX !== undefined && previousX === lastX;
 			})
 			.toBe(true);
+		const handle = await resize.boundingBox();
 		expect(handle).not.toBeNull();
 		if (handle) {
 			const x = handle.x + handle.width / 2;
