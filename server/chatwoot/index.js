@@ -10,7 +10,7 @@ import { allRows, config as serverConfig, db, equal } from '../supabase-rest.js'
 import { getOperations, onShift, saveOperations, slaSnapshot } from './operations.js';
 import { activityBySite, cachedSnapshot, countConnectedBots } from './activity.js';
 import { readPersonalToken, removePersonalToken, savePersonalToken } from './personal-profiles.js';
-import { addVipProfile, chooseVipChatIdentity, departmentId, disableVipProfile, getVipChatIdentity, getVipProfiles, isVipTeam, listVipProfiles, reserveManagedVipProfile, vipAliases, vipProfileName, vipProfileToken, withVipProfileEdit } from './vip-profiles.js';
+import { addVipProfile, chooseVipChatIdentity, previousVipChatIdentity, departmentId, disableVipProfile, getVipChatIdentity, getVipProfiles, isVipTeam, listVipProfiles, reserveManagedVipProfile, vipAliases, vipProfileName, vipProfileToken, withVipProfileEdit } from './vip-profiles.js';
 import { createManagedVipUser, ensureManagedVipAgent, isManagedVipEmail } from './vip-provisioning.js';
 import { chatwootEnvironment, requireChatwootInstance } from './instance.js';
 import { chooseOperatorProfile, getOperatorAssignment, isOperatorProfileKey, operatorProfiles } from './operator-profiles.js';
@@ -1408,6 +1408,16 @@ export default async function handler(req, res) {
 			});
 			return { row, access, agentId };
 		};
+		// Earlier chats of this chat's client that were assigned to the agent, newest first.
+		const previousChatsWithAgent = async (row, agentId) => {
+			const contactId = conversationContact(row);
+			if (!contactId || !agentId) return [];
+			const chats = itemList(await api(cfg, `/accounts/${cfg.accountId}/contacts/${contactId}/conversations`));
+			return chats
+				.filter((chat) => validChatId(chat?.id) && Number(chat.id) !== Number(row.id) && conversationAssignee(chat) === agentId)
+				.sort((a, b) => (Number(b.last_activity_at ?? b.created_at) || 0) - (Number(a.last_activity_at ?? a.created_at) || 0) || Number(b.id) - Number(a.id))
+				.map((chat) => Number(chat.id));
+		};
 		if (action === 'vip-chat-identity' && ['GET', 'POST'].includes(req.method)) {
 			const id = Number(req.method === 'GET' ? url.searchParams.get('id') : body.conversationId);
 			const current = await accessFor(id, { fresh: req.method === 'POST', needAgent: true });
@@ -1423,15 +1433,28 @@ export default async function handler(req, res) {
 				if (req.method === 'POST' && !isOperatorProfileKey(profileKey))
 					throw chatwootError('Выберите профиль для чата.', 400);
 				const credentials = await getOperatorCredentials();
-				return json(res, 200, req.method === 'GET'
-					? await getOperatorAssignment(credentials, id, current.agentId)
-					: await chooseOperatorProfile(credentials, id, current.agentId, profileKey));
+				if (req.method === 'POST') return json(res, 200, await chooseOperatorProfile(credentials, id, current.agentId, profileKey));
+				const assignment = await getOperatorAssignment(credentials, id, current.agentId);
+				if (!assignment.eligible || assignment.identity) return json(res, 200, assignment);
+				// Suggest the name this client already knows this manager by, from their latest earlier chat.
+				const previous = await previousChatsWithAgent(current.row, current.agentId).then(async (chats) => {
+					for (const chat of chats.slice(0, 3)) {
+						const earlier = await getOperatorAssignment(credentials, chat, current.agentId).catch(() => null);
+						if (earlier?.identity?.name) return { conversationId: chat, name: earlier.identity.name };
+					}
+					return null;
+				}).catch(() => null);
+				return json(res, 200, previous ? { ...assignment, previous } : assignment);
 			}
 			if (!eligible && req.method === 'GET') return json(res, 200, { eligible: false, identity: null });
 			if (!eligible)
 				throw chatwootError('Этот чат должен быть назначен вам.', 403);
 			const saved = await getVipChatIdentity(env, cfg, user.id, id);
-			if (req.method === 'GET') return json(res, 200, { eligible: true, identity: saved });
+			if (req.method === 'GET') {
+				const previous = saved ? null : await previousChatsWithAgent(current.row, current.agentId)
+					.then((chats) => previousVipChatIdentity(env, cfg, user.id, chats)).catch(() => null);
+				return json(res, 200, { eligible: true, identity: saved, ...(previous ? { previous } : {}) });
+			}
 			const { profileId } = body;
 			if (profileId !== null && (!Number.isSafeInteger(profileId) || !validChatId(profileId)))
 				throw chatwootError('Выберите профиль для чата.', 400);

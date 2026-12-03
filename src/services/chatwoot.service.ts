@@ -2,11 +2,21 @@ import { authenticatedFetch } from "@/services/authenticated-fetch";
 
 export type ChatwootStatus = "open" | "pending" | "resolved" | "snoozed";
 export type ChatwootPriority = "low" | "medium" | "high" | "urgent";
-type SiteActivityMetrics = { online: number | null; active: number | null; queue: number | null };
-export type ChatTeamStatus = { online: number; accepting: number; bots: number | null };
+type SiteActivityMetrics = {
+	online: number | null;
+	active: number | null;
+	queue: number | null;
+};
+export type ChatTeamStatus = {
+	online: number;
+	accepting: number;
+	bots: number | null;
+};
 export type ChatSiteActivity = SiteActivityMetrics & {
 	updatedAt: string;
-	sites: Array<SiteActivityMetrics & { id: number; name: string; url?: string | null }>;
+	sites: Array<
+		SiteActivityMetrics & { id: number; name: string; url?: string | null }
+	>;
 };
 export type ActiveChatMode = "all" | "open" | "pending" | "watching";
 export type ChatwootConversationCounts = {
@@ -30,20 +40,75 @@ export type ChatTransferTarget = {
 	limit: number;
 };
 export type VipProfileId = number | string;
-export type VipReplyProfile = { id: VipProfileId; name: string; teamId: number; avatar?: string; locked?: boolean; ready?: boolean; teamOnly?: boolean };
+export type VipReplyProfile = {
+	id: VipProfileId;
+	name: string;
+	teamId: number;
+	avatar?: string;
+	locked?: boolean;
+	ready?: boolean;
+	teamOnly?: boolean;
+};
 export type VipProfileTeam = { id: number; name: string };
-export type VipReplyProfiles = { profiles: VipReplyProfile[]; teams?: VipProfileTeam[]; canCreate?: boolean; native?: boolean; creationError?: string; primaryProfile?: Pick<VipReplyProfile, "name" | "avatar"> };
+export type VipReplyProfiles = {
+	profiles: VipReplyProfile[];
+	teams?: VipProfileTeam[];
+	canCreate?: boolean;
+	native?: boolean;
+	creationError?: string;
+	primaryProfile?: Pick<VipReplyProfile, "name" | "avatar">;
+};
 type VipProfileList = Pick<VipReplyProfiles, "profiles" | "primaryProfile">;
-export type VipChatIdentity = { profileId: VipProfileId | null; name?: string; avatar?: string };
-export type ActiveChatSort = "last_activity_at_desc" | "last_activity_at_asc" | "created_at_asc" | "created_at_desc" | "priority_desc" | "waiting_since_asc";
+export type VipChatIdentity = {
+	profileId: VipProfileId | null;
+	name?: string;
+	avatar?: string;
+};
+/** The profile this client already knows the manager by, from their latest earlier chat. */
+export type VipPreviousIdentity = {
+	conversationId: number;
+	profileId?: VipProfileId | null;
+	name?: string;
+};
+export type ActiveChatSort =
+	| "last_activity_at_desc"
+	| "last_activity_at_asc"
+	| "created_at_asc"
+	| "created_at_desc"
+	| "priority_desc"
+	| "waiting_since_asc";
 export type ActiveChatRow = {
-	id: number; inboxId?: number; player?: string; email?: string; agent?: string; team?: string; project?: string;
-	status: ChatwootStatus; priority?: ChatwootPriority; startedAt?: number; activityAt?: number; waitingSince?: number;
-	country?: string; region?: string; city?: string; referrer?: string; device?: string; lastPage?: string; visits?: number; tags: string[];
+	id: number;
+	inboxId?: number;
+	player?: string;
+	email?: string;
+	agent?: string;
+	team?: string;
+	project?: string;
+	status: ChatwootStatus;
+	priority?: ChatwootPriority;
+	startedAt?: number;
+	activityAt?: number;
+	waitingSince?: number;
+	country?: string;
+	region?: string;
+	city?: string;
+	referrer?: string;
+	device?: string;
+	lastPage?: string;
+	visits?: number;
+	tags: string[];
 };
 export type ActiveChatFilters = {
-	mode: ActiveChatMode; sort: ActiveChatSort; page: number;
-	inbox: string; agent: string; team: string; label: string; priority: string; search: string;
+	mode: ActiveChatMode;
+	sort: ActiveChatSort;
+	page: number;
+	inbox: string;
+	agent: string;
+	team: string;
+	label: string;
+	priority: string;
+	search: string;
 };
 export type ChatwootCapabilities = {
 	role: "support" | "shift" | "qc" | "admin" | "creator";
@@ -62,7 +127,14 @@ export type ChatwootConversation = {
 	status: string;
 	priority?: ChatwootPriority | null;
 	snoozed_until?: string | number | null;
-	access?: { read: boolean; write: boolean; note: boolean; take: boolean; seeIp: boolean; transfer?: boolean };
+	access?: {
+		read: boolean;
+		write: boolean;
+		note: boolean;
+		take: boolean;
+		seeIp: boolean;
+		transfer?: boolean;
+	};
 	coachRecipient?: { id: number; name: string | null } | null;
 	inbox_id?: number;
 	labels?: string[];
@@ -92,7 +164,16 @@ export type ChatwootConversation = {
 	last_non_activity_message?: ChatwootMessage;
 	additional_attributes?: Record<string, unknown>;
 	custom_attributes?: Record<string, unknown>;
-	visitor?: { page?: string; ip?: string; city?: string; country?: string; browser?: string; device?: string; platform?: string; login?: string };
+	visitor?: {
+		page?: string;
+		ip?: string;
+		city?: string;
+		country?: string;
+		browser?: string;
+		device?: string;
+		platform?: string;
+		login?: string;
+	};
 	crm?: "adwa" | "whitelabels" | "vortexino" | null;
 	created_at?: number;
 	updated_at?: number;
@@ -112,7 +193,13 @@ export type ChatwootMessage = {
 		translation_failed?: boolean;
 	};
 	created_at?: number;
-	sender?: { name?: string; available_name?: string; type?: string; avatar_url?: string; thumbnail?: string };
+	sender?: {
+		name?: string;
+		available_name?: string;
+		type?: string;
+		avatar_url?: string;
+		thumbnail?: string;
+	};
 	attachments?: Array<{
 		data_url?: string;
 		file_name?: string;
@@ -151,25 +238,71 @@ export type ChatwootCapacityPolicy = {
 	id: number;
 	name: string;
 	assigned_agent_count: number;
-	inbox_capacity_limits: Array<{ id: number; inbox_id: number; conversation_limit: number }>;
+	inbox_capacity_limits: Array<{
+		id: number;
+		inbox_id: number;
+		conversation_limit: number;
+	}>;
 };
 export type ChatDirectoryKind = "chat-team" | "chat-label";
-export type ChatDirectoryItem = { id: number; name?: string; title?: string; description?: string; color?: string; show_on_sidebar?: boolean };
+export type ChatDirectoryItem = {
+	id: number;
+	name?: string;
+	title?: string;
+	description?: string;
+	color?: string;
+	show_on_sidebar?: boolean;
+};
 export type ChatTagScope = "b2b" | "b2c" | "all";
-export type ChatwootInbox = { id: number; name: string; channel_type?: string; website_url?: string | null; tagScope?: ChatTagScope };
+export type ChatwootInbox = {
+	id: number;
+	name: string;
+	channel_type?: string;
+	website_url?: string | null;
+	tagScope?: ChatTagScope;
+};
 
 export type ChatwootOperations = {
 	revision: string;
-	agents: Record<number, { skills: string[]; zone: string; shifts: { day: number; start: string; end: string }[] }>;
-	inboxes: Record<number, { skills: string[]; responseMinutes: number; crm: NonNullable<ChatwootConversation["crm"]> | ""; tagScope?: ChatTagScope | "" }>;
+	agents: Record<
+		number,
+		{
+			skills: string[];
+			zone: string;
+			shifts: { day: number; start: string; end: string }[];
+		}
+	>;
+	inboxes: Record<
+		number,
+		{
+			skills: string[];
+			responseMinutes: number;
+			crm: NonNullable<ChatwootConversation["crm"]> | "";
+			tagScope?: ChatTagScope | "";
+		}
+	>;
 };
 
 export type ChatwootSupervisor = {
 	queue: number | null;
 	active: number | null;
 	truncated: boolean;
-	agents: { id: number; online: boolean; accepting: boolean; onShift: boolean; used: number; limit: number }[];
-	sla: { id: number; inboxId: number; agentId: number | null; seconds: number; goal: number; overdue: boolean }[];
+	agents: {
+		id: number;
+		online: boolean;
+		accepting: boolean;
+		onShift: boolean;
+		used: number;
+		limit: number;
+	}[];
+	sla: {
+		id: number;
+		inboxId: number;
+		agentId: number | null;
+		seconds: number;
+		goal: number;
+		overdue: boolean;
+	}[];
 };
 export type ChatwootWebsiteInbox = {
 	id: number;
@@ -201,9 +334,19 @@ export type ChatwootContact = {
 	last_activity_at?: string | number;
 	label_list?: string[];
 };
-export type ChatwootContactFields = Partial<Pick<ChatwootContact, "name" | "email" | "phone_number">>;
-export type ChatwootContactHistory = Pick<ChatwootConversation, "id" | "inbox_id" | "status" | "created_at">[];
-export type ChatwootContactNote = { id: number; content: string; created_at: number; author?: string };
+export type ChatwootContactFields = Partial<
+	Pick<ChatwootContact, "name" | "email" | "phone_number">
+>;
+export type ChatwootContactHistory = Pick<
+	ChatwootConversation,
+	"id" | "inbox_id" | "status" | "created_at"
+>[];
+export type ChatwootContactNote = {
+	id: number;
+	content: string;
+	created_at: number;
+	author?: string;
+};
 
 export type ChatwootCustomAttributeDefinition = {
 	id: number;
@@ -264,7 +407,8 @@ async function request<T>(
 }
 
 export const chatwootService = {
-	agentProfile: (signal?: AbortSignal) => request<ChatwootAgentProfile>("agent-profile", { signal }),
+	agentProfile: (signal?: AbortSignal) =>
+		request<ChatwootAgentProfile>("agent-profile", { signal }),
 	connectAgentProfile: (token: string) =>
 		request<ChatwootAgentProfile>("agent-profile", {
 			method: "POST",
@@ -277,7 +421,10 @@ export const chatwootService = {
 		request<ChatwootAgentProfile>("agent-profile", {
 			method: "PUT",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ displayName, avatar: file ? await chatwootFileBase64(file) : undefined }),
+			body: JSON.stringify({
+				displayName,
+				avatar: file ? await chatwootFileBase64(file) : undefined,
+			}),
 		}),
 	health: () =>
 		request<{
@@ -290,12 +437,13 @@ export const chatwootService = {
 			inboxes?: { payload?: Array<{ inbox: ChatwootInbox }> };
 		}>("health"),
 	teamStatus: () => request<ChatTeamStatus>("team-status"),
-	dashboardSummary: (signal?: AbortSignal) => request<{
-		handling: number | null;
-		waiting: number | null;
-		accepting: number | null;
-		online: number | null;
-	}>("dashboard-summary", { signal }),
+	dashboardSummary: (signal?: AbortSignal) =>
+		request<{
+			handling: number | null;
+			waiting: number | null;
+			accepting: number | null;
+			online: number | null;
+		}>("dashboard-summary", { signal }),
 	siteActivity: () => request<ChatSiteActivity>("site-activity"),
 	conversations: (options: ConversationSearch, signal?: AbortSignal) => {
 		const params = new URLSearchParams({
@@ -315,39 +463,57 @@ export const chatwootService = {
 			payload?: ChatwootConversation[];
 			hasMore?: boolean;
 			searchTruncated?: boolean;
-		}>(
-			"conversations",
-			{ signal },
-			`&${params}`,
-		);
+		}>("conversations", { signal }, `&${params}`);
 	},
 	conversationCounts: (inboxId?: number) =>
-		request<ChatwootConversationCounts>("conversation-counts", undefined, inboxId ? `&inbox_id=${inboxId}` : ""),
+		request<ChatwootConversationCounts>(
+			"conversation-counts",
+			undefined,
+			inboxId ? `&inbox_id=${inboxId}` : "",
+		),
 	conversation: (id: number) =>
 		request<ChatwootConversation>("conversation", undefined, `&id=${id}`),
 	activeOverview: (filters: ActiveChatFilters, signal?: AbortSignal) => {
 		const params = new URLSearchParams();
-		for (const [key, value] of Object.entries(filters)) if (value !== "") params.set(key, String(value));
-		return request<{ rows: ActiveChatRow[]; total: number | null; hasMore: boolean; searchTruncated: boolean }>("active-overview", { signal }, `&${params}`);
+		for (const [key, value] of Object.entries(filters))
+			if (value !== "") params.set(key, String(value));
+		return request<{
+			rows: ActiveChatRow[];
+			total: number | null;
+			hasMore: boolean;
+			searchTruncated: boolean;
+		}>("active-overview", { signal }, `&${params}`);
 	},
 	supervision: () => request<{ ids: number[] }>("supervision"),
-	setSupervision: (conversationId: number, enabled: boolean) => request<{ id: number; watching: boolean }>("supervision", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, enabled }),
-	}),
-	coachingNotes: (conversationId: number, signal: AbortSignal) => request<{ notes: ChatwootCoachingNote[] }>(
-		"coaching-notes", { signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]) }, `&id=${conversationId}`,
-	),
-	sendCoachingNote: (conversationId: number, note: { noteId: string; recipientAgentId: number; content: string }) =>
+	setSupervision: (conversationId: number, enabled: boolean) =>
+		request<{ id: number; watching: boolean }>("supervision", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ conversationId, enabled }),
+		}),
+	coachingNotes: (conversationId: number, signal: AbortSignal) =>
+		request<{ notes: ChatwootCoachingNote[] }>(
+			"coaching-notes",
+			{ signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]) },
+			`&id=${conversationId}`,
+		),
+	sendCoachingNote: (
+		conversationId: number,
+		note: { noteId: string; recipientAgentId: number; content: string },
+	) =>
 		request<ChatwootCoachingNote>("coaching-notes", {
-			method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, ...note }),
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ conversationId, ...note }),
 		}),
 	operations: () => request<ChatwootOperations>("chat-operations"),
 	supervisor: () => request<ChatwootSupervisor>("chat-supervisor"),
-	saveOperations: (settings: ChatwootOperations) => request<ChatwootOperations>("chat-operations", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(settings),
-	}),
+	saveOperations: (settings: ChatwootOperations) =>
+		request<ChatwootOperations>("chat-operations", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(settings),
+		}),
 	conversationMessages: (id: number, before?: number) =>
 		request<{
 			payload?: ChatwootMessage[];
@@ -371,7 +537,9 @@ export const chatwootService = {
 			"website-inboxes",
 		),
 	webhookSettings: () =>
-		request<{ configured: boolean; lastReceivedAt: string | null }>("webhook-secret"),
+		request<{ configured: boolean; lastReceivedAt: string | null }>(
+			"webhook-secret",
+		),
 	saveWebhookSecret: (signingSecret: string) =>
 		request<{ configured: boolean }>("webhook-secret", {
 			method: "POST",
@@ -424,13 +592,22 @@ export const chatwootService = {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ inboxId, domains }),
 		}),
-	inviteAgent: (email: string, name: string) => request<{ alreadyLinked: boolean }>("invite-agent", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name }),
-	}),
-	capacityPolicies: () => request<{ policies: ChatwootCapacityPolicy[]; unavailable?: boolean }>("chatwoot-capacity"),
-	setInboxCapacity: (policyId: number, inboxId: number, limit: number) => request<{ limit: number }>("chatwoot-capacity", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ policyId, inboxId, limit }),
-	}),
+	inviteAgent: (email: string, name: string) =>
+		request<{ alreadyLinked: boolean }>("invite-agent", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ email, name }),
+		}),
+	capacityPolicies: () =>
+		request<{ policies: ChatwootCapacityPolicy[]; unavailable?: boolean }>(
+			"chatwoot-capacity",
+		),
+	setInboxCapacity: (policyId: number, inboxId: number, limit: number) =>
+		request<{ limit: number }>("chatwoot-capacity", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ policyId, inboxId, limit }),
+		}),
 	setAgentCapacity: (agentId: number, maxActiveChats: number) =>
 		request<{ agentId: number; maxActiveChats: number }>("agent-capacity", {
 			method: "POST",
@@ -439,8 +616,19 @@ export const chatwootService = {
 		}),
 	presence: (accepting?: boolean) =>
 		request<{
-			current: { agentId: number; accepting: boolean; maxActiveChats: number; heartbeatAt: string; handoffPending: boolean };
-			team: Array<{ agentId: number; accepting: boolean; maxActiveChats: number; active: boolean }>;
+			current: {
+				agentId: number;
+				accepting: boolean;
+				maxActiveChats: number;
+				heartbeatAt: string;
+				handoffPending: boolean;
+			};
+			team: Array<{
+				agentId: number;
+				accepting: boolean;
+				maxActiveChats: number;
+				active: boolean;
+			}>;
 			onlineCount: number;
 			routing: { assigned: number };
 		}>(
@@ -454,36 +642,63 @@ export const chatwootService = {
 					},
 		),
 	contact: async (id: number, conversationId: number) => {
-		const result = await request<ChatwootContact | { payload: ChatwootContact }>(
-			"contact", undefined, `&id=${id}&conversationId=${conversationId}`,
-		);
+		const result = await request<
+			ChatwootContact | { payload: ChatwootContact }
+		>("contact", undefined, `&id=${id}&conversationId=${conversationId}`);
 		return "payload" in result ? result.payload : result;
 	},
-	contactHistory: (id: number, conversationId: number) => request<{ payload: ChatwootContactHistory }>(
-		"contact-history", undefined, `&id=${id}&conversationId=${conversationId}`,
-	),
-	contactDirectory: (query: string, page: number, signal?: AbortSignal) => request<{
-		payload: ChatwootContact[];
-		hasMore: boolean;
-	}>("contact-directory", { signal }, `&${new URLSearchParams({ q: query, page: String(page) })}`),
-	directoryContactHistory: (id: number, signal?: AbortSignal) => request<{ payload: ChatwootContactHistory }>(
-		"directory-contact-history", { signal }, `&id=${id}`,
-	),
-	directoryContactNotes: (id: number, signal?: AbortSignal) => request<{ notes: ChatwootContactNote[] }>(
-		"directory-contact-notes", { signal }, `&id=${id}`,
-	),
-	addContactNote: (contactId: number, content: string) => request<ChatwootContactNote>("directory-contact-notes", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contactId, content }),
-	}),
-	mergeContacts: (baseId: number, duplicateId: number) => request<{ ok: true }>("directory-contact-merge", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseId, duplicateId, confirmed: true }),
-	}),
-	updateContact: (contactId: number, fields: ChatwootContactFields, conversationId?: number) => request<ChatwootContact>(
-		conversationId === undefined ? "contact-directory" : "contact-profile", {
-			method: "POST", headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ contactId, conversationId, fields }),
-		},
-	),
+	contactHistory: (id: number, conversationId: number) =>
+		request<{ payload: ChatwootContactHistory }>(
+			"contact-history",
+			undefined,
+			`&id=${id}&conversationId=${conversationId}`,
+		),
+	contactDirectory: (query: string, page: number, signal?: AbortSignal) =>
+		request<{
+			payload: ChatwootContact[];
+			hasMore: boolean;
+		}>(
+			"contact-directory",
+			{ signal },
+			`&${new URLSearchParams({ q: query, page: String(page) })}`,
+		),
+	directoryContactHistory: (id: number, signal?: AbortSignal) =>
+		request<{ payload: ChatwootContactHistory }>(
+			"directory-contact-history",
+			{ signal },
+			`&id=${id}`,
+		),
+	directoryContactNotes: (id: number, signal?: AbortSignal) =>
+		request<{ notes: ChatwootContactNote[] }>(
+			"directory-contact-notes",
+			{ signal },
+			`&id=${id}`,
+		),
+	addContactNote: (contactId: number, content: string) =>
+		request<ChatwootContactNote>("directory-contact-notes", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ contactId, content }),
+		}),
+	mergeContacts: (baseId: number, duplicateId: number) =>
+		request<{ ok: true }>("directory-contact-merge", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ baseId, duplicateId, confirmed: true }),
+		}),
+	updateContact: (
+		contactId: number,
+		fields: ChatwootContactFields,
+		conversationId?: number,
+	) =>
+		request<ChatwootContact>(
+			conversationId === undefined ? "contact-directory" : "contact-profile",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ contactId, conversationId, fields }),
+			},
+		),
 	labels: () =>
 		request<
 			| { payload?: Array<{ title?: string; name?: string; color?: string }> }
@@ -491,11 +706,25 @@ export const chatwootService = {
 		>("labels"),
 	inboxes: () =>
 		request<{ payload?: ChatwootInbox[] } | ChatwootInbox[]>("inboxes"),
-	sendMessage: (conversationId: number, content: string, isPrivate: boolean, attachments: ChatwootUpload[] = [], autoTranslate?: boolean, vipAgentId?: number) =>
+	sendMessage: (
+		conversationId: number,
+		content: string,
+		isPrivate: boolean,
+		attachments: ChatwootUpload[] = [],
+		autoTranslate?: boolean,
+		vipAgentId?: number,
+	) =>
 		request("message", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ conversationId, content, private: isPrivate, attachments, autoTranslate, vipAgentId }),
+			body: JSON.stringify({
+				conversationId,
+				content,
+				private: isPrivate,
+				attachments,
+				autoTranslate,
+				vipAgentId,
+			}),
 		}),
 	setStatus: (
 		conversationId: number,
@@ -513,69 +742,150 @@ export const chatwootService = {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ conversationId, assigneeId }),
 		}),
-	assignTeam: (conversationId: number, teamId: number | null) => request("assign", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, teamId }),
-	}),
+	assignTeam: (conversationId: number, teamId: number | null) =>
+		request("assign", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ conversationId, teamId }),
+		}),
 	transferTargets: (conversationId: number, signal?: AbortSignal) =>
-		request<{ assigneeId: number; targets: ChatTransferTarget[] }>("transfer-targets", { signal }, `&id=${conversationId}`),
-	transfer: (conversationId: number, assigneeId: number, expectedAssigneeId: number, teamId?: number) => request<{ warning?: string }>("transfer", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ conversationId, assigneeId, expectedAssigneeId, teamId }),
-	}),
+		request<{ assigneeId: number; targets: ChatTransferTarget[] }>(
+			"transfer-targets",
+			{ signal },
+			`&id=${conversationId}`,
+		),
+	transfer: (
+		conversationId: number,
+		assigneeId: number,
+		expectedAssigneeId: number,
+		teamId?: number,
+	) =>
+		request<{ warning?: string }>("transfer", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				conversationId,
+				assigneeId,
+				expectedAssigneeId,
+				teamId,
+			}),
+		}),
 	vipReplyProfiles: (signal?: AbortSignal) =>
 		request<VipReplyProfiles>("vip-reply-profiles", { signal }),
-	createVipReplyProfile: async (teamId: number, requestId: string, displayName: string, photo?: File) =>
+	createVipReplyProfile: async (
+		teamId: number,
+		requestId: string,
+		displayName: string,
+		photo?: File,
+	) =>
 		request<VipReplyProfile | VipProfileList>("vip-reply-profiles", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ teamId, requestId, displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
+			body: JSON.stringify({
+				teamId,
+				requestId,
+				displayName,
+				avatar: photo ? await chatwootFileBase64(photo) : undefined,
+			}),
 		}),
-	updateVipReplyProfile: async (id: VipProfileId, displayName: string, photo?: File) =>
-		request<Pick<VipReplyProfile, "id" | "name" | "avatar" | "ready"> | VipProfileList>("vip-reply-profiles", {
+	updateVipReplyProfile: async (
+		id: VipProfileId,
+		displayName: string,
+		photo?: File,
+	) =>
+		request<
+			Pick<VipReplyProfile, "id" | "name" | "avatar" | "ready"> | VipProfileList
+		>("vip-reply-profiles", {
 			method: "PUT",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ...(typeof id === "number" ? { vipAgentId: id } : { operatorProfileKey: id }), displayName, avatar: photo ? await chatwootFileBase64(photo) : undefined }),
+			body: JSON.stringify({
+				...(typeof id === "number"
+					? { vipAgentId: id }
+					: { operatorProfileKey: id }),
+				displayName,
+				avatar: photo ? await chatwootFileBase64(photo) : undefined,
+			}),
 		}),
 	vipChatIdentity: (id: number, signal?: AbortSignal) =>
-		request<{ eligible: boolean; identity: VipChatIdentity | null }>("vip-chat-identity", { signal }, `&id=${id}`),
-	chooseVipChatIdentity: (conversationId: number, profileId: VipProfileId | null) =>
+		request<{
+			eligible: boolean;
+			identity: VipChatIdentity | null;
+			previous?: VipPreviousIdentity;
+		}>("vip-chat-identity", { signal }, `&id=${id}`),
+	chooseVipChatIdentity: (
+		conversationId: number,
+		profileId: VipProfileId | null,
+	) =>
 		request<{ identity: VipChatIdentity }>("vip-chat-identity", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ conversationId, profileId }),
 		}),
 	vipProfiles: (teamId: number, signal?: AbortSignal) =>
-		request<{ platformConfigured: boolean; profiles: { operator_agent_id: number; vip_agent_id: number }[]; memberIds: number[] }>("vip-profiles", { signal }, `&teamId=${teamId}`),
-	saveVipProfile: (teamId: number, operatorAgentId: number, vipAgentId: number) =>
+		request<{
+			platformConfigured: boolean;
+			profiles: { operator_agent_id: number; vip_agent_id: number }[];
+			memberIds: number[];
+		}>("vip-profiles", { signal }, `&teamId=${teamId}`),
+	saveVipProfile: (
+		teamId: number,
+		operatorAgentId: number,
+		vipAgentId: number,
+	) =>
 		request<{ ok: true }>("vip-profiles", {
-			method: "POST", headers: { "Content-Type": "application/json" },
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ teamId, operatorAgentId, vipAgentId }),
 		}),
 	disableVipProfile: (teamId: number, vipAgentId: number) =>
 		request<{ ok: true }>("vip-profiles", {
-			method: "DELETE", headers: { "Content-Type": "application/json" },
+			method: "DELETE",
+			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ teamId, vipAgentId }),
 		}),
-	setPriority: (conversationId: number, priority: ChatwootPriority | null) => request("priority", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, priority }),
-	}),
-	directoryItems: (kind: ChatDirectoryKind) => request<{ payload: ChatDirectoryItem[] }>(kind),
-	teamMembers: (id: number) => request<{ memberIds: number[] }>("chat-team", undefined, `&id=${id}`),
-	saveDirectoryItem: (kind: ChatDirectoryKind, value: { id?: number; name: string; description: string; color?: string; showOnSidebar?: boolean }) => request(kind, {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value),
-	}),
-	saveTeamMembers: (id: number, memberIds: number[]) => request("chat-team", {
-		method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, memberIds }),
-	}),
-	deleteDirectoryItem: (kind: ChatDirectoryKind, id: number) => request(kind, {
-		method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
-	}),
-	take: (conversationId: number) => request("take", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ conversationId }),
-	}),
+	setPriority: (conversationId: number, priority: ChatwootPriority | null) =>
+		request("priority", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ conversationId, priority }),
+		}),
+	directoryItems: (kind: ChatDirectoryKind) =>
+		request<{ payload: ChatDirectoryItem[] }>(kind),
+	teamMembers: (id: number) =>
+		request<{ memberIds: number[] }>("chat-team", undefined, `&id=${id}`),
+	saveDirectoryItem: (
+		kind: ChatDirectoryKind,
+		value: {
+			id?: number;
+			name: string;
+			description: string;
+			color?: string;
+			showOnSidebar?: boolean;
+		},
+	) =>
+		request(kind, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(value),
+		}),
+	saveTeamMembers: (id: number, memberIds: number[]) =>
+		request("chat-team", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ id, memberIds }),
+		}),
+	deleteDirectoryItem: (kind: ChatDirectoryKind, id: number) =>
+		request(kind, {
+			method: "DELETE",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ id }),
+		}),
+	take: (conversationId: number) =>
+		request("take", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ conversationId }),
+		}),
 	setLabels: (conversationId: number, labels: string[]) =>
 		request("labels", {
 			method: "POST",
@@ -594,7 +904,9 @@ export const chatwootService = {
 			undefined,
 			`&model=${model}`,
 		),
-	saveCustomAttribute: (definition: Omit<ChatwootCustomAttributeDefinition, "id"> & { id?: number }) =>
+	saveCustomAttribute: (
+		definition: Omit<ChatwootCustomAttributeDefinition, "id"> & { id?: number },
+	) =>
 		request("custom-attributes", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },

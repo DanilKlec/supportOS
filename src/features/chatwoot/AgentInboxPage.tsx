@@ -1821,7 +1821,7 @@ function ConversationPane({
 			data-tiled={tiled}
 		>
 			{checkIdentity && selected && !transferOpen && !pauseVipPrompt && needsVipChoice && dismissedIdentityChat !== id && (
-				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
+				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} previous={chatIdentity.data?.previous} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
 			)}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);

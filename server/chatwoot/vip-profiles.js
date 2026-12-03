@@ -48,6 +48,18 @@ export async function getVipChatIdentity(env, cfg, userId, id) {
 	return row ? { profileId: row.vip_agent_id == null ? null : Number(row.vip_agent_id) } : null;
 }
 
+/** The profile this operator used in the most recent of the given chats, newest first. */
+export async function previousVipChatIdentity(env, cfg, userId, ids) {
+	const chats = ids.filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 20);
+	if (!chats.length) return null;
+	const rows = await db(env, `supportos_chatwoot_vip_chat_identity?account_key=eq.${account(cfg)}&operator_user_id=eq.${encodeURIComponent(userId)}&conversation_id=in.(${chats.join(",")})&select=conversation_id,vip_agent_id`);
+	const byChat = new Map(rows.map((row) => [Number(row.conversation_id), row.vip_agent_id]));
+	const conversationId = chats.find((id) => byChat.has(id));
+	if (conversationId === undefined) return null;
+	const profileId = byChat.get(conversationId);
+	return { conversationId, profileId: profileId == null ? null : Number(profileId) };
+}
+
 export async function chooseVipChatIdentity(env, cfg, userId, id, profileId) {
 	try {
 		return await db(env, "rpc/supportos_choose_vip_chat_identity", {
