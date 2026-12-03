@@ -54,6 +54,7 @@ import { ConfirmDialog } from "./deposit-bonuses/ConfirmDialog";
 import { ImportSourcePanel } from "./deposit-bonuses/ImportSourcePanel";
 import { ProjectSelector } from "./deposit-bonuses/ProjectSelector";
 import { useCurrencyRates } from "./deposit-bonuses/useCurrencyRates";
+import { useBonusToolsData } from "./useBonusToolsData";
 
 export function DepositBonusesPage({
 	management = false,
@@ -63,6 +64,8 @@ export function DepositBonusesPage({
 	const { showToast } = useToast();
 	const bonusDataProjects = useBonusStore((state) => state.projects);
 	const projectCatalog = useProjectCatalog();
+	// Currency tables for the EUR → player-currency swap; nothing else loads them on this page.
+	const bonusToolsData = useBonusToolsData();
 	const projects = useMemo(() => {
 		// QC manages entries in this directory; empty catalog projects are added explicitly.
 		if (management) return bonusDataProjects;
@@ -146,22 +149,22 @@ export function DepositBonusesPage({
 		? (projectCurrencyGroups[activeProject.id] ?? "")
 		: "";
 	const currencyGroupOptions = useMemo(
-		() => bonusCurrencyRegistryService.getCurrencyGroupOptions(),
-		[],
+		() => bonusCurrencyRegistryService.getCurrencyGroupOptions(bonusToolsData),
+		[bonusToolsData],
 	);
 	const activeCurrencyContext = useMemo(
 		() =>
 			bonusCurrencyRegistryService.getProjectContext(
 				activeProject,
-				undefined,
+				bonusToolsData,
 				activeProjectCurrencyGroup,
 			),
-		[activeProject, activeProjectCurrencyGroup],
+		[activeProject, activeProjectCurrencyGroup, bonusToolsData],
 	);
 	const defaultBonusCurrency =
 		bonusCurrencyRegistryService.getDefaultCurrency(
 			activeProject,
-			undefined,
+			bonusToolsData,
 			activeProjectCurrencyGroup,
 		) ??
 		selectedCurrency ??
@@ -170,10 +173,11 @@ export function DepositBonusesPage({
 		() =>
 			bonusCurrencyRegistryService.getCurrencyOptions({
 				project: activeProject,
+				data: bonusToolsData,
 				tableName: activeProjectCurrencyGroup,
 				fallback: rateCurrencies,
 			}),
-		[activeProject, activeProjectCurrencyGroup, rateCurrencies],
+		[activeProject, activeProjectCurrencyGroup, bonusToolsData, rateCurrencies],
 	);
 	const editingBonus = activeProject?.bonuses.find(
 		(bonus) => bonus.id === editingBonusId,
