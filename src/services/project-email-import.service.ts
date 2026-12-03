@@ -4,6 +4,10 @@ import {
 	looksLikeGoogleSheetHtml,
 	toGoogleSheetExportUrl,
 } from "@/services/google-sheet-fetch.service";
+import {
+	cleanSheetCell as cleanCell,
+	parseDelimited,
+} from "@/shared/lib/delimited";
 import { normalizeProjectEmail } from "../../shared/project-emails.js";
 
 export type ProjectEmailImportMode = "upsert" | "replace";
@@ -25,14 +29,6 @@ function createId(prefix: string) {
 			: `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 	return `${prefix}-${random}`;
-}
-
-function cleanCell(value: string | undefined) {
-	const text = (value ?? "").trim();
-
-	if (!text || text === "#NAME?") return "";
-
-	return text;
 }
 
 function slugify(value: string) {
@@ -73,64 +69,6 @@ function normalizeHeader(value: string) {
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, " ")
 		.trim();
-}
-
-function detectDelimiter(text: string) {
-	const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-
-	return firstLine.includes("\t") ? "\t" : ",";
-}
-
-function parseDelimited(text: string) {
-	const delimiter = detectDelimiter(text);
-	const rows: string[][] = [];
-	let row: string[] = [];
-	let cell = "";
-	let quoted = false;
-
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		const next = text[index + 1];
-
-		if (char === '"' && quoted && next === '"') {
-			cell += '"';
-			index += 1;
-			continue;
-		}
-
-		if (char === '"') {
-			quoted = !quoted;
-			continue;
-		}
-
-		if (!quoted && char === delimiter) {
-			row.push(cell);
-			cell = "";
-			continue;
-		}
-
-		if (!quoted && (char === "\n" || char === "\r")) {
-			if (char === "\r" && next === "\n") {
-				index += 1;
-			}
-
-			row.push(cell);
-			rows.push(row);
-			row = [];
-			cell = "";
-			continue;
-		}
-
-		cell += char;
-	}
-
-	row.push(cell);
-
-	if (row.some((item) => item.trim())) {
-		rows.push(row);
-	}
-
-	return rows;
 }
 
 function findColumn(headers: string[], candidates: string[]) {

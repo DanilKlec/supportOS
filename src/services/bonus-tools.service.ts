@@ -8,6 +8,10 @@ import {
 	looksLikeGoogleSheetHtml,
 	toGoogleSheetNamedExportUrl,
 } from "@/services/google-sheet-fetch.service";
+import {
+	cleanSheetCell as cleanCell,
+	parseDelimited,
+} from "@/shared/lib/delimited";
 
 export const DEFAULT_BONUS_TOOLS_SHEET_URL =
 	"https://docs.google.com/spreadsheets/d/1AhBX-mv0miFxumbAJODeR4_8PcmUbN5mSMfD4pz5HwY/edit?usp=sharing";
@@ -67,14 +71,6 @@ const SHORT_CURRENCY_PROJECTS = new Set([
 	...KNOWN_SHORT_PROJECT_KEYS,
 ]);
 
-function cleanCell(value: string | undefined) {
-	const text = (value ?? "").trim();
-
-	if (!text || text === "#NAME?") return "";
-
-	return text;
-}
-
 export function normalizeBonusToolsSearch(value: string) {
 	return value
 		.toLowerCase()
@@ -91,64 +87,6 @@ function normalizeKey(value: string) {
 
 function createId(value: string) {
 	return normalizeKey(value) || `bonus-tool-${Date.now()}`;
-}
-
-function detectDelimiter(text: string) {
-	const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-
-	return firstLine.includes("\t") ? "\t" : ",";
-}
-
-function parseDelimited(text: string) {
-	const delimiter = detectDelimiter(text);
-	const rows: string[][] = [];
-	let row: string[] = [];
-	let cell = "";
-	let quoted = false;
-
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		const next = text[index + 1];
-
-		if (char === '"' && quoted && next === '"') {
-			cell += '"';
-			index += 1;
-			continue;
-		}
-
-		if (char === '"') {
-			quoted = !quoted;
-			continue;
-		}
-
-		if (!quoted && char === delimiter) {
-			row.push(cell);
-			cell = "";
-			continue;
-		}
-
-		if (!quoted && (char === "\n" || char === "\r")) {
-			if (char === "\r" && next === "\n") {
-				index += 1;
-			}
-
-			row.push(cell);
-			rows.push(row);
-			row = [];
-			cell = "";
-			continue;
-		}
-
-		cell += char;
-	}
-
-	row.push(cell);
-
-	if (row.some((item) => item.trim())) {
-		rows.push(row);
-	}
-
-	return rows;
 }
 
 function decodeHtml(value: string) {
