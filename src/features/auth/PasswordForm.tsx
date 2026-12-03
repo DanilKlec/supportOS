@@ -105,7 +105,10 @@ export function PasswordForm({
 				);
 			} else {
 				if (password !== confirmation) throw new Error("Пароли не совпадают");
-				await supabaseService.updatePassword(password);
+				await supabaseService.updatePassword(
+					password,
+					invitation ? "/login?invite=done" : undefined,
+				);
 				if (invitation) {
 					window.location.replace("/login?invite=done");
 					return;

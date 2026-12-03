@@ -4,6 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Tailwind 4.3.5 changed the default sans stack; keep the 4.3.0 one so
+     text outside .app-shell (portals, dialogs) renders as before. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --color-background: #eeeeef;
   --color-foreground: #202024;
   --color-surface: #fafafb;

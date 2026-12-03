@@ -61,8 +61,12 @@ useAuthStore.subscribe((state, previous) => {
 		previous.session?.user.access &&
 		state.session?.user.id !== previous.session.user.id &&
 		typeof window !== "undefined"
-	)
-		window.location.reload();
+	) {
+		// supabase-js signals SIGNED_OUT before its logout request finishes, so a
+		// flow that signs out on purpose names its destination up front.
+		if (state.afterSignOut) window.location.replace(state.afterSignOut);
+		else window.location.reload();
+	}
 });
 
 export const Route = createRootRoute({
