@@ -57,7 +57,7 @@ beforeEach(async () => {
 		error: null,
 	});
 	service = (await import("./supabase.service")).supabaseService;
-	store = (await import("@/store/auth.store")).useAuthStore;
+	store = (await import("../store/auth.store")).useAuthStore;
 });
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -72,7 +72,7 @@ it("opens password setup only for the verified session returned by the invitatio
 	vi.stubGlobal("sessionStorage", storage);
 	vi.resetModules();
 	service = (await import("./supabase.service")).supabaseService;
-	store = (await import("@/store/auth.store")).useAuthStore;
+	store = (await import("../store/auth.store")).useAuthStore;
 	fixture.auth.getSession.mockResolvedValue({ data: { session: { ...session, access_token: token, user } } });
 	fixture.auth.getUser.mockResolvedValue({ data: { user }, error: null });
 	await service.initialize();
