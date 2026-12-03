@@ -19,7 +19,7 @@
 | `service_role` и серверные RPC/private helpers | Существующие серверные ACL | Ключ только на сервере; journals `supportos_access_audit`/`supportos_login_events` сохраняют SELECT+INSERT без UPDATE/DELETE/TRUNCATE |
 | Legacy RLS policies с `TO authenticated` | Сохранены как defense-in-depth | Это не исключение table access; helper `supportos_access(text)` также server-only, см. [отдельный аудит](access-helper-security.md) |
 | Managed `auth`, `storage`, `realtime`, системные схемы | Вне этой business migration | Не трогаются DDL/grants Supabase; sessions доступны пользователю только через ограниченный backend API |
-| `monitor_*` и другие объекты без business prefix | Вне этой migration | Прямого production browser CRUD в них нет; отдельная схема/миграции мониторинга не переписываются |
+| Объекты без business prefix | Вне этой migration | Прямого production browser CRUD в них нет. Таблицы `monitor_*` удалены миграцией `20261202225000_drop_agent_monitor.sql` |
 | Supabase Dashboard/SQL Editor, владелец таблиц | Доверенное администрирование | Не является app/browser workflow; owner/superuser привилегии не отзываются |
 
 ## Инвентаризация linked DB

@@ -1,27 +1,28 @@
 import {
-	Copy,
-	Loader2,
-	RefreshCw,
-	Upload,
-	Gift,
-	Plus,
 	ChevronRight,
+	Copy,
+	Gift,
+	Loader2,
+	Plus,
+	RefreshCw,
 	Settings2,
+	Upload,
 } from "lucide-react";
 import {
 	type FormEvent,
 	useCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
+import type { BonusProject, DepositBonus } from "@/entities/bonus";
 import {
+	type MaterialNode,
 	MaterialWorkbench,
 	useMaterialNavigation,
-	type MaterialNode,
 } from "@/features/qc/MaterialWorkbench";
-import type { BonusProject, DepositBonus } from "@/entities/bonus";
 import { bonusCurrencyRegistryService } from "@/services/bonus-currency-registry.service";
 import {
 	type CurrencyRates,
@@ -33,6 +34,7 @@ import {
 	depositBonusImportService,
 } from "@/services/deposit-bonus-import.service";
 import { useProjectCatalog } from "@/services/project-catalog.service";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { useBonusStore } from "@/store/bonus.store";
@@ -1201,23 +1203,16 @@ function ConfirmDialog({
 	onCancel: () => void;
 	onConfirm: () => void;
 }) {
-	useEffect(() => {
-		if (!open) return;
-
-		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") onCancel();
-		};
-
-		document.addEventListener("keydown", closeOnEscape);
-
-		return () => document.removeEventListener("keydown", closeOnEscape);
-	}, [onCancel, open]);
+	const dialog = useRef<HTMLDivElement>(null);
+	useModalFocus(dialog, { active: open, onEscape: onCancel });
 
 	if (!open) return null;
 
 	return (
 		<div
 			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+			ref={dialog}
+			tabIndex={-1}
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="deposit-bonus-confirm-title"
@@ -1236,6 +1231,7 @@ function ConfirmDialog({
 				<div className="ui-actions items-center mt-5 flex justify-end gap-2">
 					<button
 						type="button"
+						data-autofocus
 						onClick={onCancel}
 						className="ui-button ui-button--secondary inline-flex items-center border border-border font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground"
 					>

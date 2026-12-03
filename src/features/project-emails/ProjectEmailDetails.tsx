@@ -1,5 +1,6 @@
 import { Copy } from "lucide-react";
-import { useEffect } from "react";
+import { useRef } from "react";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 
 export function EmailRow({
 	label,
@@ -63,23 +64,16 @@ export function DeleteConfirmDialog({
 	onCancel: () => void;
 	onConfirm: () => void;
 }) {
-	useEffect(() => {
-		if (!open) return;
-
-		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") onCancel();
-		};
-
-		document.addEventListener("keydown", closeOnEscape);
-
-		return () => document.removeEventListener("keydown", closeOnEscape);
-	}, [onCancel, open]);
+	const dialog = useRef<HTMLDivElement>(null);
+	useModalFocus(dialog, { active: open, onEscape: onCancel });
 
 	if (!open) return null;
 
 	return (
 		<div
 			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+			ref={dialog}
+			tabIndex={-1}
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="project-email-delete-title"
@@ -95,6 +89,7 @@ export function DeleteConfirmDialog({
 				<div className="ui-actions items-center mt-5 flex justify-end gap-2">
 					<button
 						type="button"
+						data-autofocus
 						onClick={onCancel}
 						className="ui-button ui-button--secondary inline-flex items-center border border-border font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground"
 					>
