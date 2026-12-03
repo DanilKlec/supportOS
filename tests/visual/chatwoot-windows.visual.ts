@@ -256,6 +256,8 @@ test("work in up to four independent chat windows", async ({
 	expect(publicMessages).toBe(0);
 	// Inserting a bind puts the caret after it on the next frame. Typing before
 	// that frame would land at the moved caret instead of replacing the text.
+	// Setting the value already leaves the caret at the end, so the check below
+	// can pass before that frame runs; waiting two frames makes sure it has.
 	await expect
 		.poll(() =>
 			reply(21).evaluate(
@@ -265,6 +267,12 @@ test("work in up to four independent chat windows", async ({
 			),
 		)
 		.toBe(true);
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+			),
+	);
 	await reply(21).fill("Черновик первого чата");
 	const openNote = () =>
 		pane(21)

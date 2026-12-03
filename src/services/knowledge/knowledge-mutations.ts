@@ -1,4 +1,4 @@
-import type { Bind, BindHistoryEntry, BindTranslation } from "@/entities/bind";
+import type { Bind, BindTranslation } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { supabaseService } from "@/services/supabase.service";
 import { useKnowledgeStore } from "@/store";
@@ -6,6 +6,15 @@ import { can } from "../../../shared/access.js";
 
 import { databaseKnowledgeService } from "./knowledge-api";
 import { clone, type KnowledgeDatabase, now } from "./knowledge-import-export";
+import {
+	createBindHistoryEntry,
+	createId,
+	normalizeTags,
+	normalizeTranslations,
+	uniqueIds,
+	uniqueSlug,
+	updateTranslation,
+} from "./knowledge-mutation-helpers";
 import {
 	getNextBindOrder,
 	getReorderedItemOrders,
@@ -91,91 +100,6 @@ export type CreateFolderInput = {
 	order?: number;
 };
 
-function uniqueIds(ids: string[]) {
-	return Array.from(new Set(ids.filter(Boolean)));
-}
-
-function createId(prefix: string) {
-	const random =
-		typeof crypto !== "undefined" && "randomUUID" in crypto
-			? crypto.randomUUID()
-			: `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-	return `${prefix}-${random}`;
-}
-
-function slugify(value: string) {
-	const slug = value
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-
-	return slug || `bind-${Date.now()}`;
-}
-
-function uniqueSlug(slug: string, binds: Bind[], currentId?: string) {
-	const base = slugify(slug);
-	let next = base;
-	let index = 2;
-
-	while (binds.some((bind) => bind.id !== currentId && bind.slug === next)) {
-		next = `${base}-${index}`;
-		index += 1;
-	}
-
-	return next;
-}
-
-function normalizeTags(tags?: string[]) {
-	return Array.from(
-		new Set((tags ?? []).map((tag) => tag.trim()).filter(Boolean)),
-	);
-}
-
-function normalizeTranslations(
-	translations: BindTranslation[] | undefined,
-	language: string,
-	title: string,
-	content: string,
-) {
-	const next = translations?.length
-		? translations.map((translation) => ({
-				...translation,
-				updatedAt: translation.updatedAt || now(),
-			}))
-		: [];
-	const existing = next.find(
-		(translation) => translation.language === language,
-	);
-
-	if (existing) {
-		existing.title = existing.title || title;
-		existing.content = existing.content || content;
-		existing.updatedAt = now();
-	} else {
-		next.push({
-			language,
-			title,
-			content,
-			updatedAt: now(),
-		});
-	}
-
-	return next;
-}
-
-function createBindHistoryEntry(bind: Bind): BindHistoryEntry {
-	return {
-		id: createId("history"),
-		createdAt: now(),
-		slug: bind.slug,
-		tags: [...bind.tags],
-		translations: clone(bind.translations),
-	};
-}
-
 function shouldTrackBindHistory(patch: UpdateBindInput) {
 	return (
 		patch.slug !== undefined ||
@@ -184,36 +108,6 @@ function shouldTrackBindHistory(patch: UpdateBindInput) {
 		patch.title !== undefined ||
 		patch.content !== undefined
 	);
-}
-
-function updateTranslation(
-	translations: BindTranslation[],
-	language: string,
-	title?: string,
-	content?: string,
-) {
-	const next = [...translations];
-	const index = next.findIndex(
-		(translation) => translation.language === language,
-	);
-	const previous = index >= 0 ? next[index] : undefined;
-
-	const updated: BindTranslation = {
-		language,
-		title: title ?? previous?.title ?? "",
-		content: content ?? previous?.content ?? "",
-		updatedAt: now(),
-		aiGenerated: previous?.aiGenerated,
-		agentInstructions: previous?.agentInstructions,
-	};
-
-	if (index >= 0) {
-		next[index] = updated;
-	} else {
-		next.push(updated);
-	}
-
-	return next;
 }
 
 // Synchronous runtime mutations keep their existing facade calls and API payloads.

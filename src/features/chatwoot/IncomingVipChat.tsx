@@ -1,8 +1,8 @@
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
-	chatwootService,
 	type ChatwootConversation,
+	chatwootService,
 	type VipReplyProfile,
 	type VipReplyProfiles,
 } from "@/services/chatwoot.service";
@@ -96,6 +96,7 @@ export function IncomingVipChat({
 			assigned
 			profiles={teamProfiles.filter(({ ready }) => ready !== false)}
 			primaryProfile={vip?.primaryProfile}
+			previous={identity.data?.previous}
 			onEditProfiles={onEditProfiles}
 			onClose={skip}
 			onChosen={() => {

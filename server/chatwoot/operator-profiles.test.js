@@ -18,7 +18,7 @@ async function call(action, method = 'GET', body) {
 	return { status: res.statusCode, body: JSON.parse(res.end.mock.calls[0][0]) };
 }
 
-function dev(name, { member = true, linked = true, credentialAgentId = 12, assignee = 12, identityOwner = 12 } = {}) {
+function dev(name, { member = true, linked = true, credentialAgentId = 12, assignee = 12, identityOwner = 12, history = false } = {}) {
 	vi.stubEnv('CHATWOOT_CONNECTION', 'next');
 	vi.stubEnv('CHATWOOT_NEXT_BASE_URL', `https://${name}.example.test`);
 	vi.stubEnv('CHATWOOT_NEXT_ACCOUNT_ID', '2');
@@ -58,7 +58,20 @@ function dev(name, { member = true, linked = true, credentialAgentId = 12, assig
 			return Response.json({ profiles });
 		}
 		if (pathname.endsWith('/conversations/21')) return Response.json({ id: 21, inbox_id: 2, team_id: 7, assignee_id: assignee, status: 'open',
+			...(history ? { contact_id: 5 } : {}),
 			...(token === 'vip-token' ? { operator_profile: assignment() } : {}) });
+		if (history && pathname.endsWith('/contacts/5/conversations')) return Response.json({ payload: [
+			{ id: 21, assignee_id: 12, last_activity_at: 300 },
+			{ id: 19, assignee_id: 90, last_activity_at: 250 },
+			{ id: 18, assignee_id: 12, last_activity_at: 200 },
+			{ id: 17, assignee_id: 12, last_activity_at: 100 },
+		] });
+		if (history && /\/conversations\/1[78]$/.test(pathname)) {
+			expect(token).toBe('vip-token');
+			const chat = Number(pathname.split('/').at(-1));
+			return Response.json({ id: chat, operator_profile: { account_id: 2, user_id: 12, conversation_id: chat, assignee_id: 12, required: false,
+				identity: { snapshot_id: chat, name: chat === 18 ? 'Анна' : 'Мария' } } });
+		}
 		if (pathname.endsWith('/conversations/21/operator_profile')) {
 			expect(token).toBe('vip-token');
 			const { profile_key } = JSON.parse(init.body);
@@ -110,4 +123,23 @@ test('native edits require VIP membership and the verified owner credential', as
 test('native selection rejects inconsistent assignment metadata', async () => {
 	dev('native-stale-assignment', { identityOwner: 33 });
 	expect((await call('vip-chat-identity&id=21')).status).toBe(409);
+});
+
+test('suggests the profile the client already knew this manager by', async () => {
+	dev('native-history', { history: true });
+	expect((await call('vip-chat-identity&id=21')).body).toEqual({
+		eligible: true, identity: null, previous: { conversationId: 18, name: 'Анна' },
+	});
+	const paths = fetch.mock.calls.map(([url]) => new URL(url).pathname);
+	expect(paths).not.toContain('/api/v1/accounts/2/conversations/19');
+	expect(paths).not.toContain('/api/v1/accounts/2/conversations/17');
+});
+
+test('a missing history does not block choosing a profile', async () => {
+	dev('native-history-down', { history: true });
+	const original = fetch.getMockImplementation();
+	fetch.mockImplementation(async (url, init) => new URL(url).pathname.endsWith('/contacts/5/conversations')
+		? Response.json({ error: 'down' }, { status: 500 })
+		: original(url, init));
+	expect((await call('vip-chat-identity&id=21')).body).toEqual({ eligible: true, identity: null });
 });

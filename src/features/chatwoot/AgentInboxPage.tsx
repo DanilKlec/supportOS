@@ -78,6 +78,7 @@ import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
 import { initialChatTags, needsTagReminder, rememberInitialChatTags } from "./chat-tag-reminder";
+import { adjacentChatId, dialogOpen, type InboxHotkey, inboxHotkey } from "./inbox-hotkeys";
 import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
 import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
 import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
@@ -479,8 +480,8 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		},
 	});
 	const takeConversation = useMutation({
-		mutationFn: ({ id }: { id: number; add?: boolean; replaceId?: number }) => chatwootService.take(id),
-		onSuccess: (_result, { id, add, replaceId }) => { if (activeSection === "inbox" && scope === "queue") openTakenChat(id, { add, replaceId }); },
+		mutationFn: ({ id }: { id: number; add?: boolean; replaceId?: number; open?: boolean }) => chatwootService.take(id),
+		onSuccess: (_result, { id, add, replaceId, open }) => { if (open || (activeSection === "inbox" && scope === "queue")) openTakenChat(id, { add, replaceId }); },
 		onMutate: async ({ id }) => {
 			await client.cancelQueries({ queryKey: ["chatwoot", "conversations"] });
 			const queued = client.getQueriesData({ queryKey: ["chatwoot", "conversations"] })
@@ -617,6 +618,45 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		selectSection("inbox");
 		placeConversation(id, { title });
 	};
+	const openAdjacentChat = (step: 1 | -1) => {
+		const activeId = archiving ? archiveId : chatWindows.activeId;
+		const nextId = adjacentChatId(rows.map(({ id }) => id), activeId, step);
+		const next = rows.find(({ id }) => id === nextId);
+		if (!next) return false;
+		if (archiving) openArchive(next.id);
+		else placeConversation(next.id, { title: next.meta?.sender?.name || next.meta?.sender?.email });
+		return true;
+	};
+	const takeOldestQueued = async () => {
+		if (!canWork || takeConversation.isPending) return;
+		const queueRequest: ConversationSearch = { scope: "queue", status: "open", page: 1, ...(inboxId ? { inboxId: Number(inboxId) } : {}) };
+		const queued = rowsFrom(await client.fetchQuery({
+			queryKey: ["chatwoot", "conversations", queueRequest],
+			queryFn: ({ signal }) => chatwootService.conversations(queueRequest, signal),
+			staleTime: 2000,
+		}));
+		const waited = (chat: ChatwootConversation) => timestampMs(conversationWaitingSince(chat) ?? chat.created_at ?? Number.MAX_SAFE_INTEGER);
+		const oldest = queued.reduce<ChatwootConversation | undefined>((best, chat) => !best || waited(chat) < waited(best) ? chat : best, undefined);
+		if (oldest) takeConversation.mutate({ id: oldest.id, open: true });
+		else selectScope("queue");
+	};
+	const onInboxHotkey = useEffectEvent((event: globalThis.KeyboardEvent) => {
+		if (activeSection !== "inbox" && activeSection !== "archive") return;
+		if (dialogOpen()) return;
+		const action = inboxHotkey(event);
+		if (action === "next-chat" || action === "previous-chat") {
+			event.preventDefault();
+			openAdjacentChat(action === "next-chat" ? 1 : -1);
+		} else if (action === "take-oldest" && activeSection === "inbox") {
+			event.preventDefault();
+			void takeOldestQueued().catch(() => selectScope("queue"));
+		}
+	});
+	useEffect(() => {
+		const listener = (event: globalThis.KeyboardEvent) => onInboxHotkey(event);
+		window.addEventListener("keydown", listener);
+		return () => window.removeEventListener("keydown", listener);
+	}, []);
 	const openAlertChat = useEffectEvent((id: number) => {
 		selectSection("inbox");
 		openTakenChat(id, {});
@@ -945,6 +985,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							onEditVipProfiles={editAgentProfile}
 							pauseVipPrompt={agentProfileOpen}
 							agentName={currentAgentName}
+							onNextChat={() => { openAdjacentChat(1); }}
 						/>}
 					/>
 					)}
@@ -1224,6 +1265,7 @@ function ConversationPane({
 	onEditVipProfiles,
 	pauseVipPrompt = false,
 	agentName,
+	onNextChat,
 }: {
 	id: number | null;
 	listControl?: ReactNode;
@@ -1267,6 +1309,8 @@ function ConversationPane({
 	pauseVipPrompt?: boolean;
 	/** The agent's own Chatwoot name, used in binds when the chat has no VIP profile. */
 	agentName?: string;
+	/** Opens the next chat in the list; used after Alt+R resolves this one. */
+	onNextChat?: () => void;
 }) {
 	const client = useQueryClient();
 	const poll = useChatPolling(realtimeConnected);
@@ -1658,13 +1702,13 @@ function ConversationPane({
 		if (id != null && canTagChat && chatLabels) rememberInitialChatTags(userId, id, chatLabels);
 	}, [id, canTagChat, chatLabels, userId]);
 	const showTagReminder = tagReminder && id != null && needsTagReminder(chatLabels ?? [], initialChatTags(userId, id));
-	const resolveChat = (force = false) => {
+	const resolveChat = (force = false, onResolved?: () => void) => {
 		if (!force && id != null && needsTagReminder(chatLabels ?? [], initialChatTags(userId, id))) {
 			setTagReminder(true);
 			return;
 		}
 		setTagReminder(false);
-		status.mutate({ status: "resolved" });
+		status.mutate({ status: "resolved" }, onResolved ? { onSuccess: onResolved } : undefined);
 	};
 	const assign = useMutation({
 		mutationFn: (assigneeId: number | null) =>
@@ -1797,6 +1841,17 @@ function ConversationPane({
 			submitMessage();
 		}
 	};
+	const paneHotkeys = useRef<((action: InboxHotkey) => boolean) | null>(null);
+	useEffect(() => {
+		if (!visible || !selected) return;
+		const listener = (event: globalThis.KeyboardEvent) => {
+			if (dialogOpen()) return;
+			const action = inboxHotkey(event);
+			if (action && paneHotkeys.current?.(action)) event.preventDefault();
+		};
+		window.addEventListener("keydown", listener);
+		return () => window.removeEventListener("keydown", listener);
+	}, [visible, selected]);
 	if (!id)
 		return (
 			<div className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center p-8 text-center">
@@ -1829,6 +1884,39 @@ function ConversationPane({
 	const playerDepositTags = depositTags(tagsForProject([...new Set([...tags, ...(contact.data?.label_list ?? [])])], tagScope));
 	const canResolve = conversation.status !== "resolved" && (resolveObserved || (canChangeStatus && (!inactive && !readOnly || canManageAllChats)));
 	const canTransfer = canWrite && conversation.access?.transfer === true;
+	paneHotkeys.current = (action) => {
+		if (action === "resolve" && canResolve) {
+			if (resolveObserved) resolveObserved.resolve();
+			else if (!status.isPending) resolveChat(false, () => onNextChat?.());
+			return true;
+		}
+		if (action === "transfer" && canTransfer) {
+			closeBinds();
+			setTransferOpen(true);
+			return true;
+		}
+		if (action === "toggle-note" && canWrite && canNote) {
+			changeComposer(mode === "reply" ? "note" : "reply");
+			requestAnimationFrame(() => editor.current?.focus());
+			return true;
+		}
+		if (action === "binds" && canWrite && mode === "reply") {
+			// Start a "/" search at the end of the reply, so arrows and Enter pick a bind as usual.
+			if (!slash) {
+				const value = `${text}${text && !text.endsWith("\n") ? "\n" : ""}/`;
+				setShowBinds(false);
+				updateDraft({ text: value });
+				setSlash({ start: value.length - 1, end: value.length, search: "" });
+				setBindIndex(0);
+				requestAnimationFrame(() => {
+					editor.current?.focus();
+					editor.current?.setSelectionRange(value.length, value.length);
+				});
+			}
+			return true;
+		}
+		return false;
+	};
 	const statusAction = "chat-thread-primary inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-2.5 text-xs font-medium hover:border-accent disabled:opacity-60";
 	const statusText = conversationStatusLabels[conversation.status];
 	const lastPublicMessage = messages.findLast((message) => !message.private && ["0", "1", "incoming", "outgoing"].includes(String(message.message_type)));
@@ -1842,7 +1930,7 @@ function ConversationPane({
 			data-tiled={tiled}
 		>
 			{checkIdentity && selected && !transferOpen && !pauseVipPrompt && needsVipChoice && dismissedIdentityChat !== id && (
-				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
+				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} previous={chatIdentity.data?.previous} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
 			)}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);
