@@ -295,6 +295,9 @@ test("work in up to four independent chat windows", async ({
 	await addChat(22);
 	await expect(windows).toHaveCount(2);
 	await expect(tabs).toBeVisible();
+	// The new tiled window measures its thread first; until then the editor
+	// limit is the minimum and a key press would save that clamped height.
+	await expect.poll(() => editorHeight(22)).toBe(chosenHeight);
 	await resizeEditor(22).press("ArrowUp");
 	await expect.poll(() => editorHeight(22)).toBe(chosenHeight + 16);
 	await resizeEditor(22).press("Enter");
