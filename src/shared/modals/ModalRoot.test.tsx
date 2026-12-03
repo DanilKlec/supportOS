@@ -38,6 +38,13 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/shared/hooks/useToast", () => ({
 	useToast: () => ({ showToast: mocks.showToast }),
 }));
+vi.mock("@/features/project-emails/useProjectEmailRecords", async () => {
+	const { useProjectEmailStore } = await import("@/store/project-email.store");
+	return {
+		useProjectEmailRecords: () =>
+			useProjectEmailStore((state) => state.records),
+	};
+});
 vi.mock("@/shared/lib/clipboard", () => ({ copyToClipboard: mocks.copy }));
 vi.mock("@/services/knowledge.service", () => ({
 	knowledgeService: mocks.service,
@@ -270,7 +277,7 @@ it("copies template variables with project email search and merges the existing 
 	});
 	expect(screen.queryByRole("button", { name: /support@example/ })).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: /finance@example/ }));
-	fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+	fireEvent.click(screen.getByRole("button", { name: "Скопировать" }));
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	expect(mocks.copy).toHaveBeenCalledWith(
 		"Здравствуйте, Клиент. Напишите на finance@example.test.",
@@ -294,13 +301,13 @@ it("keeps the copy dialog pending and does not record or persist a failed copy",
 	localStorage.setItem(presetKey, JSON.stringify({ other: "Не менять" }));
 	render(<ModalRoot />);
 	act(() => modalManager.open("copyBind", { bindId: "first" }));
-	fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+	fireEvent.click(screen.getByRole("button", { name: "Скопировать" }));
 	const saving = screen.getByRole("button", { name: "Сохранение…" });
 	expect((saving as HTMLButtonElement).disabled).toBe(true);
 	expect(saving.getAttribute("aria-busy")).toBe("true");
 	await act(async () => finish(false));
 	expect(screen.getByRole("dialog")).toBeTruthy();
-	expect(mocks.showToast).toHaveBeenCalledWith("Copy failed");
+	expect(mocks.showToast).toHaveBeenCalledWith("Не удалось скопировать");
 	expect(mocks.service.recordBindCopied).not.toHaveBeenCalled();
 	expect(JSON.parse(localStorage.getItem(presetKey)!)).toEqual({
 		other: "Не менять",
