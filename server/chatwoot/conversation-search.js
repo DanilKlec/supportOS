@@ -6,6 +6,9 @@ function shiftFilterDate(date, days) {
 	return shifted.toISOString().slice(0, 10);
 }
 
+/**
+ * @param {{ status?: string | string[], assigneeId?: string, agentId?: string, inboxId?: unknown, label?: string, from?: string, to?: string, displayIds?: unknown[], contactIds?: unknown[] }} filters
+ */
 export function conversationFilters({ status, assigneeId, agentId, inboxId, label, from, to, displayIds, contactIds }) {
 	const filters = [];
 	const add = (attribute_key, filter_operator, values) => filters.push({ attribute_key, filter_operator, values: Array.isArray(values) ? values : [values], query_operator: 'AND' });

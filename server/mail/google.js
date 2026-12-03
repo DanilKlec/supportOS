@@ -89,6 +89,11 @@ export async function mailboxToken(cfg, mailbox) {
 	return record.promise;
 }
 
+/**
+ * @param {string} token
+ * @param {string} path
+ * @param {{ method?: string, body?: unknown, signal?: AbortSignal }} [options]
+ */
 export async function gmail(token, path, { method = 'GET', body, signal } = {}) {
 	const result = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me${path}`, {
 		method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },

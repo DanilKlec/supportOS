@@ -3,6 +3,7 @@ import { adminClient } from './accounts/index.js';
 import { db } from './supabase-rest.js';
 import { securityMetadata } from './security-metadata.js';
 
+/** @param {any} req @param {any} env @param {'global' | 'local' | 'others'} [scope] */
 export async function logoutAction(req, env, scope = 'local') {
  // Logout must remain available before 2FA and for disabled/pending accounts.
  const user = await requireIdentity(req,env);

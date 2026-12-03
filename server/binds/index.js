@@ -155,6 +155,7 @@ async function backupPlan(env,actor,payload){
  return {knowledge,groups,counts,fingerprint};
 }
 
+/** @param {any} env @param {string} path @param {{ method?: string, body?: unknown, prefer?: string }} [options] */
 async function rest(env,path,{method='GET',body,prefer}={}){
  const response=await fetch(`${env.SUPABASE_URL.replace(/\/$/,'')}/rest/v1/${path}`,{
   method,headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},

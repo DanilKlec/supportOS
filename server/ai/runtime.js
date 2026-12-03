@@ -9,6 +9,7 @@ function safeSource(entry){
  const ref=entry.sourceRef??entry.publishedRef??entry.ref;
  return {id:String(entry.id).slice(0,160),title:String(entry.title).slice(0,240),type,...(entry.project?{project:String(entry.project).slice(0,160)}:{}),...(typeof version==='string'||typeof version==='number'?{version:String(version).slice(0,160)}:{}),...(typeof ref==='string'||typeof ref==='number'?{ref:String(ref).slice(0,160)}:{})};
 }
+/** @param {any} document @param {any} request @param {{ draftIds?: string[], approvedGlossary?: any }} [options] */
 export function buildAIContext(document, request, {draftIds=[],approvedGlossary}={}) {
  const project=String(request.project??''),language=String(request.language??'auto').toLowerCase(),intent=String(request.intent??'general');
  const entries=(document?.entries??[]).flatMap(entry=>{const value=draftIds.includes(entry.id)?entry:entry.published;return value&&entry.status!=='archived'?[{...value,id:entry.id}]:[];});

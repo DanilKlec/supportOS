@@ -2,6 +2,11 @@ export function api(cfg, path, options) {
 	return chatwootRequest(cfg, `/api/v1${path}`, options);
 }
 
+/**
+ * @param {{ base: string, token: string }} cfg
+ * @param {string} path
+ * @param {{ method?: string, body?: any, timeout?: number }} [options]
+ */
 export async function chatwootRequest(cfg, path, { method = 'GET', body, timeout = 15000 } = {}) {
 	let response;
 	const multipart = typeof FormData !== 'undefined' && body instanceof FormData;

@@ -102,6 +102,7 @@ export async function requestLibreTranslate(path, options = {}) {
 	}
 
 	const details = attempts.length ? ` Tried: ${attempts.join("; ")}` : "";
+	/** @type {Error & { status?: number, details?: unknown }} */
 	const error = new Error(
 		`${getPublicEndpointHint()} Last error: ${lastMessage}.${details}`,
 	);

@@ -58,6 +58,7 @@ export function criticalSpec(actor,action,payload) {
  }
  return {action,payload,target};
 }
+/** @param {any} req @param {any} actor @param {any} body @param {any} [env] */
 export async function criticalAction(req,actor,body,env=process.env) {
  env=config(env);
  if(!actor.sessionId)throw fail('Сессия недействительна. Войдите снова.',401);
