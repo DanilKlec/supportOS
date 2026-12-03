@@ -35,6 +35,7 @@ export function ImportSourcePanel({
 
 			<div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
 				<textarea
+					aria-label="Ссылки на Google-таблицы"
 					value={sheetUrl}
 					onChange={(event) => setSheetUrl(event.target.value)}
 					className="ui-input min-h-10 border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
@@ -42,6 +43,7 @@ export function ImportSourcePanel({
 				/>
 
 				<select
+					aria-label="Режим импорта"
 					value={mode}
 					onChange={(event) =>
 						setMode(event.target.value as DepositBonusImportMode)

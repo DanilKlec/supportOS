@@ -928,6 +928,7 @@ export function DepositBonusesPage({
 						</div>
 
 						<select
+							aria-label="Валюта бонусов"
 							value={selectedCurrency}
 							onChange={(event) => setSelectedCurrency(event.target.value)}
 							className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
