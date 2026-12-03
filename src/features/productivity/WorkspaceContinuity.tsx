@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BaseModal } from "@/shared/modals/BaseModal";
 import {
 	getAppearanceSettings,
 	restoreWorkspaceDensity,
 	saveAppearanceSettings,
 } from "@/shared/lib/appearance";
+import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
@@ -120,6 +120,16 @@ export function WorkspaceContinuity() {
 				document.querySelector('[aria-modal="true"]')
 			)
 				return;
+			if (
+				event.key === "?" &&
+				!event.altKey &&
+				!event.ctrlKey &&
+				!event.metaKey
+			) {
+				event.preventDefault();
+				setHelp(true);
+				return;
+			}
 			if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
 				return;
 			const route = (
@@ -225,7 +235,14 @@ export function WorkspaceContinuity() {
 							["P", "Закрепить / открепить"],
 							["← / →", "Переключить язык ответа"],
 							["Alt 1 / 2 / 3 / 4", "Бинды / Почты / Бонусы / Калькулятор"],
-							["Ctrl / ⌘ Enter", "Выполнить в помощнике"],
+							["Ctrl / ⌘ Enter", "Выполнить в помощнике, отправить письмо"],
+							["Alt ↓ / Alt ↑", "Чаты: следующий / предыдущий в списке"],
+							["Alt N", "Чаты: взять самый старый из очереди"],
+							["Alt R", "Чаты: завершить и открыть следующий"],
+							["Alt T", "Чаты: передать"],
+							["Alt M", "Чаты: ответ / заметка"],
+							["Ctrl / ⌘ /", "Чаты: поиск бинда в ответе"],
+							["?", "Эта подсказка"],
 							["Esc", "Закрыть верхний диалог"],
 						].map(([key, label]) => (
 							<div key={key} className="flex justify-between gap-4">
@@ -237,9 +254,10 @@ export function WorkspaceContinuity() {
 						))}
 					</dl>
 					<p className="mt-4 text-sm text-muted">
-						Клавиши бинда и переходы Alt не срабатывают при вводе текста или в
-						открытом диалоге. Ctrl / ⌘ C при выделении копирует только
-						выделенный текст. Доступные действия зависят от ваших прав.
+						Клавиши бинда и переходы Alt 1–4 не срабатывают при вводе текста или
+						в открытом диалоге. Клавиши чатов работают и во время набора ответа.
+						Ctrl / ⌘ C при выделении копирует только выделенный текст. Доступные
+						действия зависят от ваших прав.
 					</p>
 				</BaseModal>
 			)}
