@@ -20,6 +20,8 @@ export interface ModalPayload {
 	bindIds?: string[];
 	moveFolderId?: string;
 	language?: string;
+	/** Text to copy instead of the stored translation, e.g. a "Мапа" bind already converted to the player's currency. */
+	content?: string;
 	id?: string;
 	type?: KnowledgeObjectType;
 	name?: string;

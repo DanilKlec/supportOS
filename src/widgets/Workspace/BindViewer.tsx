@@ -188,6 +188,8 @@ export function BindViewer() {
 			modalManager.open("copyBind", {
 				bindId: bind.id,
 				language: item.language,
+				// Keep the currency swap of a "Мапа" bind when its variables are filled in.
+				content: contentToCopy,
 			});
 			return;
 		}

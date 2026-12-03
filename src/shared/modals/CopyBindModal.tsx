@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import type { ProjectEmailRecord } from "@/entities/project-email";
+import { useProjectEmailRecords } from "@/features/project-emails/useProjectEmailRecords";
 import { knowledgeService } from "@/services/knowledge.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -8,7 +9,7 @@ import {
 	applyTemplateVariables,
 	extractTemplateVariables,
 } from "@/shared/lib/template-variables";
-import { useKnowledgeStore, useProjectEmailStore } from "@/store";
+import { useKnowledgeStore } from "@/store";
 import { emailAddresses } from "../../../shared/project-emails.js";
 
 import { BaseModal } from "./BaseModal";
@@ -32,10 +33,11 @@ export function CopyBindModal({
 	const translation = bind
 		? getBindTranslation(bind, targetLanguage)
 		: undefined;
-	const projectEmailRecords = useProjectEmailStore((state) => state.records);
+	const projectEmailRecords = useProjectEmailRecords();
+	const sourceContent = payload.content ?? translation?.content ?? "";
 	const variables = useMemo(
-		() => extractTemplateVariables(translation?.content ?? ""),
-		[translation?.content],
+		() => extractTemplateVariables(sourceContent),
+		[sourceContent],
 	);
 	const projectEmailOptions = useMemo(
 		() => buildProjectEmailOptions(projectEmailRecords),
@@ -61,7 +63,7 @@ export function CopyBindModal({
 		return preset;
 	});
 	const hasEmailVariable = variables.some(isEmailVariable);
-	const content = applyTemplateVariables(translation?.content ?? "", values);
+	const content = applyTemplateVariables(sourceContent, values);
 
 	useEffect(
 		() =>
@@ -90,8 +92,8 @@ export function CopyBindModal({
 
 	if (!bind || !translation) {
 		return (
-			<BaseModal title="Copy bind" onClose={onClose}>
-				<p className="text-sm text-muted">Bind was not found</p>
+			<BaseModal title="Копирование бинда" onClose={onClose}>
+				<p className="text-sm text-muted">Бинд не найден</p>
 			</BaseModal>
 		);
 	}
@@ -107,7 +109,7 @@ export function CopyBindModal({
 				writeVariablePreset(values);
 				knowledgeService.recordBindCopied(bind.id);
 			}
-			showToast(ok ? "Copied to clipboard" : "Copy failed");
+			showToast(ok ? "Скопировано" : "Не удалось скопировать");
 			if (ok) onClose();
 		} finally {
 			setSaving(false);
@@ -115,7 +117,7 @@ export function CopyBindModal({
 	};
 
 	return (
-		<BaseModal title="Copy with variables" onClose={onClose} size="lg">
+		<BaseModal title="Копирование с переменными" onClose={onClose} size="lg">
 			<form onSubmit={submit} className="space-y-4">
 				<div className="rounded-md border border-border bg-background px-3 py-2 text-sm text-muted">
 					{translation.title || bind.slug}
@@ -146,7 +148,7 @@ export function CopyBindModal({
 															setEmailQuery(event.target.value)
 														}
 														className="ui-input w-full border border-border bg-background pl-9 pr-3 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30"
-														placeholder="Search project, type or email..."
+														placeholder="Проект, тип или адрес"
 													/>
 												</div>
 
@@ -187,7 +189,7 @@ export function CopyBindModal({
 														})
 													) : (
 														<div className="px-3 py-5 text-sm text-muted">
-															No emails match this search
+															Ничего не найдено
 														</div>
 													)}
 												</div>
@@ -203,9 +205,7 @@ export function CopyBindModal({
 												}
 												className={`ui-input ${inputClass}`}
 												placeholder={
-													emailVariable
-														? "Add project emails or enter email manually"
-														: variable
+													emailVariable ? "Введите адрес вручную" : variable
 												}
 											/>
 										)}
@@ -216,14 +216,14 @@ export function CopyBindModal({
 					</div>
 				) : (
 					<p className="text-sm text-muted">
-						This bind has no variables. It will be copied as is.
+						В бинде нет переменных, он скопируется как есть.
 					</p>
 				)}
 
 				{hasEmailVariable && projectEmailOptions.length === 0 && (
 					<div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-200">
-						No project emails found yet. Add them in Project Emails to choose
-						from a list.
+						Почты проектов пока не добавлены. Добавьте их в разделе «Почты
+						проектов», чтобы выбирать из списка.
 					</div>
 				)}
 
@@ -231,7 +231,11 @@ export function CopyBindModal({
 					<pre className="whitespace-pre-wrap font-sans">{content}</pre>
 				</div>
 
-				<ModalActions submitLabel="Copy" saving={saving} onCancel={onClose} />
+				<ModalActions
+					submitLabel="Скопировать"
+					saving={saving}
+					onCancel={onClose}
+				/>
 			</form>
 		</BaseModal>
 	);
