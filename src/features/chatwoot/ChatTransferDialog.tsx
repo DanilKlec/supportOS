@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRightLeft, Check, Search, UsersRound } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import {
 	type ChatTransferTarget,
@@ -19,6 +19,12 @@ const availabilityRank = (target: ChatTransferTarget) => {
 		: 0;
 };
 
+/** The private note left for the colleague who receives the chat, or nothing without a comment. */
+export function transferNote(recipient: string, comment: string) {
+	const text = comment.trim();
+	return text ? `Передаю чат · ${recipient}\n${text}` : "";
+}
+
 export function ChatTransferDialog({
 	conversationId,
 	onClose,
@@ -31,6 +37,8 @@ export function ChatTransferDialog({
 	const [search, setSearch] = useState("");
 	const [group, setGroup] = useState("");
 	const [recipientId, setRecipientId] = useState<number>();
+	const [comment, setComment] = useState("");
+	const sentNote = useRef("");
 	const radioGroup = useId();
 	const { showToast } = useToast();
 	const roster = useQuery({
@@ -42,17 +50,31 @@ export function ChatTransferDialog({
 		refetchOnWindowFocus: false,
 	});
 	const transfer = useMutation({
-		mutationFn: ({
+		mutationFn: async ({
 			id,
 			expectedAssignee,
 			teamId,
+			name,
 		}: {
 			id: number;
 			name: string;
 			expectedAssignee: number;
 			teamId?: number;
-		}) =>
-			chatwootService.transfer(conversationId, id, expectedAssignee, teamId),
+		}) => {
+			// The comment goes in first, as a private note, while the chat is still ours to write in.
+			const note = transferNote(name, comment);
+			// A retry after a failed transfer must not post the same note twice.
+			if (note && note !== sentNote.current) {
+				await chatwootService.sendMessage(conversationId, note, true);
+				sentNote.current = note;
+			}
+			return chatwootService.transfer(
+				conversationId,
+				id,
+				expectedAssignee,
+				teamId,
+			);
+		},
 		onSuccess: (result, { name }) => {
 			showToast(result?.warning ?? `Чат передан · ${name}`);
 			onTransferred();
@@ -183,6 +205,19 @@ export function ChatTransferDialog({
 							<p>В проекте нет других агентов для передачи.</p>
 						</div>
 					))}
+				{roster.isSuccess && targets.length > 0 && (
+					<label className="chat-transfer-comment">
+						<span>Комментарий для коллеги</span>
+						<textarea
+							rows={2}
+							maxLength={1000}
+							value={comment}
+							disabled={transfer.isPending}
+							placeholder="Что уже сделано и что осталось. Появится в чате как заметка"
+							onChange={(event) => setComment(event.target.value)}
+						/>
+					</label>
+				)}
 				{transfer.isError && (
 					<p role="alert" className="text-sm chat-text-danger">
 						{transfer.error.message}
