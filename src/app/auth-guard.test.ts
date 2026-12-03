@@ -1,9 +1,13 @@
+// @vitest-environment jsdom
 import {
 	createMemoryHistory,
 	createRootRoute,
 	createRoute,
 	createRouter,
+	RouterProvider,
 } from "@tanstack/react-router";
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("./bootstrap", () => ({ bootstrapAuth: vi.fn(async () => {}) }));
@@ -27,10 +31,13 @@ it("blocks protected loaders on direct links and preserves return path", async (
 			initialEntries: ["/mail#inbox"],
 		}),
 	});
-	await router.load();
+	// The router publishes a navigation only once a provider renders it.
+	render(createElement(RouterProvider, { router }));
+	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+	cleanup();
 	expect(loader).not.toHaveBeenCalled();
-	expect(router.state.redirect?.options).toMatchObject({
-		to: "/login",
+	expect(router.state.location).toMatchObject({
+		pathname: "/login",
 		search: { redirect: "/mail#inbox" },
 	});
 });

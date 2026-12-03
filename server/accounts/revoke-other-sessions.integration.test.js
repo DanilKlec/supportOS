@@ -87,6 +87,11 @@ async function transport(input,init={}) {
   }
   if(url.pathname.startsWith('/auth/v1/admin/users/')&&headers.get('Authorization')===`Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`) {
    const subject=url.pathname.split('/').at(-1);
+   // auth-js >= 2.120 reads the user before deleting it; the read changes nothing.
+   if(method==='GET') {
+    const user=(await pg.query('select id,email from auth.users where id=$1',[subject])).rows[0];
+    return user?Response.json(user):Response.json({message:'User not found'},{status:404});
+   }
    accountCalls.push({subject,method});
    if(authMode==='error')return Response.json({message:'Synthetic Auth failure'},{status:500});
    if(method==='PUT'){
