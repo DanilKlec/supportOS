@@ -79,7 +79,7 @@ it("publishes only changed rows with the preview version and keeps unchanged row
 	});
 	fireEvent.click(screen.getByRole("button", { name: "Предпросмотр таблицы" }));
 	fireEvent.click(
-		await screen.findByRole("button", { name: "Опубликовать 1 изменений" }),
+		await screen.findByRole("button", { name: "Опубликовать 1 изменение" }),
 	);
 	await waitFor(() => expect(mocks.publish).toHaveBeenCalled());
 	expect(mocks.publish.mock.calls[0][1]).toEqual([
@@ -119,7 +119,7 @@ it("keeps skipping empty translation slots and filters only non-string tags", as
 		"Пропущено пустых переводов: 2; биндов без переводов: 1.",
 	);
 	fireEvent.click(
-		screen.getByRole("button", { name: "Опубликовать 1 изменений" }),
+		screen.getByRole("button", { name: "Опубликовать 1 изменение" }),
 	);
 	await waitFor(() => expect(mocks.publish).toHaveBeenCalled());
 	expect(mocks.publish.mock.calls[0][1]).toEqual([

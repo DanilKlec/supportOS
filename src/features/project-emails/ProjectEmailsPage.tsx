@@ -10,15 +10,15 @@ import {
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
-import {
-	MaterialWorkbench,
-	useMaterialNavigation,
-	type MaterialNode,
-} from "@/features/qc/MaterialWorkbench";
 import type {
 	ProjectEmailAddress,
 	ProjectEmailRecord,
 } from "@/entities/project-email";
+import {
+	type MaterialNode,
+	MaterialWorkbench,
+	useMaterialNavigation,
+} from "@/features/qc/MaterialWorkbench";
 import {
 	type ProjectEmailImportMode,
 	type ProjectEmailImportPreview,
@@ -27,6 +27,7 @@ import {
 import { useToast } from "@/shared/hooks/useToast";
 import { useViewState } from "@/shared/hooks/useViewState";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { pluralRu } from "@/shared/lib/plural";
 import { useProjectEmailStore } from "@/store/project-email.store";
 import {
 	emailAddresses,
@@ -377,7 +378,12 @@ export function ProjectEmailsPage({
 			<MaterialWorkbench
 				title="Почты проектов"
 				icon={Mail}
-				summary={`${records.length} проектов · ${records.reduce((sum, r) => sum + emailAddresses(r).length, 0)} адресов`}
+				summary={`${pluralRu(records.length, "проект", "проекта", "проектов")} · ${pluralRu(
+					records.reduce((sum, r) => sum + emailAddresses(r).length, 0),
+					"адрес",
+					"адреса",
+					"адресов",
+				)}`}
 				nodes={nodes}
 				selected={JSON.stringify([
 					selectedRecord?.id,
@@ -481,7 +487,13 @@ export function ProjectEmailsPage({
 								</div>
 								<h2>{address?.type ?? selectedRecord.projectName}</h2>
 								<p>
-									{currentAddresses.length} адресов · Обновлено{" "}
+									{pluralRu(
+										currentAddresses.length,
+										"адрес",
+										"адреса",
+										"адресов",
+									)}{" "}
+									· Обновлено{" "}
 									{new Date(selectedRecord.updatedAt).toLocaleDateString("ru")}
 								</p>
 							</div>

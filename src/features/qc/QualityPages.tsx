@@ -1,3 +1,4 @@
+import { pluralRu } from "@/shared/lib/plural";
 import "./quality-pages.css";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -454,7 +455,12 @@ export function DuplicateKnowledge() {
 				<section key={group[0].id} className="qc-duplicate">
 					<Row
 						title={group.map(title).join(" · ")}
-						detail={`${group.length} материалов`}
+						detail={pluralRu(
+							group.length,
+							"материал",
+							"материала",
+							"материалов",
+						)}
 					>
 						<button
 							className="ui-button"

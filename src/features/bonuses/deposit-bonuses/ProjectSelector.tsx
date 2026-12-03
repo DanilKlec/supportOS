@@ -1,6 +1,7 @@
 import { Plus, Search } from "lucide-react";
 import type { FormEvent } from "react";
 import type { BonusProject } from "@/entities/bonus";
+import { pluralRu } from "@/shared/lib/plural";
 import {
 	buildBonusSearchText,
 	buildProjectSearchText,
@@ -133,7 +134,7 @@ export function ProjectSelector({
 												{project.name}
 											</span>
 											<span className="mt-0.5 block text-xs text-muted">
-												{visibleCount} бонусов
+												{pluralRu(visibleCount, "бонус", "бонуса", "бонусов")}
 												{currencyGroup
 													? ` - ${getCurrencyGroupShortName(currencyGroup)}`
 													: ""}

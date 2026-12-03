@@ -25,6 +25,7 @@ import {
 import { useProjectCatalog } from "@/services/project-catalog.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { pluralRu } from "@/shared/lib/plural";
 import { useBonusStore } from "@/store/bonus.store";
 import { BonusEditor } from "./deposit-bonuses/BonusEditor";
 import { BonusList } from "./deposit-bonuses/BonusList";
@@ -587,7 +588,7 @@ export function DepositBonusesPage({
 			<MaterialWorkbench
 				title="Welcome-бонусы"
 				icon={Gift}
-				summary={`${projects.length} проектов · ${totalBonuses} бонусов`}
+				summary={`${pluralRu(projects.length, "проект", "проекта", "проектов")} · ${pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")}`}
 				nodes={nodes}
 				selected={JSON.stringify([activeProject?.id, selectedBonusId ?? null])}
 				onSelect={(node) =>
@@ -711,7 +712,15 @@ export function DepositBonusesPage({
 											"Проектов пока нет")}
 						</h2>
 						{activeProject && (
-							<p>{activeProject.bonuses.length} бонусов в проекте</p>
+							<p>
+								{pluralRu(
+									activeProject.bonuses.length,
+									"бонус",
+									"бонуса",
+									"бонусов",
+								)}{" "}
+								в проекте
+							</p>
 						)}
 					</div>
 					{activeProject && managementView === "view" && (
@@ -904,7 +913,8 @@ export function DepositBonusesPage({
 							Приветственные бонусы
 						</h1>
 						<p className="mt-1 text-sm text-muted">
-							{projects.length} проектов / {totalBonuses} бонусов готовы к
+							{pluralRu(projects.length, "проект", "проекта", "проектов")} /{" "}
+							{pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")} готовы к
 							копированию.
 						</p>
 					</div>
