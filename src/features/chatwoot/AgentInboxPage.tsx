@@ -86,6 +86,7 @@ import { useChatPopover } from "./useChatPopover";
 import { CoachingComposer, type CoachingRecipient, CoachingThreadTabs, ObservationHeader } from "./ChatCoaching";
 import { crmWorkspaceUrl } from "@/widgets/CRM/CRMFrame";
 import { searchBinds } from "@/shared/lib/bind-search";
+import { fillChatBind } from "@/shared/lib/chat-bind-variables";
 import { replyLanguageName, replyLanguages, translateChatReply } from "./reply-translation";
 import { useChatPolling } from "./useChatPolling";
 import { useInboxRealtime } from "./useInboxRealtime";
@@ -472,6 +473,8 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		},
 	});
 	const agents: ChatwootAgent[] = directory.data?.agents ?? [];
+	const currentAgent = agents.find((agent) => agent.id === presence.data?.current.agentId);
+	const currentAgentName = currentAgent?.available_name || currentAgent?.name || undefined;
 	const inboxes = directory.data?.inboxes ?? [];
 	const labels = listFrom<{ title?: string; name?: string; color?: string }>(
 		allLabels.data,
@@ -908,6 +911,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							onChoose={openEmptyPane}
 							onEditVipProfiles={editAgentProfile}
 							pauseVipPrompt={agentProfileOpen}
+							agentName={currentAgentName}
 						/>}
 					/>
 					)}
@@ -1186,6 +1190,7 @@ function ConversationPane({
 	onChoose,
 	onEditVipProfiles,
 	pauseVipPrompt = false,
+	agentName,
 }: {
 	id: number | null;
 	listControl?: ReactNode;
@@ -1227,6 +1232,8 @@ function ConversationPane({
 	onChoose: () => void;
 	onEditVipProfiles?: () => void;
 	pauseVipPrompt?: boolean;
+	/** The agent's own Chatwoot name, used in binds when the chat has no VIP profile. */
+	agentName?: string;
 }) {
 	const client = useQueryClient();
 	const poll = useChatPolling(realtimeConnected);
@@ -1667,18 +1674,35 @@ function ConversationPane({
 	const playerLogin = typeof rawLogin === "string" || typeof rawLogin === "number" ? String(rawLogin) : undefined;
 	const totalDeposit = totalDepositFrom(currentContact?.custom_attributes, sender?.custom_attributes, conversation?.custom_attributes, currentContact?.additional_attributes, conversation?.additional_attributes);
 	const crmUrl = crmWorkspaceUrl(conversation?.crm);
+	// The client must see one name: in a VIP chat that is the chosen profile, never the agent's real name.
+	const chatProfileName = chatIdentity.data?.identity
+		? chatIdentity.data.identity.name ?? vipIdentity?.name ?? (selectedVipId == null ? vipProfiles.data?.primaryProfile?.name ?? agentName : undefined)
+		: checkIdentity ? undefined : agentName;
 	const insertBind = (bind: Bind) => {
 		const translation = getBindTranslation(bind, language);
 		if (!translation) return;
+		const filled = mode === "reply"
+			? fillChatBind(translation.content, {
+				agentName: chatProfileName,
+				clientName: currentContact?.name || undefined,
+				login: playerLogin,
+				project,
+				chatId: id ?? undefined,
+				email: currentContact?.email || undefined,
+			})
+			: { text: translation.content, firstUnfilled: null };
 		const before = slash ? text.slice(0, slash.start) : text && !text.endsWith("\n") ? `${text}\n` : text;
 		const after = slash ? text.slice(slash.end) : "";
-		const caret = before.length + translation.content.length;
-		updateDraft({ text: before + translation.content + after });
+		// Select the first variable left to fill so the agent can type over it right away.
+		const selection = filled.firstUnfilled
+			? [before.length + filled.firstUnfilled.start, before.length + filled.firstUnfilled.end]
+			: [before.length + filled.text.length, before.length + filled.text.length];
+		updateDraft({ text: before + filled.text + after });
 		closeBinds();
 		setBindSearch("");
 		requestAnimationFrame(() => {
 			editor.current?.focus();
-			editor.current?.setSelectionRange(caret, caret);
+			editor.current?.setSelectionRange(selection[0], selection[1]);
 		});
 	};
 	const changeMessageText = (value: string, caret: number) => {
