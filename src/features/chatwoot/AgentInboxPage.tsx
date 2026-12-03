@@ -77,6 +77,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
+import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
 import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
 import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
 import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
@@ -237,7 +238,38 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const [chatWindows, dispatchChatWindow] = useReducer(chatWindowsReducer, initialChatWindows);
 	const [archiveId, setArchiveId] = useState<number | null>(null);
 	const [addingChat, setAddingChat] = useState(false);
-	const [drafts, setDrafts] = useState(() => new Map<number, OperatorDraft>());
+	const draftsKey = chatDraftsKey(user?.id);
+	const [drafts, setDrafts] = useState(() => {
+		const restored = new Map<number, OperatorDraft>();
+		for (const [id, saved] of readChatDrafts(draftsKey))
+			restored.set(id, {
+				mode: saved.mode,
+				reply: { text: saved.reply, files: [] },
+				note: { text: saved.note, files: [] },
+				...(saved.replyLanguage ? { replyLanguage: saved.replyLanguage } : {}),
+			});
+		return restored;
+	});
+	const latestDrafts = useRef(drafts);
+	const saveDrafts = useCallback(() => {
+		const texts = new Map<number, SavedChatDraft>();
+		for (const [id, draft] of latestDrafts.current)
+			texts.set(id, { mode: draft.mode, reply: draft.reply.text, note: draft.note.text, replyLanguage: draft.replyLanguage });
+		writeChatDrafts(draftsKey, texts);
+	}, [draftsKey]);
+	useEffect(() => {
+		latestDrafts.current = drafts;
+		const timer = window.setTimeout(saveDrafts, 400);
+		return () => window.clearTimeout(timer);
+	}, [drafts, saveDrafts]);
+	useEffect(() => {
+		// Save at once when the tab is reloaded or the inbox is left, before the debounce fires.
+		window.addEventListener("pagehide", saveDrafts);
+		return () => {
+			window.removeEventListener("pagehide", saveDrafts);
+			saveDrafts();
+		};
+	}, [saveDrafts]);
 	const updateOperatorDraft: UpdateOperatorDraft = useCallback((id, change) => {
 		setDrafts((previous) => {
 			const draft = previous.get(id) ?? emptyOperatorDraft;
