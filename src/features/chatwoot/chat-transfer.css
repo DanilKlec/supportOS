@@ -167,3 +167,27 @@
 		text-align: right;
 	}
 }
+
+.chat-transfer-comment {
+	display: grid;
+	gap: 6px;
+	color: var(--color-muted);
+	font-size: 12px;
+}
+
+.chat-transfer-comment textarea {
+	width: 100%;
+	min-height: 56px;
+	resize: vertical;
+	padding: 8px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: 10px;
+	background: var(--color-background);
+	color: var(--color-foreground);
+	font-size: 13px;
+}
+
+.chat-transfer-comment textarea:focus {
+	border-color: var(--color-accent);
+	outline: none;
+}
