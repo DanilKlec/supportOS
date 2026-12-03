@@ -77,6 +77,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
+import { initialChatTags, needsTagReminder, rememberInitialChatTags } from "./chat-tag-reminder";
 import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
 import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
 import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
@@ -1645,6 +1646,26 @@ function ConversationPane({
 			if (id != null && readOnly && value.status === "open") onOpenWorking?.(id, conversationTitle);
 		},
 	});
+	const userId = useAuthStore((state) => state.session?.user?.id);
+	// The chat the reminder was shown for; switching chats hides it.
+	const [tagReminderChat, setTagReminderChat] = useState<number | null>(null);
+	const tagReminder = tagReminderChat != null && tagReminderChat === id;
+	const setTagReminder = (show: boolean) => setTagReminderChat(show && id != null ? id : null);
+	const chatLabels = conversation?.labels;
+	const canTagChat = conversation?.access?.write === true && !supervising && !readOnly;
+	useEffect(() => {
+		// Tags already on the chat when this agent first sees it count as the bot's.
+		if (id != null && canTagChat && chatLabels) rememberInitialChatTags(userId, id, chatLabels);
+	}, [id, canTagChat, chatLabels, userId]);
+	const showTagReminder = tagReminder && id != null && needsTagReminder(chatLabels ?? [], initialChatTags(userId, id));
+	const resolveChat = (force = false) => {
+		if (!force && id != null && needsTagReminder(chatLabels ?? [], initialChatTags(userId, id))) {
+			setTagReminder(true);
+			return;
+		}
+		setTagReminder(false);
+		status.mutate({ status: "resolved" });
+	};
 	const assign = useMutation({
 		mutationFn: (assigneeId: number | null) =>
 			chatwootService.assign(id as number, assigneeId),
@@ -1883,7 +1904,7 @@ function ConversationPane({
 							title="Завершить диалог"
 							aria-label="Завершить диалог"
 							disabled={resolveObserved?.pending ?? status.isPending}
-							onClick={resolveObserved?.resolve ?? (() => status.mutate({ status: "resolved" }))}
+							onClick={resolveObserved?.resolve ?? (() => resolveChat())}
 							className={statusAction}
 						>
 							<CheckCheck size={14} aria-hidden="true" />
@@ -1930,6 +1951,24 @@ function ConversationPane({
 						setContextTab("actions");
 					}} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-surface-elevated"><Tag size={12} /> Теги диалога</button>}
 				</section>}
+				{showTagReminder && !resolveObserved && conversation.status !== "resolved" && (
+					<div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs">
+						<Tag size={13} aria-hidden="true" className="chat-text-warning" />
+						<span className="min-w-0 flex-1">
+							{(conversation.labels ?? []).length
+								? "Проставьте теги перед закрытием: сейчас на чате только теги бота."
+								: "Проставьте теги перед закрытием: у чата нет тегов."}
+						</span>
+						<button type="button" onClick={() => {
+							setTagReminder(false);
+							setContextOpener("actions");
+							closeBinds();
+							setTagPickerRequest((request) => request + 1);
+							setContextTab("actions");
+						}} className="rounded-md border border-border px-2 py-1 font-medium hover:bg-surface-elevated">Поставить теги</button>
+						<button type="button" disabled={status.isPending} onClick={() => resolveChat(true)} className="rounded-md px-2 py-1 text-muted hover:bg-surface-elevated">Завершить без тегов</button>
+					</div>
+				)}
 				{editError && contextTab !== "actions" && (
 					<div role="alert" className="border-b border-red-500/20 bg-red-500/5 px-4 py-2 text-[11px] chat-text-danger">
 						{editError.message}
@@ -2228,7 +2267,7 @@ function ConversationPane({
 						{editError && <p role="alert" className="mb-3 rounded-lg bg-red-500/5 px-2 py-1.5 text-xs chat-text-danger">{editError.message}</p>}
 						<ConversationActions key={tagPickerRequest} openTagPicker={tagPickerRequest > 0} conversation={conversation} agents={agents} teams={teams} labels={tagsForProject(labels, tagScope)} visibleTags={tags}
 							pending={{ agent: assign.isPending, team: assignTeam.isPending, priority: priority.isPending, status: status.isPending, tags: tagMutation.isPending }}
-							onAgent={assign.mutate} onTeam={assignTeam.mutate} onPriority={priority.mutate} onStatus={status.mutate} onTags={tagMutation.mutate} />
+							onAgent={assign.mutate} onTeam={assignTeam.mutate} onPriority={priority.mutate} onStatus={(value) => value.status === "resolved" && !value.snoozedUntil ? resolveChat() : status.mutate(value)} onTags={tagMutation.mutate} />
 					</> : <>
 					<div className="mb-3 flex flex-col items-center rounded-xl border border-border bg-surface p-3 text-center">
 						<div className="grid size-12 place-items-center rounded-full border border-border bg-surface-elevated text-sm font-semibold">
