@@ -61,5 +61,10 @@
       "esbuild",
       "lightningcss"
     ]
+  },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.6"
+    }
   }
 }
