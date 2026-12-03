@@ -18,7 +18,8 @@
     "test:visual:report": "playwright show-report",
     "format": "biome format",
     "lint": "biome lint",
-    "check": "biome check"
+    "check": "biome check",
+    "typecheck:server": "tsc -p tsconfig.server.json"
   },
   "dependencies": {
     "@supabase/auth-js": "2.116.0",

@@ -26,6 +26,8 @@ jobs:
       - name: Format server authentication and storage
         run: npm run format -- server/_auth.ts server/_rbac.ts server/mfa.ts server/supabase-rest.ts
       - run: npx --no-install tsc --noEmit
+      - name: Type-check server JavaScript
+        run: npm run typecheck:server
       - name: Unit tests with coverage
         run: npm run test:coverage -- --testTimeout=20000
       - name: Coverage summary

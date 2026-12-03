@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "resolveJsonModule": true
+  },
+  "include": ["server/**/*.js", "shared/**/*.js", "api/**/*.js"],
+  "exclude": [
+    "**/*.test.js",
+    "server/_auth.js",
+    "server/_rbac.js",
+    "server/mfa.js",
+    "server/supabase-rest.js",
+    "server/mail/mail-sanitizer.cjs"
+  ]
+}

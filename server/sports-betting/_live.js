@@ -200,6 +200,7 @@ function collectQuota(headers) {
 }
 
 function createHttpError(status, message, details) {
+	/** @type {Error & { status?: number, details?: unknown }} */
 	const error = new Error(message);
 
 	error.status = status;
@@ -343,7 +344,8 @@ export async function loadSportsBettingLive(options = {}) {
 		);
 
 	if (fulfilled.length === 0) {
-		const firstError = results[0]?.reason;
+		const first = results[0];
+		const firstError = first?.status === "rejected" ? first.reason : undefined;
 
 		throw createHttpError(
 			firstError?.status ?? 502,

@@ -87,6 +87,7 @@ function normalizeMailBlock(block) {
 export function normalizeMailLayout(input) {
 	if (input?.version !== 1 || !Array.isArray(input.blocks) || JSON.stringify(input).length > mailHtmlLimit)
 		throw new Error('Проверьте структуру и размер макета письма.');
+	/** @type {typeof defaultMailLayout & { backgroundPlacement?: 'canvas', headingFont?: 'serif', frame?: 'source' }} */
 	const layout = { ...defaultMailLayout };
 	for (const key of ['background', 'paper', 'foreground', 'accent']) {
 		if (!isColor(input[key])) throw new Error('Укажите цвета в формате #RRGGBB.');

@@ -898,7 +898,7 @@ async function routeWaitingConversationsLocked(env, cfg, leaseToken, priorityInb
 	const capacities = new Map(limits.map((row) => [Number(row.chatwoot_agent_id), row.max_active_chats]));
 	const free = new Map(Object.entries(activeCounts).map(([agent, used]) => {
 		const id = Number(agent);
-		return [id, Math.max(0, (capacities.get(id) ?? 4) - used)];
+		return /** @type {[number, number]} */ ([id, Math.max(0, (capacities.get(id) ?? 4) - used)]);
 	}).filter(([, slots]) => slots > 0));
 	if (!free.size) return idle;
 
@@ -2091,6 +2091,7 @@ export default async function handler(req, res) {
 			if (needsTranslation && (current.row.additional_attributes?.auto_translate_disabled === true || !await nativeAutoTranslateEnabled(cfg).catch(() => false)))
 				return json(res, 409, { error: 'Автоперевод Chatwoot недоступен. Выберите язык вручную или отправьте без перевода.' });
 			const contentAttributes = needsTranslation ? { translation_pending: true } : undefined;
+			/** @type {Record<string, unknown> | FormData} */
 			let payload = { content, message_type: 'outgoing', private: body.private === true, content_attributes: contentAttributes };
 			if (files.length) {
 				const form = new FormData();

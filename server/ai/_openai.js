@@ -15,6 +15,7 @@ export async function generateOpenAIReply(body) {
 	const { apiKey, model } = getOpenAIConfig();
 
 	if (!apiKey) {
+		/** @type {Error & { status?: number, details?: unknown }} */
 		const error = new Error(
 			"OpenAI is not configured. Add OPENAI_API_KEY in Vercel.",
 		);
@@ -34,6 +35,7 @@ export async function generateOpenAIReply(body) {
 			text: { verbosity: "low" },
 		});
 	} catch (cause) {
+		/** @type {Error & { status?: number, details?: unknown }} */
 		const error = new Error(
 			cause instanceof Error ? cause.message : "OpenAI request failed",
 		);
@@ -43,6 +45,7 @@ export async function generateOpenAIReply(body) {
 	const text = response.output_text?.trim() ?? "";
 
 	if (!text) {
+		/** @type {Error & { status?: number, details?: unknown }} */
 		const error = new Error("OpenAI returned an empty answer");
 		error.status = 502;
 		throw error;

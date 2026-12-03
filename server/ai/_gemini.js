@@ -27,6 +27,7 @@ export async function generateGeminiReply(body) {
 	const { apiKey, model } = getGeminiConfig();
 
 	if (!apiKey) {
+		/** @type {Error & { status?: number, details?: unknown }} */
 		const error = new Error(
 			"Gemini is not configured. Add GEMINI_API_KEY in Vercel.",
 		);
@@ -55,6 +56,7 @@ export async function generateGeminiReply(body) {
 	const payload = await upstream.json().catch(() => ({}));
 
 	if (!upstream.ok) {
+		/** @type {Error & { status?: number, details?: unknown }} */
 		const error = new Error(
 			payload?.error?.message || `Gemini returned HTTP ${upstream.status}`,
 		);
@@ -65,6 +67,7 @@ export async function generateGeminiReply(body) {
 	const text = extractText(payload);
 
 	if (!text) {
+		/** @type {Error & { status?: number, details?: unknown }} */
 		const error = new Error("Gemini returned an empty answer");
 		error.status = 502;
 		throw error;
