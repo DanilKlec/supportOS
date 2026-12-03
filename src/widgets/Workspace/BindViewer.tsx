@@ -25,305 +25,38 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ActionMenuPortal } from "@/components/ActionMenuPortal";
 import { Button, IconButton, Select, Textarea } from "@/components/ui";
-import type { Bind, BindTranslation } from "@/entities/bind";
-import type { KnowledgeFolder } from "@/entities/knowledge";
+import type { BindTranslation } from "@/entities/bind";
 import { languages } from "@/entities/language";
-import {
-	answerAssistantService,
-	type CheckIssue,
-} from "@/services/answer-assistant.service";
-import type { CurrencyTable } from "@/services/bonus-tools.service";
-import { contentApi } from "@/services/shared-content.service";
-import { useAuthStore } from "@/store/auth.store";
-import { can } from "../../../shared/access.js";
+import { answerAssistantService } from "@/services/answer-assistant.service";
 import { knowledgeService } from "@/services/knowledge.service";
+import { contentApi } from "@/services/shared-content.service";
 import { getTeamGlossary } from "@/services/team-glossary.service";
 import { useBindHotkeys } from "@/shared/hooks/useBindHotkeys";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { extractTemplateVariables } from "@/shared/lib/template-variables";
+import { getFolderPath } from "@/shared/modals/knowledge-modal-helpers";
 import { modalManager } from "@/shared/modals/modal.store";
 import {
 	type LanguageCode,
 	useKnowledgeStore,
 	useWorkspaceStore,
 } from "@/store";
-
-function getTranslation(bind: Bind, language: string): BindTranslation {
-	return (
-		bind.translations.find(
-			(translation) => translation.language === language,
-		) ??
-		bind.translations.find((translation) => translation.language === "ru") ??
-		bind.translations.find((translation) => translation.language === "en") ??
-		bind.translations[0] ?? {
-			language,
-			title: bind.slug,
-			content: "",
-			updatedAt: new Date().toISOString(),
-		}
-	);
-}
-
-function getLanguageName(code: string) {
-	const names: Record<string, string> = {
-		ru: "Русский",
-		en: "Английский",
-		de: "Немецкий",
-		pt: "Португальский",
-		el: "Греческий",
-	};
-	return names[code] ?? code;
-}
-
-function getFolderPath(folder: KnowledgeFolder, folders: KnowledgeFolder[]) {
-	const names = [folder.name];
-	let parentId = folder.parentId;
-	let guard = 0;
-
-	while (parentId && guard < 20) {
-		const parent = folders.find((item) => item.id === parentId);
-
-		if (!parent) break;
-
-		names.unshift(parent.name);
-		parentId = parent.parentId;
-		guard += 1;
-	}
-
-	return names.join(" / ");
-}
-
-function normalizeDuplicateText(value: string) {
-	return value.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-function getQualityIssues(bind: Bind, binds: Bind[]) {
-	const issues: string[] = [];
-	const languagesWithContent = new Set(
-		bind.translations
-			.filter((translation) => translation.content.trim())
-			.map((translation) => translation.language),
-	);
-	const missingLanguages = languages
-		.map((language) => language.code)
-		.filter((code) => !languagesWithContent.has(code));
-	const duplicateContent = normalizeDuplicateText(
-		bind.translations[0]?.content ?? "",
-	);
-
-	if (missingLanguages.length > 0) {
-		issues.push(
-			`Нет переводов: ${missingLanguages.map((code) => code.toUpperCase()).join(", ")}`,
-		);
-	}
-
-	if (bind.tags.length === 0) {
-		issues.push("Нет тегов");
-	}
-
-	if (
-		bind.translations.some((translation) => translation.content.length > 1200)
-	) {
-		issues.push("Длинный текст");
-	}
-
-	if (
-		duplicateContent &&
-		binds.some(
-			(item) =>
-				item.id !== bind.id &&
-				!item.archived &&
-				item.translations.some(
-					(translation) =>
-						normalizeDuplicateText(translation.content) === duplicateContent,
-				),
-		)
-	) {
-		issues.push("Возможный дубликат");
-	}
-
-	return issues;
-}
-
-function formatDate(value?: string) {
-	if (!value) return "Нет данных";
-
-	return new Date(value).toLocaleString();
-}
-
-function getCopyWarnings(issues: CheckIssue[]) {
-	const importantWarnings = new Set([
-		"placeholders",
-		"promise",
-		"glossary",
-		"length",
-	]);
-
-	return issues.filter(
-		(issue) => issue.severity === "error" || importantWarnings.has(issue.id),
-	);
-}
-
-const MAP_FALLBACK_CURRENCIES = ["EUR", "USD", "CAD", "AUD", "BRL", "TRY"];
-const EUR_AMOUNT_PATTERN =
-	/(\u20ac\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:\u20ac|EUR))/giu;
-const EUR_AMOUNT_TEST_PATTERN =
-	/(\u20ac\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:\u20ac|EUR))/iu;
-
-function normalizeMapBindName(value: string) {
-	return value
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.replace(/\u0451/g, "\u0435")
-		.replace(/[^a-zа-я0-9]+/g, "");
-}
-
-function isMapBindMaterial(bind: Bind, translation: BindTranslation) {
-	const values = [
-		bind.slug,
-		translation.title,
-		...bind.translations.map((item) => item.title),
-		...bind.tags,
-	].map(normalizeMapBindName);
-
-	return values.some((value) => value === "мапа" || value === "mapa");
-}
-
-function isDepositInstructionLine(value: string) {
-	const text = value.toLowerCase();
-
-	return [
-		"депозит",
-		"deposit",
-		"einzahl",
-		"depósito",
-		"deposito",
-		"κατάθεση",
-	].some((marker) => text.includes(marker));
-}
-
-function isLikelyBonusBlockLine(value: string) {
-	const text = value.toLowerCase();
-
-	return (
-		!isDepositInstructionLine(value) &&
-		(/bonus|free spins|\bfs\b|фрисп|спин|%/.test(text) ||
-			EUR_AMOUNT_TEST_PATTERN.test(value))
-	);
-}
-
-function detectMapBonusBlock(content: string) {
-	const lines = content.split(/\r?\n/);
-	const start =
-		lines.findIndex(
-			(line, index) => index > 0 && isLikelyBonusBlockLine(line),
-		) ?? -1;
-
-	if (start >= 0) {
-		let end = start;
-
-		while (
-			end + 1 < lines.length &&
-			lines[end + 1]?.trim() &&
-			!isDepositInstructionLine(lines[end + 1] ?? "")
-		) {
-			end += 1;
-		}
-
-		return {
-			start,
-			end,
-			text: lines
-				.slice(start, end + 1)
-				.join("\n")
-				.trim(),
-		};
-	}
-
-	const nonEmptyIndexes = lines
-		.map((line, index) => ({ line, index }))
-		.filter((item) => item.line.trim());
-	const fallback = nonEmptyIndexes[1];
-
-	return fallback
-		? {
-				start: fallback.index,
-				end: fallback.index,
-				text: fallback.line.trim(),
-			}
-		: undefined;
-}
-
-function parseMapAmount(value: string) {
-	const match = value.replace(/\s+/g, "").match(/\d+(?:[.,]\d+)?/);
-	const amount = match ? Number(match[0].replace(",", ".")) : undefined;
-
-	return Number.isFinite(amount) ? amount : undefined;
-}
-
-function findExactCurrencyValue(
-	table: CurrencyTable | undefined,
-	value: string,
-	currency: string,
-) {
-	const amount = parseMapAmount(value);
-	const code = currency.toUpperCase();
-
-	if (amount === undefined || !table?.currencies.includes(code)) return "";
-
-	const row = table.rows.find(
-		(item) =>
-			item.baseAmount !== undefined &&
-			Math.abs(item.baseAmount - amount) < 0.001,
-	);
-
-	return row?.values[code] ?? "";
-}
-
-function replaceMapCurrencyText(
-	text: string,
-	table: CurrencyTable | undefined,
-	currency: string,
-) {
-	const code = currency.toUpperCase();
-
-	if (!table || code === "EUR") return text;
-
-	return text.replace(EUR_AMOUNT_PATTERN, (match) => {
-		return findExactCurrencyValue(table, match, code) || match;
-	});
-}
-
-function buildMapBindContent({
-	content,
-	bonusBlock,
-	table,
-	currency,
-}: {
-	content: string;
-	bonusBlock: string;
-	table?: CurrencyTable;
-	currency: string;
-}) {
-	const detectedBlock = detectMapBonusBlock(content);
-	const cleanBonusBlock = bonusBlock.trim();
-
-	if (!detectedBlock || !cleanBonusBlock) {
-		return replaceMapCurrencyText(content, table, currency);
-	}
-
-	const lines = content.split(/\r?\n/);
-
-	lines.splice(
-		detectedBlock.start,
-		detectedBlock.end - detectedBlock.start + 1,
-		...cleanBonusBlock.split(/\r?\n/),
-	);
-
-	return replaceMapCurrencyText(lines.join("\n"), table, currency);
-}
+import { useAuthStore } from "@/store/auth.store";
+import { can } from "../../../shared/access.js";
+import {
+	formatDate,
+	getCopyWarnings,
+	getLanguageName,
+	getQualityIssues,
+	getTranslation,
+} from "./bind-viewer-helpers";
+import {
+	buildMapBindContent,
+	detectMapBonusBlock,
+	isMapBindMaterial,
+	MAP_FALLBACK_CURRENCIES,
+} from "./map-bind";
 
 function ViewerMenuItem({
 	icon,
@@ -384,7 +117,9 @@ export function BindViewer() {
 		(item) => item.language === language,
 	);
 	const title = translation?.title || bind?.slug || "";
-	const isMapBind = Boolean(bind && translation && isMapBindMaterial(bind, translation));
+	const isMapBind = Boolean(
+		bind && translation && isMapBindMaterial(bind, translation),
+	);
 	const user = useAuthStore((state) => state.session?.user);
 	const bonusTools = useQuery({
 		queryKey: ["shared-publication", user?.id, "bonus-tools", "shared"],
