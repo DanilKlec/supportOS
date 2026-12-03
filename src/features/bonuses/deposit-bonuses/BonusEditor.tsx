@@ -58,6 +58,7 @@ export function BonusEditor({
 						</div>
 						<div className="ui-actions items-center flex max-w-xl gap-2">
 							<input
+								aria-label="Название проекта"
 								value={renameValue}
 								onChange={(event) => setRenameValue(event.target.value)}
 								className="ui-input min-w-0 flex-1 border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"

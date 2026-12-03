@@ -13,6 +13,8 @@ const screens = [
 	"/project-emails",
 	"/assistant",
 	"/settings",
+	"/bonuses",
+	"/bonuses#calculator",
 ];
 
 for (const path of screens) {
@@ -20,6 +22,19 @@ for (const path of screens) {
 		page,
 		network: _network,
 	}) => {
+		// The bonus page loads live currency rates from public APIs.
+		await page.route(
+			/^https:\/\/(api\.frankfurter\.dev|open\.er-api\.com)\//,
+			(route) =>
+				route.fulfill({
+					json: {
+						base: "USD",
+						date: "2026-01-01",
+						result: "success",
+						rates: { USD: 1, EUR: 0.9, BRL: 5, CAD: 1.35 },
+					},
+				}),
+		);
 		await page.goto(path);
 		await page.waitForLoadState("networkidle");
 		await expect(page.locator("main, [role='main']").first()).toBeVisible();

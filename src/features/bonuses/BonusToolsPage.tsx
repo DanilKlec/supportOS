@@ -435,6 +435,7 @@ export function BonusToolsPage({
 					</div>
 
 					<select
+						aria-label="Проект"
 						value={selectedRule?.id ?? ""}
 						onChange={(event) => {
 							const nextRule = data?.rules.find(
@@ -460,6 +461,7 @@ export function BonusToolsPage({
 					</select>
 
 					<select
+						aria-label="Валюта"
 						value={selectedCurrency}
 						onChange={(event) => setSelectedCurrency(event.target.value)}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -472,6 +474,7 @@ export function BonusToolsPage({
 					</select>
 
 					<select
+						aria-label="Таблица валют"
 						value={selectedTableName || activeTable?.name || ""}
 						onChange={(event) => setSelectedTableName(event.target.value)}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -575,6 +578,7 @@ export function BonusToolsPage({
 
 						<div className="space-y-3 p-4">
 							<select
+								aria-label="Базовая сумма"
 								value={selectedBaseAmount}
 								onChange={(event) => setSelectedBaseAmount(event.target.value)}
 								className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -663,7 +667,12 @@ export function BonusToolsPage({
 						</div>
 					</div>
 
-					<div className="supportos-scroll overflow-x-auto">
+					<section
+						aria-label="Таблица правил бонусов"
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable so keyboard users can scroll the wide table (axe scrollable-region-focusable).
+						tabIndex={0}
+						className="supportos-scroll overflow-x-auto"
+					>
 						<table className="min-w-[72rem] text-left text-sm">
 							<thead className="bg-surface-elevated text-xs uppercase tracking-wide text-muted">
 								<tr>
@@ -761,7 +770,7 @@ export function BonusToolsPage({
 								})}
 							</tbody>
 						</table>
-					</div>
+					</section>
 				</section>
 			</div>
 
