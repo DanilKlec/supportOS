@@ -23,9 +23,14 @@ import {
 	type MailTemplate,
 	mailService,
 } from "@/services/mail.service";
+import { adjacentTemplateVariable } from "@/shared/lib/chat-bind-variables";
 import { mailHtmlLimit, mailTextHtml } from "../../../shared/mail-layout.js";
 import { MailHtmlPreview } from "./MailHtmlPreview";
 import { MailTemplates } from "./MailTemplates";
+import {
+	fillMailTemplate,
+	mailRecipientContext,
+} from "./mail-template-variables";
 
 export const emptyMailDraft: MailDraft = {
 	to: "",
@@ -163,7 +168,10 @@ export function MailComposer({
 		event.preventDefault();
 		if (!mutation.isPending) mutation.mutate("send");
 	};
-	const insertTemplate = (template: MailTemplate) => {
+	const insertTemplate = (source: MailTemplate) => {
+		// The client's name and address come from the only recipient; the rest stays to type over.
+		const filled = fillMailTemplate(source, mailRecipientContext(fields.to));
+		const template = { ...source, ...filled };
 		const cursor =
 			fields.html != null
 				? fields.text.length
@@ -191,8 +199,17 @@ export function MailComposer({
 		if (html != null) setBodyView("preview");
 		requestAnimationFrame(() => {
 			messageInput.current?.focus({ preventScroll: true });
-			const end = prefix.length + template.body.length;
-			messageInput.current?.setSelectionRange(end, end);
+			const [start, end] =
+				filled.firstUnfilled && html == null
+					? [
+							prefix.length + filled.firstUnfilled.start,
+							prefix.length + filled.firstUnfilled.end,
+						]
+					: [
+							prefix.length + template.body.length,
+							prefix.length + template.body.length,
+						];
+			messageInput.current?.setSelectionRange(start, end);
 		});
 	};
 	const title = draft.threadId
@@ -259,6 +276,27 @@ export function MailComposer({
 						onKeyDown={(event) => {
 							if (event.key === "Escape") {
 								close();
+								return;
+							}
+							if (
+								event.key === "Tab" &&
+								event.target === messageInput.current &&
+								!event.altKey &&
+								!event.ctrlKey &&
+								!event.metaKey
+							) {
+								// Tab / Shift+Tab walk through the template's unfilled {variables}.
+								const body = messageInput.current;
+								const variable = adjacentTemplateVariable(
+									body.value,
+									body.selectionStart,
+									body.selectionEnd,
+									event.shiftKey,
+								);
+								if (variable) {
+									event.preventDefault();
+									body.setSelectionRange(variable.start, variable.end);
+								}
 								return;
 							}
 							if (event.key !== "Enter" || event.nativeEvent.isComposing)
