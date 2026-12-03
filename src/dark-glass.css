@@ -135,9 +135,15 @@ html.dark[data-palette="glass"] .product-topbar {
 	html.dark[data-palette="glass"] .chat-thread-customer {
 		border-radius: 0 var(--g-radius) var(--g-radius) 0;
 	}
-	/* The scope bar hosts dropdowns (team status): keep them above the panes below. */
-	html.dark[data-palette="glass"] .chat-scope-bar {
+	/* The scope bar and the rail host popovers (team status, agent profile)
+	   that extend past their edges: let them overflow and lift them above the
+	   neighbouring panes. */
+	html.dark[data-palette="glass"] :is(.chat-scope-bar, .chat-rail) {
 		overflow: visible;
+	}
+	html.dark[data-palette="glass"] .chat-rail {
+		position: relative;
+		z-index: 30;
 	}
 	html.dark[data-palette="glass"] .mail-workspace {
 		padding: 8px;
