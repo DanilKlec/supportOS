@@ -570,7 +570,7 @@ async function sourceAssignment(cfg, direct, teamIds) {
 	const members = new Set();
 	for (let offset = 0; offset < teamIds.length; offset += 6) {
 		const teams = await Promise.all(teamIds.slice(offset, offset + 6).map((id) => getTeamMembers(cfg, id)));
-		for (const ids of teams) ids.forEach((id) => members.add(id));
+		for (const ids of teams) for (const id of ids) members.add(id);
 	}
 	return {
 		operator_team_ids: teamIds,

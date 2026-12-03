@@ -198,7 +198,7 @@ function managedBackend(member = true) {
 		}
 		if (pathname.endsWith("/teams")) return Response.json([{ id: 7, name: "VIP" }, { id: 8, name: "Support" }]);
 		if (pathname.endsWith("/7/team_members")) {
-			if (init.method === "POST") body().user_ids.forEach((id) => members.add(id));
+			if (init.method === "POST") for (const id of body().user_ids) members.add(id);
 			return Response.json([...members].map((id) => ({ id })));
 		}
 		if (pathname.endsWith("/profile")) {
