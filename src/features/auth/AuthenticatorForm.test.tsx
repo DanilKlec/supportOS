@@ -69,7 +69,8 @@ it("shows QR and manual key only after explicit enrollment and requires verifica
 	await screen.findByText("Неверный код");
 	expect(done).not.toHaveBeenCalled();
 	expect(firstDigit).toHaveProperty("value", "");
-	expect(document.activeElement).toBe(firstDigit);
+	// The error renders before busy clears; focus moves on the following commit.
+	await waitFor(() => expect(document.activeElement).toBe(firstDigit));
 });
 
 it("advances while typing and keeps a missing digit from submitting", async () => {

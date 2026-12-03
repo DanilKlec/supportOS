@@ -13,6 +13,14 @@
 			"server/_rbac.ts",
 			"server/mfa.ts",
 			"server/supabase-rest.ts",
+			"server/**/*.js",
+			"shared/**/*.js",
+			"api/**/*.js",
+			"!server/mail/mail-sanitizer.cjs",
+			"!server/_auth.js",
+			"!server/_rbac.js",
+			"!server/mfa.js",
+			"!server/supabase-rest.js",
 			".vscode/**/*",
 			"index.html",
 			"vite.config.ts",
@@ -59,5 +67,23 @@
 		"formatter": {
 			"quoteStyle": "double"
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["server/**/*.js", "shared/**/*.js", "api/**/*.js"],
+			"formatter": {
+				"enabled": false
+			},
+			"assist": {
+				"enabled": false
+			},
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noControlCharactersInRegex": "off"
+					}
+				}
+			}
+		}
+	]
 }
