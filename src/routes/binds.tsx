@@ -1,21 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { z } from "zod";
 
 import { BindList } from "#/components/binds/BindList";
 import { modalManager } from "#/shared/modals/modal.store";
 import { useKnowledgeStore } from "#/store";
 import { BindWorkspace } from "@/widgets/Workspace";
 
-const bindsSearchSchema = z.object({
-	categoryId: z.string().optional(),
-});
-
-type BindsSearch = z.infer<typeof bindsSearchSchema>;
+interface BindsSearch {
+	categoryId?: string;
+}
 
 export const Route = createFileRoute("/binds")({
 	validateSearch: (search: Record<string, unknown>): BindsSearch => ({
-		categoryId: search.categoryId as string | undefined,
+		categoryId:
+			search.categoryId == null ? undefined : String(search.categoryId),
 	}),
 	component: BindsPage,
 });
