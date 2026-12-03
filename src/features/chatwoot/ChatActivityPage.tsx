@@ -183,7 +183,7 @@ export function ChatTeamIndicator({
 				</span>
 			</button>
 			{open && (
-				<div className="absolute right-0 top-full mt-2 w-56 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-xl">
+				<div className="chat-team-popover absolute right-0 top-full mt-2 w-56 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-xl">
 					<div className="flex justify-between gap-2">
 						<span>Агенты в сети</span>
 						<strong>{team?.online ?? "—"}</strong>
