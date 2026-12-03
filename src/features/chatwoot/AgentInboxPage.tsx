@@ -88,8 +88,8 @@ import { chatWindowsReducer, ConversationWindows, initialChatWindows, MAX_CHAT_W
 import { useChatPopover } from "./useChatPopover";
 import { CoachingComposer, type CoachingRecipient, CoachingThreadTabs, ObservationHeader } from "./ChatCoaching";
 import { crmWorkspaceUrl } from "@/widgets/CRM/CRMFrame";
-import { searchBinds } from "@/shared/lib/bind-search";
-import { fillChatBind } from "@/shared/lib/chat-bind-variables";
+import { preferUsedBinds, searchBinds } from "@/shared/lib/bind-search";
+import { adjacentTemplateVariable, fillChatBind } from "@/shared/lib/chat-bind-variables";
 import { replyLanguageName, replyLanguages, translateChatReply } from "./reply-translation";
 import { useChatPolling } from "./useChatPolling";
 import { useInboxRealtime } from "./useInboxRealtime";
@@ -1755,12 +1755,17 @@ function ConversationPane({
 			});
 		},
 	});
+	const recentBinds = useKnowledgeStore((s) => s.recent);
+	const favoriteBinds = useKnowledgeStore((s) => s.favorites);
+	const addRecentBind = useKnowledgeStore((s) => s.addRecent);
 	const allBinds = useMemo(
 		() => binds.filter((bind) => !bind.archived),
 		[binds],
 	);
 	const bindQuery = (slash?.search ?? bindSearch).trim();
-	const filteredBinds = bindPickerOpen ? searchBinds(allBinds.filter((bind) => getBindTranslation(bind, language)?.content), bindQuery, { language }).slice(0, 8) : [];
+	const matchedBinds = bindPickerOpen ? searchBinds(allBinds.filter((bind) => getBindTranslation(bind, language)?.content), bindQuery, { language }) : [];
+	// An empty "/" shows what this agent uses most: recent binds first, then favourites.
+	const filteredBinds = (bindQuery ? matchedBinds : preferUsedBinds(matchedBinds, recentBinds, favoriteBinds)).slice(0, 8);
 	const selectedBindIndex = Math.min(bindIndex, Math.max(0, filteredBinds.length - 1));
 	const selectedBind = filteredBinds[selectedBindIndex];
 	const currentContact = contact.data ?? sender;
@@ -1778,6 +1783,7 @@ function ConversationPane({
 	const insertBind = (bind: Bind) => {
 		const translation = getBindTranslation(bind, language);
 		if (!translation) return;
+		addRecentBind(bind.id);
 		const filled = mode === "reply"
 			? fillChatBind(translation.content, {
 				agentName: chatProfileName,
@@ -1829,6 +1835,16 @@ function ConversationPane({
 				const next = (selectedBindIndex + count + (event.key === "ArrowDown" ? 1 : -1)) % count;
 				setBindIndex(next);
 				document.getElementById(`${bindOptionsId}-${next}`)?.scrollIntoView({ block: "nearest" });
+			}
+			return;
+		}
+		if (!slash && event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
+			// Tab / Shift+Tab walk through the bind's unfilled {variables}; with none left, focus moves on as usual.
+			const target = event.currentTarget;
+			const variable = adjacentTemplateVariable(target.value, target.selectionStart, target.selectionEnd, event.shiftKey);
+			if (variable) {
+				event.preventDefault();
+				target.setSelectionRange(variable.start, variable.end);
 			}
 			return;
 		}

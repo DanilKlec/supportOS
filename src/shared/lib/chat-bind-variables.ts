@@ -99,3 +99,11 @@ export function fillChatBind(content: string, context: ChatBindContext) {
 	text += content.slice(cursor);
 	return { text, firstUnfilled };
 }
+
+/** The next (or previous) variable left in the text relative to the caret, for Tab navigation. */
+export function adjacentTemplateVariable(text: string, caret: number, selectionEnd: number, backwards = false) {
+	const variables = findTemplateVariables(text);
+	return backwards
+		? variables.filter(({ start }) => start < caret).at(-1) ?? null
+		: variables.find(({ start }) => start >= selectionEnd) ?? null;
+}
