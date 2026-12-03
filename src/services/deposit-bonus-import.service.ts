@@ -14,6 +14,7 @@ import {
 	toGoogleSheetNamedExportUrl,
 	toGoogleSheetXlsxExportUrl,
 } from "@/services/google-sheet-fetch.service";
+import { parseDelimited } from "@/shared/lib/delimited";
 
 export type DepositBonusImportMode = "upsert" | "replace";
 
@@ -231,64 +232,6 @@ function toGoogleTabExportUrl(sourceUrl: string, tab: SheetTab) {
 	}
 
 	return toGoogleSheetExportUrl(sourceUrl);
-}
-
-function detectDelimiter(text: string) {
-	const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-
-	return firstLine.includes("\t") ? "\t" : ",";
-}
-
-function parseDelimited(text: string) {
-	const delimiter = detectDelimiter(text);
-	const rows: string[][] = [];
-	let row: string[] = [];
-	let cell = "";
-	let quoted = false;
-
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		const next = text[index + 1];
-
-		if (char === '"' && quoted && next === '"') {
-			cell += '"';
-			index += 1;
-			continue;
-		}
-
-		if (char === '"') {
-			quoted = !quoted;
-			continue;
-		}
-
-		if (!quoted && char === delimiter) {
-			row.push(cell);
-			cell = "";
-			continue;
-		}
-
-		if (!quoted && (char === "\n" || char === "\r")) {
-			if (char === "\r" && next === "\n") {
-				index += 1;
-			}
-
-			row.push(cell);
-			rows.push(row);
-			row = [];
-			cell = "";
-			continue;
-		}
-
-		cell += char;
-	}
-
-	row.push(cell);
-
-	if (row.some((item) => item.trim())) {
-		rows.push(row);
-	}
-
-	return rows;
 }
 
 function readUint16(view: DataView, offset: number) {
