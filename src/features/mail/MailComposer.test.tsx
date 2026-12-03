@@ -62,3 +62,21 @@ it("sends with Ctrl+Enter or ⌘+Enter from the message body", async () => {
 	fireEvent.keyDown(body, { key: "Enter", metaKey: true });
 	await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
 });
+
+it("moves between unfilled template variables with Tab", () => {
+	renderComposer();
+	const body = screen.getByRole("textbox", {
+		name: "Сообщение",
+	}) as HTMLTextAreaElement;
+	fireEvent.change(body, { target: { value: "Привет, {имя}! Код {код}" } });
+	body.setSelectionRange(0, 0);
+	expect(fireEvent.keyDown(body, { key: "Tab" })).toBe(false);
+	expect(body.value.slice(body.selectionStart, body.selectionEnd)).toBe(
+		"{имя}",
+	);
+	fireEvent.keyDown(body, { key: "Tab" });
+	expect(body.value.slice(body.selectionStart, body.selectionEnd)).toBe(
+		"{код}",
+	);
+	expect(fireEvent.keyDown(body, { key: "Tab" })).toBe(true);
+});
