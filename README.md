@@ -119,6 +119,7 @@ VITE_CRM_VORTEXINO_URL=https://example.com
 | `npm run build` | Production-сборка в `dist/` |
 | `npm run preview` | Локальный просмотр production-сборки |
 | `npm run test` | Однократный запуск тестов Vitest |
+| `npm run test:coverage` | Тесты с отчётом о покрытии в `coverage/` (HTML: `coverage/index.html`) |
 | `npm run lint` | Проверка кода Biome |
 | `npm run format` | Форматирование Biome |
 | `npm run check` | Комплексная проверка Biome |
