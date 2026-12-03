@@ -12,9 +12,21 @@
 
 html.dark[data-palette="glass"] {
 	--g-scene:
-		radial-gradient(60rem 40rem at 4% -14%, rgb(186 194 214 / 24%), transparent 64%),
-		radial-gradient(48rem 36rem at 102% 6%, rgb(146 154 178 / 17%), transparent 62%),
-		radial-gradient(70rem 42rem at 56% 120%, rgb(120 128 150 / 19%), transparent 64%),
+		radial-gradient(
+			60rem 40rem at 4% -14%,
+			rgb(186 194 214 / 24%),
+			transparent 64%
+		),
+		radial-gradient(
+			48rem 36rem at 102% 6%,
+			rgb(146 154 178 / 17%),
+			transparent 62%
+		),
+		radial-gradient(
+			70rem 42rem at 56% 120%,
+			rgb(120 128 150 / 19%),
+			transparent 64%
+		),
 		linear-gradient(180deg, #0d0e12, #08090b);
 	--g-fill-1: rgb(255 255 255 / 3.5%);
 	--g-fill-2: rgb(255 255 255 / 6%);
@@ -35,7 +47,11 @@ html.dark[data-palette="glass"] {
 	--workspace-glow: #9aa0b3;
 	--glass-wash: none;
 	--glass-panel: var(--g-panel);
-	--glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 5%), transparent 42%);
+	--glass-sheen: linear-gradient(
+		160deg,
+		rgb(255 255 255 / 5%),
+		transparent 42%
+	);
 	--glass-rim: var(--g-rim);
 	--button-danger-fill: #c2264a;
 }
@@ -47,13 +63,14 @@ html.dark[data-palette="glass"] .login-scene {
 	background: var(--g-scene);
 	background-attachment: fixed;
 }
-html.dark[data-palette="glass"] :is(
-	.supportos-inbox,
-	.mail-workspace,
-	.account-page,
-	.dashboard,
-	.workspace-main > .bg-background
-) {
+html.dark[data-palette="glass"]
+	:is(
+		.supportos-inbox,
+		.mail-workspace,
+		.account-page,
+		.dashboard,
+		.workspace-main > .bg-background
+	) {
 	background: transparent;
 }
 html.dark[data-palette="glass"] .ambient-grid {
@@ -61,7 +78,8 @@ html.dark[data-palette="glass"] .ambient-grid {
 }
 
 /* ---------- Panels ---------- */
-html.dark[data-palette="glass"] :is(
+html.dark[data-palette="glass"]
+:is(
 	.product-topbar,
 	.chat-rail,
 	.chat-scope-bar,
@@ -97,10 +115,13 @@ html.dark[data-palette="glass"] .product-topbar {
 		padding: 12px;
 	}
 	html.dark[data-palette="glass"] .supportos-inbox > .flex-col,
-	html.dark[data-palette="glass"] .supportos-inbox .flex-col:has(> .chat-scope-bar) {
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.flex-col:has(> .chat-scope-bar) {
 		gap: 12px;
 	}
-	html.dark[data-palette="glass"] :is(.chat-rail, .chat-scope-bar, .chat-list, .chat-thread) {
+	html.dark[data-palette="glass"]
+		:is(.chat-rail, .chat-scope-bar, .chat-list, .chat-thread) {
 		border: 1px solid var(--g-line);
 		border-radius: var(--g-radius);
 		overflow: hidden;
@@ -115,7 +136,15 @@ html.dark[data-palette="glass"] .product-topbar {
 	html.dark[data-palette="glass"] .mail-grid {
 		gap: 8px;
 	}
-	html.dark[data-palette="glass"] :is(.mail-top, .mail-sidebar, .mail-list, .mail-thread, .mail-project-rail, .mail-navigation > *) {
+	html.dark[data-palette="glass"]
+		:is(
+			.mail-top,
+			.mail-sidebar,
+			.mail-list,
+			.mail-thread,
+			.mail-project-rail,
+			.mail-navigation > *
+		) {
 		border: 1px solid var(--g-line);
 		border-radius: var(--g-radius);
 		overflow: hidden;
@@ -133,7 +162,8 @@ html.dark[data-palette="glass"] .product-topbar {
 }
 
 /* Floating layers: menus, dialogs, drawers, side cards. Denser so text over content stays readable. */
-html.dark[data-palette="glass"] :is(
+html.dark[data-palette="glass"]
+:is(
 	.modal-dialog,
 	.mail-modal,
 	.chat-dialog,
@@ -148,7 +178,9 @@ html.dark[data-palette="glass"] :is(
 	background: var(--glass-sheen), var(--g-float);
 	backdrop-filter: blur(28px) saturate(170%);
 	border-color: var(--g-line-strong);
-	box-shadow: var(--g-rim), 0 24px 70px -18px rgb(0 0 0 / 80%);
+	box-shadow:
+		var(--g-rim),
+		0 24px 70px -18px rgb(0 0 0 / 80%);
 }
 @media (max-width: 767px) {
 	html.dark[data-palette="glass"] .chat-thread-customer {
@@ -157,13 +189,15 @@ html.dark[data-palette="glass"] :is(
 }
 
 /* ---------- Cards and rows ---------- */
-html.dark[data-palette="glass"] :is(.dashboard-card, .dashboard-help-card, .dashboard-summary) {
+html.dark[data-palette="glass"]
+:is(.dashboard-card, .dashboard-help-card, .dashboard-summary) {
 	background: var(--glass-sheen), var(--g-fill-1);
 	backdrop-filter: var(--g-blur);
 	border-color: var(--g-line);
 	box-shadow: var(--g-rim);
 }
-html.dark[data-palette="glass"] :is(.dashboard-card, .dashboard-help-card):hover {
+html.dark[data-palette="glass"]
+	:is(.dashboard-card, .dashboard-help-card):hover {
 	background: var(--glass-sheen), var(--g-fill-2);
 	border-color: var(--g-line-strong);
 }
@@ -192,10 +226,21 @@ html.dark[data-palette="glass"] :is(.chat-list-row, .mail-row):hover {
 	background: var(--g-fill-2);
 	border-color: var(--g-line);
 }
-html.dark[data-palette="glass"] :is(.chat-list-row[data-active="true"], .mail-row[aria-current="true"], .mail-row[data-selected="true"]) {
-	background: linear-gradient(90deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 6%));
+html.dark[data-palette="glass"]
+	:is(
+		.chat-list-row[data-active="true"],
+		.mail-row[aria-current="true"],
+		.mail-row[data-selected="true"]
+	) {
+	background: linear-gradient(
+		90deg,
+		rgb(255 255 255 / 12%),
+		rgb(255 255 255 / 6%)
+	);
 	border-color: var(--g-line-strong);
-	box-shadow: inset 2px 0 0 #e6e8ee, var(--g-rim);
+	box-shadow:
+		inset 2px 0 0 #e6e8ee,
+		var(--g-rim);
 }
 
 /* ---------- Chat transcript ---------- */
@@ -208,9 +253,15 @@ html.dark[data-palette="glass"] [data-thread-bubble][data-side="incoming"] {
 	box-shadow: var(--g-rim);
 }
 html.dark[data-palette="glass"] [data-thread-bubble][data-side="outgoing"] {
-	background: linear-gradient(180deg, rgb(232 235 244 / 17%), rgb(232 235 244 / 11%));
+	background: linear-gradient(
+		180deg,
+		rgb(232 235 244 / 17%),
+		rgb(232 235 244 / 11%)
+	);
 	border-color: rgb(255 255 255 / 16%);
-	box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 8px 24px -14px rgb(0 0 0 / 70%);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 14%),
+		0 8px 24px -14px rgb(0 0 0 / 70%);
 }
 html.dark[data-palette="glass"] [data-thread-bubble][data-side="note"] {
 	background: rgb(245 180 80 / 8%);
@@ -238,12 +289,22 @@ html.dark[data-palette="glass"] .supportos-inbox textarea:focus {
 	outline: none;
 }
 
-html.dark[data-palette="glass"] :is(.ui-button--secondary, .shell-button, .mail-button:not(.mail-button-primary, .mail-compose-trigger)) {
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--secondary,
+		.shell-button,
+		.mail-button:not(.mail-button-primary, .mail-compose-trigger)
+	) {
 	background: var(--g-fill-2);
 	border-color: var(--g-line);
 	box-shadow: var(--g-rim);
 }
-html.dark[data-palette="glass"] :is(.ui-button--secondary, .shell-button, .mail-button:not(.mail-button-primary, .mail-compose-trigger)):hover:not(:disabled) {
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--secondary,
+		.shell-button,
+		.mail-button:not(.mail-button-primary, .mail-compose-trigger)
+	):hover:not(:disabled) {
 	background: var(--g-fill-3);
 	border-color: var(--g-line-strong);
 }
@@ -253,17 +314,42 @@ html.dark[data-palette="glass"] .ui-button--ghost:hover:not(:disabled) {
 
 /* Primary: a bright silver surface with a glow. Disabled primary drops to plain glass,
  * so "available" and "unavailable" never look alike. */
-html.dark[data-palette="glass"] :is(.ui-button--primary, .login-submit, .mail-compose-trigger, .mail-button-primary, .supportos-inbox button.bg-accent) {
+html.dark[data-palette="glass"]
+:is(
+	.ui-button--primary,
+	.login-submit,
+	.mail-compose-trigger,
+	.mail-button-primary,
+	.supportos-inbox button.bg-accent
+) {
 	background: var(--g-primary);
 	color: var(--g-primary-text);
 	border-color: rgb(255 255 255 / 60%);
-	box-shadow: inset 0 1px 0 #fff, 0 6px 22px -8px rgb(210 216 232 / 45%);
+	box-shadow:
+		inset 0 1px 0 #fff,
+		0 6px 22px -8px rgb(210 216 232 / 45%);
 }
-html.dark[data-palette="glass"] :is(.ui-button--primary, .login-submit, .mail-compose-trigger, .mail-button-primary, .supportos-inbox button.bg-accent):hover:not(:disabled) {
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--primary,
+		.login-submit,
+		.mail-compose-trigger,
+		.mail-button-primary,
+		.supportos-inbox button.bg-accent
+	):hover:not(:disabled) {
 	background: var(--g-primary-hover);
-	box-shadow: inset 0 1px 0 #fff, 0 8px 28px -8px rgb(220 226 240 / 60%);
+	box-shadow:
+		inset 0 1px 0 #fff,
+		0 8px 28px -8px rgb(220 226 240 / 60%);
 }
-html.dark[data-palette="glass"] :is(.ui-button--primary, .login-submit, .mail-compose-trigger, .mail-button-primary, .supportos-inbox button.bg-accent):disabled {
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--primary,
+		.login-submit,
+		.mail-compose-trigger,
+		.mail-button-primary,
+		.supportos-inbox button.bg-accent
+	):disabled {
 	opacity: 1;
 	background: var(--g-fill-2);
 	color: rgb(255 255 255 / 42%);
@@ -272,17 +358,25 @@ html.dark[data-palette="glass"] :is(.ui-button--primary, .login-submit, .mail-co
 }
 
 /* Navigation: current item is a lit glass pill, not tinted text. */
-html.dark[data-palette="glass"] :is(.app-nav-link, .space-tab, .chat-scope-tab, .chat-rail button, .mail-folders button):hover {
+html.dark[data-palette="glass"]
+:is(
+	.app-nav-link,
+	.space-tab,
+	.chat-scope-tab,
+	.chat-rail button,
+	.mail-folders button
+):hover {
 	background: var(--g-fill-2);
 }
-html.dark[data-palette="glass"] :is(
-	.app-nav-link[aria-current="page"],
-	.space-tab[aria-current="page"],
-	.space-tab[aria-pressed="true"],
-	.chat-rail button[aria-current="page"],
-	.chat-scope-tab[aria-pressed="true"],
-	.chat-scope-tab[aria-current="page"]
-) {
+html.dark[data-palette="glass"]
+	:is(
+		.app-nav-link[aria-current="page"],
+		.space-tab[aria-current="page"],
+		.space-tab[aria-pressed="true"],
+		.chat-rail button[aria-current="page"],
+		.chat-scope-tab[aria-pressed="true"],
+		.chat-scope-tab[aria-current="page"]
+	) {
 	background: var(--g-fill-3);
 	color: var(--color-foreground);
 	border-color: var(--g-line-strong);
@@ -317,7 +411,8 @@ html.dark[data-palette="glass"] ::selection {
 		--g-tab: 1rem; /* concave corner radius and the strip it lives in */
 		--g-list: rgb(8 9 12 / 66%);
 		--g-tab-fill: rgb(255 255 255 / 7.5%);
-		--g-chat: linear-gradient(var(--g-tab-fill), var(--g-tab-fill)), var(--g-list);
+		--g-chat:
+			linear-gradient(var(--g-tab-fill), var(--g-tab-fill)), var(--g-list);
 	}
 	html.dark[data-palette="glass"] .supportos-inbox .chat-scope-bar ~ .flex-1 {
 		gap: 0;
@@ -343,7 +438,12 @@ html.dark[data-palette="glass"] ::selection {
 		border-radius: var(--g-radius);
 		box-shadow: var(--g-rim);
 	}
-	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread-main {
+	html.dark[data-palette="glass"]
+		.chat-list
+		+ .chat-pane-divider
+		+ main
+		.chat-window-grid[data-grid-size="1"]
+		.chat-thread-main {
 		border-left: 0;
 		border-radius: 0 var(--g-radius) var(--g-radius) 0;
 	}
@@ -367,10 +467,13 @@ html.dark[data-palette="glass"] ::selection {
 		box-shadow: none;
 	}
 	/* Glowing silver pill marks the open conversation. */
-	html.dark[data-palette="glass"] .chat-list-row[data-active="true"] .chat-list-item {
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]
+		.chat-list-item {
 		position: relative;
 	}
-	html.dark[data-palette="glass"] .chat-list-row[data-active="true"] .chat-list-item::before {
+	html.dark[data-palette="glass"]
+		.chat-list-row[data-active="true"]
+		.chat-list-item::before {
 		position: absolute;
 		top: 24%;
 		bottom: 24%;
@@ -392,11 +495,19 @@ html.dark[data-palette="glass"] ::selection {
 	}
 	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before {
 		bottom: 100%;
-		background: radial-gradient(circle at 0 0, transparent calc(var(--g-tab) - 0.5px), var(--g-tab-fill) calc(var(--g-tab) + 0.5px));
+		background: radial-gradient(
+			circle at 0 0,
+			transparent calc(var(--g-tab) - 0.5px),
+			var(--g-tab-fill) calc(var(--g-tab) + 0.5px)
+		);
 	}
 	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
 		top: 100%;
-		background: radial-gradient(circle at 0 100%, transparent calc(var(--g-tab) - 0.5px), var(--g-tab-fill) calc(var(--g-tab) + 0.5px));
+		background: radial-gradient(
+			circle at 0 100%,
+			transparent calc(var(--g-tab) - 0.5px),
+			var(--g-tab-fill) calc(var(--g-tab) + 0.5px)
+		);
 	}
 }
 
@@ -411,7 +522,9 @@ html.dark[data-palette="glass"] ::selection {
 		background:
 			linear-gradient(165deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 4%) 45%),
 			var(--g-float);
-		box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 18px 44px -22px rgb(0 0 0 / 80%);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 12%),
+			0 18px 44px -22px rgb(0 0 0 / 80%);
 	}
 	html.dark[data-palette="glass"] .chat-thread-customer > .sticky {
 		margin-top: 0;
@@ -420,7 +533,10 @@ html.dark[data-palette="glass"] ::selection {
 		backdrop-filter: var(--g-blur);
 		border-color: var(--g-line);
 	}
-	html.dark[data-palette="glass"] .chat-thread-customer > :not(.sticky) :is(.rounded-xl, .rounded-lg, .rounded-2xl) {
+	html.dark[data-palette="glass"]
+		.chat-thread-customer
+		> :not(.sticky)
+		:is(.rounded-xl, .rounded-lg, .rounded-2xl) {
 		border-color: var(--g-line-strong);
 		background-color: rgb(255 255 255 / 4%);
 	}
@@ -428,7 +544,8 @@ html.dark[data-palette="glass"] ::selection {
 
 /* Containers around the chat panels stay invisible, so only the panels themselves
  * (list, chat, player card) are drawn on the scene. */
-html.dark[data-palette="glass"] :is(.chat-windows, .chat-window-grid, .chat-window-cell) {
+html.dark[data-palette="glass"]
+:is(.chat-windows, .chat-window-grid, .chat-window-cell) {
 	background: transparent;
 }
 html.dark[data-palette="glass"] .chat-windows-toolbar {
@@ -466,38 +583,122 @@ html.dark[data-palette="glass"] .chat-windows-toolbar {
 		pointer-events: none;
 		content: "";
 	}
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list > :not(.chat-list-results) {
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list
+		> :not(.chat-list-results) {
 		margin-right: var(--g-gap);
 	}
 	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row {
 		margin-right: calc(var(--g-gap) + 0.55rem);
 	}
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"] {
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"] {
 		margin-right: 0;
 		background:
 			linear-gradient(var(--g-tab-fill), var(--g-tab-fill)),
-			linear-gradient(90deg, transparent calc(100% - var(--g-gap)), var(--g-list) 0);
+			linear-gradient(
+				90deg,
+				transparent calc(100% - var(--g-gap)),
+				var(--g-list) 0
+			);
 	}
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::before,
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::after {
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::before,
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::after {
 		width: var(--g-gap);
 		height: var(--g-gap);
 	}
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::before {
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::before {
 		background:
-			radial-gradient(circle at 0 0, transparent calc(var(--g-gap) - 0.5px), var(--g-tab-fill) calc(var(--g-gap) + 0.5px)),
-			radial-gradient(circle at 0 0, transparent calc(var(--g-gap) - 0.5px), var(--g-list) calc(var(--g-gap) + 0.5px));
+			radial-gradient(
+				circle at 0 0,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-tab-fill) calc(var(--g-gap) + 0.5px)
+			),
+			radial-gradient(
+				circle at 0 0,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-list) calc(var(--g-gap) + 0.5px)
+			);
 	}
-	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row[data-active="true"]::after {
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::after {
 		background:
-			radial-gradient(circle at 0 100%, transparent calc(var(--g-gap) - 0.5px), var(--g-tab-fill) calc(var(--g-gap) + 0.5px)),
-			radial-gradient(circle at 0 100%, transparent calc(var(--g-gap) - 0.5px), var(--g-list) calc(var(--g-gap) + 0.5px));
+			radial-gradient(
+				circle at 0 100%,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-tab-fill) calc(var(--g-gap) + 0.5px)
+			),
+			radial-gradient(
+				circle at 0 100%,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-list) calc(var(--g-gap) + 0.5px)
+			);
 	}
-	html.dark[data-palette="glass"] .chat-list + .chat-pane-divider + main .chat-window-grid[data-grid-size="1"] .chat-thread-main {
+	html.dark[data-palette="glass"]
+		.chat-list
+		+ .chat-pane-divider
+		+ main
+		.chat-window-grid[data-grid-size="1"]
+		.chat-thread-main {
 		border: 1px solid var(--g-line);
 		border-top-color: rgb(255 255 255 / 10%);
 		border-left-color: transparent;
 		border-radius: var(--g-radius);
 		box-shadow: none;
 	}
+}
+
+/* ---------- Rollout: knowledge base, administration, settings ----------
+ * Side navigation floats as its own rounded glass panel, and content cards on
+ * every workspace page share the same quiet glass fill. */
+html.dark[data-palette="glass"]
+:is(.ops-workspace, .supportos-scroll, .workspace-main > .flex-1) {
+	background: transparent;
+}
+@media (min-width: 768px) {
+	html.dark[data-palette="glass"] :is(.workspace-library, .ops-sidebar) {
+		margin: 12px 0 12px 12px;
+		height: calc(100% - 24px);
+		border: 1px solid var(--g-line);
+		border-top-color: rgb(255 255 255 / 10%);
+		border-radius: var(--g-radius);
+		background: var(--glass-sheen), var(--g-panel);
+		backdrop-filter: var(--g-blur);
+		box-shadow: var(--g-rim);
+		overflow: hidden;
+	}
+}
+html.dark[data-palette="glass"]
+	:is(
+		.ops-panel,
+		.ops-metrics > div,
+		.workspace-main
+			:is(.rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
+				[role="menu"],
+				[role="dialog"],
+				[role="listbox"]
+			)
+	) {
+	border-color: var(--g-line);
+	background: var(--glass-sheen), var(--g-fill-1);
+	box-shadow: var(--g-rim);
+}
+html.dark[data-palette="glass"]
+	.workspace-main
+	:is(.rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
+		[role="menu"],
+		[role="dialog"],
+		[role="listbox"]
+	):is(a, button):hover {
+	border-color: var(--g-line-strong);
+	background: var(--glass-sheen), var(--g-fill-2);
 }
