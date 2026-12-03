@@ -223,21 +223,12 @@ export function DashboardPage() {
 					aria-labelledby="dashboard-help-heading"
 				>
 					<h2 id="dashboard-help-heading">Справка</h2>
-					<Link
-						className="dashboard-card dashboard-help-card"
-						to="/manual"
-						aria-labelledby="dashboard-manual-label"
-					>
+					<Link className="dashboard-card dashboard-help-card" to="/manual">
 						<span className="dashboard-icon" data-tone="blue">
 							<BookOpen size={19} aria-hidden="true" />
 						</span>
 						<span className="dashboard-help-copy">
-							<span
-								id="dashboard-manual-label"
-								className="dashboard-card-title"
-							>
-								Мануал по работе
-							</span>
+							<span className="dashboard-card-title">Мануал по работе</span>
 							<span className="dashboard-card-description">
 								Рабочие разделы и настройка 2FA
 							</span>

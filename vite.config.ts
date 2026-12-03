@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { defineConfig, loadEnv, type Plugin } from "vite";
@@ -209,5 +210,33 @@ export default defineConfig({
 
 	server: {
 		port: 3000,
+	},
+
+	test: {
+		coverage: {
+			provider: "v8",
+			include: ["src/**", "server/**", "shared/**"],
+			exclude: [
+				"**/*.test.*",
+				"**/*.d.ts",
+				"src/routeTree.gen.ts",
+				// Generated from the .ts sources by the postinstall build.
+				"server/_auth.js",
+				"server/_rbac.js",
+				"server/mfa.js",
+				"server/supabase-rest.js",
+				"server/mail/mail-sanitizer.cjs",
+			],
+			reporter: ["text-summary", "json-summary", "html"],
+			reportsDirectory: "coverage",
+			// A floor a little under today's numbers: CI fails if coverage drops
+			// noticeably. Raise it as tests are added.
+			thresholds: {
+				statements: 46,
+				branches: 41,
+				functions: 42,
+				lines: 47,
+			},
+		},
 	},
 });

@@ -25,3 +25,4 @@ playwright-report/
 
 # Local Word reports in the workspace root
 /*.docx
+coverage/

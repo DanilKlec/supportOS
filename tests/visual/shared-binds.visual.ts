@@ -81,7 +81,7 @@ test("bind keyboard copy, edit, search and help work without production writes",
 	await page.keyboard.press("Control+k");
 	await expect(search).toBeFocused();
 	await search.press("Escape");
-	await page.getByRole("button", { name: "Меню аккаунта", exact: true }).click();
+	await page.getByRole("button", { name: /меню аккаунта/i }).click();
 	await page.getByRole("button", { name: "Горячие клавиши", exact: true }).click();
 	await expect(
 		page.getByRole("heading", { name: "Горячие клавиши", exact: true }),
@@ -175,7 +175,7 @@ test("common material location/color survives publication and navigation without
 	await page.goto("/binds");
 	if (isMobile)
 		await page
-			.getByRole("button", { name: "Развернуть дерево биндов", exact: true })
+			.getByRole("button", { name: "Бинды: развернуть дерево", exact: true })
 			.click();
 	// Common and personal binds now share one material tree.
 	const common = page.getByRole("region", { name: "Материалы", exact: true });
@@ -289,7 +289,7 @@ test("library actions survive personal save, returning to common and reloading w
 		const common = page.getByRole("region", { name: "Материалы", exact: true });
 		if (isMobile && !(await common.isVisible()))
 			await page
-				.getByRole("button", { name: "Развернуть дерево биндов", exact: true })
+				.getByRole("button", { name: "Бинды: развернуть дерево", exact: true })
 				.click();
 		await common
 			.getByRole("button", { name: "Ответ на обращение", exact: true })

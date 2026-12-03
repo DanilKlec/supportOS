@@ -267,9 +267,17 @@
 	.product-account-trigger {
 		padding-inline: 5px;
 	}
-	.product-account-name,
 	.product-account-chevron {
 		display: none;
+	}
+	/* Hidden visually but still the button's accessible name. */
+	.product-account-name {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }
 @media (max-width: 767px) {
