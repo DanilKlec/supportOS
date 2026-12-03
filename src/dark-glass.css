@@ -103,6 +103,12 @@ html.dark[data-palette="glass"]
 	box-shadow: var(--g-rim);
 	border-color: var(--g-line);
 }
+/* Glass makes the scope bar a stacking context: lift it so its dropdowns
+   (team status) paint above the list and chat below. */
+html.dark[data-palette="glass"] .chat-scope-bar {
+	position: relative;
+	z-index: 20;
+}
 html.dark[data-palette="glass"] .product-topbar {
 	border-bottom: 1px solid var(--g-line);
 	background: rgb(12 13 17 / 55%);
@@ -128,6 +134,10 @@ html.dark[data-palette="glass"] .product-topbar {
 	}
 	html.dark[data-palette="glass"] .chat-thread-customer {
 		border-radius: 0 var(--g-radius) var(--g-radius) 0;
+	}
+	/* The scope bar hosts dropdowns (team status): keep them above the panes below. */
+	html.dark[data-palette="glass"] .chat-scope-bar {
+		overflow: visible;
 	}
 	html.dark[data-palette="glass"] .mail-workspace {
 		padding: 8px;
@@ -177,6 +187,22 @@ html.dark[data-palette="glass"]
 ) {
 	background: var(--glass-sheen), var(--g-float);
 	backdrop-filter: blur(28px) saturate(170%);
+	border-color: var(--g-line-strong);
+	box-shadow:
+		var(--g-rim),
+		0 24px 70px -18px rgb(0 0 0 / 80%);
+}
+/* Ad-hoc popovers (absolutely positioned surface cards, such as the chat team
+   status) often sit inside a glass panel, whose backdrop-filter limits what a
+   nested blur can sample, so they get a near-opaque fill instead. */
+html.dark[data-palette="glass"]
+	.workspace-main
+	:is(.absolute, .fixed):is(.rounded-lg, .rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
+		[role="menu"],
+		[role="dialog"],
+		[role="listbox"]
+	) {
+	background: var(--glass-sheen), rgb(17 18 23 / 99%);
 	border-color: var(--g-line-strong);
 	box-shadow:
 		var(--g-rim),
@@ -685,7 +711,9 @@ html.dark[data-palette="glass"]
 			:is(.rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
 				[role="menu"],
 				[role="dialog"],
-				[role="listbox"]
+				[role="listbox"],
+				.absolute,
+				.fixed
 			)
 	) {
 	border-color: var(--g-line);
@@ -697,7 +725,9 @@ html.dark[data-palette="glass"]
 	:is(.rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
 		[role="menu"],
 		[role="dialog"],
-		[role="listbox"]
+		[role="listbox"],
+		.absolute,
+		.fixed
 	):is(a, button):hover {
 	border-color: var(--g-line-strong);
 	background: var(--glass-sheen), var(--g-fill-2);
