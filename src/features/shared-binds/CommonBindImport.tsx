@@ -4,6 +4,7 @@ import type { Bind, BindTranslation } from "@/entities/bind";
 import { googleSheetsService } from "@/services/google-sheets.service";
 import { sharedBindsService } from "@/services/shared-binds.service";
 import { contentApi } from "@/services/shared-content.service";
+import { pluralRu } from "@/shared/lib/plural";
 import { BindDiff } from "./BindDiff";
 import { bindChange } from "./bind-diff";
 
@@ -300,7 +301,13 @@ export function CommonBindImport() {
 						onClick={() => void publish()}
 						className="mt-3 rounded-xl bg-accent px-4 py-3 font-semibold text-accent-foreground disabled:opacity-40"
 					>
-						Опубликовать {changedRows.length} изменений
+						Опубликовать{" "}
+						{pluralRu(
+							changedRows.length,
+							"изменение",
+							"изменения",
+							"изменений",
+						)}
 					</button>
 				</div>
 			)}
