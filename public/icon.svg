@@ -1,7 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#c4c4cb"/>
-  <path d="M152 160C152 137.9 169.9 120 192 120h128c22.1 0 40 17.9 40 40v192c0 22.1-17.9 40-40 40H192c-22.1 0-40-17.9-40-40V160Z" fill="#101014"/>
-  <path d="M194 203h124M194 256h84M194 309h124" stroke="#c4c4cb" stroke-width="28" stroke-linecap="round"/>
-  <circle cx="360" cy="132" r="56" fill="#202024"/>
-  <circle cx="360" cy="132" r="24" fill="#c4c4cb"/>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34363e"/>
+      <stop offset="1" stop-color="#101116"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbfd"/>
+      <stop offset="1" stop-color="#b4b7c1"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx=".22" cy="0" r=".9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+  <rect width="512" height="512" rx="112" fill="url(#sheen)"/>
+  <rect x="4" y="4" width="504" height="504" rx="108" stroke="url(#rim)" stroke-width="8"/>
+  <path d="M152 160C152 137.9 169.9 120 192 120h128c22.1 0 40 17.9 40 40v192c0 22.1-17.9 40-40 40H192c-22.1 0-40-17.9-40-40V160Z" fill="url(#silver)"/>
+  <path d="M194 203h124M194 256h84M194 309h124" stroke="#1a1b21" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="360" cy="132" r="56" fill="#16171c"/>
+  <circle cx="360" cy="132" r="24" fill="url(#silver)"/>
 </svg>

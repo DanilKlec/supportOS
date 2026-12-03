@@ -1,0 +1,704 @@
+/*
+ * Dark glass: the main SupportOS look.
+ * Applies only to the dark theme with the default "glass" palette, so other
+ * palettes and the light theme keep their current appearance.
+ *
+ * Layers, from back to front:
+ *   scene   – near-black with soft graphite light fields (gives glass something to refract)
+ *   panel   – translucent frosted surfaces with a light top rim
+ *   control – quieter glass for rows, inputs and secondary buttons
+ *   primary – the one bright silver surface on screen, so main actions never read as disabled
+ */
+
+html.dark[data-palette="glass"] {
+	--g-scene:
+		radial-gradient(
+			60rem 40rem at 4% -14%,
+			rgb(186 194 214 / 24%),
+			transparent 64%
+		),
+		radial-gradient(
+			48rem 36rem at 102% 6%,
+			rgb(146 154 178 / 17%),
+			transparent 62%
+		),
+		radial-gradient(
+			70rem 42rem at 56% 120%,
+			rgb(120 128 150 / 19%),
+			transparent 64%
+		),
+		linear-gradient(180deg, #0d0e12, #08090b);
+	--g-fill-1: rgb(255 255 255 / 3.5%);
+	--g-fill-2: rgb(255 255 255 / 6%);
+	--g-fill-3: rgb(255 255 255 / 10%);
+	--g-panel: rgb(20 21 26 / 56%);
+	--g-float: rgb(22 23 29 / 84%);
+	--g-line: rgb(255 255 255 / 8%);
+	--g-line-strong: rgb(255 255 255 / 15%);
+	--g-rim: inset 0 1px 0 rgb(255 255 255 / 7%);
+	--g-blur: blur(22px) saturate(160%);
+	--g-shadow: 0 18px 50px -20px rgb(0 0 0 / 75%);
+	--g-radius: 16px;
+	--g-primary: linear-gradient(180deg, #f7f8fa, #d3d5dc);
+	--g-primary-hover: linear-gradient(180deg, #ffffff, #e0e2e8);
+	--g-primary-text: #0b0c10;
+
+	/* Older glass hooks used across feature CSS now resolve to the new layers. */
+	--workspace-glow: #9aa0b3;
+	--glass-wash: none;
+	--glass-panel: var(--g-panel);
+	--glass-sheen: linear-gradient(
+		160deg,
+		rgb(255 255 255 / 5%),
+		transparent 42%
+	);
+	--glass-rim: var(--g-rim);
+	--button-danger-fill: #c2264a;
+}
+
+/* ---------- Scene ---------- */
+html.dark[data-palette="glass"] body,
+html.dark[data-palette="glass"] .app-shell,
+html.dark[data-palette="glass"] .login-scene {
+	background: var(--g-scene);
+	background-attachment: fixed;
+}
+html.dark[data-palette="glass"]
+	:is(
+		.supportos-inbox,
+		.mail-workspace,
+		.account-page,
+		.dashboard,
+		.workspace-main > .bg-background
+	) {
+	background: transparent;
+}
+html.dark[data-palette="glass"] .ambient-grid {
+	opacity: 0.5;
+}
+
+/* ---------- Panels ---------- */
+html.dark[data-palette="glass"]
+:is(
+	.product-topbar,
+	.chat-rail,
+	.chat-scope-bar,
+	.chat-list,
+	.chat-thread,
+	.mail-top,
+	.mail-sidebar,
+	.mail-list,
+	.mail-thread,
+	.mail-navigation,
+	.mail-project-rail,
+	.workspace-dock,
+	.workspace-library,
+	.reference-toolbar,
+	.context-sidebar,
+	.dashboard-hero,
+	.account-sections > section
+) {
+	background: var(--glass-sheen), var(--g-panel);
+	backdrop-filter: var(--g-blur);
+	box-shadow: var(--g-rim);
+	border-color: var(--g-line);
+}
+html.dark[data-palette="glass"] .product-topbar {
+	border-bottom: 1px solid var(--g-line);
+	background: rgb(12 13 17 / 55%);
+}
+
+/* Inbox and mail: panes float on the scene with small gaps. */
+@media (min-width: 768px) {
+	html.dark[data-palette="glass"] .supportos-inbox {
+		gap: 12px;
+		padding: 12px;
+	}
+	html.dark[data-palette="glass"] .supportos-inbox > .flex-col,
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.flex-col:has(> .chat-scope-bar) {
+		gap: 12px;
+	}
+	html.dark[data-palette="glass"]
+		:is(.chat-rail, .chat-scope-bar, .chat-list, .chat-thread) {
+		border: 1px solid var(--g-line);
+		border-radius: var(--g-radius);
+		overflow: hidden;
+	}
+	html.dark[data-palette="glass"] .chat-thread-customer {
+		border-radius: 0 var(--g-radius) var(--g-radius) 0;
+	}
+	html.dark[data-palette="glass"] .mail-workspace {
+		padding: 8px;
+		gap: 8px;
+	}
+	html.dark[data-palette="glass"] .mail-grid {
+		gap: 8px;
+	}
+	html.dark[data-palette="glass"]
+		:is(
+			.mail-top,
+			.mail-sidebar,
+			.mail-list,
+			.mail-thread,
+			.mail-project-rail,
+			.mail-navigation > *
+		) {
+		border: 1px solid var(--g-line);
+		border-radius: var(--g-radius);
+		overflow: hidden;
+	}
+	html.dark[data-palette="glass"] .mail-navigation {
+		gap: 8px;
+		background: transparent;
+		box-shadow: none;
+		backdrop-filter: none;
+	}
+	html.dark[data-palette="glass"] .mail-navigation > * {
+		background: var(--glass-sheen), var(--g-panel);
+		box-shadow: var(--g-rim);
+	}
+}
+
+/* Floating layers: menus, dialogs, drawers, side cards. Denser so text over content stays readable. */
+html.dark[data-palette="glass"]
+:is(
+	.modal-dialog,
+	.mail-modal,
+	.chat-dialog,
+	.product-account-panel,
+	.action-menu,
+	.workspace-drawer,
+	.chat-thread-customer,
+	[role="menu"],
+	[role="listbox"],
+	[role="dialog"]:not(:has(> [role="dialog"]))
+) {
+	background: var(--glass-sheen), var(--g-float);
+	backdrop-filter: blur(28px) saturate(170%);
+	border-color: var(--g-line-strong);
+	box-shadow:
+		var(--g-rim),
+		0 24px 70px -18px rgb(0 0 0 / 80%);
+}
+@media (max-width: 767px) {
+	html.dark[data-palette="glass"] .chat-thread-customer {
+		background: rgb(18 19 24 / 96%);
+	}
+}
+
+/* ---------- Cards and rows ---------- */
+html.dark[data-palette="glass"]
+:is(.dashboard-card, .dashboard-help-card, .dashboard-summary) {
+	background: var(--glass-sheen), var(--g-fill-1);
+	backdrop-filter: var(--g-blur);
+	border-color: var(--g-line);
+	box-shadow: var(--g-rim);
+}
+html.dark[data-palette="glass"]
+	:is(.dashboard-card, .dashboard-help-card):hover {
+	background: var(--glass-sheen), var(--g-fill-2);
+	border-color: var(--g-line-strong);
+}
+html.dark[data-palette="glass"] .dashboard-metric {
+	background: rgb(0 0 0 / 22%);
+	border-color: var(--g-line);
+}
+html.dark[data-palette="glass"] .dashboard-hero {
+	border-radius: 24px;
+	box-shadow: var(--g-rim), var(--g-shadow);
+}
+html.dark[data-palette="glass"] .dashboard-hero h1 {
+	background: linear-gradient(180deg, #ffffff 30%, #b9bcc7);
+	background-clip: text;
+	color: transparent;
+}
+
+html.dark[data-palette="glass"] .chat-list {
+	background: var(--glass-sheen), var(--g-panel);
+}
+html.dark[data-palette="glass"] :is(.chat-list-row, .mail-row) {
+	background: var(--g-fill-1);
+	border-color: transparent;
+}
+html.dark[data-palette="glass"] :is(.chat-list-row, .mail-row):hover {
+	background: var(--g-fill-2);
+	border-color: var(--g-line);
+}
+html.dark[data-palette="glass"]
+	:is(
+		.chat-list-row[data-active="true"],
+		.mail-row[aria-current="true"],
+		.mail-row[data-selected="true"]
+	) {
+	background: linear-gradient(
+		90deg,
+		rgb(255 255 255 / 12%),
+		rgb(255 255 255 / 6%)
+	);
+	border-color: var(--g-line-strong);
+	box-shadow:
+		inset 2px 0 0 #e6e8ee,
+		var(--g-rim);
+}
+
+/* ---------- Chat transcript ---------- */
+html.dark[data-palette="glass"] .chat-thread-transcript {
+	background: transparent;
+}
+html.dark[data-palette="glass"] [data-thread-bubble][data-side="incoming"] {
+	background: var(--g-fill-2);
+	border-color: var(--g-line);
+	box-shadow: var(--g-rim);
+}
+html.dark[data-palette="glass"] [data-thread-bubble][data-side="outgoing"] {
+	background: linear-gradient(
+		180deg,
+		rgb(232 235 244 / 17%),
+		rgb(232 235 244 / 11%)
+	);
+	border-color: rgb(255 255 255 / 16%);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 14%),
+		0 8px 24px -14px rgb(0 0 0 / 70%);
+}
+html.dark[data-palette="glass"] [data-thread-bubble][data-side="note"] {
+	background: rgb(245 180 80 / 8%);
+	border-color: rgb(245 180 80 / 22%);
+}
+html.dark[data-palette="glass"] .chat-thread-composer {
+	background: rgb(0 0 0 / 18%);
+	border-color: var(--g-line);
+}
+
+/* ---------- Mail reading pane ---------- */
+html.dark[data-palette="glass"] .mail-thread {
+	background: var(--glass-sheen), rgb(14 15 19 / 50%);
+}
+
+/* ---------- Controls ---------- */
+html.dark[data-palette="glass"] :is(.ui-input, .login-input, .section-select) {
+	background-color: rgb(255 255 255 / 4%);
+	border-color: var(--g-line);
+}
+html.dark[data-palette="glass"] :is(.ui-input, .login-input):focus-visible,
+html.dark[data-palette="glass"] .supportos-inbox textarea:focus {
+	border-color: rgb(255 255 255 / 34%);
+	box-shadow: 0 0 0 4px rgb(220 224 235 / 10%);
+	outline: none;
+}
+
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--secondary,
+		.shell-button,
+		.mail-button:not(.mail-button-primary, .mail-compose-trigger)
+	) {
+	background: var(--g-fill-2);
+	border-color: var(--g-line);
+	box-shadow: var(--g-rim);
+}
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--secondary,
+		.shell-button,
+		.mail-button:not(.mail-button-primary, .mail-compose-trigger)
+	):hover:not(:disabled) {
+	background: var(--g-fill-3);
+	border-color: var(--g-line-strong);
+}
+html.dark[data-palette="glass"] .ui-button--ghost:hover:not(:disabled) {
+	background: var(--g-fill-2);
+}
+
+/* Primary: a bright silver surface with a glow. Disabled primary drops to plain glass,
+ * so "available" and "unavailable" never look alike. */
+html.dark[data-palette="glass"]
+:is(
+	.ui-button--primary,
+	.login-submit,
+	.mail-compose-trigger,
+	.mail-button-primary,
+	.supportos-inbox button.bg-accent
+) {
+	background: var(--g-primary);
+	color: var(--g-primary-text);
+	border-color: rgb(255 255 255 / 60%);
+	box-shadow:
+		inset 0 1px 0 #fff,
+		0 6px 22px -8px rgb(210 216 232 / 45%);
+}
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--primary,
+		.login-submit,
+		.mail-compose-trigger,
+		.mail-button-primary,
+		.supportos-inbox button.bg-accent
+	):hover:not(:disabled) {
+	background: var(--g-primary-hover);
+	box-shadow:
+		inset 0 1px 0 #fff,
+		0 8px 28px -8px rgb(220 226 240 / 60%);
+}
+html.dark[data-palette="glass"]
+	:is(
+		.ui-button--primary,
+		.login-submit,
+		.mail-compose-trigger,
+		.mail-button-primary,
+		.supportos-inbox button.bg-accent
+	):disabled {
+	opacity: 1;
+	background: var(--g-fill-2);
+	color: rgb(255 255 255 / 42%);
+	border-color: var(--g-line);
+	box-shadow: none;
+}
+
+/* Navigation: current item is a lit glass pill, not tinted text. */
+html.dark[data-palette="glass"]
+:is(
+	.app-nav-link,
+	.space-tab,
+	.chat-scope-tab,
+	.chat-rail button,
+	.mail-folders button
+):hover {
+	background: var(--g-fill-2);
+}
+html.dark[data-palette="glass"]
+	:is(
+		.app-nav-link[aria-current="page"],
+		.space-tab[aria-current="page"],
+		.space-tab[aria-pressed="true"],
+		.chat-rail button[aria-current="page"],
+		.chat-scope-tab[aria-pressed="true"],
+		.chat-scope-tab[aria-current="page"]
+	) {
+	background: var(--g-fill-3);
+	color: var(--color-foreground);
+	border-color: var(--g-line-strong);
+	box-shadow: var(--g-rim);
+}
+
+html.dark[data-palette="glass"] ::selection {
+	background: rgb(220 224 235 / 28%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	html.dark[data-palette="glass"] {
+		--g-panel: #15161b;
+		--g-float: #17181d;
+		--g-fill-1: #15161b;
+		--g-fill-2: #1c1d23;
+		--g-fill-3: #24262d;
+		--glass-sheen: none;
+	}
+	html.dark[data-palette="glass"] * {
+		backdrop-filter: none !important;
+	}
+}
+
+/* ---------- Inbox: list → chat → player card ----------
+ * The list and the chat form one glass block: the active row takes the chat's
+ * tone, loses its right edge and grows concave corners, so it reads as a tab
+ * that continues into the conversation. The chat itself is rounded, and the
+ * player card floats as its own, slightly lighter panel. */
+@media (min-width: 768px) {
+	html.dark[data-palette="glass"] {
+		--g-tab: 1rem; /* concave corner radius and the strip it lives in */
+		--g-list: rgb(8 9 12 / 66%);
+		--g-tab-fill: rgb(255 255 255 / 7.5%);
+		--g-chat:
+			linear-gradient(var(--g-tab-fill), var(--g-tab-fill)), var(--g-list);
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-scope-bar ~ .flex-1 {
+		gap: 0;
+	}
+	html.dark[data-palette="glass"] .chat-list {
+		background: var(--g-list);
+		border-right: 0;
+		border-radius: var(--g-radius) 0 0 var(--g-radius);
+	}
+
+	/* The chat container is a transparent frame; its two children are the panels. */
+	html.dark[data-palette="glass"] .supportos-inbox .chat-thread {
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		backdrop-filter: none;
+	}
+	html.dark[data-palette="glass"] .chat-thread-main {
+		background: var(--g-chat);
+		backdrop-filter: var(--g-blur);
+		border: 1px solid var(--g-line);
+		border-radius: var(--g-radius);
+		box-shadow: var(--g-rim);
+	}
+	html.dark[data-palette="glass"]
+		.chat-list
+		+ .chat-pane-divider
+		+ main
+		.chat-window-grid[data-grid-size="1"]
+		.chat-thread-main {
+		border-left: 0;
+		border-radius: 0 var(--g-radius) var(--g-radius) 0;
+	}
+
+	/* Rows leave a strip on the right for the active row's concave corners,
+	 * so the corners never touch neighbouring rows. */
+	html.dark[data-palette="glass"] .chat-list-results {
+		padding: var(--g-tab) 0 0.8rem 0.55rem;
+		scrollbar-gutter: auto;
+	}
+	html.dark[data-palette="glass"] .chat-list-row {
+		width: auto;
+		margin-right: var(--g-tab);
+		border-radius: var(--g-tab);
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"] {
+		margin-right: 0;
+		border: 0;
+		border-radius: var(--g-tab) 0 0 var(--g-tab);
+		background: var(--g-tab-fill);
+		box-shadow: none;
+	}
+	/* Glowing silver pill marks the open conversation. */
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]
+		.chat-list-item {
+		position: relative;
+	}
+	html.dark[data-palette="glass"]
+		.chat-list-row[data-active="true"]
+		.chat-list-item::before {
+		position: absolute;
+		top: 24%;
+		bottom: 24%;
+		left: 0;
+		width: 3px;
+		border-radius: 0 3px 3px 0;
+		background: linear-gradient(180deg, #ffffff, #c9ccd6);
+		box-shadow: 0 0 12px 1px rgb(226 231 245 / 55%);
+		content: "";
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before,
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
+		position: absolute;
+		right: 0;
+		width: var(--g-tab);
+		height: var(--g-tab);
+		pointer-events: none;
+		content: "";
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::before {
+		bottom: 100%;
+		background: radial-gradient(
+			circle at 0 0,
+			transparent calc(var(--g-tab) - 0.5px),
+			var(--g-tab-fill) calc(var(--g-tab) + 0.5px)
+		);
+	}
+	html.dark[data-palette="glass"] .chat-list-row[data-active="true"]::after {
+		top: 100%;
+		background: radial-gradient(
+			circle at 0 100%,
+			transparent calc(var(--g-tab) - 0.5px),
+			var(--g-tab-fill) calc(var(--g-tab) + 0.5px)
+		);
+	}
+}
+
+/* Player card: its own floating panel, a step lighter than the chat. */
+@container chat-thread (min-width: 640px) {
+	html.dark[data-palette="glass"] .chat-thread-customer {
+		margin-left: 12px;
+		scrollbar-gutter: auto;
+		padding-top: 0;
+		border: 1px solid var(--g-line-strong);
+		border-radius: var(--g-radius);
+		background:
+			linear-gradient(165deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 4%) 45%),
+			var(--g-float);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 12%),
+			0 18px 44px -22px rgb(0 0 0 / 80%);
+	}
+	html.dark[data-palette="glass"] .chat-thread-customer > .sticky {
+		margin-top: 0;
+		border-radius: var(--g-radius) var(--g-radius) 0 0;
+		background: rgb(34 35 43 / 70%);
+		backdrop-filter: var(--g-blur);
+		border-color: var(--g-line);
+	}
+	html.dark[data-palette="glass"]
+		.chat-thread-customer
+		> :not(.sticky)
+		:is(.rounded-xl, .rounded-lg, .rounded-2xl) {
+		border-color: var(--g-line-strong);
+		background-color: rgb(255 255 255 / 4%);
+	}
+}
+
+/* Containers around the chat panels stay invisible, so only the panels themselves
+ * (list, chat, player card) are drawn on the scene. */
+html.dark[data-palette="glass"]
+:is(.chat-windows, .chat-window-grid, .chat-window-cell) {
+	background: transparent;
+}
+html.dark[data-palette="glass"] .chat-windows-toolbar {
+	background: transparent;
+	border-bottom: 0;
+}
+
+/* ---------- List and chat: two rounded panels, bridged by the open conversation ----------
+ * Both panels are fully rounded and sit a gap apart. The list's panel is painted by a
+ * pseudo-element that stops short of the gap, so the active row can run through the
+ * gap into the chat, with concave corners on the chat side. Left/right edges facing
+ * each other carry no hairline, so nothing cuts across the bridge. */
+@media (min-width: 768px) {
+	html.dark[data-palette="glass"] {
+		--g-gap: 12px;
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list {
+		position: relative;
+		isolation: isolate;
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		backdrop-filter: none;
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list::before {
+		position: absolute;
+		inset: 0 var(--g-gap) 0 0;
+		z-index: -1;
+		border: 1px solid var(--g-line);
+		border-top-color: rgb(255 255 255 / 10%);
+		border-right-color: transparent;
+		border-radius: var(--g-radius);
+		background: var(--g-list);
+		pointer-events: none;
+		content: "";
+	}
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list
+		> :not(.chat-list-results) {
+		margin-right: var(--g-gap);
+	}
+	html.dark[data-palette="glass"] .supportos-inbox .chat-list-row {
+		margin-right: calc(var(--g-gap) + 0.55rem);
+	}
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"] {
+		margin-right: 0;
+		background:
+			linear-gradient(var(--g-tab-fill), var(--g-tab-fill)),
+			linear-gradient(
+				90deg,
+				transparent calc(100% - var(--g-gap)),
+				var(--g-list) 0
+			);
+	}
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::before,
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::after {
+		width: var(--g-gap);
+		height: var(--g-gap);
+	}
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::before {
+		background:
+			radial-gradient(
+				circle at 0 0,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-tab-fill) calc(var(--g-gap) + 0.5px)
+			),
+			radial-gradient(
+				circle at 0 0,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-list) calc(var(--g-gap) + 0.5px)
+			);
+	}
+	html.dark[data-palette="glass"]
+		.supportos-inbox
+		.chat-list-row[data-active="true"]::after {
+		background:
+			radial-gradient(
+				circle at 0 100%,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-tab-fill) calc(var(--g-gap) + 0.5px)
+			),
+			radial-gradient(
+				circle at 0 100%,
+				transparent calc(var(--g-gap) - 0.5px),
+				var(--g-list) calc(var(--g-gap) + 0.5px)
+			);
+	}
+	html.dark[data-palette="glass"]
+		.chat-list
+		+ .chat-pane-divider
+		+ main
+		.chat-window-grid[data-grid-size="1"]
+		.chat-thread-main {
+		border: 1px solid var(--g-line);
+		border-top-color: rgb(255 255 255 / 10%);
+		border-left-color: transparent;
+		border-radius: var(--g-radius);
+		box-shadow: none;
+	}
+}
+
+/* ---------- Rollout: knowledge base, administration, settings ----------
+ * Side navigation floats as its own rounded glass panel, and content cards on
+ * every workspace page share the same quiet glass fill. */
+html.dark[data-palette="glass"]
+:is(.ops-workspace, .supportos-scroll, .workspace-main > .flex-1) {
+	background: transparent;
+}
+@media (min-width: 768px) {
+	html.dark[data-palette="glass"] :is(.workspace-library, .ops-sidebar) {
+		margin: 12px 0 12px 12px;
+		height: calc(100% - 24px);
+		border: 1px solid var(--g-line);
+		border-top-color: rgb(255 255 255 / 10%);
+		border-radius: var(--g-radius);
+		background: var(--glass-sheen), var(--g-panel);
+		backdrop-filter: var(--g-blur);
+		box-shadow: var(--g-rim);
+		overflow: hidden;
+	}
+}
+html.dark[data-palette="glass"]
+	:is(
+		.ops-panel,
+		.ops-metrics > div,
+		.workspace-main
+			:is(.rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
+				[role="menu"],
+				[role="dialog"],
+				[role="listbox"]
+			)
+	) {
+	border-color: var(--g-line);
+	background: var(--glass-sheen), var(--g-fill-1);
+	box-shadow: var(--g-rim);
+}
+html.dark[data-palette="glass"]
+	.workspace-main
+	:is(.rounded-xl, .rounded-2xl).border[class*="bg-surface"]:not(
+		[role="menu"],
+		[role="dialog"],
+		[role="listbox"]
+	):is(a, button):hover {
+	border-color: var(--g-line-strong);
+	background: var(--glass-sheen), var(--g-fill-2);
+}
