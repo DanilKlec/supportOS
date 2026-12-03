@@ -77,6 +77,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
+import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
 import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
 import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
 import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
@@ -86,6 +87,7 @@ import { useChatPopover } from "./useChatPopover";
 import { CoachingComposer, type CoachingRecipient, CoachingThreadTabs, ObservationHeader } from "./ChatCoaching";
 import { crmWorkspaceUrl } from "@/widgets/CRM/CRMFrame";
 import { searchBinds } from "@/shared/lib/bind-search";
+import { fillChatBind } from "@/shared/lib/chat-bind-variables";
 import { replyLanguageName, replyLanguages, translateChatReply } from "./reply-translation";
 import { useChatPolling } from "./useChatPolling";
 import { useInboxRealtime } from "./useInboxRealtime";
@@ -237,7 +239,38 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const [chatWindows, dispatchChatWindow] = useReducer(chatWindowsReducer, initialChatWindows);
 	const [archiveId, setArchiveId] = useState<number | null>(null);
 	const [addingChat, setAddingChat] = useState(false);
-	const [drafts, setDrafts] = useState(() => new Map<number, OperatorDraft>());
+	const draftsKey = chatDraftsKey(user?.id);
+	const [drafts, setDrafts] = useState(() => {
+		const restored = new Map<number, OperatorDraft>();
+		for (const [id, saved] of readChatDrafts(draftsKey))
+			restored.set(id, {
+				mode: saved.mode,
+				reply: { text: saved.reply, files: [] },
+				note: { text: saved.note, files: [] },
+				...(saved.replyLanguage ? { replyLanguage: saved.replyLanguage } : {}),
+			});
+		return restored;
+	});
+	const latestDrafts = useRef(drafts);
+	const saveDrafts = useCallback(() => {
+		const texts = new Map<number, SavedChatDraft>();
+		for (const [id, draft] of latestDrafts.current)
+			texts.set(id, { mode: draft.mode, reply: draft.reply.text, note: draft.note.text, replyLanguage: draft.replyLanguage });
+		writeChatDrafts(draftsKey, texts);
+	}, [draftsKey]);
+	useEffect(() => {
+		latestDrafts.current = drafts;
+		const timer = window.setTimeout(saveDrafts, 400);
+		return () => window.clearTimeout(timer);
+	}, [drafts, saveDrafts]);
+	useEffect(() => {
+		// Save at once when the tab is reloaded or the inbox is left, before the debounce fires.
+		window.addEventListener("pagehide", saveDrafts);
+		return () => {
+			window.removeEventListener("pagehide", saveDrafts);
+			saveDrafts();
+		};
+	}, [saveDrafts]);
 	const updateOperatorDraft: UpdateOperatorDraft = useCallback((id, change) => {
 		setDrafts((previous) => {
 			const draft = previous.get(id) ?? emptyOperatorDraft;
@@ -472,6 +505,8 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		},
 	});
 	const agents: ChatwootAgent[] = directory.data?.agents ?? [];
+	const currentAgent = agents.find((agent) => agent.id === presence.data?.current.agentId);
+	const currentAgentName = currentAgent?.available_name || currentAgent?.name || undefined;
 	const inboxes = directory.data?.inboxes ?? [];
 	const labels = listFrom<{ title?: string; name?: string; color?: string }>(
 		allLabels.data,
@@ -908,6 +943,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							onChoose={openEmptyPane}
 							onEditVipProfiles={editAgentProfile}
 							pauseVipPrompt={agentProfileOpen}
+							agentName={currentAgentName}
 						/>}
 					/>
 					)}
@@ -1186,6 +1222,7 @@ function ConversationPane({
 	onChoose,
 	onEditVipProfiles,
 	pauseVipPrompt = false,
+	agentName,
 }: {
 	id: number | null;
 	listControl?: ReactNode;
@@ -1227,6 +1264,8 @@ function ConversationPane({
 	onChoose: () => void;
 	onEditVipProfiles?: () => void;
 	pauseVipPrompt?: boolean;
+	/** The agent's own Chatwoot name, used in binds when the chat has no VIP profile. */
+	agentName?: string;
 }) {
 	const client = useQueryClient();
 	const poll = useChatPolling(realtimeConnected);
@@ -1473,6 +1512,7 @@ function ConversationPane({
 		const page = latestMessagesQuery.data.payload ?? latestMessagesQuery.data.data?.payload ?? latestMessagesQuery.data.messages ?? [];
 		if (page.length < 20) setHasOlderMessages(false);
 	}, [latestMessagesQuery.data]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: new messages and the private-notes filter change the scroll height, so the view is re-pinned to the bottom.
 	useLayoutEffect(() => {
 		const viewport = messageViewport.current;
 		if (!visible || !viewport || (latestMessageId == null && !latestCoachingId)) return;
@@ -1666,18 +1706,35 @@ function ConversationPane({
 	const playerLogin = typeof rawLogin === "string" || typeof rawLogin === "number" ? String(rawLogin) : undefined;
 	const totalDeposit = totalDepositFrom(currentContact?.custom_attributes, sender?.custom_attributes, conversation?.custom_attributes, currentContact?.additional_attributes, conversation?.additional_attributes);
 	const crmUrl = crmWorkspaceUrl(conversation?.crm);
+	// The client must see one name: in a VIP chat that is the chosen profile, never the agent's real name.
+	const chatProfileName = chatIdentity.data?.identity
+		? chatIdentity.data.identity.name ?? vipIdentity?.name ?? (selectedVipId == null ? vipProfiles.data?.primaryProfile?.name ?? agentName : undefined)
+		: checkIdentity ? undefined : agentName;
 	const insertBind = (bind: Bind) => {
 		const translation = getBindTranslation(bind, language);
 		if (!translation) return;
+		const filled = mode === "reply"
+			? fillChatBind(translation.content, {
+				agentName: chatProfileName,
+				clientName: currentContact?.name || undefined,
+				login: playerLogin,
+				project,
+				chatId: id ?? undefined,
+				email: currentContact?.email || undefined,
+			})
+			: { text: translation.content, firstUnfilled: null };
 		const before = slash ? text.slice(0, slash.start) : text && !text.endsWith("\n") ? `${text}\n` : text;
 		const after = slash ? text.slice(slash.end) : "";
-		const caret = before.length + translation.content.length;
-		updateDraft({ text: before + translation.content + after });
+		// Select the first variable left to fill so the agent can type over it right away.
+		const selection = filled.firstUnfilled
+			? [before.length + filled.firstUnfilled.start, before.length + filled.firstUnfilled.end]
+			: [before.length + filled.text.length, before.length + filled.text.length];
+		updateDraft({ text: before + filled.text + after });
 		closeBinds();
 		setBindSearch("");
 		requestAnimationFrame(() => {
 			editor.current?.focus();
-			editor.current?.setSelectionRange(caret, caret);
+			editor.current?.setSelectionRange(selection[0], selection[1]);
 		});
 	};
 	const changeMessageText = (value: string, caret: number) => {
@@ -1991,6 +2048,7 @@ function ConversationPane({
 					{selectedFiles.length > 0 && (
 						<div className="mb-2 flex flex-wrap gap-2">
 							{selectedFiles.map((file, index) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: two picked files can share name and timestamp; position tells them apart.
 								<div key={`${file.name}-${file.lastModified}-${index}`} className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs">
 									<FileText size={13} className="shrink-0 text-accent" />
 									<span className="max-w-56 truncate">{file.name}</span>
@@ -2080,9 +2138,11 @@ function ConversationPane({
 												</button>
 											))}
 										</div>
+										{/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the label is only set together with role="listbox" in slash mode. */}
 										<div id={bindOptionsId} role={slash ? "listbox" : undefined} aria-label={slash ? "Быстрые бинды" : undefined} className="max-h-52 overflow-y-auto">
 											{filteredBinds.length ? (
 												filteredBinds.map((bind, index) => (
+													// biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-selected is only set together with role="option" in slash mode.
 													<button
 														key={bind.id}
 														id={`${bindOptionsId}-${index}`}
@@ -2330,13 +2390,14 @@ function CustomFieldValue({ definition, value, subjectId, conversationId, contac
 			]);
 		},
 	});
+	const fieldId = useId();
 	const className = "h-8 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-[11px] outline-none focus:border-accent/60 disabled:opacity-60";
 	const type = definition.attribute_display_type;
 	return (
 		<div className="min-w-0">
-			<label className="mb-1 block truncate text-[10px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
+			<label htmlFor={fieldId} className="mb-1 block truncate text-[10px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
 			<div className="flex min-w-0 items-center gap-1.5">
-				{type === 7 ? <select disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">Нет</option><option value="true">Да</option></select> : type === 6 ? <select disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">Не выбрано</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Не заполнено" className={className} />}
+				{type === 7 ? <select id={fieldId} disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">Нет</option><option value="true">Да</option></select> : type === 6 ? <select id={fieldId} disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">Не выбрано</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input id={fieldId} disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Не заполнено" className={className} />}
 				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[10px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : "Сохранить"}</button>}
 			</div>
 			{save.isError && <p role="alert" className="mt-1 text-[10px] chat-text-danger">{save.error instanceof Error ? save.error.message : "Не удалось сохранить"}</p>}

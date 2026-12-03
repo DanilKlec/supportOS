@@ -70,6 +70,11 @@
 	font-size: 11px;
 	color: var(--color-muted);
 }
+.qc-material-breadcrumb > * {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
 .qc-material-breadcrumb > button {
 	cursor: pointer;
 }
@@ -151,10 +156,12 @@
 }
 .qc-material-email-grid {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 12px;
 	max-width: 1000px;
 }
 .qc-material-email {
+	min-width: 0;
 	border: 1px solid var(--color-border);
 	border-radius: 12px;
 	padding: 18px;
@@ -179,6 +186,7 @@
 	color: var(--color-muted);
 	margin-top: 10px;
 	line-height: 1.7;
+	overflow-wrap: anywhere;
 }
 @media (max-width: 767px) {
 	.qc-material-workbench .qc-material-publication > div {

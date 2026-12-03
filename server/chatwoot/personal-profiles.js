@@ -8,7 +8,7 @@ function accountKey(cfg) {
 }
 
 function storageKey(env) {
-	return hkdfSync('sha256', env.SUPABASE_SERVICE_ROLE_KEY, '', 'supportos/chatwoot-personal-profile/v1', 32);
+	return Buffer.from(hkdfSync('sha256', env.SUPABASE_SERVICE_ROLE_KEY, '', 'supportos/chatwoot-personal-profile/v1', 32));
 }
 
 function recordPath(cfg, userId) {

@@ -11,8 +11,6 @@ import {
 } from "react";
 import { SupportOSLogo } from "@/components/brand/SupportOSLogo";
 import { Button, IconButton, Input } from "@/components/ui";
-import type { Bind } from "@/entities/bind";
-import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { languages } from "@/entities/language";
 import { BonusFreshness } from "@/features/bonuses/BonusFreshness";
 import { KnowledgeGapButton } from "@/features/productivity/KnowledgeSignals";
@@ -21,6 +19,7 @@ import { type SpaceItem, spaces } from "@/features/spaces/navigation";
 import { mailService } from "@/services/mail.service";
 import { contentApi } from "@/services/shared-content.service";
 import { supabaseService } from "@/services/supabase.service";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -35,6 +34,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 import { can, canAccessPage } from "../../../shared/access.js";
 import { AccountMenu } from "./AccountMenu";
+import { Highlight, SearchResults } from "./SearchResults";
 import { type CatalogResult, catalogResults } from "./search-catalog";
 import { type SearchCommand, searchCommands } from "./search-commands";
 import "./workspace-navigation.css";
@@ -73,177 +73,6 @@ function getShortcutLabel() {
 	return "Ctrl K";
 }
 
-function escapeRegExp(value: string) {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function Highlight({ text, query }: { text: string; query: string }) {
-	const tokens = query
-		.trim()
-		.split(/\s+/)
-		.filter(Boolean)
-		.sort((first, second) => second.length - first.length);
-
-	if (tokens.length === 0) return <>{text}</>;
-
-	const matcher = new RegExp(`(${tokens.map(escapeRegExp).join("|")})`, "gi");
-	const parts = text.split(matcher);
-	let offset = 0;
-	const segments = parts.map((part) => {
-		const start = offset;
-
-		offset += part.length;
-
-		return {
-			part,
-			start,
-			matched: tokens.some(
-				(token) => token.toLowerCase() === part.toLowerCase(),
-			),
-		};
-	});
-
-	return (
-		<>
-			{segments.map((segment) =>
-				segment.matched ? (
-					<mark
-						key={`${segment.start}-${segment.part}`}
-						className="rounded bg-accent/20 px-0.5 text-foreground"
-					>
-						{segment.part}
-					</mark>
-				) : (
-					<span key={`${segment.start}-${segment.part}`}>{segment.part}</span>
-				),
-			)}
-		</>
-	);
-}
-
-function getFolderPath(
-	folderId: string | undefined,
-	folders: KnowledgeFolder[],
-) {
-	if (!folderId) return "";
-
-	const names: string[] = [];
-	let current = folders.find((folder) => folder.id === folderId);
-	let guard = 0;
-
-	while (current && guard < 20) {
-		names.unshift(current.name);
-		current = current.parentId
-			? folders.find((folder) => folder.id === current?.parentId)
-			: undefined;
-		guard += 1;
-	}
-
-	return names.join(" / ");
-}
-
-function getResultLanguage(bind: Bind, language: string) {
-	return (
-		bind.translations.find(
-			(translation) => translation.language === language,
-		) ??
-		bind.translations.find((translation) => translation.language === "ru") ??
-		bind.translations.find((translation) => translation.language === "en") ??
-		bind.translations[0]
-	)?.language;
-}
-
-function SearchResults({
-	results,
-	query,
-	language,
-	categories,
-	folders,
-	activeIndex,
-	hasNavigationResults,
-	onActiveIndexChange,
-	onOpen,
-}: {
-	results: CatalogResult[];
-	query: string;
-	language: string;
-	categories: KnowledgeCategory[];
-	folders: KnowledgeFolder[];
-	activeIndex: number;
-	hasNavigationResults: boolean;
-	onActiveIndexChange: (index: number) => void;
-	onOpen: (bind: CatalogResult) => void;
-}) {
-	if (!query.trim()) {
-		return (
-			<div className="px-4 py-8 text-center text-sm text-muted">
-				Введите команду, название, проект, почту или текст ответа.
-			</div>
-		);
-	}
-
-	if (results.length === 0) {
-		if (hasNavigationResults) return null;
-		return (
-			<div className="px-4 py-8 text-center text-sm text-muted">
-				Ничего не найдено по запросу «{query.trim()}».
-			</div>
-		);
-	}
-
-	return (
-		// biome-ignore lint/a11y/useSemanticElements: A listbox option group is not a form fieldset.
-		<div role="group" aria-label="Материалы" className="py-1">
-			{results.map((bind, index) => {
-				const category = categories.find((item) => item.id === bind.categoryId);
-				const folderPath = getFolderPath(bind.folderId, folders);
-				const title = getBindTitle(bind, language);
-				const resultLanguage = getResultLanguage(bind, language);
-				const location = bind.resultKind
-					? `${bind.resultKind === "email" ? "Почты" : "Бонусы"} · ${bind.projectName}`
-					: `${category?.name ?? "Бинды"}${
-							folderPath ? ` / ${folderPath}` : ""
-						}`;
-				const active = index === activeIndex;
-
-				return (
-					<button
-						key={bind.id}
-						type="button"
-						role="option"
-						aria-label={`${title}, ${location}${resultLanguage ? `, ${resultLanguage}` : ""}`}
-						aria-selected={active}
-						onMouseEnter={() => onActiveIndexChange(index)}
-						onClick={() => onOpen(bind)}
-						onMouseDown={(event) => {
-							event.preventDefault();
-						}}
-						className={`flex min-h-16 w-full min-w-0 flex-col gap-1 px-4 py-3 text-left transition ${
-							active
-								? "bg-accent/10 text-foreground"
-								: "text-foreground hover:bg-surface-elevated"
-						}`}
-					>
-						<span className="truncate text-sm font-semibold">
-							<Highlight text={title} query={query} />
-						</span>
-						<span className="flex min-w-0 items-center gap-2 text-xs text-muted">
-							<span className="truncate">
-								<Highlight text={location} query={query} />
-							</span>
-							{resultLanguage && (
-								<span className="shrink-0 rounded-full bg-background px-2 py-0.5 uppercase">
-									{resultLanguage}
-								</span>
-							)}
-						</span>
-					</button>
-				);
-			})}
-		</div>
-	);
-}
-
 export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
@@ -255,6 +84,11 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const [activeResultIndex, setActiveResultIndex] = useState(0);
 	const searchInputRef = useRef<HTMLInputElement>(null);
 	const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+	const mobileSearchDialog = useRef<HTMLDivElement>(null);
+	useModalFocus(mobileSearchDialog, {
+		active: mobileSearchOpen,
+		onEscape: () => setMobileSearchOpen(false),
+	});
 	const desktopResultsRef = useRef<HTMLDivElement>(null);
 	const mobileResultsRef = useRef<HTMLDivElement>(null);
 	const { showToast } = useToast();
@@ -923,6 +757,8 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 
 			{mobileSearchOpen && (
 				<div
+					ref={mobileSearchDialog}
+					tabIndex={-1}
 					role="dialog"
 					aria-modal="true"
 					aria-label="Поиск материалов"
@@ -932,6 +768,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						<Search size={18} className="shrink-0 text-muted" />
 						<Input
 							ref={mobileSearchInputRef}
+							data-autofocus
 							aria-label="Глобальный поиск"
 							value={searchValue}
 							onChange={(event) => {

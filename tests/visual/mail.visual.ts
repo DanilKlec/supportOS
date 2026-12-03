@@ -61,12 +61,15 @@ test("expand an HTML email in the reading pane and load its photo only on reques
 		const preview = thread.locator('iframe[title="Содержимое письма"]');
 		const frame = thread.frameLocator('iframe[title="Содержимое письма"]');
 		await expect(frame.getByRole("heading", { name: "Начало письма" })).toBeVisible();
+		// The frame grows to its content after the email's own layout settles.
+		await expect
+			.poll(() => preview.evaluate((iframe) => iframe.clientHeight))
+			.toBeGreaterThan(800);
 		const dimensions = await preview.evaluate((iframe) => ({
 			height: iframe.clientHeight,
 			body: iframe.closest(".mail-message")?.clientWidth ?? 0,
 			pane: iframe.closest(".mail-messages")?.clientWidth ?? 0,
 		}));
-		expect(dimensions.height).toBeGreaterThan(800);
 		expect(dimensions.body / dimensions.pane).toBeGreaterThan(0.85);
 		const end = frame.getByText("Конец письма", { exact: true });
 		await end.scrollIntoViewIfNeeded();
@@ -873,9 +876,13 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 	received = true;
 	recentDate += 10_000;
 	await mail.getByRole("button", { name: "Обновить письма" }).click();
+	// New mail now raises a badge on its mailbox; the alert itself goes to the
+	// shared notification center.
 	await expect(
-		mail.getByText("Новая почта в desk31@example.invalid", { exact: true }),
-	).toBeVisible();
+		mail.locator(
+			'[aria-label="desk31@example.invalid · Непрочитанных: 1"]',
+		),
+	).toHaveCount(1);
 	if (isMobile) await page.getByRole("button", { name: "Поиск", exact: true }).click();
 	await page.getByRole("textbox", { name: "Глобальный поиск", exact: true }).fill("desk0@");
 	await page

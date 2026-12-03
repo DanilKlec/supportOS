@@ -569,9 +569,10 @@ async function generateWithAI(request: GenerateAnswerRequest) {
 
 	if (!response.ok || data.error) {
 		throw new AIGenerateError(
-			response.status === 429
-				? "AI request limit has been reached"
-				: data.error || "AI request failed",
+			data.error ||
+				(response.status === 429
+					? "AI request limit has been reached"
+					: "AI request failed"),
 			response.status,
 		);
 	}

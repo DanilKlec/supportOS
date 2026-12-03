@@ -22,6 +22,9 @@ test("work in up to four independent chat windows", async ({
 		labels: id === 21 ? ["b2b-deposit-100-eur", "b2c-vip"] : [],
 		access: { read: true, write: true, note: true, take: false, seeIp: false },
 		meta: { sender: { name: `Игрок ${id}` } },
+		// A short player message is below the language detector's confidence
+		// threshold, so the conversation language drives the reply translation.
+		additional_attributes: id === 22 ? { conversation_language: "de" } : {},
 	}));
 	await context.routeWebSocket(
 		"wss://supportos-visual.invalid/realtime/v1/websocket?**",
@@ -217,7 +220,9 @@ test("work in up to four independent chat windows", async ({
 			"aria-valuenow",
 			String(cardBox.width + 16),
 		);
-		expect((await card.boundingBox())?.width).toBe(cardBox.width + 16);
+		await expect
+			.poll(async () => (await card.boundingBox())?.width)
+			.toBe(cardBox.width + 16);
 		await divider.press("ArrowRight");
 	}
 	await page.screenshot({
@@ -249,6 +254,25 @@ test("work in up to four independent chat windows", async ({
 		knowledge.binds[1].translations[0].content,
 	);
 	expect(publicMessages).toBe(0);
+	// Inserting a bind puts the caret after it on the next frame. Typing before
+	// that frame would land at the moved caret instead of replacing the text.
+	// Setting the value already leaves the caret at the end, so the check below
+	// can pass before that frame runs; waiting two frames makes sure it has.
+	await expect
+		.poll(() =>
+			reply(21).evaluate(
+				(field: HTMLTextAreaElement) =>
+					document.activeElement === field &&
+					field.selectionStart === field.value.length,
+			),
+		)
+		.toBe(true);
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+			),
+	);
 	await reply(21).fill("Черновик первого чата");
 	const openNote = () =>
 		pane(21)
@@ -279,6 +303,9 @@ test("work in up to four independent chat windows", async ({
 	await addChat(22);
 	await expect(windows).toHaveCount(2);
 	await expect(tabs).toBeVisible();
+	// The new tiled window measures its thread first; until then the editor
+	// limit is the minimum and a key press would save that clamped height.
+	await expect.poll(() => editorHeight(22)).toBe(chosenHeight);
 	await resizeEditor(22).press("ArrowUp");
 	await expect.poll(() => editorHeight(22)).toBe(chosenHeight + 16);
 	await resizeEditor(22).press("Enter");

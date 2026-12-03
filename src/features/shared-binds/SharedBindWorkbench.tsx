@@ -134,6 +134,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 		}
 		path.push(...ancestors);
 	}
+	// biome-ignore lint/correctness/useExhaustiveDependencies: expands newly loaded categories once per fetch; structure is rebuilt every render.
 	useEffect(() => {
 		const added = structure.categories.filter(
 			(c) => !knownCategories.current.has(c.id),
@@ -418,7 +419,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			{!hasLoaded ? (
 				!problem && <LoadingState message="Загружаем материалы команды…" />
 			) : trashOpen ? (
-				<div className="library-trash-list" aria-label="Корзина общих биндов">
+				<div className="library-trash-list" role="group" aria-label="Корзина общих биндов">
 					{!archived.length && (
 						<EmptyState
 							title="Корзина пуста"
@@ -567,6 +568,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 							aria-label="Расположение материала"
 						>
 							{path.map((item, i) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: breadcrumb steps are identified by their depth.
 								<span key={i}>
 									{i > 0 && <ChevronRight size={12} />}
 									<button
@@ -674,6 +676,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								</header>
 								<div
 									className="library-language-tabs"
+									role="group"
 									aria-label="Язык материала"
 								>
 									{languages.map((l) => (

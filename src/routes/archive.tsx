@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Archive, FileText, RotateCcw, Search, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { knowledgeService } from "@/services/knowledge.service";
+import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { useKnowledgeStore } from "@/store";
@@ -73,22 +74,21 @@ export function ArchivePage() {
 		? binds.find((bind) => bind.id === pendingDeleteId)
 		: undefined;
 
+	const deleteDialog = useRef<HTMLDivElement>(null);
+	useModalFocus(deleteDialog, {
+		active: pendingDeleteId !== null,
+		onEscape: () => setPendingDeleteId(null),
+	});
+
 	useEffect(() => {
 		if (!pendingDeleteId) return undefined;
 
-		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				setPendingDeleteId(null);
-			}
-		};
 		const previousOverflow = document.body.style.overflow;
 
 		document.body.style.overflow = "hidden";
-		window.addEventListener("keydown", closeOnEscape);
 
 		return () => {
 			document.body.style.overflow = previousOverflow;
-			window.removeEventListener("keydown", closeOnEscape);
 		};
 	}, [pendingDeleteId]);
 
@@ -179,6 +179,7 @@ export function ArchivePage() {
 												</summary>
 												<div
 													className="mt-3 flex flex-wrap gap-1"
+													role="group"
 													aria-label={`Языки: ${getBindTitle(bind, language)}`}
 												>
 													{bind.translations.map((item) => (
@@ -241,6 +242,8 @@ export function ArchivePage() {
 			{pendingDeleteId && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
 					<div
+						ref={deleteDialog}
+						tabIndex={-1}
 						role="alertdialog"
 						aria-modal="true"
 						aria-label="Удалить архивный материал"
@@ -259,6 +262,7 @@ export function ArchivePage() {
 						<div className="ui-actions items-center mt-5 flex justify-end gap-2">
 							<button
 								type="button"
+								data-autofocus
 								onClick={() => setPendingDeleteId(null)}
 								className="min-h-10 rounded-lg border border-border px-4 text-sm font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 							>

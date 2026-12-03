@@ -257,7 +257,11 @@ async function installResponsiveData(context: BrowserContext) {
 async function assertLayout(page: Page, screen: string) {
 	await page.evaluate(async () => {
 		await document.fonts.ready;
-		for (const animation of document.getAnimations()) animation.finish();
+		for (const animation of document.getAnimations()) {
+			// A looping spinner can still be on screen; it has no end to jump to.
+			if (animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY) continue;
+			animation.finish();
+		}
 	});
 	const overflow = await page.evaluate(() => {
 		const roots = [
@@ -275,9 +279,29 @@ async function assertLayout(page: Page, screen: string) {
 			.filter((element) => {
 				const rect = element.getBoundingClientRect();
 				if (!rect.width || rect.right <= innerWidth + 1) return false;
-				// Only table descendants inside a bounded, genuine scroll container may
-				// extend beyond the viewport. Clipped cards/text are not an exception.
-				const parent = element.closest("table")?.parentElement;
+				// Visually hidden helpers (sr-only table headers) are clipped to 1px.
+				for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+					const box = node.getBoundingClientRect();
+					if (
+						getComputedStyle(node).clipPath === "inset(50%)" ||
+						(box.width <= 1 && box.height <= 1 && getComputedStyle(node).overflow === "hidden")
+					)
+						return false;
+				}
+				// Only tables and tab strips inside a bounded, genuine horizontal scroll
+				// container may extend beyond the viewport. Clipped cards/text are not
+				// an exception.
+				let parent = element.closest("table")?.parentElement ?? null;
+				if (!parent) {
+					parent = element.parentElement;
+					while (
+						parent &&
+						!/auto|scroll/.test(getComputedStyle(parent).overflowX)
+					)
+						parent = parent.parentElement;
+					if (parent && !parent.matches("nav, nav *, [role=tablist]"))
+						return true;
+				}
 				if (!parent || !/auto|scroll/.test(getComputedStyle(parent).overflowX))
 					return true;
 				const bounds = parent.getBoundingClientRect();
@@ -344,10 +368,10 @@ for (const theme of ["dark", "light"]) {
 			["qc-inbox", "/qc#inbox", "Очередь проверки"],
 			["qc-problems", "/qc#problems", "Проблемы материалов"],
 			["qc-history", "/qc#history", "История"],
-			["qc-quality", "/qc#quality", "Проверка AI"],
+			["qc-quality", "/qc#quality", "Сигналы качества"],
 			["qc-materials", "/qc#materials", "Общие бинды"],
 			["qc-emails", "/qc#emails", "Почты проектов"],
-			["qc-bonuses", "/qc#bonuses", "Приветственные бонусы"],
+			["qc-bonuses", "/qc#bonuses", "Welcome-бонусы"],
 			["qc-knowledge", "/qc#knowledge", "AI знания"],
 			["qc-rules", "/qc#rules", "Правила ответов"],
 			["qc-glossary", "/qc#glossary", "Глоссарий"],
@@ -357,7 +381,7 @@ for (const theme of ["dark", "light"]) {
 			["emails", "/project-emails", "Почты проектов"],
 			["bonuses", "/bonuses", "Приветственные бонусы"],
 			["bonus-tools", "/bonus-tools", "Инструменты бонусов"],
-			["settings", "/settings", "Общие"],
+			["settings", "/settings", "Профиль"],
 			["settings-appearance", "/settings#appearance", "Оформление"],
 			["settings-security", "/settings#security", "Безопасность"],
 			["settings-data", "/settings#data", "Данные"],
@@ -371,7 +395,7 @@ for (const theme of ["dark", "light"]) {
 			["admin-drawer", "/admin#users", "Пользователи"],
 			["favorites", "/favorites", "Избранное"],
 			["recent", "/recent", "Недавние"],
-			["archive", "/archive", "Архив биндов"],
+			["archive", "/archive", "Личный архив"],
 			["import", "/import/google-sheets", "Импорт из Google-таблицы"],
 			["sports", "/sports-betting", "Спортивные ставки"],
 			["team", "/team", "Активность команды"],
@@ -387,7 +411,7 @@ for (const theme of ["dark", "light"]) {
 			).toBeVisible();
 			if (screen.endsWith("emails")) {
 				await expect(
-					page.getByText("Responsible Gaming", { exact: true }),
+					page.getByText("Responsible Gaming", { exact: true }).first(),
 				).toBeVisible();
 				const copyAll = page.getByRole("button", {
 					name: "Копировать всё",
@@ -402,7 +426,7 @@ for (const theme of ["dark", "light"]) {
 			}
 			if (screen.endsWith("bonuses"))
 				await expect(
-					page.getByText(`Приветственный бонус · ${longWord}`, { exact: true }),
+					page.getByText(`Приветственный бонус · ${longWord}`, { exact: true }).first(),
 				).toBeVisible();
 			if (screen === "bonus-tools")
 				await expect(page.locator("table").first()).toBeVisible();

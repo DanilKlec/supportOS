@@ -17,7 +17,9 @@ async function section(
 	id: string,
 	label: string,
 ) {
-	if (isMobile) await page.locator(".ops-mobile-nav select").selectOption(id);
+	// QC shows its sections as a scrollable button strip on phones too.
+	const select = page.locator(".ops-mobile-nav select");
+	if (isMobile && (await select.isVisible())) await select.selectOption(id);
 	else
 		await page
 			.locator(".ops-sidebar")

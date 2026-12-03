@@ -87,6 +87,11 @@ async function transport(input,init={}) {
   }
   if(url.pathname.startsWith('/auth/v1/admin/users/')&&headers.get('Authorization')===`Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`) {
    const subject=url.pathname.split('/').at(-1);
+   // auth-js >= 2.120 reads the user before deleting it; the read changes nothing.
+   if(method==='GET') {
+    const user=(await pg.query('select id,email from auth.users where id=$1',[subject])).rows[0];
+    return user?Response.json(user):Response.json({message:'User not found'},{status:404});
+   }
    accountCalls.push({subject,method});
    if(authMode==='error')return Response.json({message:'Synthetic Auth failure'},{status:500});
    if(method==='PUT'){
@@ -165,7 +170,7 @@ beforeAll(async()=>{
   'migrations/20261007205438_restrict_access_helper_execute.sql','migrations/20261007210927_harden_all_supportos_relation_grants.sql','migrations/20261013102133_google_authenticator_auth.sql','migrations/20261013104812_optional_mfa_enrollment.sql'])
   await pg.exec(await readFile(new URL('../../supabase/'+path,import.meta.url),'utf8'));
  await pg.exec('create table public.supportos_content_revisions(id text primary key,updated_by uuid references public.supportos_users(id));');
- await pg.exec(await readFile(new URL('../../supabase/migrations/20261006214000_ai_feedback_reviews.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../../supabase/migrations/20261009052941_ai_feedback_reviews.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014111330_admin_account_management.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014112108_admin_password_session_completion.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014112652_admin_account_confirmation_dialog.sql',import.meta.url),'utf8'));

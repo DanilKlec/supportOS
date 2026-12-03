@@ -59,27 +59,13 @@ export async function readRequestBody(request) {
 	}
 }
 
-export function allowCors(response) {
-	response.setHeader("Access-Control-Allow-Origin", "*");
-	response.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-	response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
-
 export function sendJson(response, status, payload) {
-	allowCors(response);
+	response.setHeader("Cache-Control", "no-store");
 	response.status(status).json(payload);
 }
 
 export function sendError(response, status, message) {
 	sendJson(response, status, { error: message });
-}
-
-export function handleOptions(request, response) {
-	if (request.method !== "OPTIONS") return false;
-
-	allowCors(response);
-	response.status(204).end();
-	return true;
 }
 
 export async function requestLibreTranslate(path, options = {}) {
@@ -116,6 +102,7 @@ export async function requestLibreTranslate(path, options = {}) {
 	}
 
 	const details = attempts.length ? ` Tried: ${attempts.join("; ")}` : "";
+	/** @type {Error & { status?: number, details?: unknown }} */
 	const error = new Error(
 		`${getPublicEndpointHint()} Last error: ${lastMessage}.${details}`,
 	);

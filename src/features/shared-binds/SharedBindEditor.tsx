@@ -188,6 +188,7 @@ export function SharedBindEditor({
 	const contentRef = useRef<HTMLTextAreaElement>(null);
 	const contentId = useId();
 	const [preview, setPreview] = useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: every field edit can flip the dirty ref, which is read here.
 	useEffect(() => {
 		onDirtyChange?.(dirty.current);
 	}, [translations, tags, categoryId, folderId, color, onDirtyChange]);

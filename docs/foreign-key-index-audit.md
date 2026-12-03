@@ -105,3 +105,26 @@ legacy shared content 3. Ничего не удалялось и не перен
 Основание: [Supabase FK advisor](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys),
 [unused index advisor](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index),
 [Postgres 17: многоколоночные индексы](https://www.postgresql.org/docs/17/indexes-multicolumn.html).
+
+## Повторная проверка 2026-12-02
+
+Performance advisor показывает 8 `unindexed_foreign_keys`. Семь из них — служебные
+столбцы «кто изменил», восьмой — выбранный ящик отправителя в singleton-настройках
+приглашений. Ни один не участвует в фильтрах или join рабочих запросов:
+
+| FK | Почему без индекса |
+| --- | --- |
+| `supportos_ai_guidance.updated_by` | singleton `main`, решение выше не изменилось |
+| `supportos_shared_content.updated_by` | чтение только по PK `id`, решение выше не изменилось |
+| `supportos_ai_feedback_reviews.actor_id` | список сортируется по `created_at`, фильтра по автору нет |
+| `supportos_chatwoot_agent_limits.updated_by` | читается целиком и пишется по `chatwoot_agent_id` |
+| `supportos_chatwoot_operations.updated_by` | singleton `main` |
+| `supportos_chatwoot_webhook_config.updated_by` | singleton `main` |
+| `supportos_content_revisions.updated_by` | чтение только по PK `id` |
+| `supportos_staff_invitation_settings.sender_id` (→ `supportos_mailboxes`) | singleton настроек приглашений |
+
+Индекс понадобится только при удалении пользователя или ящика: FK-проверка
+просканирует эти таблицы целиком. Пока они содержат единицы строк, а пользователи и ящики удаляются
+редко, это дешевле, чем поддерживать восемь индексов на каждую запись.
+Если появится экран «изменения пользователя» или фильтр по автору, индекс
+добавляется вместе с этим запросом.

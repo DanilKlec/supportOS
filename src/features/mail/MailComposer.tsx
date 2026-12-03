@@ -257,7 +257,26 @@ export function MailComposer({
 						className="mail-compose-fields"
 						onSubmit={send}
 						onKeyDown={(event) => {
-							if (event.key === "Escape") close();
+							if (event.key === "Escape") {
+								close();
+								return;
+							}
+							if (event.key !== "Enter" || event.nativeEvent.isComposing)
+								return;
+							if (event.ctrlKey || event.metaKey) {
+								// Ctrl/⌘+Enter sends from any field, including the message body.
+								event.preventDefault();
+								if (!mutation.isPending) event.currentTarget.requestSubmit();
+								return;
+							}
+							// A plain Enter in a one-line field must not send the whole letter.
+							if (
+								event.target instanceof HTMLInputElement &&
+								event.target.type !== "checkbox" &&
+								event.target.type !== "radio" &&
+								event.target.type !== "file"
+							)
+								event.preventDefault();
 						}}
 					>
 						<fieldset className="contents" disabled={mutation.isPending}>
@@ -484,6 +503,7 @@ export function MailComposer({
 							<footer className="mail-compose-actions">
 								<button
 									type="submit"
+									title="Отправить (Ctrl+Enter)"
 									className="mail-button"
 									data-primary="true"
 								>

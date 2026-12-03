@@ -1,0 +1,58 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "./fixture";
+
+// Main screens of a signed-in admin. Each must load with no serious or
+// critical axe violation against WCAG 2.1 A/AA.
+const screens = [
+	"/",
+	"/binds",
+	"/inbox",
+	"/mail",
+	"/admin#users",
+	"/qc",
+	"/project-emails",
+	"/assistant",
+	"/settings",
+];
+
+for (const path of screens) {
+	test(`has no serious accessibility violations on ${path}`, async ({
+		page,
+		network: _network,
+	}) => {
+		await page.goto(path);
+		await page.waitForLoadState("networkidle");
+		await expect(page.locator("main, [role='main']").first()).toBeVisible();
+
+		const { violations } = await new AxeBuilder({ page })
+			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+			.analyze();
+
+		const problems = violations
+			.filter((violation) =>
+				["serious", "critical"].includes(violation.impact ?? ""),
+			)
+			.map((violation) => ({
+				...violation,
+				// A tree item is named by its own label; its visible text also
+				// includes the nested items, which is not a mismatch.
+				nodes: violation.nodes.filter(
+					(node) =>
+						!(
+							violation.id === "label-content-name-mismatch" &&
+							node.html.startsWith('<div role="treeitem"')
+						),
+				),
+			}))
+			.filter((violation) => violation.nodes.length > 0)
+			.map(
+				(violation) =>
+					`${violation.id} (${violation.impact}): ${violation.help}\n${violation.nodes
+						.slice(0, 5)
+						.map((node) => `  ${node.target.join(" ")}`)
+						.join("\n")}`,
+			);
+
+		expect(problems, problems.join("\n\n")).toEqual([]);
+	});
+}

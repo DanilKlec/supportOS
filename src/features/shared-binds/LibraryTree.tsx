@@ -55,6 +55,7 @@ export function LibraryTree({
 		if (hover.current) clearTimeout(hover.current.timer);
 		hover.current = null;
 	}
+	// biome-ignore lint/correctness/useExhaustiveDependencies: clearHover only touches a ref, so the listeners do not need to be re-attached when it is redeclared.
 	useEffect(() => {
 		const openMenus = () =>
 			root.current?.querySelectorAll<HTMLDetailsElement>(
@@ -66,7 +67,7 @@ export function LibraryTree({
 					menu.open = false;
 			}
 		};
-		const escape = (event: globalThis.KeyboardEvent) => {
+		const closeOnEscape = (event: globalThis.KeyboardEvent) => {
 			if (event.key !== "Escape") return;
 			for (const menu of openMenus()) {
 				menu.open = false;
@@ -75,12 +76,12 @@ export function LibraryTree({
 		};
 		document.addEventListener("pointerdown", outside, true);
 		document.addEventListener("focusin", outside);
-		document.addEventListener("keydown", escape);
+		document.addEventListener("keydown", closeOnEscape);
 		return () => {
 			clearHover();
 			document.removeEventListener("pointerdown", outside, true);
 			document.removeEventListener("focusin", outside);
-			document.removeEventListener("keydown", escape);
+			document.removeEventListener("keydown", closeOnEscape);
 		};
 	}, []);
 	const hasSelected = flattenLibrary(nodes).some(
@@ -138,6 +139,7 @@ export function LibraryTree({
 					}
 					onKeyDown={(e) => keyboard(e, node, open)}
 				>
+					{/* biome-ignore lint/a11y/noStaticElementInteractions: pointer drag and drop row; keyboard users move items from the row menu. */}
 					<div
 						className={`library-tree-row${active ? " is-selected" : ""}${drop === key ? " is-drop-target" : ""}${dragging === key ? " is-dragging" : ""}`}
 						data-library-node={key}
@@ -247,6 +249,7 @@ export function LibraryTree({
 									personalStructureIds?.has(key)) && (
 									<small
 										className="library-tree-personal"
+										role="img"
 										aria-label={
 											node.type === "bind"
 												? "Личный материал"
@@ -342,6 +345,7 @@ export function LibraryTree({
 	return (
 		<ul
 			className="library-tree"
+			// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ul with role="tree" is the WAI-ARIA tree pattern.
 			role="tree"
 			aria-label="Дерево общей базы"
 			ref={root}

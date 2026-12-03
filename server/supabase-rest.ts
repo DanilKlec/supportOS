@@ -37,7 +37,10 @@ export function config(
 	return resolved as SupabaseConfig;
 }
 
-export async function db<Result = unknown>(
+// TypeScript callers name the row type; the JavaScript handlers read the
+// PostgREST JSON loosely, so the default stays permissive for them.
+// biome-ignore lint/suspicious/noExplicitAny: default for untyped JS callers
+export async function db<Result = any>(
 	env: SupabaseConfig,
 	path: string,
 	body?: unknown,

@@ -157,7 +157,7 @@ export default async function handler(req,res) {
   const personal=scope==='personal';
   if(personal&&!['bonuses','bonus-tools'].includes(kind))return send(400,{error:'Личные версии разрешены только для бонусов'});
   const permission=kind==='emails'?'projects':kind==='bonuses'||kind==='bonus-tools'?'bonuses':'knowledge';
-  const actor=await requireUser(req,{permission:`${permission}.${req.method==='GET'||personal?'read':'write'}`});const env=config();
+  const actor=await requireUser(req,{permission:/** @type {import("../../shared/access.js").Permission} */(`${permission}.${req.method==="GET"||personal?"read":"write"}`)});const env=config();
   if(req.method==='GET')return send(200,personal?(await db(env,`supportos_personal_content?owner_id=eq.${actor.id}&id=eq.${kind}&select=*`))[0]??null:NORMALIZED_DATASETS.has(kind)?await readShared(env,kind):(await db(env,`supportos_shared_content?id=eq.${kind}&select=*`))[0]??null);
   if(JSON.stringify(body).length>3000000||!validContent(kind,body.data)|| (kind!=='binds'&&(!Number.isInteger(body.expected)||body.expected<0)))return send(400,{error:'Некорректные данные или превышен размер импорта'});
   const payload=kind==='emails'?body.data.map(normalizeProjectEmail):body.data;

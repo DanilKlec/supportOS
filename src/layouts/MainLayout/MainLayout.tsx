@@ -114,7 +114,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 				{knowledgeRoute && (
 					<button
 						type="button"
-						aria-label="Развернуть дерево биндов"
+						aria-label="Бинды: развернуть дерево"
 						title="Развернуть дерево биндов"
 						className="workspace-tree-handle"
 						data-desktop-hidden={layout.showSidebar || undefined}
