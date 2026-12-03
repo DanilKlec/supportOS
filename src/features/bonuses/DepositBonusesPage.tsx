@@ -8,14 +8,7 @@ import {
 	Settings2,
 	Upload,
 } from "lucide-react";
-import {
-	type FormEvent,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
 import type { BonusProject, DepositBonus } from "@/entities/bonus";
 import {
@@ -25,16 +18,11 @@ import {
 } from "@/features/qc/MaterialWorkbench";
 import { bonusCurrencyRegistryService } from "@/services/bonus-currency-registry.service";
 import {
-	type CurrencyRates,
-	currencyService,
-} from "@/services/currency.service";
-import {
 	type DepositBonusImportMode,
 	type DepositBonusImportPreview,
 	depositBonusImportService,
 } from "@/services/deposit-bonus-import.service";
 import { useProjectCatalog } from "@/services/project-catalog.service";
-import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { useBonusStore } from "@/store/bonus.store";
@@ -50,7 +38,6 @@ import {
 	buildProjectSearchText,
 	createEmptyBonusDraft,
 	FALLBACK_CURRENCIES,
-	getProjectSearchScore,
 	getSearchTokens,
 	isEmptyBonusDraft,
 	matchesTokens,
@@ -58,8 +45,15 @@ import {
 	pickPrimaryDraftContent,
 	toDraft,
 } from "./deposit-bonuses/bonus-presentation";
+import {
+	hasBonusContentChanged,
+	mergeCatalogProjects,
+	rankProjectsBySearch,
+} from "./deposit-bonuses/bonus-projects";
+import { ConfirmDialog } from "./deposit-bonuses/ConfirmDialog";
 import { ImportSourcePanel } from "./deposit-bonuses/ImportSourcePanel";
 import { ProjectSelector } from "./deposit-bonuses/ProjectSelector";
+import { useCurrencyRates } from "./deposit-bonuses/useCurrencyRates";
 
 export function DepositBonusesPage({
 	management = false,
@@ -72,38 +66,7 @@ export function DepositBonusesPage({
 	const projects = useMemo(() => {
 		// QC manages entries in this directory; empty catalog projects are added explicitly.
 		if (management) return bonusDataProjects;
-		const catalog = projectCatalog.data ?? [];
-		if (!catalog.length) return bonusDataProjects;
-
-		const dataById = new Map(
-			bonusDataProjects.map((project) => [project.id, project]),
-		);
-		const dataBySlug = new Map(
-			bonusDataProjects.map((project) => [project.slug.toLowerCase(), project]),
-		);
-		const matchedDataIds = new Set<string>();
-		const canonicalProjects: BonusProject[] = catalog.map((project) => {
-			const bonusData =
-				dataById.get(project.id) ?? dataBySlug.get(project.slug.toLowerCase());
-			if (bonusData) matchedDataIds.add(bonusData.id);
-
-			return {
-				id: project.id,
-				name: bonusData?.name ?? project.name,
-				slug: project.slug,
-				bonuses: bonusData?.bonuses ?? [],
-				updatedAt: bonusData?.updatedAt ?? "",
-				...(bonusData?.sheetId ? { sheetId: bonusData.sheetId } : {}),
-				...(bonusData?.sourceUrl ? { sourceUrl: bonusData.sourceUrl } : {}),
-				...(bonusData?.sourceHash ? { sourceHash: bonusData.sourceHash } : {}),
-			};
-		});
-
-		// Keep unmatched legacy drafts visible until their IDs are mapped server-side.
-		return [
-			...canonicalProjects,
-			...bonusDataProjects.filter((project) => !matchedDataIds.has(project.id)),
-		];
+		return mergeCatalogProjects(bonusDataProjects, projectCatalog.data ?? []);
 	}, [bonusDataProjects, projectCatalog.data, management]);
 	const activeProjectId = useBonusStore((state) => state.activeProjectId);
 	const selectedCurrency = useBonusStore((state) => state.selectedCurrency);
@@ -151,9 +114,7 @@ export function DepositBonusesPage({
 	const [preview, setPreview] = useState<DepositBonusImportPreview>();
 	const [importing, setImporting] = useState(false);
 	const [committing, setCommitting] = useState(false);
-	const [rates, setRates] = useState<CurrencyRates>();
-	const [ratesLoading, setRatesLoading] = useState(false);
-	const [ratesError, setRatesError] = useState("");
+	const { rates, ratesLoading, ratesError, loadRates } = useCurrencyRates();
 	const [importOpen, setImportOpen] = useState(false);
 	const [deleteProjectId, setDeleteProjectId] = useState<string>();
 	const [deleteBonusId, setDeleteBonusId] = useState<string>();
@@ -172,22 +133,10 @@ export function DepositBonusesPage({
 		return Array.from(values).sort();
 	}, [rates]);
 	const searchTokens = useMemo(() => getSearchTokens(query), [query]);
-	const filteredProjects = useMemo(() => {
-		if (searchTokens.length === 0) return projects;
-
-		return projects
-			.map((project) => ({
-				project,
-				score: getProjectSearchScore(project, searchTokens),
-			}))
-			.filter((item) => item.score >= 0)
-			.sort((first, second) => {
-				if (second.score !== first.score) return second.score - first.score;
-
-				return first.project.name.localeCompare(second.project.name);
-			})
-			.map((item) => item.project);
-	}, [projects, searchTokens]);
+	const filteredProjects = useMemo(
+		() => rankProjectsBySearch(projects, searchTokens),
+		[projects, searchTokens],
+	);
 	const activeProject =
 		filteredProjects.find((project) => project.id === activeProjectId) ??
 		filteredProjects[0] ??
@@ -253,35 +202,6 @@ export function DepositBonusesPage({
 	const deleteBonusTarget = activeProject?.bonuses.find(
 		(bonus) => bonus.id === deleteBonusId,
 	);
-
-	const loadRates = useCallback(
-		async (force: boolean) => {
-			setRatesLoading(true);
-			setRatesError("");
-
-			try {
-				const nextRates = await currencyService.getRates({ force });
-
-				setRates(nextRates);
-				if (force) {
-					showToast("Курсы валют обновлены");
-				}
-			} catch (error) {
-				setRatesError(
-					error instanceof Error
-						? error.message
-						: "Не удалось загрузить курсы валют",
-				);
-			} finally {
-				setRatesLoading(false);
-			}
-		},
-		[showToast],
-	);
-
-	useEffect(() => {
-		void loadRates(false);
-	}, [loadRates]);
 
 	useEffect(() => {
 		if (activeProject && activeProject.id !== activeProjectId) {
@@ -457,20 +377,15 @@ export function DepositBonusesPage({
 
 		if (editingBonus) {
 			updateBonus(activeProject.id, editingBonus.id, {
-				checkedAt:
-					name !== editingBonus.name ||
-					content !== editingBonus.content ||
-					JSON.stringify(translations.map((t) => [t.language, t.content])) !==
-						JSON.stringify(
-							(editingBonus.translations ?? []).map((t) => [
-								t.language,
-								t.content,
-							]),
-						) ||
-					amount !== editingBonus.minDepositAmount ||
-					currency !== editingBonus.minDepositCurrency
-						? ""
-						: editingBonus.checkedAt,
+				checkedAt: hasBonusContentChanged(editingBonus, {
+					name,
+					content,
+					translations,
+					minDepositAmount: amount,
+					minDepositCurrency: currency,
+				})
+					? ""
+					: editingBonus.checkedAt,
 				name,
 				content,
 				translations,
@@ -1186,66 +1101,6 @@ export function DepositBonusesPage({
 				onCancel={() => setDeleteBonusId(undefined)}
 				onConfirm={confirmDeleteBonus}
 			/>
-		</div>
-	);
-}
-
-function ConfirmDialog({
-	open,
-	title,
-	description,
-	onCancel,
-	onConfirm,
-}: {
-	open: boolean;
-	title: string;
-	description: string;
-	onCancel: () => void;
-	onConfirm: () => void;
-}) {
-	const dialog = useRef<HTMLDivElement>(null);
-	useModalFocus(dialog, { active: open, onEscape: onCancel });
-
-	if (!open) return null;
-
-	return (
-		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-			ref={dialog}
-			tabIndex={-1}
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="deposit-bonus-confirm-title"
-			onMouseDown={(event) => {
-				if (event.currentTarget === event.target) onCancel();
-			}}
-		>
-			<div className="w-full max-w-sm rounded-xl border border-border bg-surface p-4 shadow-2xl">
-				<h2
-					id="deposit-bonus-confirm-title"
-					className="text-base font-semibold"
-				>
-					{title}
-				</h2>
-				<p className="mt-2 text-sm text-muted">{description}</p>
-				<div className="ui-actions items-center mt-5 flex justify-end gap-2">
-					<button
-						type="button"
-						data-autofocus
-						onClick={onCancel}
-						className="ui-button ui-button--secondary inline-flex items-center border border-border font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground"
-					>
-						Отмена
-					</button>
-					<button
-						type="button"
-						onClick={onConfirm}
-						className="ui-button ui-button--danger inline-flex items-center bg-red-500 font-semibold text-white transition hover:bg-red-600"
-					>
-						Удалить
-					</button>
-				</div>
-			</div>
 		</div>
 	);
 }
