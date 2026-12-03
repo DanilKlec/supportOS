@@ -26,6 +26,8 @@ export interface AuthSession {
 interface AuthState {
 	passwordRecovery: boolean;
 	passwordInvitation: boolean;
+	/** Where to go when the coming sign-out reloads the page; one use only. */
+	afterSignOut?: string;
 	configured: boolean;
 	loading: boolean;
 	session?: AuthSession;

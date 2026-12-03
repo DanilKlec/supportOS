@@ -230,13 +230,18 @@ class SupabaseService {
 		});
 		if (error) throw error;
 	}
-	async updatePassword(password: string) {
+	async updatePassword(password: string, afterSignOut?: string) {
 		if (!supabase) throw new Error("Вход ещё не настроен");
 		if (password.length < 12 || password.length > 128)
 			throw new Error("Пароль должен содержать от 12 до 128 символов");
 		const { error } = await supabase.auth.updateUser({ password });
 		if (error) throw error;
-		await this.signOut(true);
+		useAuthStore.setState({ afterSignOut });
+		try {
+			await this.signOut(true);
+		} finally {
+			useAuthStore.setState({ afterSignOut: undefined });
+		}
 		rememberInviteSession(null);
 		useAuthStore.setState({
 			passwordRecovery: false,
