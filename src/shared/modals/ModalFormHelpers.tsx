@@ -135,5 +135,5 @@ export function optional(value: string) {
 }
 
 export function getErrorMessage(error: unknown) {
-	return error instanceof Error ? error.message : "Something went wrong";
+	return error instanceof Error ? error.message : "Что-то пошло не так";
 }

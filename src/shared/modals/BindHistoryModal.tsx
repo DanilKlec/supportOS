@@ -64,7 +64,7 @@ export function BindHistoryModal({
 	if (!bind) {
 		return (
 			<BaseModal title="История" onClose={onClose}>
-				<p className="text-sm text-muted">Bind was not found</p>
+				<p className="text-sm text-muted">Бинд не найден</p>
 			</BaseModal>
 		);
 	}
