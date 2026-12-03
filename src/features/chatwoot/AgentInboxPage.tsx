@@ -38,6 +38,8 @@ import {
 } from "lucide-react";
 import { Fragment, type CSSProperties, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Bind } from "@/entities/bind";
+import { useBonusToolsData } from "@/features/bonuses/useBonusToolsData";
+import { isMapBindMaterial } from "@/widgets/Workspace/map-bind";
 import { AgentProfileDialog } from "@/features/chatwoot/AgentProfileDialog";
 import { ChatActivityPage, ChatTeamIndicator } from "@/features/chatwoot/ChatActivityPage";
 import { WebsiteDomainsDialog } from "@/features/chatwoot/WebsiteDomainsDialog";
@@ -71,6 +73,7 @@ import { useKnowledgeStore } from "@/store/knowledge.store";
 import { ChatOperationsPage } from "./ChatOperationsPage";
 import { ActiveChatsTable } from "./ActiveChatsTable";
 import { ChatClockProvider, WaitingTime } from "./ChatClock";
+import { convertChatBindMoney, playerCurrencyFrom } from "./chat-player-currency";
 import { depositTags, projectTagScope, tagsForProject, totalDepositFrom } from "./chat-tags";
 import { ConversationActions, conversationPriorityLabels, conversationStatusLabels } from "./ConversationActions";
 import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
@@ -1758,6 +1761,7 @@ function ConversationPane({
 	const recentBinds = useKnowledgeStore((s) => s.recent);
 	const favoriteBinds = useKnowledgeStore((s) => s.favorites);
 	const addRecentBind = useKnowledgeStore((s) => s.addRecent);
+	const bonusToolsData = useBonusToolsData();
 	const allBinds = useMemo(
 		() => binds.filter((bind) => !bind.archived),
 		[binds],
@@ -1776,6 +1780,7 @@ function ConversationPane({
 	const playerLogin = typeof rawLogin === "string" || typeof rawLogin === "number" ? String(rawLogin) : undefined;
 	const totalDeposit = totalDepositFrom(currentContact?.custom_attributes, sender?.custom_attributes, conversation?.custom_attributes, currentContact?.additional_attributes, conversation?.additional_attributes);
 	const crmUrl = crmWorkspaceUrl(conversation?.crm);
+	const playerCurrency = playerCurrencyFrom([currentContact?.custom_attributes, sender?.custom_attributes, conversation?.custom_attributes, currentContact?.additional_attributes, conversation?.additional_attributes], totalDeposit);
 	// The client must see one name: in a VIP chat that is the chosen profile, never the agent's real name.
 	const chatProfileName = chatIdentity.data?.identity
 		? chatIdentity.data.identity.name ?? vipIdentity?.name ?? (selectedVipId == null ? vipProfiles.data?.primaryProfile?.name ?? agentName : undefined)
@@ -1784,8 +1789,12 @@ function ConversationPane({
 		const translation = getBindTranslation(bind, language);
 		if (!translation) return;
 		addRecentBind(bind.id);
+		// A "Мапа" bind quotes amounts in EUR; the player gets them in their own currency.
+		const content = mode === "reply" && isMapBindMaterial(bind, translation)
+			? convertChatBindMoney(translation.content, { project, currency: playerCurrency, data: bonusToolsData })
+			: translation.content;
 		const filled = mode === "reply"
-			? fillChatBind(translation.content, {
+			? fillChatBind(content, {
 				agentName: chatProfileName,
 				clientName: currentContact?.name || undefined,
 				login: playerLogin,
@@ -1793,7 +1802,7 @@ function ConversationPane({
 				chatId: id ?? undefined,
 				email: currentContact?.email || undefined,
 			})
-			: { text: translation.content, firstUnfilled: null };
+			: { text: content, firstUnfilled: null };
 		const before = slash ? text.slice(0, slash.start) : text && !text.endsWith("\n") ? `${text}\n` : text;
 		const after = slash ? text.slice(slash.end) : "";
 		// Select the first variable left to fill so the agent can type over it right away.
