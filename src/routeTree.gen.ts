@@ -9,129 +9,39 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TranslatorRouteImport } from './routes/translator'
-import { Route as TeamRouteImport } from './routes/team'
-import { Route as SportsBettingRouteImport } from './routes/sports-betting'
-import { Route as SharedBindsRouteImport } from './routes/shared-binds'
-import { Route as RecentRouteImport } from './routes/recent'
-import { Route as QcRouteImport } from './routes/qc'
-import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
-import { Route as ManualRouteImport } from './routes/manual'
-import { Route as MailRouteImport } from './routes/mail'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as InboxRouteImport } from './routes/inbox'
-import { Route as HealthRouteImport } from './routes/health'
-import { Route as FavoritesRouteImport } from './routes/favorites'
-import { Route as ContentRouteImport } from './routes/content'
-import { Route as BonusesRouteImport } from './routes/bonuses'
-import { Route as BonusToolsRouteImport } from './routes/bonus-tools'
-import { Route as BindsRouteImport } from './routes/binds'
-import { Route as AssistantRouteImport } from './routes/assistant'
-import { Route as ArchiveRouteImport } from './routes/archive'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as SettingsUsersRouteImport } from './routes/settings/users'
-import { Route as SettingsTranslatorRouteImport } from './routes/settings/translator'
-import { Route as SettingsAiRouteImport } from './routes/settings/ai'
-import { Route as ImportGoogleSheetsRouteImport } from './routes/import/google-sheets'
-import { Route as AiTranslatorRouteImport } from './routes/ai/translator'
-import { Route as AiKnowledgeRouteImport } from './routes/ai/knowledge'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ArchiveRouteImport } from './routes/archive'
+import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as BindsRouteImport } from './routes/binds'
+import { Route as BonusToolsRouteImport } from './routes/bonus-tools'
+import { Route as BonusesRouteImport } from './routes/bonuses'
+import { Route as ContentRouteImport } from './routes/content'
+import { Route as FavoritesRouteImport } from './routes/favorites'
+import { Route as HealthRouteImport } from './routes/health'
+import { Route as InboxRouteImport } from './routes/inbox'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MailRouteImport } from './routes/mail'
+import { Route as ManualRouteImport } from './routes/manual'
+import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
+import { Route as QcRouteImport } from './routes/qc'
+import { Route as RecentRouteImport } from './routes/recent'
+import { Route as SharedBindsRouteImport } from './routes/shared-binds'
+import { Route as SportsBettingRouteImport } from './routes/sports-betting'
+import { Route as TeamRouteImport } from './routes/team'
+import { Route as TranslatorRouteImport } from './routes/translator'
 import { Route as AiAssistantRouteImport } from './routes/ai/assistant'
+import { Route as AiKnowledgeRouteImport } from './routes/ai/knowledge'
+import { Route as AiTranslatorRouteImport } from './routes/ai/translator'
+import { Route as ImportGoogleSheetsRouteImport } from './routes/import/google-sheets'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SettingsAiRouteImport } from './routes/settings/ai'
+import { Route as SettingsTranslatorRouteImport } from './routes/settings/translator'
+import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 
-const TranslatorRoute = TranslatorRouteImport.update({
-  id: '/translator',
-  path: '/translator',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TeamRoute = TeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SportsBettingRoute = SportsBettingRouteImport.update({
-  id: '/sports-betting',
-  path: '/sports-betting',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SharedBindsRoute = SharedBindsRouteImport.update({
-  id: '/shared-binds',
-  path: '/shared-binds',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RecentRoute = RecentRouteImport.update({
-  id: '/recent',
-  path: '/recent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QcRoute = QcRouteImport.update({
-  id: '/qc',
-  path: '/qc',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProjectEmailsRoute = ProjectEmailsRouteImport.update({
-  id: '/project-emails',
-  path: '/project-emails',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ManualRoute = ManualRouteImport.update({
-  id: '/manual',
-  path: '/manual',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MailRoute = MailRouteImport.update({
-  id: '/mail',
-  path: '/mail',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InboxRoute = InboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HealthRoute = HealthRouteImport.update({
-  id: '/health',
-  path: '/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FavoritesRoute = FavoritesRouteImport.update({
-  id: '/favorites',
-  path: '/favorites',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContentRoute = ContentRouteImport.update({
-  id: '/content',
-  path: '/content',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BonusesRoute = BonusesRouteImport.update({
-  id: '/bonuses',
-  path: '/bonuses',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BonusToolsRoute = BonusToolsRouteImport.update({
-  id: '/bonus-tools',
-  path: '/bonus-tools',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BindsRoute = BindsRouteImport.update({
-  id: '/binds',
-  path: '/binds',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AssistantRoute = AssistantRouteImport.update({
-  id: '/assistant',
-  path: '/assistant',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ArchiveRoute = ArchiveRouteImport.update({
-  id: '/archive',
-  path: '/archive',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -139,39 +49,104 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsUsersRoute = SettingsUsersRouteImport.update({
-  id: '/settings/users',
-  path: '/settings/users',
+const BindsRoute = BindsRouteImport.update({
+  id: '/binds',
+  path: '/binds',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsTranslatorRoute = SettingsTranslatorRouteImport.update({
-  id: '/settings/translator',
-  path: '/settings/translator',
+const BonusToolsRoute = BonusToolsRouteImport.update({
+  id: '/bonus-tools',
+  path: '/bonus-tools',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsAiRoute = SettingsAiRouteImport.update({
-  id: '/settings/ai',
-  path: '/settings/ai',
+const BonusesRoute = BonusesRouteImport.update({
+  id: '/bonuses',
+  path: '/bonuses',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ImportGoogleSheetsRoute = ImportGoogleSheetsRouteImport.update({
-  id: '/import/google-sheets',
-  path: '/import/google-sheets',
+const ContentRoute = ContentRouteImport.update({
+  id: '/content',
+  path: '/content',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AiTranslatorRoute = AiTranslatorRouteImport.update({
-  id: '/ai/translator',
-  path: '/ai/translator',
+const FavoritesRoute = FavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthRoute = HealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InboxRoute = InboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MailRoute = MailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectEmailsRoute = ProjectEmailsRouteImport.update({
+  id: '/project-emails',
+  path: '/project-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QcRoute = QcRouteImport.update({
+  id: '/qc',
+  path: '/qc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecentRoute = RecentRouteImport.update({
+  id: '/recent',
+  path: '/recent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedBindsRoute = SharedBindsRouteImport.update({
+  id: '/shared-binds',
+  path: '/shared-binds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SportsBettingRoute = SportsBettingRouteImport.update({
+  id: '/sports-betting',
+  path: '/sports-betting',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamRoute = TeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TranslatorRoute = TranslatorRouteImport.update({
+  id: '/translator',
+  path: '/translator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAssistantRoute = AiAssistantRouteImport.update({
+  id: '/ai/assistant',
+  path: '/ai/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiKnowledgeRoute = AiKnowledgeRouteImport.update({
@@ -179,9 +154,34 @@ const AiKnowledgeRoute = AiKnowledgeRouteImport.update({
   path: '/ai/knowledge',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AiAssistantRoute = AiAssistantRouteImport.update({
-  id: '/ai/assistant',
-  path: '/ai/assistant',
+const AiTranslatorRoute = AiTranslatorRouteImport.update({
+  id: '/ai/translator',
+  path: '/ai/translator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportGoogleSheetsRoute = ImportGoogleSheetsRouteImport.update({
+  id: '/import/google-sheets',
+  path: '/import/google-sheets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsAiRoute = SettingsAiRouteImport.update({
+  id: '/settings/ai',
+  path: '/settings/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsTranslatorRoute = SettingsTranslatorRouteImport.update({
+  id: '/settings/translator',
+  path: '/settings/translator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsUsersRoute = SettingsUsersRouteImport.update({
+  id: '/settings/users',
+  path: '/settings/users',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -409,137 +409,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/translator': {
-      id: '/translator'
-      path: '/translator'
-      fullPath: '/translator'
-      preLoaderRoute: typeof TranslatorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/team': {
-      id: '/team'
-      path: '/team'
-      fullPath: '/team'
-      preLoaderRoute: typeof TeamRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sports-betting': {
-      id: '/sports-betting'
-      path: '/sports-betting'
-      fullPath: '/sports-betting'
-      preLoaderRoute: typeof SportsBettingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/shared-binds': {
-      id: '/shared-binds'
-      path: '/shared-binds'
-      fullPath: '/shared-binds'
-      preLoaderRoute: typeof SharedBindsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/recent': {
-      id: '/recent'
-      path: '/recent'
-      fullPath: '/recent'
-      preLoaderRoute: typeof RecentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qc': {
-      id: '/qc'
-      path: '/qc'
-      fullPath: '/qc'
-      preLoaderRoute: typeof QcRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/project-emails': {
-      id: '/project-emails'
-      path: '/project-emails'
-      fullPath: '/project-emails'
-      preLoaderRoute: typeof ProjectEmailsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manual': {
-      id: '/manual'
-      path: '/manual'
-      fullPath: '/manual'
-      preLoaderRoute: typeof ManualRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mail': {
-      id: '/mail'
-      path: '/mail'
-      fullPath: '/mail'
-      preLoaderRoute: typeof MailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/inbox': {
-      id: '/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof InboxRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/health': {
-      id: '/health'
-      path: '/health'
-      fullPath: '/health'
-      preLoaderRoute: typeof HealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/favorites': {
-      id: '/favorites'
-      path: '/favorites'
-      fullPath: '/favorites'
-      preLoaderRoute: typeof FavoritesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/content': {
-      id: '/content'
-      path: '/content'
-      fullPath: '/content'
-      preLoaderRoute: typeof ContentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bonuses': {
-      id: '/bonuses'
-      path: '/bonuses'
-      fullPath: '/bonuses'
-      preLoaderRoute: typeof BonusesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bonus-tools': {
-      id: '/bonus-tools'
-      path: '/bonus-tools'
-      fullPath: '/bonus-tools'
-      preLoaderRoute: typeof BonusToolsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/binds': {
-      id: '/binds'
-      path: '/binds'
-      fullPath: '/binds'
-      preLoaderRoute: typeof BindsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/assistant': {
-      id: '/assistant'
-      path: '/assistant'
-      fullPath: '/assistant'
-      preLoaderRoute: typeof AssistantRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/archive': {
-      id: '/archive'
-      path: '/archive'
-      fullPath: '/archive'
-      preLoaderRoute: typeof ArchiveRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -549,53 +423,144 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/settings'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/users': {
-      id: '/settings/users'
-      path: '/settings/users'
-      fullPath: '/settings/users'
-      preLoaderRoute: typeof SettingsUsersRouteImport
+    '/binds': {
+      id: '/binds'
+      path: '/binds'
+      fullPath: '/binds'
+      preLoaderRoute: typeof BindsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/translator': {
-      id: '/settings/translator'
-      path: '/settings/translator'
-      fullPath: '/settings/translator'
-      preLoaderRoute: typeof SettingsTranslatorRouteImport
+    '/bonus-tools': {
+      id: '/bonus-tools'
+      path: '/bonus-tools'
+      fullPath: '/bonus-tools'
+      preLoaderRoute: typeof BonusToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/ai': {
-      id: '/settings/ai'
-      path: '/settings/ai'
-      fullPath: '/settings/ai'
-      preLoaderRoute: typeof SettingsAiRouteImport
+    '/bonuses': {
+      id: '/bonuses'
+      path: '/bonuses'
+      fullPath: '/bonuses'
+      preLoaderRoute: typeof BonusesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/import/google-sheets': {
-      id: '/import/google-sheets'
-      path: '/import/google-sheets'
-      fullPath: '/import/google-sheets'
-      preLoaderRoute: typeof ImportGoogleSheetsRouteImport
+    '/content': {
+      id: '/content'
+      path: '/content'
+      fullPath: '/content'
+      preLoaderRoute: typeof ContentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ai/translator': {
-      id: '/ai/translator'
-      path: '/ai/translator'
-      fullPath: '/ai/translator'
-      preLoaderRoute: typeof AiTranslatorRouteImport
+    '/favorites': {
+      id: '/favorites'
+      path: '/favorites'
+      fullPath: '/favorites'
+      preLoaderRoute: typeof FavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health': {
+      id: '/health'
+      path: '/health'
+      fullPath: '/health'
+      preLoaderRoute: typeof HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox': {
+      id: '/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof InboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mail': {
+      id: '/mail'
+      path: '/mail'
+      fullPath: '/mail'
+      preLoaderRoute: typeof MailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/project-emails': {
+      id: '/project-emails'
+      path: '/project-emails'
+      fullPath: '/project-emails'
+      preLoaderRoute: typeof ProjectEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qc': {
+      id: '/qc'
+      path: '/qc'
+      fullPath: '/qc'
+      preLoaderRoute: typeof QcRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recent': {
+      id: '/recent'
+      path: '/recent'
+      fullPath: '/recent'
+      preLoaderRoute: typeof RecentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared-binds': {
+      id: '/shared-binds'
+      path: '/shared-binds'
+      fullPath: '/shared-binds'
+      preLoaderRoute: typeof SharedBindsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sports-betting': {
+      id: '/sports-betting'
+      path: '/sports-betting'
+      fullPath: '/sports-betting'
+      preLoaderRoute: typeof SportsBettingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team': {
+      id: '/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof TeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/translator': {
+      id: '/translator'
+      path: '/translator'
+      fullPath: '/translator'
+      preLoaderRoute: typeof TranslatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai/assistant': {
+      id: '/ai/assistant'
+      path: '/ai/assistant'
+      fullPath: '/ai/assistant'
+      preLoaderRoute: typeof AiAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai/knowledge': {
@@ -605,11 +570,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiKnowledgeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ai/assistant': {
-      id: '/ai/assistant'
-      path: '/ai/assistant'
-      fullPath: '/ai/assistant'
-      preLoaderRoute: typeof AiAssistantRouteImport
+    '/ai/translator': {
+      id: '/ai/translator'
+      path: '/ai/translator'
+      fullPath: '/ai/translator'
+      preLoaderRoute: typeof AiTranslatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/import/google-sheets': {
+      id: '/import/google-sheets'
+      path: '/import/google-sheets'
+      fullPath: '/import/google-sheets'
+      preLoaderRoute: typeof ImportGoogleSheetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/ai': {
+      id: '/settings/ai'
+      path: '/settings/ai'
+      fullPath: '/settings/ai'
+      preLoaderRoute: typeof SettingsAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/translator': {
+      id: '/settings/translator'
+      path: '/settings/translator'
+      fullPath: '/settings/translator'
+      preLoaderRoute: typeof SettingsTranslatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/users': {
+      id: '/settings/users'
+      path: '/settings/users'
+      fullPath: '/settings/users'
+      preLoaderRoute: typeof SettingsUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

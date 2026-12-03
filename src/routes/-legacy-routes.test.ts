@@ -1,9 +1,13 @@
+// @vitest-environment jsdom
 import {
 	createMemoryHistory,
 	createRootRoute,
 	createRoute,
 	createRouter,
+	RouterProvider,
 } from "@tanstack/react-router";
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import { expect, it, vi } from "vitest";
 import { Route as Assistant } from "./ai/assistant";
 import { Route as Knowledge } from "./ai/knowledge";
@@ -154,11 +158,15 @@ it("redirects a real direct link before any legacy page loader runs", async () =
 			initialEntries: ["/shared-binds#proposals"],
 		}),
 	});
-	await router.load();
+	// The router publishes a navigation only once a provider renders it.
+	render(createElement(RouterProvider, { router }));
+	await waitFor(() => expect(router.state.location.pathname).toBe("/qc"));
+	cleanup();
 	expect(loader).not.toHaveBeenCalled();
-	expect(router.state.redirect?.options).toMatchObject({
-		to: "/qc",
+	expect(router.state.location).toMatchObject({
+		pathname: "/qc",
 		hash: "proposals",
-		replace: true,
 	});
+	// replace: true leaves no history entry for the legacy address.
+	expect(router.history.length).toBe(1);
 });
