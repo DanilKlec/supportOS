@@ -15,9 +15,9 @@ test("first visit, custom appearance and reset use the same workspace settings",
 	await expect(root).toHaveCSS("--color-background", "#101014");
 	await expect(root).toHaveCSS("--color-foreground", "#fafafc");
 	await expect(root).toHaveCSS("--color-muted", "#cccdd5");
-	await expect(root).toHaveCSS("--workspace-glow", "#9799a6");
+	await expect(root).toHaveCSS("--workspace-glow", "#9aa0b3");
 	await expect(page.getByRole("button", { name: /^Графитовое стекло/ })).toBeVisible();
-	await expect(page.locator(".account-page")).toHaveCSS("background-image", /radial-gradient/);
+	await expect(page.locator(".app-shell")).toHaveCSS("background-image", /radial-gradient/);
 	await expect(root).toHaveCSS("font-size", "14px");
 
 	await page.getByRole("button", { name: /^Светлая/ }).click();
