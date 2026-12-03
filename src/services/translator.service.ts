@@ -142,6 +142,8 @@ function inferSourceLanguage(text: string) {
 	if (/[\u4e00-\u9fff]/.test(text)) return "zh";
 	if (/[\uac00-\ud7af]/.test(text)) return "ko";
 	if (/[\u0600-\u06ff]/.test(text)) return "ar";
+	// ğ, ı and ş are Turkish only; check them before the shared ö and ü.
+	if (/[\u011f\u0131\u015f]/i.test(text)) return "tr";
 	if (/[\u00df\u00e4\u00f6\u00fc]/i.test(text)) return "de";
 	if (/[\u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c]/i.test(text)) {
 		return "pl";
@@ -171,59 +173,47 @@ function inferSourceLanguage(text: string) {
 		return "it";
 	}
 
-	if (/[іїєґ]/i.test(text)) return "uk";
-	if (/[\u0400-\u04ff]/.test(text)) return "ru";
-	if (/[\u0370-\u03ff]/.test(text)) return "el";
-	if (/[\u3040-\u30ff]/.test(text)) return "ja";
-	if (/[\u4e00-\u9fff]/.test(text)) return "zh";
-	if (/[\uac00-\ud7af]/.test(text)) return "ko";
-	if (/[\u0600-\u06ff]/.test(text)) return "ar";
-	if (/[ßäöü]/i.test(text)) return "de";
-	if (/[ąćęłńóśźż]/i.test(text)) return "pl";
-	if (/[ğışçöü]/i.test(text)) return "tr";
-	if (
-		/[ãõ]/i.test(text) ||
-		/\b(não|você|obrigado|obrigada)\b/.test(normalized)
-	) {
-		return "pt";
-	}
-	if (
-		/[ñ¿¡]/i.test(text) ||
-		/\b(hola|gracias|usted|para|porque)\b/.test(normalized)
-	) {
-		return "es";
-	}
-	if (
-		/[àâêèéëîïôùûç]/i.test(text) ||
-		/\b(merci|bonjour|avec|pourquoi)\b/.test(normalized)
-	) {
-		return "fr";
-	}
-	if (/\b(ciao|grazie|perché|buongiorno)\b/.test(normalized)) return "it";
-
 	return "en";
 }
 
+// Providers translate each chunk on its own, so a chunk must never end inside
+// a word or a protected-fragment token. Words longer than the limit are the
+// only thing split by character.
 function splitTextByByteLimit(text: string, maxBytes: number) {
 	if (getByteLength(text) <= maxBytes) return [text];
 
 	const chunks: string[] = [];
 	let chunk = "";
-
-	for (const char of Array.from(text)) {
-		if (chunk && getByteLength(`${chunk}${char}`) > maxBytes) {
+	let chunkBytes = 0;
+	const push = (piece: string, bytes: number) => {
+		if (chunk && chunkBytes + bytes > maxBytes) {
 			chunks.push(chunk);
 			chunk = "";
+			chunkBytes = 0;
 		}
+		chunk += piece;
+		chunkBytes += bytes;
+	};
 
-		chunk += char;
+	for (const word of text.match(/\s*\S+\s*|\s+/gu) ?? []) {
+		const bytes = getByteLength(word);
+		if (bytes <= maxBytes) {
+			push(word, bytes);
+			continue;
+		}
+		for (const char of Array.from(word)) push(char, getByteLength(char));
 	}
 
-	if (chunk) {
-		chunks.push(chunk);
-	}
+	if (chunk) chunks.push(chunk);
 
 	return chunks;
+}
+
+// Providers trim what they translate; keep the spaces between chunks ourselves.
+function splitEdgeWhitespace(text: string) {
+	const lead = text.match(/^\s*/u)?.[0] ?? "";
+	const core = text.slice(lead.length).trimEnd();
+	return { lead, core, trail: text.slice(lead.length + core.length) };
 }
 
 function protectStaticSegments(input: string) {
@@ -449,9 +439,10 @@ class TranslatorService {
 		const chunks = splitTextByByteLimit(text, MYMEMORY_MAX_CHUNK_BYTES);
 		const translatedChunks: string[] = [];
 
-		for (const chunk of chunks) {
-			if (!chunk.trim()) {
-				translatedChunks.push(chunk);
+		for (const piece of chunks) {
+			const { lead, core: chunk, trail } = splitEdgeWhitespace(piece);
+			if (!chunk) {
+				translatedChunks.push(piece);
 				continue;
 			}
 
@@ -489,7 +480,7 @@ class TranslatorService {
 				);
 			}
 
-			translatedChunks.push(translatedText);
+			translatedChunks.push(lead + translatedText + trail);
 		}
 
 		return translatedChunks.join("");
@@ -570,9 +561,10 @@ class TranslatorService {
 		const chunks = splitTextByByteLimit(text, LINGVA_MAX_CHUNK_BYTES);
 		const translatedChunks: string[] = [];
 
-		for (const chunk of chunks) {
-			if (!chunk.trim()) {
-				translatedChunks.push(chunk);
+		for (const piece of chunks) {
+			const { lead, core: chunk, trail } = splitEdgeWhitespace(piece);
+			if (!chunk) {
+				translatedChunks.push(piece);
 				continue;
 			}
 
@@ -600,7 +592,7 @@ class TranslatorService {
 				);
 			}
 
-			translatedChunks.push(data.translation);
+			translatedChunks.push(lead + data.translation + trail);
 		}
 
 		return translatedChunks.join("");
