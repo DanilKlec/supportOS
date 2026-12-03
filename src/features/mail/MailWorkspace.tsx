@@ -6,29 +6,24 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-	Archive,
 	Bell,
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
-	FileText,
 	Inbox,
 	Mail,
 	Pencil,
 	RefreshCw,
 	Search,
-	Send,
-	ShieldAlert,
 	Star,
-	Trash2,
 	UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import {
 	type Mailbox,
 	type MailDraft,
 	type MailLabel,
-	type MailLabelChanges,
 	type MailLabelColor,
 	type MailRow,
 	mailService,
@@ -38,38 +33,21 @@ import { MailAccountPicker } from "./MailAccountPicker";
 import { emptyMailDraft, MailComposer } from "./MailComposer";
 import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
-import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
+import {
+	applyLabelChanges,
+	categories,
+	folders,
+	labelChangesFor,
+	labelCountGroups,
+	type ThreadActionRequest,
+	threadClosingActions,
+	threadLeavesFolder,
+} from "./mail-workspace-model";
 import "./mail.css";
 import "./mail-projects.css";
-
-const folders = [
-	{ id: "INBOX", title: "Входящие", icon: Inbox },
-	{ id: "STARRED", title: "Помеченные", icon: Star },
-	{ id: "SENT", title: "Отправленные", icon: Send },
-	{ id: "DRAFT", title: "Черновики", icon: FileText },
-	{ id: "ALL", title: "Вся почта", icon: Archive },
-	{ id: "IMPORTANT", title: "Важные", icon: Mail },
-	{ id: "SNOOZED", title: "Отложенные", icon: Mail },
-	{ id: "SPAM", title: "Спам", icon: ShieldAlert },
-	{ id: "TRASH", title: "Корзина", icon: Trash2 },
-];
-const virtualCountIds = "ALL,SNOOZED";
-const systemCountIds = folders
-	.map(({ id }) => id)
-	.filter((id) => id !== "ALL" && id !== "SNOOZED")
-	.join(",");
-
-const categories = [
-	["INBOX", "Все входящие"],
-	["CATEGORY_PERSONAL", "Основные"],
-	["CATEGORY_SOCIAL", "Соцсети"],
-	["CATEGORY_PROMOTIONS", "Промоакции"],
-	["CATEGORY_UPDATES", "Оповещения"],
-	["CATEGORY_FORUMS", "Форумы"],
-] as const;
 
 type OpenComposer = { box: Mailbox; draft: MailDraft };
 
@@ -105,7 +83,11 @@ export function MailWorkspace() {
 	const mailboxes = list.data?.mailboxes ?? [];
 	const projects = useMailProjects(mailboxes);
 	const project = projects.folders.find(({ id }) => id === projectId);
-	const projectScope = project?.id ?? (projectId === "" && projects.folders.length && projects.groups.has("") ? "" : null);
+	const projectScope =
+		project?.id ??
+		(projectId === "" && projects.folders.length && projects.groups.has("")
+			? ""
+			: null);
 	const scopedMailboxes =
 		projectScope === null
 			? mailboxes
@@ -151,11 +133,7 @@ export function MailWorkspace() {
 		[labels.data],
 	);
 	const countGroups = useMemo(() => {
-		const ids = customLabels.map(({ id }) => id).sort();
-		const groups = [systemCountIds, virtualCountIds];
-		for (let start = 0; start < ids.length; start += 24)
-			groups.push(ids.slice(start, start + 24).join(","));
-		return groups;
+		return labelCountGroups(customLabels.map(({ id }) => id));
 	}, [customLabels]);
 	const folderCounts = useQueries({
 		queries: boxId
@@ -306,14 +284,7 @@ export function MailWorkspace() {
 		onSuccess: (edited, { box }) => updateLabelCache(box, edited),
 	});
 	const threadAction = useMutation({
-		mutationFn: (request: {
-			id: string;
-			box: string;
-			action: string;
-			label?: string;
-			source?: string;
-			labels?: MailLabelChanges;
-		}) =>
+		mutationFn: (request: ThreadActionRequest) =>
 			mailService.change(
 				request.box,
 				request.id,
@@ -323,44 +294,17 @@ export function MailWorkspace() {
 				request.labels,
 			),
 		onSuccess: (_, request) => {
-			const addLabel =
-				request.action === "unread"
-					? "UNREAD"
-					: ["add-label", "move-label"].includes(request.action)
-						? request.label
-						: undefined;
-			const removeLabel =
-				request.action === "read"
-					? "UNREAD"
-					: request.action === "remove-label"
-						? request.label
-						: request.source;
-			const add = request.labels?.add ?? (addLabel ? [addLabel] : []);
-			const remove = new Set(
-				request.labels?.remove ?? (removeLabel ? [removeLabel] : []),
-			);
+			const { add, remove } = labelChangesFor(request);
 			if (add.length || remove.size) {
-				const updateLabels = (row: MailRow) => {
-					if (row.threadId !== request.id) return row;
-					return {
-						...row,
-						labels: [
-							...new Set([
-								...row.labels.filter((id) => !remove.has(id)),
-								...add,
-							]),
-						],
-					};
-				};
+				const updateLabels = (row: MailRow) =>
+					applyLabelChanges(row, request.id, add, remove);
 				const folders = client.getQueriesData<
 					Awaited<ReturnType<typeof mailService.folder>>
 				>({ queryKey: ["mail", "folder", request.box] });
 				for (const [queryKey, folder] of folders) {
 					if (!folder) continue;
 					const folderLabel = String(queryKey[3]);
-					const leavesFolder =
-						remove.has(folderLabel) ||
-						(remove.has("INBOX") && folderLabel.startsWith("CATEGORY_"));
+					const leavesFolder = threadLeavesFolder(folderLabel, remove);
 					client.setQueryData(queryKey, {
 						...folder,
 						rows: leavesFolder
@@ -376,17 +320,7 @@ export function MailWorkspace() {
 			}
 			refreshFolder(request.box);
 			if (request.action === "move-label") setNotice("Письмо перемещено");
-			if (
-				[
-					"archive",
-					"trash",
-					"untrash",
-					"inbox",
-					"spam",
-					"unspam",
-					"move-label",
-				].includes(request.action)
-			)
+			if (threadClosingActions.has(request.action))
 				setOpenRow((row) =>
 					row?.row.threadId === request.id && request.box === row.boxId
 						? undefined
@@ -495,8 +429,15 @@ export function MailWorkspace() {
 						</button>
 					)}
 
-					<button type="button" className="mail-icon" aria-label="Уведомления" title="Уведомления"
-						onClick={() => window.dispatchEvent(new Event(openNotificationCenterEvent))}>
+					<button
+						type="button"
+						className="mail-icon"
+						aria-label="Уведомления"
+						title="Уведомления"
+						onClick={() =>
+							window.dispatchEvent(new Event(openNotificationCenterEvent))
+						}
+					>
 						<Bell size={18} aria-hidden="true" />
 					</button>
 				</div>
@@ -662,16 +603,30 @@ export function MailWorkspace() {
 										createLabel.mutateAsync({ box: box.id, name, color })
 									}
 									onEdit={async (id, name, color) => {
-										const edited = await mailService.editLabel(box.id, id, name, color);
+										const edited = await mailService.editLabel(
+											box.id,
+											id,
+											name,
+											color,
+										);
 										updateLabelCache(box.id, edited);
-										void client.invalidateQueries({ queryKey: ["mail", "labels", box.id] });
+										void client.invalidateQueries({
+											queryKey: ["mail", "labels", box.id],
+										});
 									}}
 									onDelete={async (id) => {
 										await mailService.deleteLabel(box.id, id);
 										if (label === id) changeFolder("INBOX");
 										const queryKey = ["mail", "labels", box.id];
-										client.setQueryData<{ labels: MailLabel[] }>(queryKey, (current) =>
-											current && { labels: current.labels.filter((item) => item.id !== id) });
+										client.setQueryData<{ labels: MailLabel[] }>(
+											queryKey,
+											(current) =>
+												current && {
+													labels: current.labels.filter(
+														(item) => item.id !== id,
+													),
+												},
+										);
 										void client.invalidateQueries({ queryKey });
 										refreshFolder(box.id);
 									}}
