@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Bind } from "@/entities/bind";
-import { scoreTextSearch, searchBinds } from "./bind-search";
+import { preferUsedBinds, scoreTextSearch, searchBinds } from "./bind-search";
 
 function makeBind(
 	id: string,
@@ -57,5 +57,12 @@ describe("searchBinds", () => {
 		expect(searchBinds(binds, "ghbdtncndtyysq", { language: "ru" })[0]?.id).toBe("bonus");
 		expect(scoreTextSearch("ghbdtn", ["Привет"])).toBeGreaterThan(0);
 		expect(scoreTextSearch("дипозит", ["Общий депозит"])).toBeGreaterThan(0);
+	});
+});
+
+describe("preferUsedBinds", () => {
+	it("puts recent then favourite binds first and keeps the rest in order", () => {
+		const binds = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
+		expect(preferUsedBinds(binds, ["d", "b"], ["e", "b"]).map(({ id }) => id)).toEqual(["d", "b", "e", "a", "c"]);
 	});
 });

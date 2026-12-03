@@ -219,3 +219,22 @@ export function searchBinds(
 		})
 		.map((item) => item.bind);
 }
+
+/** With no query, puts the agent's recent binds first, then favourites, keeping the rest in order. */
+export function preferUsedBinds<T extends { id: string }>(
+	binds: T[],
+	recent: readonly string[],
+	favorites: readonly string[],
+) {
+	const rank = new Map<string, number>();
+	recent.forEach((id, index) => {
+		if (!rank.has(id)) rank.set(id, index);
+	});
+	favorites.forEach((id, index) => {
+		if (!rank.has(id)) rank.set(id, recent.length + index);
+	});
+	return binds
+		.map((bind, index) => ({ bind, index, rank: rank.get(bind.id) ?? Number.MAX_SAFE_INTEGER }))
+		.sort((a, b) => a.rank - b.rank || a.index - b.index)
+		.map(({ bind }) => bind);
+}

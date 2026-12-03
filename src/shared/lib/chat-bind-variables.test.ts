@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillChatBind } from "./chat-bind-variables";
+import { adjacentTemplateVariable, fillChatBind } from "./chat-bind-variables";
 import { extractTemplateVariables } from "./template-variables";
 
 describe("fillChatBind", () => {
@@ -61,5 +61,20 @@ describe("extractTemplateVariables", () => {
 			"имя клиента",
 			"сумма",
 		]);
+	});
+});
+
+describe("adjacentTemplateVariable", () => {
+	const text = "Привет, {name}! Сумма {сумма}, код ##code##";
+	it("moves forward from the caret or the current selection", () => {
+		expect(adjacentTemplateVariable(text, 0, 0)).toMatchObject({ name: "name" });
+		const first = adjacentTemplateVariable(text, 0, 0);
+		expect(first && adjacentTemplateVariable(text, first.start, first.end)).toMatchObject({ name: "сумма" });
+		expect(adjacentTemplateVariable(text, text.length, text.length)).toBeNull();
+	});
+	it("moves backwards", () => {
+		expect(adjacentTemplateVariable(text, text.length, text.length, true)).toMatchObject({ name: "code" });
+		const code = text.indexOf("##code##");
+		expect(adjacentTemplateVariable(text, code, code + 8, true)).toMatchObject({ name: "сумма" });
 	});
 });
