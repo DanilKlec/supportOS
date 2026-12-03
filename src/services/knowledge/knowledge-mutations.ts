@@ -175,7 +175,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Bind not found");
+			throw new Error("Бинд не найден");
 		}
 
 		if (this.shouldCreatePersonalOverride(existing)) {
@@ -282,7 +282,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Bind not found");
+			throw new Error("Бинд не найден");
 		}
 
 		const duplicate = this.createBind({
@@ -323,7 +323,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Bind not found");
+			throw new Error("Бинд не найден");
 		}
 
 		const updated = this.updateBind(id, {
@@ -353,7 +353,7 @@ export abstract class KnowledgeMutations {
 		const target = store.binds.find((bind) => bind.id === targetId);
 
 		if (!source || !target) {
-			throw new Error("Bind not found");
+			throw new Error("Бинд не найден");
 		}
 
 		const siblingBinds = store.binds
@@ -414,7 +414,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Bind not found");
+			throw new Error("Бинд не найден");
 		}
 
 		const targetFolderId = destination.folderId ?? "";
