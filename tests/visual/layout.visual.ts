@@ -58,7 +58,7 @@ test("workspace shell and mobile sidebar", async ({
 	await screenshot(page, "workspace.png");
 	if (isMobile) {
 		await page
-			.getByRole("button", { name: "Развернуть дерево биндов", exact: true })
+			.getByRole("button", { name: "Бинды: развернуть дерево", exact: true })
 			.click();
 		await expect(
 			page
@@ -191,7 +191,7 @@ test("settings header and controls", async ({ page, isMobile }) => {
 	// account menu.
 	await expect(
 		isMobile
-			? page.getByRole("button", { name: "Меню аккаунта", exact: true })
+			? page.getByRole("button", { name: /меню аккаунта/i })
 			: page.getByRole("button", { name: "Выйти", exact: true }),
 	).toBeVisible();
 	await screenshot(page, "settings.png");

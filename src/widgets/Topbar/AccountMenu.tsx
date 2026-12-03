@@ -71,7 +71,6 @@ export function AccountMenu({
 				type="button"
 				className="product-account-trigger"
 				ref={trigger}
-				aria-label="Меню аккаунта"
 				title={label}
 				aria-expanded={open}
 				aria-controls={open ? panelId : undefined}
@@ -81,6 +80,9 @@ export function AccountMenu({
 					{initials}
 				</span>
 				<span className="product-account-name">{label}</span>
+				{/* The visible name starts the accessible name, so voice control
+				    users can say what they see (WCAG 2.5.3). */}
+				<span className="sr-only">, меню аккаунта</span>
 				<ChevronDown
 					className="product-account-chevron"
 					size={14}

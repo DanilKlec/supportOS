@@ -164,7 +164,7 @@ it("uses the logo as the only direct navigation link in the header", () => {
 it("groups the profile, personal settings and sign-out in the account disclosure", () => {
 	const search = setup();
 	act(() => useAuthStore.setState({ configured: true }));
-	const account = screen.getByRole("button", { name: "Меню аккаунта" });
+	const account = screen.getByRole("button", { name: /меню аккаунта/i });
 	expect(
 		screen.queryByRole("button", { name: "Выйти из аккаунта" }),
 	).toBeNull();
@@ -211,7 +211,7 @@ it("groups the profile, personal settings and sign-out in the account disclosure
 it("keeps knowledge data controls subject to workspace permissions", () => {
 	setup(["work"]);
 	act(() => useAuthStore.setState({ configured: true }));
-	fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+	fireEvent.click(screen.getByRole("button", { name: /меню аккаунта/i }));
 	expect(screen.getByRole("link", { name: "Профиль" })).toBeTruthy();
 	expect(screen.queryByRole("link", { name: "Импорт и экспорт" })).toBeNull();
 });

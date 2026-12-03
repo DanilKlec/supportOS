@@ -42,7 +42,7 @@ test("shows the shift and opens tools from the dashboard without preloading know
 	await expect(
 		sections.getByRole("link", { name: /Администрирование/ }),
 	).toBeVisible();
-	const account = header.getByRole("button", { name: "Меню аккаунта" });
+	const account = header.getByRole("button", { name: /меню аккаунта/i });
 	const viewport = page.viewportSize();
 	const brandBounds = await homeLogo.boundingBox();
 	const accountBounds = await account.boundingBox();
@@ -219,7 +219,7 @@ test.describe("operator dashboard", () => {
 		page,
 	}) => {
 		await page.goto("/");
-		const account = page.getByRole("button", { name: "Меню аккаунта" });
+		const account = page.getByRole("button", { name: /меню аккаунта/i });
 		const header = page.getByRole("banner");
 		await account.click();
 		await header.getByRole("button", { name: "Настройки уведомлений" }).click();
