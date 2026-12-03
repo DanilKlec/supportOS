@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import {
 	chatwootService,
+	type VipPreviousIdentity,
 	type VipProfileId,
 	type VipReplyProfile,
 	type VipReplyProfiles,
@@ -22,7 +23,9 @@ export function VipIdentityDialog({
 	onEditProfiles,
 	onClose,
 	onChosen = onClose,
+	previous,
 }: {
+	previous?: VipPreviousIdentity;
 	conversationId: number;
 	profiles: VipReplyProfile[];
 	primaryProfile?: VipReplyProfiles["primaryProfile"];
@@ -31,7 +34,20 @@ export function VipIdentityDialog({
 	onClose: () => void;
 	onChosen?: () => void;
 }) {
-	const [selected, setSelected] = useState<VipProfileId | null>();
+	const options: Array<
+		Pick<VipReplyProfile, "name" | "avatar"> & { id: VipProfileId | null }
+	> = [
+		{
+			id: null,
+			name: primaryProfile?.name ?? "Основной профиль",
+			avatar: primaryProfile?.avatar,
+		},
+		...profiles,
+	];
+	const previousId = previousOption(options, previous);
+	const [selected, setSelected] = useState<VipProfileId | null | undefined>(
+		() => previousId,
+	);
 	const [draft, setDraft] = useState<string>();
 	const chosen = useRef(false);
 	const fieldId = useId();
@@ -118,21 +134,37 @@ export function VipIdentityDialog({
 						save.mutate();
 				}}
 			>
+				{previous?.name || previousId !== undefined ? (
+					<p className="text-sm" role="note">
+						{`В чате #${previous?.conversationId} игрок общался с вами как «${previous?.name ?? options.find(({ id }) => id === previousId)?.name}».`}
+						{previousId === undefined && " Такого профиля сейчас нет в списке."}
+					</p>
+				) : null}
 				<fieldset
+					onKeyDown={(event) => {
+						const index = /^Digit([1-9])$/.exec(event.code)?.[1];
+						const item = index ? options[Number(index) - 1] : undefined;
+						if (
+							!item ||
+							event.altKey ||
+							event.ctrlKey ||
+							event.metaKey ||
+							(event.target instanceof HTMLInputElement &&
+								event.target.type !== "radio")
+						)
+							return;
+						event.preventDefault();
+						setSelected(item.id);
+						setDraft(undefined);
+						save.reset();
+					}}
 					disabled={save.isPending}
 					className="grid gap-2 sm:grid-cols-2"
 				>
 					<legend className="pb-2 text-sm text-muted">
 						Выберите имя и фото, которые клиент увидит в этом чате.
 					</legend>
-					{[
-						{
-							id: null,
-							name: primaryProfile?.name ?? "Основной профиль",
-							avatar: primaryProfile?.avatar,
-						},
-						...profiles,
-					].map((item) => (
+					{options.map((item, index) => (
 						<label
 							key={item.id ?? "main"}
 							className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-background p-3 text-sm has-checked:border-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
@@ -154,7 +186,22 @@ export function VipIdentityDialog({
 							>
 								<ChatAvatar src={item.avatar} name={item.name} />
 							</span>
-							<span className="min-w-0 break-words">{item.name}</span>
+							<span className="grid min-w-0 gap-0.5">
+								<span className="break-words">{item.name}</span>
+								{previousId !== undefined && item.id === previousId && (
+									<span className="text-xs text-accent">
+										Игрок знает вас так
+									</span>
+								)}
+							</span>
+							{index < 9 && (
+								<span
+									className="ml-auto font-mono text-[10px] text-muted"
+									title={`Клавиша ${index + 1}`}
+								>
+									{index + 1}
+								</span>
+							)}
 						</label>
 					))}
 				</fieldset>
@@ -220,4 +267,21 @@ export function VipIdentityDialog({
 			</form>
 		</BaseModal>
 	);
+}
+
+/** Finds the option the client already knows: by saved id first, otherwise by the shown name. */
+export function previousOption(
+	options: ReadonlyArray<{ id: VipProfileId | null; name: string }>,
+	previous: VipPreviousIdentity | undefined,
+): VipProfileId | null | undefined {
+	if (!previous) return undefined;
+	if (previous.profileId !== undefined)
+		return options.some(({ id }) => id === previous.profileId)
+			? previous.profileId
+			: undefined;
+	const name = previous.name?.trim().toLocaleLowerCase("ru");
+	if (!name) return undefined;
+	return options.find(
+		(option) => option.name.trim().toLocaleLowerCase("ru") === name,
+	)?.id;
 }
