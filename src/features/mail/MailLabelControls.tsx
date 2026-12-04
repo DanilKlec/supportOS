@@ -9,12 +9,13 @@ import {
 	X,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { BaseModal } from "@/shared/modals/BaseModal";
 import type {
 	MailLabel,
 	MailLabelChanges,
 	MailLabelColor,
 } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
+import { BaseModal } from "@/shared/modals/BaseModal";
 import {
 	labelPalette,
 	labelStyle,
@@ -35,7 +36,7 @@ function LabelPalette({
 }) {
 	return (
 		<fieldset className="mail-label-palette">
-			<legend className="sr-only">Цвет ярлыка</legend>
+			<legend className="sr-only">{t("Цвет ярлыка")}</legend>
 			{labelPalette.map(({ name, backgroundColor, textColor }) => {
 				const active =
 					color?.backgroundColor?.toLowerCase() === backgroundColor;
@@ -92,7 +93,7 @@ function MailLabelCreator({
 					setError(
 						issue instanceof Error
 							? issue.message
-							: "Не удалось создать папку.",
+							: t("Не удалось создать папку."),
 					);
 				} finally {
 					setSaving(false);
@@ -100,7 +101,7 @@ function MailLabelCreator({
 			}}
 		>
 			<label className="mail-field">
-				{folder ? "Название папки" : "Название ярлыка"}
+				{folder ? t("Название папки") : t("Название ярлыка")}
 				<input
 					required
 					maxLength={Math.max(0, 225 - (prefix ? prefix.length + 1 : 0))}
@@ -111,23 +112,23 @@ function MailLabelCreator({
 			</label>
 			{folder && labels.length > 0 && (
 				<div className="mail-field">
-					<span>Родительская папка</span>
+					<span>{t("Родительская папка")}</span>
 					<button
 						type="button"
 						className="mail-parent-trigger"
-						aria-label={`Родительская папка: ${prefix ?? "Верхний уровень"}`}
+						aria-label={t("Родительская папка: {value}", { value: prefix ?? t("Верхний уровень") })}
 						aria-expanded={chooseParent}
 						disabled={saving}
 						onClick={() => setChooseParent(!chooseParent)}
 					>
 						<FolderOpen size={15} aria-hidden="true" />
-						<span>{prefix ?? "Верхний уровень"}</span>
+						<span>{prefix ?? t("Верхний уровень")}</span>
 						<ChevronDown size={14} aria-hidden="true" />
 					</button>
 					{chooseParent && (
 						<section
 							className="mail-parent-options supportos-scroll"
-							aria-label="Выбор родительской папки"
+							aria-label={t("Выбор родительской папки")}
 						>
 							<button
 								type="button"
@@ -138,7 +139,7 @@ function MailLabelCreator({
 									setChooseParent(false);
 								}}
 							>
-								Верхний уровень
+								{t("Верхний уровень")}
 							</button>
 							<MailFolderTree
 								labels={labels.filter(({ name }) => name.length < 223)}
@@ -160,7 +161,7 @@ function MailLabelCreator({
 					disabled={saving}
 					onClick={onClose}
 				>
-					Отмена
+					{t("Отмена")}
 				</button>
 				<button
 					type="submit"
@@ -168,7 +169,7 @@ function MailLabelCreator({
 					data-primary="true"
 					disabled={!name.trim() || saving}
 				>
-					{saving ? "Создаём…" : "Создать"}
+					{saving ? t("Создаём…") : t("Создать")}
 				</button>
 			</div>
 			{error && (
@@ -203,28 +204,28 @@ function MailFolderEditor({ label, onEdit, onDelete, onClose }: FolderActions & 
 			else await onEdit(label.id, name.trim(), color);
 			onClose();
 		} catch (issue) {
-			setError(issue instanceof Error ? issue.message : "Не удалось сохранить изменения.");
+			setError(issue instanceof Error ? issue.message : t("Не удалось сохранить изменения."));
 		} finally {
 			setBusy(false);
 		}
 	};
 	return (
-		<BaseModal title={removing ? "Удалить папку?" : "Изменить папку"} className="mail-admin-dialog" size="sm" onClose={onClose} closeDisabled={busy}>
+		<BaseModal title={removing ? t("Удалить папку?") : t("Изменить папку")} className="mail-admin-dialog" size="sm" onClose={onClose} closeDisabled={busy}>
 			<form className="mail-label-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-				{removing ? <p>Ярлык «{label.name}» будет снят со всех писем этого ящика. Сами письма сохранятся.</p> : (
+				{removing ? <p>{t("Ярлык «")}{label.name}{t("» будет снят со всех писем этого ящика. Сами письма сохранятся.")}</p> : (
 					<>
-						<label className="mail-field">Название папки
+						<label className="mail-field">{t("Название папки")}
 							<input required maxLength={225} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
 						</label>
 						<LabelPalette color={color ?? label.color} change={setColor} disabled={busy} />
-						<button type="button" className="mail-button mail-delete" disabled={busy} onClick={() => { setError(""); setRemoving(true); }}>Удалить папку…</button>
+						<button type="button" className="mail-button mail-delete" disabled={busy} onClick={() => { setError(""); setRemoving(true); }}>{t("Удалить папку…")}</button>
 					</>
 				)}
 				{error && <p role="alert" className="mail-error">{error}</p>}
 				<div className="mail-label-form-actions">
-					<button type="button" className="mail-button" disabled={busy} onClick={onClose}>Отмена</button>
+					<button type="button" className="mail-button" disabled={busy} onClick={onClose}>{t("Отмена")}</button>
 					<button type="submit" className={removing ? "mail-button mail-delete" : "mail-button"} data-primary={!removing} disabled={busy || (!removing && !name.trim())}>
-						{busy ? "Подождите…" : removing ? "Удалить папку" : "Сохранить"}
+						{busy ? t("Подождите…") : removing ? t("Удалить папку") : t("Сохранить")}
 					</button>
 				</div>
 			</form>
@@ -259,12 +260,12 @@ export function MailFolderNavigation({
 	const folderId = useId();
 	return (
 		<nav
-			aria-label="Папки ящика"
+			aria-label={t("Папки ящика")}
 			className="mail-custom-folders"
 			data-expanded={expanded || creating}
 		>
 			<div className="mail-folders-heading">
-				<h3>Папки</h3>
+				<h3>{t("Папки")}</h3>
 				<button
 					type="button"
 					className="mail-folders-disclosure"
@@ -275,14 +276,14 @@ export function MailFolderNavigation({
 						setExpanded(!expanded && !creating);
 					}}
 				>
-					<FolderOpen size={16} aria-hidden="true" /> Папки
+					<FolderOpen size={16} aria-hidden="true" /> {t("Папки")}
 					<ChevronDown size={14} aria-hidden="true" />
 				</button>
 				{canManage && <button
 					type="button"
 					className="mail-icon"
-					title="Новая папка"
-					aria-label="Новая папка"
+					title={t("Новая папка")}
+					aria-label={t("Новая папка")}
 					aria-expanded={creating}
 					onClick={() => {
 						setExpanded(true);
@@ -312,10 +313,10 @@ export function MailFolderNavigation({
 				) : (
 					<p className="mail-picker-empty">
 						{loading
-							? "Загружаем папки…"
+							? t("Загружаем папки…")
 							: error
-								? "Не удалось загрузить папки"
-								: "Нет пользовательских папок"}
+								? t("Не удалось загрузить папки")
+								: t("Нет пользовательских папок")}
 					</p>
 				)}
 			</div>
@@ -389,7 +390,7 @@ function MailThreadPicker({
 			setError(
 				issue instanceof Error
 					? issue.message
-					: "Не удалось сохранить изменения.",
+					: t("Не удалось сохранить изменения."),
 			);
 		} finally {
 			setBusy(false);
@@ -398,12 +399,12 @@ function MailThreadPicker({
 	return (
 		<>
 			<div className="mail-picker-heading">
-				<h3>{isMove ? "Переместить в папку" : "Ярлыки письма"}</h3>
+				<h3>{isMove ? t("Переместить в папку") : t("Ярлыки письма")}</h3>
 				<button
 					ref={close}
 					type="button"
 					className="mail-picker-close"
-					aria-label="Закрыть выбор"
+					aria-label={t("Закрыть выбор")}
 					onClick={onClose}
 				>
 					<X size={16} />
@@ -424,8 +425,8 @@ function MailThreadPicker({
 							<input
 								ref={search}
 								type="search"
-								aria-label={isMove ? "Найти папку" : "Найти ярлык"}
-								placeholder={isMove ? "Найти папку" : "Найти ярлык"}
+								aria-label={isMove ? t("Найти папку") : t("Найти ярлык")}
+								placeholder={isMove ? t("Найти папку") : t("Найти ярлык")}
 								value={filter}
 								onChange={(event) => setFilter(event.target.value)}
 							/>
@@ -493,8 +494,8 @@ function MailThreadPicker({
 												{canManage && <button
 													type="button"
 													className="mail-label-color-button"
-													aria-label={`Цвет ярлыка ${label.name}`}
-													title="Изменить цвет"
+													aria-label={t("Цвет ярлыка {name}", { name: label.name })}
+													title={t("Изменить цвет")}
 													aria-expanded={editingColor?.id === label.id}
 													onClick={() =>
 														setEditingColor(
@@ -511,8 +512,8 @@ function MailThreadPicker({
 							) : (
 								<p className="mail-picker-empty">
 									{filter
-										? "Ярлыки не найдены"
-										: "Нет пользовательских ярлыков"}
+										? t("Ярлыки не найдены")
+										: t("Нет пользовательских ярлыков")}
 								</p>
 							)}
 						</div>
@@ -536,7 +537,7 @@ function MailThreadPicker({
 						disabled={busy}
 					>
 						<Plus size={15} aria-hidden="true" />{" "}
-						{isMove ? "Новая папка" : "Новый ярлык"}
+						{isMove ? t("Новая папка") : t("Новый ярлык")}
 					</button>}
 					<button
 						type="button"
@@ -552,7 +553,7 @@ function MailThreadPicker({
 							)
 						}
 					>
-						{busy ? "Сохраняем…" : isMove ? "Переместить" : "Применить"}
+						{busy ? t("Сохраняем…") : isMove ? t("Переместить") : t("Применить")}
 					</button>
 				</div>
 			)}
@@ -619,7 +620,7 @@ export function MailLabelControls({
 					disabled={disabled && !panel}
 					onClick={() => setPanel(panel === "labels" ? undefined : "labels")}
 				>
-					<Tag size={15} aria-hidden="true" /> Ярлыки{" "}
+					<Tag size={15} aria-hidden="true" /> {t("Ярлыки")}{" "}
 					<ChevronDown size={12} aria-hidden="true" />
 				</button>
 				{canMove && (
@@ -631,7 +632,7 @@ export function MailLabelControls({
 						disabled={disabled && !panel}
 						onClick={() => setPanel(panel === "move" ? undefined : "move")}
 					>
-						<FolderInput size={16} aria-hidden="true" /> В папку{" "}
+						<FolderInput size={16} aria-hidden="true" /> {t("В папку")}{" "}
 						<ChevronDown size={12} aria-hidden="true" />
 					</button>
 				)}
@@ -643,7 +644,7 @@ export function MailLabelControls({
 						type="button"
 						className="mail-tag mail-tag-more"
 						onClick={() => setPanel("labels")}
-						aria-label="Показать все ярлыки"
+						aria-label={t("Показать все ярлыки")}
 					>
 						+{activeLabels.length - 3}
 					</button>
@@ -654,14 +655,14 @@ export function MailLabelControls({
 					<button
 						type="button"
 						className="mail-picker-scrim"
-						aria-label="Закрыть панель выбора"
+						aria-label={t("Закрыть панель выбора")}
 						tabIndex={-1}
 						onClick={() => setPanel(undefined)}
 					/>
 					<section
 						id={id}
 						className="mail-organizer-panel mail-float"
-						aria-label={panel === "move" ? "Выбор папки" : "Выбор ярлыков"}
+						aria-label={panel === "move" ? t("Выбор папки") : t("Выбор ярлыков")}
 					>
 						<MailThreadPicker
 							canManage={canManage}

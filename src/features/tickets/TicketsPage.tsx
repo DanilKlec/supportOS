@@ -28,9 +28,10 @@ import {
 	ticketType,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
+import { localeTag, t } from "@/shared/i18n";
 
 type Scope = "team" | "assigned" | "mine";
-const dateFormat = new Intl.DateTimeFormat("ru", {
+const dateFormat = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "short",
 	timeStyle: "short",
 });
@@ -43,14 +44,20 @@ function teamName(meta: TicketMeta | undefined, id: string) {
 
 function eventText(event: TicketEvent, meta: TicketMeta | undefined) {
 	const { from, to } = event.data ?? {};
-	if (event.kind === "created") return "создал(а) тикет";
+	if (event.kind === "created") return t("создал(а) тикет");
 	if (event.kind === "comment") return event.body;
 	if (event.kind === "status")
-		return `статус: ${ticketStatuses[from as TicketStatus] ?? from ?? "—"} → ${ticketStatuses[to as TicketStatus] ?? to}`;
+		return t("статус: {value} → {value2}", {
+			value: ticketStatuses[from as TicketStatus] ?? from ?? "—",
+			value2: ticketStatuses[to as TicketStatus] ?? to,
+		});
 	if (event.kind === "priority")
-		return `приоритет: ${ticketPriorities[from as TicketPriority] ?? from} → ${ticketPriorities[to as TicketPriority] ?? to}`;
+		return t("приоритет: {value} → {value2}", {
+			value: ticketPriorities[from as TicketPriority] ?? from,
+			value2: ticketPriorities[to as TicketPriority] ?? to,
+		});
 	if (event.kind === "assignee")
-		return to ? "назначил(а) исполнителя" : "снял(а) исполнителя";
+		return to ? t("назначил(а) исполнителя") : t("снял(а) исполнителя");
 	void meta;
 	return "";
 }
@@ -64,7 +71,7 @@ function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 			<button
 				type="button"
 				className="ticket-source"
-				title="Открыть чат"
+				title={t("Открыть чат")}
 				onClick={() =>
 					void navigate({
 						to: "/inbox",
@@ -72,7 +79,8 @@ function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 					})
 				}
 			>
-				<MessageSquare size={13} aria-hidden="true" /> Чат #{conversationId}
+				<MessageSquare size={13} aria-hidden="true" /> {t("Чат #")}
+				{conversationId}
 			</button>
 		);
 	if (ticket.sourceKind === "mail" && mailboxId)
@@ -80,7 +88,7 @@ function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 			<button
 				type="button"
 				className="ticket-source"
-				title="Открыть ящик"
+				title={t("Открыть ящик")}
 				onClick={() =>
 					void navigate({
 						to: "/mail",
@@ -88,8 +96,8 @@ function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 					})
 				}
 			>
-				<Mail size={13} aria-hidden="true" /> Письмо «
-				{ticket.source.subject || "Без темы"}»
+				<Mail size={13} aria-hidden="true" /> {t("Письмо «")}
+				{ticket.source.subject || t("Без темы")}»
 				{ticket.source.address ? ` · ${ticket.source.address}` : ""}
 			</button>
 		);
@@ -141,11 +149,12 @@ function TicketDetail({
 			refresh();
 		},
 	});
-	if (detail.isPending) return <p className="ticket-empty">Загружаем тикет…</p>;
+	if (detail.isPending)
+		return <p className="ticket-empty">{t("Загружаем тикет…")}</p>;
 	if (detail.error || !ticket)
 		return (
 			<p role="alert" className="ticket-empty ticket-error">
-				{detail.error?.message ?? "Тикет не найден."}
+				{detail.error?.message ?? t("Тикет не найден.")}
 			</p>
 		);
 	const type = ticketType(ticket.type);
@@ -154,11 +163,13 @@ function TicketDetail({
 	return (
 		<article
 			className="ticket-detail"
-			aria-label={`Тикет ${ticketNumber(ticket.number)}`}
+			aria-label={t("Тикет {ticketNumber}", {
+				ticketNumber: ticketNumber(ticket.number),
+			})}
 		>
 			<header className="ticket-detail-header">
 				<button type="button" className="ticket-back" onClick={onBack}>
-					<ArrowLeft size={14} aria-hidden="true" /> К списку
+					<ArrowLeft size={14} aria-hidden="true" /> {t("К списку")}
 				</button>
 				<p className="ticket-muted">
 					{ticketNumber(ticket.number)} · {type?.name ?? ticket.type} ·{" "}
@@ -178,7 +189,7 @@ function TicketDetail({
 			<dl className="ticket-facts">
 				{ticket.player.login && (
 					<>
-						<dt>Логин</dt>
+						<dt>{t("Логин")}</dt>
 						<dd>{ticket.player.login}</dd>
 					</>
 				)}
@@ -190,13 +201,13 @@ function TicketDetail({
 				)}
 				{ticket.player.name && (
 					<>
-						<dt>Имя</dt>
+						<dt>{t("Имя")}</dt>
 						<dd>{ticket.player.name}</dd>
 					</>
 				)}
 				{ticket.player.project && (
 					<>
-						<dt>Проект</dt>
+						<dt>{t("Проект")}</dt>
 						<dd>{ticket.player.project}</dd>
 					</>
 				)}
@@ -209,16 +220,16 @@ function TicketDetail({
 							</div>
 						),
 				)}
-				<dt>Создал(а)</dt>
+				<dt>{t("Создал(а)")}</dt>
 				<dd>
 					{ticket.author?.name ?? "—"} · {when(ticket.createdAt)}
 				</dd>
-				<dt>Исполнитель</dt>
-				<dd>{ticket.assignee?.name ?? "Не назначен"}</dd>
+				<dt>{t("Исполнитель")}</dt>
+				<dd>{ticket.assignee?.name ?? t("Не назначен")}</dd>
 			</dl>
 			{ticket.details && <p className="ticket-details">{ticket.details}</p>}
 			{canWork && (
-				<section className="ticket-controls" aria-label="Работа с тикетом">
+				<section className="ticket-controls" aria-label={t("Работа с тикетом")}>
 					{ticket.assignee?.id !== userId && (
 						<Button
 							size="small"
@@ -226,19 +237,19 @@ function TicketDetail({
 							disabled={busy}
 							onClick={() => update.mutate({ assignee: "me" })}
 						>
-							Взять в работу
+							{t("Взять в работу")}
 						</Button>
 					)}
 					<select
 						className="ui-input"
-						aria-label="Исполнитель"
+						aria-label={t("Исполнитель")}
 						value={ticket.assignee?.id ?? ""}
 						disabled={busy}
 						onChange={(event) =>
 							update.mutate({ assignee: event.target.value || null })
 						}
 					>
-						<option value="">Не назначен</option>
+						<option value="">{t("Не назначен")}</option>
 						{ticket.assignee &&
 							!team.data?.members.some(
 								({ id }) => id === ticket.assignee?.id,
@@ -255,7 +266,7 @@ function TicketDetail({
 					</select>
 					<select
 						className="ui-input"
-						aria-label="Статус тикета"
+						aria-label={t("Статус тикета")}
 						value={ticket.status}
 						disabled={busy}
 						onChange={(event) =>
@@ -270,7 +281,7 @@ function TicketDetail({
 					</select>
 					<select
 						className="ui-input"
-						aria-label="Приоритет тикета"
+						aria-label={t("Приоритет тикета")}
 						value={ticket.priority}
 						disabled={busy}
 						onChange={(event) =>
@@ -293,13 +304,13 @@ function TicketDetail({
 						update.mutate({ resolution, status: "resolved" });
 					}}
 				>
-					<Field label="Итог для агента">
+					<Field label={t("Итог для агента")}>
 						<textarea
 							className="ui-input ticket-textarea"
 							rows={2}
 							maxLength={4000}
 							value={resolution}
-							placeholder="Что сделано. Агент увидит это и ответит игроку"
+							placeholder={t("Что сделано. Агент увидит это и ответит игроку")}
 							onChange={(event) => setResolution(event.target.value)}
 						/>
 					</Field>
@@ -309,13 +320,13 @@ function TicketDetail({
 						variant="secondary"
 						disabled={busy || !resolution.trim()}
 					>
-						Отметить решённым
+						{t("Отметить решённым")}
 					</Button>
 				</form>
 			)}
 			{!canWork && ticket.resolution && (
 				<p className="ticket-details">
-					<strong>Итог:</strong> {ticket.resolution}
+					<strong>{t("Итог:")}</strong> {ticket.resolution}
 				</p>
 			)}
 			{(update.error || note.error) && (
@@ -323,13 +334,13 @@ function TicketDetail({
 					{(update.error ?? note.error)?.message}
 				</p>
 			)}
-			<section className="ticket-events" aria-label="История">
-				<h3>История</h3>
+			<section className="ticket-events" aria-label={t("История")}>
+				<h3>{t("История")}</h3>
 				<ol>
 					{detail.data.events.map((event) => (
 						<li key={event.id} data-kind={event.kind}>
 							<span className="ticket-muted">
-								{event.actor?.name ?? "Система"} · {when(event.createdAt)}
+								{event.actor?.name ?? t("Система")} · {when(event.createdAt)}
 							</span>
 							<span>{eventText(event, meta)}</span>
 						</li>
@@ -346,11 +357,11 @@ function TicketDetail({
 						className="ui-input ticket-textarea"
 						rows={2}
 						maxLength={4000}
-						aria-label="Комментарий"
+						aria-label={t("Комментарий")}
 						placeholder={
 							ticket.status === "need_info" && !canWork
-								? "Ответьте команде — тикет вернётся в работу"
-								: "Комментарий"
+								? t("Ответьте команде — тикет вернётся в работу")
+								: t("Комментарий")
 						}
 						value={comment}
 						onChange={(event) => setComment(event.target.value)}
@@ -361,7 +372,7 @@ function TicketDetail({
 						variant="secondary"
 						disabled={busy || !comment.trim()}
 					>
-						Отправить
+						{t("Отправить")}
 					</Button>
 				</form>
 			</section>
@@ -390,11 +401,11 @@ function TeamAdministration({ meta }: { meta: TicketMeta }) {
 	});
 	return (
 		<details className="ticket-admin">
-			<summary>Состав команд</summary>
+			<summary>{t("Состав команд")}</summary>
 			<div className="ticket-admin-body">
 				<select
 					className="ui-input"
-					aria-label="Команда"
+					aria-label={t("Команда")}
 					value={teamId}
 					onChange={(event) => setTeamId(event.target.value)}
 				>
@@ -414,12 +425,12 @@ function TeamAdministration({ meta }: { meta: TicketMeta }) {
 								disabled={change.isPending}
 								onClick={() => change.mutate({ remove: member.id })}
 							>
-								Убрать
+								{t("Убрать")}
 							</Button>
 						</li>
 					))}
 					{members.data?.members.length === 0 && (
-						<li className="ticket-muted">В команде пока никого</li>
+						<li className="ticket-muted">{t("В команде пока никого")}</li>
 					)}
 				</ul>
 				<form
@@ -432,13 +443,13 @@ function TeamAdministration({ meta }: { meta: TicketMeta }) {
 					<input
 						className="ui-input"
 						type="email"
-						aria-label="Почта сотрудника"
-						placeholder="Почта сотрудника в SupportOS"
+						aria-label={t("Почта сотрудника")}
+						placeholder={t("Почта сотрудника в SupportOS")}
 						value={email}
 						onChange={(event) => setEmail(event.target.value)}
 					/>
 					<Button type="submit" size="small" disabled={change.isPending}>
-						Добавить
+						{t("Добавить")}
 					</Button>
 				</form>
 				{change.error && (
@@ -485,18 +496,18 @@ export function TicketsPage() {
 		refetchInterval: 30_000,
 	});
 	const tabs: { id: Scope; label: string }[] = [
-		...(inTeam ? [{ id: "team" as const, label: "Очередь команды" }] : []),
-		...(inTeam ? [{ id: "assigned" as const, label: "Назначены мне" }] : []),
-		{ id: "mine", label: "Мои запросы" },
+		...(inTeam ? [{ id: "team" as const, label: t("Очередь команды") }] : []),
+		...(inTeam ? [{ id: "assigned" as const, label: t("Назначены мне") }] : []),
+		{ id: "mine", label: t("Мои запросы") },
 	];
 	const tickets = list.data?.tickets ?? [];
 	return (
 		<div className="tickets-page">
 			<header className="tickets-header">
 				<h1>
-					<TicketIcon size={18} aria-hidden="true" /> Тикеты
+					<TicketIcon size={18} aria-hidden="true" /> {t("Тикеты")}
 					{meta.data && meta.data.waiting > 0 && (
-						<span className="ticket-count" title="Новые тикеты в очереди">
+						<span className="ticket-count" title={t("Новые тикеты в очереди")}>
 							{meta.data.waiting}
 						</span>
 					)}
@@ -504,7 +515,7 @@ export function TicketsPage() {
 				<div
 					className="tickets-tabs"
 					role="tablist"
-					aria-label="Списки тикетов"
+					aria-label={t("Списки тикетов")}
 				>
 					{tabs.map((tab) => (
 						<button
@@ -523,19 +534,19 @@ export function TicketsPage() {
 				</div>
 				<select
 					className="ui-input"
-					aria-label="Показать"
+					aria-label={t("Показать")}
 					value={state}
 					onChange={(event) => {
 						setState(event.target.value as "open" | "done");
 						setSelected(undefined);
 					}}
 				>
-					<option value="open">Открытые</option>
-					<option value="done">Завершённые</option>
+					<option value="open">{t("Открытые")}</option>
+					<option value="done">{t("Завершённые")}</option>
 				</select>
 			</header>
 			<div className="tickets-body" data-selected={Boolean(selected)}>
-				<section className="tickets-list" aria-label="Список тикетов">
+				<section className="tickets-list" aria-label={t("Список тикетов")}>
 					{meta.error ? (
 						<div className="ticket-empty">
 							<p role="alert" className="ticket-error">
@@ -546,11 +557,11 @@ export function TicketsPage() {
 								variant="secondary"
 								onClick={() => void meta.refetch()}
 							>
-								Повторить
+								{t("Повторить")}
 							</Button>
 						</div>
 					) : list.isPending ? (
-						<p className="ticket-empty">Загружаем…</p>
+						<p className="ticket-empty">{t("Загружаем…")}</p>
 					) : list.error ? (
 						<p role="alert" className="ticket-empty ticket-error">
 							{list.error.message}
@@ -558,8 +569,10 @@ export function TicketsPage() {
 					) : tickets.length === 0 ? (
 						<p className="ticket-empty">
 							{activeScope === "mine"
-								? "Вы ещё не создавали тикетов. Создать тикет можно из чата или письма."
-								: "Тикетов нет"}
+								? t(
+										"Вы ещё не создавали тикетов. Создать тикет можно из чата или письма.",
+									)
+								: t("Тикетов нет")}
 						</p>
 					) : (
 						<ul>
@@ -598,7 +611,7 @@ export function TicketsPage() {
 												<span className="ticket-muted">
 													<UserRound size={11} aria-hidden="true" />{" "}
 													{ticket.assignee.id === userId
-														? "Моё"
+														? t("Моё")
 														: ticket.assignee.name}
 												</span>
 											)}
@@ -609,7 +622,7 @@ export function TicketsPage() {
 						</ul>
 					)}
 				</section>
-				<section className="tickets-pane" aria-label="Тикет">
+				<section className="tickets-pane" aria-label={t("Тикет")}>
 					{selected ? (
 						<TicketDetail
 							key={selected}
@@ -619,7 +632,7 @@ export function TicketsPage() {
 							onBack={() => setSelected(undefined)}
 						/>
 					) : (
-						<p className="ticket-empty">Выберите тикет из списка</p>
+						<p className="ticket-empty">{t("Выберите тикет из списка")}</p>
 					)}
 				</section>
 			</div>

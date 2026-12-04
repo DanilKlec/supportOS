@@ -1,8 +1,9 @@
+import { t } from "@/shared/i18n";
 import {
 	defaultMailLayout,
-	mailAssetUrl,
 	type MailBlock,
 	type MailLayout,
+	mailAssetUrl,
 } from "../../../shared/mail-layout.js";
 
 const sectionTags = new Set([
@@ -92,7 +93,7 @@ export function importMailLayout(html: string): MailLayout {
 		}
 	}
 	add(inline);
-	if (!blocks.length) throw new Error("В коде нет содержимого письма.");
+	if (!blocks.length) throw new Error(t("В коде нет содержимого письма."));
 	return { ...defaultMailLayout, frame: "source", blocks };
 }
 
@@ -105,11 +106,11 @@ type HtmlField = {
 };
 
 const fieldNames: Record<FieldKind, string> = {
-	text: "Текст",
-	link: "Адрес ссылки",
-	image: "Адрес изображения",
-	alt: "Описание изображения",
-	background: "Адрес фона",
+	text: t("Текст"),
+	link: t("Адрес ссылки"),
+	image: t("Адрес изображения"),
+	alt: t("Описание изображения"),
+	background: t("Адрес фона"),
 };
 const backgroundDeclaration =
 	/(^|;)(\s*background-image\s*:\s*)url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/i;

@@ -8,15 +8,16 @@ import {
 	type MailRow,
 	mailService,
 } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import { MailboxMark } from "./MailboxIcon";
 import { MailThread, mailDate } from "./MailThread";
 import { mailStatusLabels } from "./MailThreadOwner";
 
 export const queueFilters: { id: MailQueueFilter; title: string }[] = [
-	{ id: "attention", title: "Требуют ответа" },
-	{ id: "mine", title: "Мои" },
-	{ id: "unassigned", title: "Без исполнителя" },
-	{ id: "all", title: "Все" },
+	{ id: "attention", title: t("Требуют ответа") },
+	{ id: "mine", title: t("Мои") },
+	{ id: "unassigned", title: t("Без исполнителя") },
+	{ id: "all", title: t("Все") },
 ];
 
 /**
@@ -64,16 +65,16 @@ export function MailQueue({
 	const failed = queue.data?.failed.length ?? 0;
 	return (
 		<>
-			<section className="mail-list" aria-label="Общая очередь писем">
+			<section className="mail-list" aria-label={t("Общая очередь писем")}>
 				<header className="mail-list-header">
 					<div>
-						<h2>Общий входящий</h2>
+						<h2>{t("Общий входящий")}</h2>
 						<p className="mail-muted mail-queue-scope">
-							{mailboxes.length} ящ. · новые письма из «Входящих»
+							{mailboxes.length} {t("ящ. · новые письма из «Входящих»")}
 						</p>
 					</div>
 				</header>
-				<nav className="mail-categories" aria-label="Фильтр очереди">
+				<nav className="mail-categories" aria-label={t("Фильтр очереди")}>
 					{queueFilters.map(({ id, title }) => (
 						<button
 							key={id}
@@ -91,7 +92,7 @@ export function MailQueue({
 				</nav>
 				<div className="mail-list-scroll supportos-scroll">
 					{queue.isPending ? (
-						<p className="mail-empty">Собираем письма из всех ящиков…</p>
+						<p className="mail-empty">{t("Собираем письма из всех ящиков…")}</p>
 					) : queue.error ? (
 						<div className="mail-empty">
 							<p role="alert" className="mail-error">
@@ -102,14 +103,14 @@ export function MailQueue({
 								className="mail-button"
 								onClick={() => void queue.refetch()}
 							>
-								Повторить
+								{t("Повторить")}
 							</button>
 						</div>
 					) : rows.length === 0 ? (
 						<p className="mail-empty">
 							{filter === "mine"
-								? "У вас нет писем в работе"
-								: "Все письма разобраны"}
+								? t("У вас нет писем в работе")
+								: t("Все письма разобраны")}
 						</p>
 					) : (
 						<ul>
@@ -146,17 +147,19 @@ export function MailQueue({
 															icon={box.icon}
 														/>
 													)}
-													<span>{row.from || "Без отправителя"}</span>
+													<span>{row.from || t("Без отправителя")}</span>
 												</span>
 												<time>{mailDate(row.date)}</time>
 											</span>
 											<span className="mail-row-details">
 												<span className="mail-row-subject">
-													{row.subject || "Без темы"}
+													{row.subject || t("Без темы")}
 													{row.count > 1 && <small>{row.count}</small>}
 												</span>
 												{row.labels.includes("UNREAD") && (
-													<span className="mail-row-unread">Непрочитано</span>
+													<span className="mail-row-unread">
+														{t("Непрочитано")}
+													</span>
 												)}
 											</span>
 											<span className="mail-row-preview">{row.snippet}</span>
@@ -172,14 +175,14 @@ export function MailQueue({
 														<UserRound size={12} aria-hidden="true" />
 														<span>
 															{row.state.assignee.id === userId
-																? "Моё"
+																? t("Моё")
 																: row.state.assignee.name}
 														</span>
 													</span>
 												)}
 												{row.state?.reopened && (
 													<span className="mail-tag" data-status="reopened">
-														Клиент ответил
+														{t("Клиент ответил")}
 													</span>
 												)}
 												{row.state && row.state.status !== "open" && (
@@ -201,7 +204,7 @@ export function MailQueue({
 				{failed > 0 && (
 					<footer className="mail-pagination">
 						<span className="mail-error">
-							Не удалось прочитать ящиков: {failed}
+							{t("Не удалось прочитать ящиков:")} {failed}
 						</span>
 					</footer>
 				)}
@@ -217,7 +220,7 @@ export function MailQueue({
 					onCompose={(draft) => onCompose(selectedBox, draft)}
 					organizer={null}
 					toolbar={
-						<span className="mail-queue-box" title="Ящик письма">
+						<span className="mail-queue-box" title={t("Ящик письма")}>
 							{selectedBox.address}
 						</span>
 					}
@@ -227,7 +230,7 @@ export function MailQueue({
 					<span className="mail-empty-icon">
 						<Inbox size={23} aria-hidden="true" />
 					</span>
-					<h2>Выберите письмо</h2>
+					<h2>{t("Выберите письмо")}</h2>
 				</div>
 			)}
 		</>

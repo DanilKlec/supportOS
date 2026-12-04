@@ -3,6 +3,7 @@ import { ChevronDown, Search, UserMinus, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { ShareRecipientPicker } from "@/features/shared-binds/ShareRecipientPicker";
 import { type MailboxAccess, mailService } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 
 type Change =
 	| { kind: "grant"; email: string }
@@ -54,16 +55,19 @@ export function MailAccessEditor({ box }: { box: string }) {
 		groups.data?.groups.filter(({ id }) => !granted.has(id)) ?? [];
 	return (
 		<div className="mail-admin-body">
-			{access.isPending && <p className="mail-muted">Загрузка…</p>}
+			{access.isPending && <p className="mail-muted">{t("Загрузка…")}</p>}
 			{access.error && (
 				<p role="alert" className="mail-error">
 					{access.error.message}
 				</p>
 			)}
-			<section className="mail-access-section" aria-label="Группы с доступом">
-				<h3>Группы</h3>
+			<section
+				className="mail-access-section"
+				aria-label={t("Группы с доступом")}
+			>
+				<h3>{t("Группы")}</h3>
 				{data && data.groups.length === 0 && (
-					<p className="mail-muted">Группам доступ не выдан.</p>
+					<p className="mail-muted">{t("Группам доступ не выдан.")}</p>
 				)}
 				<ul className="mail-access-chips">
 					{data?.groups.map((group) => (
@@ -74,7 +78,9 @@ export function MailAccessEditor({ box }: { box: string }) {
 							<button
 								type="button"
 								className="mail-icon"
-								aria-label={`Убрать доступ группы ${group.name}`}
+								aria-label={t("Убрать доступ группы {name}", {
+									name: group.name,
+								})}
 								disabled={change.isPending}
 								onClick={() =>
 									change.mutate({
@@ -92,7 +98,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 				{available.length > 0 && (
 					<select
 						className="mail-owner-select self-start"
-						aria-label="Выдать доступ группе"
+						aria-label={t("Выдать доступ группе")}
 						value=""
 						disabled={change.isPending}
 						onChange={(event) => {
@@ -100,7 +106,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 								change.mutate({ kind: "group", group: event.target.value });
 						}}
 					>
-						<option value="">Выдать доступ группе…</option>
+						<option value="">{t("Выдать доступ группе…")}</option>
 						{available.map((group) => (
 							<option key={group.id} value={group.id}>
 								{group.name} ({group.members.length})
@@ -110,17 +116,21 @@ export function MailAccessEditor({ box }: { box: string }) {
 				)}
 				{groups.data?.groups.length === 0 && (
 					<p className="mail-muted">
-						Групп пока нет. Создайте их в разделе «Группы доступа к почте».
+						{t(
+							"Групп пока нет. Создайте их в разделе «Группы доступа к почте».",
+						)}
 					</p>
 				)}
 			</section>
 			<section
 				className="mail-access-section"
-				aria-label="Кто работает с ящиком"
+				aria-label={t("Кто работает с ящиком")}
 			>
-				<h3>Кто работает с ящиком · {data?.members.length ?? 0}</h3>
+				<h3>
+					{t("Кто работает с ящиком ·")} {data?.members.length ?? 0}
+				</h3>
 				{data && data.members.length === 0 && (
-					<p className="mail-muted">Доступ сотрудникам пока не выдан.</p>
+					<p className="mail-muted">{t("Доступ сотрудникам пока не выдан.")}</p>
 				)}
 				<ul className="mail-members">
 					{data?.members.map((member) => (
@@ -131,8 +141,10 @@ export function MailAccessEditor({ box }: { box: string }) {
 									{member.email}
 									{" · "}
 									{[
-										member.direct && "напрямую",
-										...member.groups.map(({ name }) => `группа «${name}»`),
+										member.direct && t("напрямую"),
+										...member.groups.map(({ name }) =>
+											t("группа «{name}»", { name }),
+										),
 									]
 										.filter(Boolean)
 										.join(", ")}
@@ -149,7 +161,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 												change.mutate({ kind: "revoke", userId: member.id })
 											}
 										>
-											Подтвердить отзыв
+											{t("Подтвердить отзыв")}
 										</button>
 									) : (
 										<button
@@ -160,7 +172,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 												change.mutate({ kind: "exclude", userId: member.id })
 											}
 										>
-											Подтвердить исключение
+											{t("Подтвердить исключение")}
 										</button>
 									)}
 									<button
@@ -168,7 +180,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 										className="mail-button"
 										onClick={() => setConfirm(undefined)}
 									>
-										Отмена
+										{t("Отмена")}
 									</button>
 								</div>
 							) : (
@@ -177,17 +189,20 @@ export function MailAccessEditor({ box }: { box: string }) {
 									className="mail-button"
 									title={
 										member.groups.length
-											? "Закрыть ящик этому сотруднику, не убирая его из группы"
+											? t(
+													"Закрыть ящик этому сотруднику, не убирая его из группы",
+												)
 											: undefined
 									}
 									onClick={() => setConfirm(member.id)}
 								>
 									{member.groups.length ? (
 										<>
-											<UserMinus size={14} aria-hidden="true" /> Исключить
+											<UserMinus size={14} aria-hidden="true" />{" "}
+											{t("Исключить")}
 										</>
 									) : (
-										"Отозвать"
+										t("Отозвать")
 									)}
 								</button>
 							)}
@@ -198,9 +213,11 @@ export function MailAccessEditor({ box }: { box: string }) {
 			{data && data.excluded.length > 0 && (
 				<section
 					className="mail-access-section"
-					aria-label="Исключены из доступа"
+					aria-label={t("Исключены из доступа")}
 				>
-					<h3>Исключены · {data.excluded.length}</h3>
+					<h3>
+						{t("Исключены ·")} {data.excluded.length}
+					</h3>
 					<ul className="mail-members">
 						{data.excluded.map((person) => (
 							<li key={person.id}>
@@ -209,7 +226,11 @@ export function MailAccessEditor({ box }: { box: string }) {
 									<p>
 										{person.email}
 										{person.groups.length > 0 &&
-											` · в группе ${person.groups.map(({ name }) => `«${name}»`).join(", ")}`}
+											t(" · в группе {map}", {
+												map: person.groups
+													.map(({ name }) => `«${name}»`)
+													.join(", "),
+											})}
 									</p>
 								</div>
 								<button
@@ -224,7 +245,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 										})
 									}
 								>
-									<UserPlus size={14} aria-hidden="true" /> Вернуть
+									<UserPlus size={14} aria-hidden="true" /> {t("Вернуть")}
 								</button>
 							</li>
 						))}
@@ -232,7 +253,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 				</section>
 			)}
 			<label className="mail-field">
-				Выдать доступ сотруднику
+				{t("Выдать доступ сотруднику")}
 				<input
 					type="email"
 					value={recipient}
@@ -243,7 +264,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 			<details className="mail-admin-directory">
 				<summary className="mail-directory-heading">
 					<Search size={15} aria-hidden="true" />
-					<span>Найти сотрудника</span>
+					<span>{t("Найти сотрудника")}</span>
 					<ChevronDown size={14} aria-hidden="true" />
 				</summary>
 				<div className="mail-directory-body">
@@ -273,7 +294,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 					change.mutate({ kind: "grant", email: recipient.trim() })
 				}
 			>
-				Выдать доступ
+				{t("Выдать доступ")}
 			</button>
 		</div>
 	);

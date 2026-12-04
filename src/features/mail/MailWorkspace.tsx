@@ -52,6 +52,7 @@ import {
 } from "./mail-workspace-model";
 import "./mail.css";
 import "./mail-projects.css";
+import { t } from "@/shared/i18n";
 
 type OpenComposer = { box: Mailbox; draft: MailDraft };
 
@@ -206,7 +207,7 @@ export function MailWorkspace() {
 		folders.find((item) => item.id === label)?.title ??
 		categories.find(([id]) => id === label)?.[1] ??
 		userLabels.find((item) => item.id === label)?.name ??
-		"Письма";
+		t("Письма");
 	const isInbox = label === "INBOX" || label.startsWith("CATEGORY_");
 	const activeExtraFolder = folders.slice(5).some(({ id }) => id === label);
 	const reset = useCallback(() => {
@@ -333,7 +334,7 @@ export function MailWorkspace() {
 				);
 			}
 			refreshFolder(request.box);
-			if (request.action === "move-label") setNotice("Письмо перемещено");
+			if (request.action === "move-label") setNotice(t("Письмо перемещено"));
 			if (threadClosingActions.has(request.action))
 				setOpenRow((row) =>
 					row?.row.threadId === request.id && request.box === row.boxId
@@ -427,7 +428,7 @@ export function MailWorkspace() {
 		<section
 			ref={workspaceRef}
 			className="mail-workspace"
-			aria-label="Почтовые ящики"
+			aria-label={t("Почтовые ящики")}
 			data-thread={active}
 		>
 			<header className="mail-top">
@@ -435,15 +436,15 @@ export function MailWorkspace() {
 					<span className="mail-title-icon">
 						<Mail size={20} aria-hidden="true" />
 					</span>
-					<h1>Почта</h1>
+					<h1>{t("Почта")}</h1>
 				</div>
 				<div className="mail-top-actions">
 					{box && (
 						<button
 							type="button"
 							className="mail-icon"
-							title="Обновить письма"
-							aria-label="Обновить письма"
+							title={t("Обновить письма")}
+							aria-label={t("Обновить письма")}
 							onClick={() => {
 								void folder.refetch();
 								void stats.refetch();
@@ -459,8 +460,8 @@ export function MailWorkspace() {
 					<button
 						type="button"
 						className="mail-icon"
-						aria-label="Уведомления"
-						title="Уведомления"
+						aria-label={t("Уведомления")}
+						title={t("Уведомления")}
 						onClick={() =>
 							window.dispatchEvent(new Event(openNotificationCenterEvent))
 						}
@@ -477,7 +478,7 @@ export function MailWorkspace() {
 						className="mail-button"
 						onClick={() => setNotice("")}
 					>
-						Закрыть
+						{t("Закрыть")}
 					</button>
 				</output>
 			)}
@@ -487,7 +488,7 @@ export function MailWorkspace() {
 				</p>
 			)}
 			{list.isPending ? (
-				<p className="mail-empty">Загружаем доступные ящики…</p>
+				<p className="mail-empty">{t("Загружаем доступные ящики…")}</p>
 			) : list.error ? (
 				<div className="mail-empty">
 					<p role="alert" className="mail-error">
@@ -498,21 +499,23 @@ export function MailWorkspace() {
 						className="mail-button"
 						onClick={() => void list.refetch()}
 					>
-						Повторить
+						{t("Повторить")}
 					</button>
 				</div>
 			) : !list.data?.configured ? (
 				<div className="mail-empty">
 					<Mail size={30} />
-					<h2>Подключение Gmail ожидает настройки</h2>
+					<h2>{t("Подключение Gmail ожидает настройки")}</h2>
 					<p>
 						{admin
-							? "Настройки подключения находятся в разделе «Администрирование»."
-							: "Администратор сможет выдать доступ после настройки почты."}
+							? t(
+									"Настройки подключения находятся в разделе «Администрирование».",
+								)
+							: t("Администратор сможет выдать доступ после настройки почты.")}
 					</p>
 					{admin && (
 						<Link to="/admin" hash="mailboxes" className="mail-button">
-							Управление ящиками
+							{t("Управление ящиками")}
 						</Link>
 					)}
 				</div>
@@ -521,13 +524,13 @@ export function MailWorkspace() {
 					<Inbox size={30} />
 					<h2>
 						{admin
-							? "Подключите первый рабочий ящик"
-							: "Почтовые ящики пока недоступны"}
+							? t("Подключите первый рабочий ящик")
+							: t("Почтовые ящики пока недоступны")}
 					</h2>
 					<p>
 						{admin
-							? "Подключите Gmail в разделе «Администрирование»."
-							: "Доступ появится после назначения администратором."}
+							? t("Подключите Gmail в разделе «Администрирование».")
+							: t("Доступ появится после назначения администратором.")}
 					</p>
 					{admin && (
 						<Link
@@ -536,7 +539,7 @@ export function MailWorkspace() {
 							className="mail-button"
 							data-primary="true"
 						>
-							Управление ящиками
+							{t("Управление ящиками")}
 						</Link>
 					)}
 				</div>
@@ -562,7 +565,7 @@ export function MailWorkspace() {
 						{box && (
 							<aside
 								className="mail-sidebar supportos-scroll"
-								aria-label="Папки и действия ящика"
+								aria-label={t("Папки и действия ящика")}
 							>
 								<button
 									type="button"
@@ -572,11 +575,11 @@ export function MailWorkspace() {
 									title="Alt + N"
 									onClick={() => setComposer({ box, draft: emptyMailDraft })}
 								>
-									<Pencil size={15} /> Написать
+									<Pencil size={15} /> {t("Написать")}
 								</button>
 								{admin && statusByMailbox.get(boxId)?.reconnect && (
 									<Link to="/admin" hash="mailboxes" className="mail-button">
-										Переподключение ящика
+										{t("Переподключение ящика")}
 									</Link>
 								)}
 								{scopedMailboxes.length > 1 && (
@@ -584,7 +587,7 @@ export function MailWorkspace() {
 										type="button"
 										className="mail-nav mail-queue-nav"
 										aria-pressed={queueMode}
-										title="Новые письма из всех ящиков в одном списке"
+										title={t("Новые письма из всех ящиков в одном списке")}
 										onClick={() => {
 											setQueueMode(true);
 											setQueueThread(false);
@@ -592,11 +595,11 @@ export function MailWorkspace() {
 										}}
 									>
 										<Layers size={15} aria-hidden="true" />
-										<span>Общий входящий</span>
+										<span>{t("Общий входящий")}</span>
 									</button>
 								)}
 								<nav
-									aria-label="Папки Gmail"
+									aria-label={t("Папки Gmail")}
 									className="mail-folders"
 									data-show-extra={showMoreFolders || activeExtraFolder}
 								>
@@ -633,7 +636,7 @@ export function MailWorkspace() {
 									>
 										<ChevronDown size={14} aria-hidden="true" />
 										<span>
-											{showMoreFolders ? "Свернуть" : "Ещё папки Gmail"}
+											{showMoreFolders ? t("Свернуть") : t("Ещё папки Gmail")}
 										</span>
 									</button>
 								</nav>
@@ -690,7 +693,7 @@ export function MailWorkspace() {
 						/>
 					)}
 					{box && !queueMode && (
-						<section className="mail-list" aria-label="Список писем">
+						<section className="mail-list" aria-label={t("Список писем")}>
 							<header className="mail-list-header">
 								<div>
 									<h2>{currentTitle}</h2>
@@ -705,8 +708,8 @@ export function MailWorkspace() {
 								>
 									<Search size={15} />
 									<input
-										aria-label="Поиск в выбранной папке"
-										placeholder="Поиск по письмам"
+										aria-label={t("Поиск в выбранной папке")}
+										placeholder={t("Поиск по письмам")}
 										maxLength={300}
 										value={search}
 										onChange={(event) => {
@@ -720,7 +723,7 @@ export function MailWorkspace() {
 									<button
 										type="submit"
 										className="mail-icon"
-										aria-label="Найти"
+										aria-label={t("Найти")}
 									>
 										<ChevronRight size={16} />
 									</button>
@@ -729,7 +732,7 @@ export function MailWorkspace() {
 							{isInbox && (
 								<nav
 									className="mail-categories supportos-scroll"
-									aria-label="Категории входящих"
+									aria-label={t("Категории входящих")}
 								>
 									{categories.map(([id, title]) => (
 										<button
@@ -746,7 +749,7 @@ export function MailWorkspace() {
 							)}
 							<div className="mail-list-scroll supportos-scroll">
 								{folder.isPending ? (
-									<p className="mail-empty">Загружаем письма…</p>
+									<p className="mail-empty">{t("Загружаем письма…")}</p>
 								) : folder.error && !folder.data ? (
 									<div className="mail-empty">
 										<p role="alert" className="mail-error">
@@ -757,7 +760,7 @@ export function MailWorkspace() {
 											className="mail-button"
 											onClick={() => void folder.refetch()}
 										>
-											Повторить
+											{t("Повторить")}
 										</button>
 										{admin && (
 											<Link
@@ -765,15 +768,15 @@ export function MailWorkspace() {
 												hash="mailboxes"
 												className="mail-button"
 											>
-												Управление ящиками
+												{t("Управление ящиками")}
 											</Link>
 										)}
 									</div>
 								) : resultRows.length === 0 ? (
 									<p className="mail-empty">
 										{query
-											? "Письма по запросу не найдены"
-											: "Здесь пока нет писем"}
+											? t("Письма по запросу не найдены")
+											: t("Здесь пока нет писем")}
 									</p>
 								) : (
 									<ul>
@@ -812,8 +815,8 @@ export function MailWorkspace() {
 														<span className="mail-row-top">
 															<span>
 																{label === "SENT" || label === "DRAFT"
-																	? row.to || "Без адресата"
-																	: row.from || "Без отправителя"}
+																	? row.to || t("Без адресата")
+																	: row.from || t("Без отправителя")}
 															</span>
 															<time>{mailDate(row.date)}</time>
 														</span>
@@ -823,15 +826,15 @@ export function MailWorkspace() {
 																	<Star
 																		size={12}
 																		fill="currentColor"
-																		aria-label="Помечено"
+																		aria-label={t("Помечено")}
 																	/>
 																)}
-																{row.subject || "Без темы"}
+																{row.subject || t("Без темы")}
 																{row.count > 1 && <small>{row.count}</small>}
 															</span>
 															{row.labels.includes("UNREAD") && (
 																<span className="mail-row-unread">
-																	Непрочитано
+																	{t("Непрочитано")}
 																</span>
 															)}
 														</span>
@@ -841,10 +844,14 @@ export function MailWorkspace() {
 														{row.staffSender && (
 															<span
 																className="mail-staff-sender"
-																title={`Отправил: ${row.staffSender}`}
+																title={t("Отправил: {staffSender}", {
+																	staffSender: row.staffSender,
+																})}
 															>
 																<UserRound size={12} aria-hidden="true" />
-																<span>Отправил: {row.staffSender}</span>
+																<span>
+																	{t("Отправил:")} {row.staffSender}
+																</span>
 															</span>
 														)}
 														{row.state &&
@@ -857,12 +864,14 @@ export function MailWorkspace() {
 																			data-mine={
 																				row.state.assignee.id === userId
 																			}
-																			title={`Ведёт: ${row.state.assignee.name}`}
+																			title={t("Ведёт: {name}", {
+																				name: row.state.assignee.name,
+																			})}
 																		>
 																			<UserRound size={12} aria-hidden="true" />
 																			<span>
 																				{row.state.assignee.id === userId
-																					? "Моё"
+																					? t("Моё")
 																					: row.state.assignee.name}
 																			</span>
 																		</span>
@@ -898,11 +907,13 @@ export function MailWorkspace() {
 							</div>
 							{(folder.data?.next || pages.length > 1) && (
 								<footer className="mail-pagination">
-									<span>Страница {pages.length}</span>
+									<span>
+										{t("Страница")} {pages.length}
+									</span>
 									<button
 										type="button"
 										className="mail-icon"
-										aria-label="Предыдущая страница"
+										aria-label={t("Предыдущая страница")}
 										disabled={pages.length === 1}
 										onClick={() => {
 											setPages(pages.slice(0, -1));
@@ -914,7 +925,7 @@ export function MailWorkspace() {
 									<button
 										type="button"
 										className="mail-icon"
-										aria-label="Следующая страница"
+										aria-label={t("Следующая страница")}
 										disabled={!folder.data?.next}
 										onClick={() => {
 											if (folder.data?.next)
@@ -1001,19 +1012,19 @@ export function MailWorkspace() {
 								<span className="mail-empty-icon">
 									<Mail size={23} aria-hidden="true" />
 								</span>
-								<h2>Выберите письмо</h2>
+								<h2>{t("Выберите письмо")}</h2>
 							</div>
 						))}
 					{!box && (
 						<div className="mail-empty mail-empty-project">
 							<Inbox size={26} aria-hidden="true" />
-							<h2>В отделе нет доступных ящиков</h2>
+							<h2>{t("В отделе нет доступных ящиков")}</h2>
 							<button
 								type="button"
 								className="mail-button"
 								onClick={() => chooseProject(null)}
 							>
-								Все ящики
+								{t("Все ящики")}
 							</button>
 						</div>
 					)}

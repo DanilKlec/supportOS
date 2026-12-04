@@ -1,6 +1,7 @@
 import { Check, Folder, Search, Trash2, X } from "lucide-react";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import type { Mailbox } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import { labelPalette } from "./MailFolderTree";
 
 export type MailProjectFolder = {
@@ -70,12 +71,12 @@ export function MailProjectEditor({
 			<header className="mail-modal-heading">
 				<div className="mail-project-editor-title">
 					<Folder size={17} aria-hidden="true" />
-					<h2 id={title}>{folder ? "Настроить отдел" : "Новый отдел"}</h2>
+					<h2 id={title}>{folder ? t("Настроить отдел") : t("Новый отдел")}</h2>
 				</div>
 				<button
 					type="button"
 					className="mail-icon"
-					aria-label="Закрыть настройки отдела"
+					aria-label={t("Закрыть настройки отдела")}
 					onClick={onClose}
 				>
 					<X size={17} aria-hidden="true" />
@@ -96,22 +97,22 @@ export function MailProjectEditor({
 				}}
 			>
 				<label className="mail-field">
-					Название отдела
+					{t("Название отдела")}
 					<input
 						required
 						maxLength={44}
 						value={name}
-						placeholder="Например, VIP-поддержка"
+						placeholder={t("Например, VIP-поддержка")}
 						onChange={(event) => setName(event.target.value)}
 					/>
 				</label>
 				{duplicate && (
 					<p className="mail-error" role="alert">
-						Отдел с таким названием уже есть.
+						{t("Отдел с таким названием уже есть.")}
 					</p>
 				)}
 				<fieldset className="mail-project-colors">
-					<legend>Цвет значка</legend>
+					<legend>{t("Цвет значка")}</legend>
 					{labelPalette.map(
 						({ name: label, backgroundColor, textColor }, index) => (
 							<label
@@ -140,16 +141,18 @@ export function MailProjectEditor({
 				</fieldset>
 				<div className="mail-project-editor-accounts">
 					<div className="mail-project-picker-title">
-						<h3>Почтовые ящики</h3>
-						<span>Выбрано {selectedCount}</span>
+						<h3>{t("Почтовые ящики")}</h3>
+						<span>
+							{t("Выбрано")} {selectedCount}
+						</span>
 					</div>
 					{mailboxes.length > 5 && (
 						<label className="mail-search">
 							<Search size={15} aria-hidden="true" />
 							<input
 								type="search"
-								aria-label="Найти ящик для отдела"
-								placeholder="Найти ящик"
+								aria-label={t("Найти ящик для отдела")}
+								placeholder={t("Найти ящик")}
 								value={query}
 								onChange={(event) => setQuery(event.target.value)}
 							/>
@@ -188,26 +191,26 @@ export function MailProjectEditor({
 							})}
 						</ul>
 					) : (
-						<p className="mail-project-empty">Ящики не найдены</p>
+						<p className="mail-project-empty">{t("Ящики не найдены")}</p>
 					)}
 				</div>
 				{folder && confirmRemoval ? (
 					<div className="mail-notice">
-						<p>Ящики отдела появятся в разделе «Без отдела».</p>
+						<p>{t("Ящики отдела появятся в разделе «Без отдела».")}</p>
 						<div className="mail-template-actions">
 							<button
 								type="button"
 								className="mail-button"
 								onClick={() => setConfirmRemoval(false)}
 							>
-								Отмена
+								{t("Отмена")}
 							</button>
 							<button
 								type="button"
 								className="mail-button mail-delete"
 								onClick={() => onRemove(folder.id)}
 							>
-								Удалить отдел
+								{t("Удалить отдел")}
 							</button>
 						</div>
 					</div>
@@ -220,11 +223,11 @@ export function MailProjectEditor({
 								onClick={() => setConfirmRemoval(true)}
 							>
 								<Trash2 size={16} aria-hidden="true" />
-								Удалить отдел
+								{t("Удалить отдел")}
 							</button>
 						)}
 						<button type="button" className="mail-button" onClick={onClose}>
-							Отмена
+							{t("Отмена")}
 						</button>
 						<button
 							type="submit"
@@ -232,7 +235,7 @@ export function MailProjectEditor({
 							data-primary="true"
 							disabled={!trimmedName || duplicate}
 						>
-							{folder ? "Сохранить" : "Создать отдел"}
+							{folder ? t("Сохранить") : t("Создать отдел")}
 						</button>
 					</footer>
 				)}

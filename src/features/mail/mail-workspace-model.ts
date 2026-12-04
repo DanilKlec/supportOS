@@ -10,17 +10,18 @@ import {
 	Trash2,
 } from "lucide-react";
 import type { MailLabelChanges, MailRow } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 
 export const folders = [
-	{ id: "INBOX", title: "Входящие", icon: Inbox },
-	{ id: "STARRED", title: "Помеченные", icon: Star },
-	{ id: "SENT", title: "Отправленные", icon: Send },
-	{ id: "DRAFT", title: "Черновики", icon: FileText },
-	{ id: "ALL", title: "Вся почта", icon: Archive },
-	{ id: "IMPORTANT", title: "Важные", icon: Mail },
-	{ id: "SNOOZED", title: "Отложенные", icon: Mail },
-	{ id: "SPAM", title: "Спам", icon: ShieldAlert },
-	{ id: "TRASH", title: "Корзина", icon: Trash2 },
+	{ id: "INBOX", title: t("Входящие"), icon: Inbox },
+	{ id: "STARRED", title: t("Помеченные"), icon: Star },
+	{ id: "SENT", title: t("Отправленные"), icon: Send },
+	{ id: "DRAFT", title: t("Черновики"), icon: FileText },
+	{ id: "ALL", title: t("Вся почта"), icon: Archive },
+	{ id: "IMPORTANT", title: t("Важные"), icon: Mail },
+	{ id: "SNOOZED", title: t("Отложенные"), icon: Mail },
+	{ id: "SPAM", title: t("Спам"), icon: ShieldAlert },
+	{ id: "TRASH", title: t("Корзина"), icon: Trash2 },
 ];
 export const virtualCountIds = "ALL,SNOOZED";
 export const systemCountIds = folders
@@ -29,12 +30,12 @@ export const systemCountIds = folders
 	.join(",");
 
 export const categories = [
-	["INBOX", "Все входящие"],
-	["CATEGORY_PERSONAL", "Основные"],
-	["CATEGORY_SOCIAL", "Соцсети"],
-	["CATEGORY_PROMOTIONS", "Промоакции"],
-	["CATEGORY_UPDATES", "Оповещения"],
-	["CATEGORY_FORUMS", "Форумы"],
+	["INBOX", t("Все входящие")],
+	["CATEGORY_PERSONAL", t("Основные")],
+	["CATEGORY_SOCIAL", t("Соцсети")],
+	["CATEGORY_PROMOTIONS", t("Промоакции")],
+	["CATEGORY_UPDATES", t("Оповещения")],
+	["CATEGORY_FORUMS", t("Форумы")],
 ] as const;
 
 /** Gmail answers label counts in batches; system and virtual folders go first. */

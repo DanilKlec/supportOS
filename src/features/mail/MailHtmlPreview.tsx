@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { t } from "@/shared/i18n";
 import { mailAssetUrl, mailLinkUrl } from "../../../shared/mail-layout.js";
 
 function mailFragment(value: string, showLinks = false, reading = false) {
@@ -115,7 +116,7 @@ function sizeMailDocument(frame: HTMLIFrameElement, content: HTMLDivElement) {
 
 export function MailHtmlPreview({
 	html,
-	title = "Предпросмотр HTML-письма",
+	title = t("Предпросмотр HTML-письма"),
 	flush = false,
 	fit,
 	reading = false,
@@ -206,7 +207,7 @@ export function MailHtmlPreview({
 					aria-pressed={showImages}
 					onClick={() => setShowImages((shown) => !shown)}
 				>
-					{showImages ? "Скрыть изображения" : "Показать изображения"}
+					{showImages ? t("Скрыть изображения") : t("Показать изображения")}
 				</button>
 			)}
 			{fit ? (

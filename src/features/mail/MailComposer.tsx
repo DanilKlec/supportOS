@@ -24,6 +24,7 @@ import {
 	type MailTemplate,
 	mailService,
 } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import { adjacentTemplateVariable } from "@/shared/lib/chat-bind-variables";
 import { mailHtmlLimit, mailTextHtml } from "../../../shared/mail-layout.js";
 import { MailBindPicker } from "./MailBindPicker";
@@ -48,7 +49,7 @@ async function encodeFile(file: File) {
 		const reader = new FileReader();
 		reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
 		reader.onerror = () =>
-			reject(new Error(`Не удалось прочитать ${file.name}`));
+			reject(new Error(t("Не удалось прочитать {name}", { name: file.name })));
 		reader.readAsDataURL(file);
 	});
 	return { name: file.name, data };
@@ -124,7 +125,7 @@ export function MailComposer({
 		mutationFn: async (action: "send" | "save" | "delete") => {
 			if (action === "delete" && fields.draftId) {
 				await mailService.deleteDraft(box.id, fields.draftId);
-				return "Черновик удалён";
+				return t("Черновик удалён");
 			}
 			const payload = {
 				...fields,
@@ -135,11 +136,11 @@ export function MailComposer({
 			if (action === "send") {
 				const result = await mailService.send(box.id, payload);
 				return result.staffSenderMissing
-					? "Письмо отправлено. Имя сотрудника не сохранилось."
-					: "Письмо отправлено";
+					? t("Письмо отправлено. Имя сотрудника не сохранилось.")
+					: t("Письмо отправлено");
 			}
 			await mailService.save(box.id, payload);
-			return "Черновик сохранён";
+			return t("Черновик сохранён");
 		},
 		onSuccess: (notice, action) => {
 			if (action === "send" && recentKey) {
@@ -199,7 +200,7 @@ export function MailComposer({
 					? `${mailTextHtml(prefix)}${template.html}${mailTextHtml(suffix)}`
 					: undefined;
 		if (text.length > 200000 || (html?.length ?? 0) > mailHtmlLimit)
-			return "Шаблон увеличит письмо сверх допустимого размера.";
+			return t("Шаблон увеличит письмо сверх допустимого размера.");
 		setFields({
 			...fields,
 			text,
@@ -224,22 +225,22 @@ export function MailComposer({
 		});
 	};
 	const title = draft.threadId
-		? "Ответ на письмо"
+		? t("Ответ на письмо")
 		: draft.draftId
-			? "Черновик"
+			? t("Черновик")
 			: /^fwd:/i.test(draft.subject)
-				? "Переслать письмо"
-				: "Новое письмо";
+				? t("Переслать письмо")
+				: t("Новое письмо");
 	return (
 		<div className="mail-overlay">
 			<section
-				aria-label={draft.threadId ? "Ответ на письмо" : "Редактор письма"}
+				aria-label={draft.threadId ? t("Ответ на письмо") : t("Редактор письма")}
 				className="mail-modal mail-composer"
 				data-templates={showTemplates}
 			>
 				<header className="mail-modal-heading">
 					<div>
-						<h2>{showTemplates ? "Шаблоны писем" : title}</h2>
+						<h2>{showTemplates ? t("Шаблоны писем") : title}</h2>
 						<p>{box.address}</p>
 					</div>
 					<div className="mail-composer-tools">
@@ -248,12 +249,12 @@ export function MailComposer({
 								type="button"
 								className="mail-button"
 								aria-expanded={showBinds}
-								title="Бинды (Ctrl + /)"
+								title={t("Бинды (Ctrl + /)")}
 								disabled={mutation.isPending}
 								onClick={() => (showBinds ? setShowBinds(false) : openBinds())}
 							>
 								<MessageSquareText size={15} aria-hidden="true" />
-								<span className="mail-tool-label">Бинды</span>
+								<span className="mail-tool-label">{t("Бинды")}</span>
 							</button>
 						)}
 						<button
@@ -273,14 +274,14 @@ export function MailComposer({
 								<FileText size={15} aria-hidden="true" />
 							)}
 							<span className="mail-tool-label">
-								{showTemplates ? "К письму" : "Шаблоны"}
+								{showTemplates ? t("К письму") : t("Шаблоны")}
 							</span>
 						</button>
 						{!showTemplates && (
 							<button
 								type="button"
 								className="mail-icon"
-								aria-label="Закрыть редактор"
+								aria-label={t("Закрыть редактор")}
 								disabled={mutation.isPending}
 								onClick={close}
 							>
@@ -369,16 +370,16 @@ export function MailComposer({
 						)}
 						{bindError && <p className="mail-error" role="alert">{bindError}</p>}
 						<fieldset className="contents" disabled={mutation.isPending}>
-							<legend className="sr-only">Письмо</legend>
+							<legend className="sr-only">{t("Письмо")}</legend>
 							<div className="mail-recipient-line">
 								<label className="mail-field grow">
-									Кому
+									{t("Кому")}
 									<input
 										ref={toInput}
 										autoComplete="off"
 										value={fields.to}
 										onChange={(e) => change("to", e.target.value)}
-										placeholder="Адреса через запятую"
+										placeholder={t("Адреса через запятую")}
 									/>
 								</label>
 								{!copies && (
@@ -387,7 +388,7 @@ export function MailComposer({
 										className="mail-button mail-copy-trigger self-end"
 										onClick={() => setCopies(true)}
 									>
-										Копия
+										{t("Копия")}
 									</button>
 								)}
 							</div>
@@ -400,14 +401,14 @@ export function MailComposer({
 										aria-controls={recentId}
 										onClick={() => setShowRecent(!showRecent)}
 									>
-										<Clock3 size={14} aria-hidden="true" /> Недавние адресаты
+										<Clock3 size={14} aria-hidden="true" /> {t("Недавние адресаты")}
 										<ChevronDown size={13} aria-hidden="true" />
 									</button>
 									{showRecent && (
 										<ul
 											className="mail-recent-options mail-float supportos-scroll"
 											id={recentId}
-											aria-label="Недавние адресаты"
+											aria-label={t("Недавние адресаты")}
 										>
 											{availableRecipients.map((email) => (
 												<li key={email}>
@@ -440,14 +441,14 @@ export function MailComposer({
 							{copies && (
 								<div className="mail-copies">
 									<label className="mail-field">
-										Копия
+										{t("Копия")}
 										<input
 											value={fields.cc}
 											onChange={(e) => change("cc", e.target.value)}
 										/>
 									</label>
 									<label className="mail-field">
-										Скрытая копия
+										{t("Скрытая копия")}
 										<input
 											value={fields.bcc}
 											onChange={(e) => change("bcc", e.target.value)}
@@ -456,7 +457,7 @@ export function MailComposer({
 								</div>
 							)}
 							<label className="mail-field">
-								Тема
+								{t("Тема")}
 								<input
 									maxLength={500}
 									value={fields.subject}
@@ -466,13 +467,13 @@ export function MailComposer({
 							{fields.html != null && (
 								<nav
 									className="mail-template-scopes"
-									aria-label="Представление письма"
+									aria-label={t("Представление письма")}
 								>
 									{(
 										[
-											["preview", "Предпросмотр"],
-											["html", "HTML-код"],
-											["text", "Текстовая версия"],
+											["preview", t("Предпросмотр")],
+											["html", t("HTML-код")],
+											["text", t("Текстовая версия")],
 										] as const
 									).map(([view, label]) => (
 										<button
@@ -492,15 +493,15 @@ export function MailComposer({
 											setFields((current) => ({ ...current, html: undefined }))
 										}
 									>
-										Убрать вёрстку
+										{t("Убрать вёрстку")}
 									</button>
 								</nav>
 							)}
 							{fields.html == null || bodyView === "text" ? (
 								<label className="mail-field mail-body-field">
 									{fields.html == null
-										? "Сообщение"
-										: "Текст письма без вёрстки"}
+										? t("Сообщение")
+										: t("Текст письма без вёрстки")}
 									<textarea
 										ref={messageInput}
 										maxLength={200000}
@@ -510,7 +511,7 @@ export function MailComposer({
 								</label>
 							) : bodyView === "html" ? (
 								<label className="mail-field">
-									HTML письма
+									{t("HTML письма")}
 									<textarea
 										className="mail-html-source"
 										spellCheck={false}
@@ -523,12 +524,12 @@ export function MailComposer({
 								<MailHtmlPreview html={richContent} fit="desktop" />
 							) : (
 								<p className="mail-layout-empty">
-									Добавьте содержимое на вкладке «HTML-код».
+									{t("Добавьте содержимое на вкладке «HTML-код».")}
 								</p>
 							)}
 							{fields.preservedAttachments && (
 								<p className="mail-muted">
-									Вложения черновика сохранятся при отправке.
+									{t("Вложения черновика сохранятся при отправке.")}
 								</p>
 							)}
 							{files.length > 0 && (
@@ -539,7 +540,7 @@ export function MailComposer({
 											<button
 												type="button"
 												className="mail-icon"
-												aria-label={`Убрать ${file.name}`}
+												aria-label={t("Убрать {name}", { name: file.name })}
 												onClick={() =>
 													setFiles((current) =>
 														current.filter((item) => item.id !== id),
@@ -561,8 +562,8 @@ export function MailComposer({
 								<div className="mail-notice">
 									<p>
 										{fields.draftId
-											? "Закрыть редактор без сохранения изменений?"
-											: "Сохранить письмо как черновик?"}
+											? t("Закрыть редактор без сохранения изменений?")
+											: t("Сохранить письмо как черновик?")}
 									</p>
 									<div className="flex flex-wrap gap-2">
 										<button
@@ -570,21 +571,21 @@ export function MailComposer({
 											className="mail-button"
 											onClick={() => mutation.mutate("save")}
 										>
-											Сохранить
+											{t("Сохранить")}
 										</button>
 										<button
 											type="button"
 											className="mail-button"
 											onClick={onClose}
 										>
-											Закрыть без сохранения
+											{t("Закрыть без сохранения")}
 										</button>
 										<button
 											type="button"
 											className="mail-button"
 											onClick={() => setConfirmClose(false)}
 										>
-											Продолжить
+											{t("Продолжить")}
 										</button>
 									</div>
 								</div>
@@ -592,28 +593,28 @@ export function MailComposer({
 							<footer className="mail-compose-actions">
 								<button
 									type="submit"
-									title="Отправить (Ctrl+Enter)"
+									title={t("Отправить (Ctrl+Enter)")}
 									className="mail-button"
 									data-primary="true"
 								>
-									<Send size={14} /> Отправить
+									<Send size={14} /> {t("Отправить")}
 								</button>
 								<button
 									type="button"
 									className="mail-button"
-									aria-label="Сохранить черновик"
+									aria-label={t("Сохранить черновик")}
 									onClick={() => mutation.mutate("save")}
 								>
-									<span className="mail-draft-label">Сохранить черновик</span>
+									<span className="mail-draft-label">{t("Сохранить черновик")}</span>
 									<span className="mail-draft-short" aria-hidden="true">
-										В черновик
+										{t("В черновик")}
 									</span>
 								</button>
 								<button
 									type="button"
 									className="mail-icon"
-									title="Прикрепить файлы"
-									aria-label="Прикрепить файлы"
+									title={t("Прикрепить файлы")}
+									aria-label={t("Прикрепить файлы")}
 									onClick={() => fileInput.current?.click()}
 								>
 									<Paperclip size={17} />
@@ -623,11 +624,11 @@ export function MailComposer({
 										type="button"
 										className="mail-button mail-delete"
 										onClick={() => {
-											if (window.confirm("Удалить этот черновик из Gmail?"))
+											if (window.confirm(t("Удалить этот черновик из Gmail?")))
 												mutation.mutate("delete");
 										}}
 									>
-										Удалить черновик
+										{t("Удалить черновик")}
 									</button>
 								)}
 							</footer>
@@ -652,7 +653,7 @@ export function MailComposer({
 											2_500_000
 									) {
 										setError(
-											"Можно прикрепить до 8 непустых файлов общим размером до 2,5 МБ.",
+											t("Можно прикрепить до 8 непустых файлов общим размером до 2,5 МБ."),
 										);
 										return;
 									}

@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { Panel } from "@/features/operations/OperationsWorkspace";
 import { type MailGroup, mailService } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 
 type GroupChange =
 	| { kind: "save"; name: string; id?: string }
@@ -54,21 +55,21 @@ export function MailAccessGroups() {
 			change.mutate({ kind: "save", name: name.trim() });
 	};
 	return (
-		<Panel title="Группы доступа к почте">
+		<Panel title={t("Группы доступа к почте")}>
 			<div className="grid gap-3 p-4">
 				<p className="text-sm text-muted">
-					Выдайте ящик группе в окне «Доступ» у ящика. Новый сотрудник группы
-					сразу получает все её ящики, а отдельного человека можно исключить из
-					одного ящика.
+					{t(
+						"Выдайте ящик группе в окне «Доступ» у ящика. Новый сотрудник группы сразу получает все её ящики, а отдельного человека можно исключить из одного ящика.",
+					)}
 				</p>
 				<form className="flex flex-wrap gap-2" onSubmit={create}>
 					<label className="min-w-0 flex-1 basis-56">
-						<span className="sr-only">Название новой группы</span>
+						<span className="sr-only">{t("Название новой группы")}</span>
 						<input
 							className="ui-input w-full"
 							value={name}
 							maxLength={80}
-							placeholder="Например, VIP-команда"
+							placeholder={t("Например, VIP-команда")}
 							onChange={(event) => setName(event.target.value)}
 						/>
 					</label>
@@ -78,7 +79,7 @@ export function MailAccessGroups() {
 						disabled={!name.trim()}
 						loading={change.isPending && change.variables?.kind === "save"}
 					>
-						<Plus size={16} aria-hidden="true" /> Создать группу
+						<Plus size={16} aria-hidden="true" /> {t("Создать группу")}
 					</Button>
 				</form>
 				{change.error && (
@@ -87,21 +88,23 @@ export function MailAccessGroups() {
 					</p>
 				)}
 				{groups.isPending ? (
-					<LoadingState message="Загружаем группы…" />
+					<LoadingState message={t("Загружаем группы…")} />
 				) : groups.error ? (
 					<ErrorState
-						title="Не удалось загрузить группы"
+						title={t("Не удалось загрузить группы")}
 						description={groups.error.message}
 						onRetry={() => void groups.refetch()}
 						retrying={groups.isFetching}
 					/>
 				) : groups.data.groups.length === 0 ? (
 					<EmptyState
-						title="Групп пока нет"
-						description="Создайте группу, например «VIP-команда», и добавьте в неё сотрудников."
+						title={t("Групп пока нет")}
+						description={t(
+							"Создайте группу, например «VIP-команда», и добавьте в неё сотрудников.",
+						)}
 					/>
 				) : (
-					<ul className="mail-groups" aria-label="Группы доступа к почте">
+					<ul className="mail-groups" aria-label={t("Группы доступа к почте")}>
 						{groups.data.groups.map((group) => (
 							<MailGroupRow
 								key={group.id}
@@ -137,7 +140,8 @@ function MailGroupRow({
 					<UsersRound size={16} aria-hidden="true" />
 					<b>{group.name}</b>
 					<span className="text-muted">
-						{group.members.length} сотр. · {group.mailboxes.length} ящ.
+						{group.members.length} {t("сотр. ·")} {group.mailboxes.length}{" "}
+						{t("ящ.")}
 					</span>
 				</summary>
 				<div className="mail-group-body">
@@ -153,19 +157,19 @@ function MailGroupRow({
 						>
 							<input
 								className="ui-input min-w-0 flex-1"
-								aria-label="Новое название группы"
+								aria-label={t("Новое название группы")}
 								value={title}
 								maxLength={80}
 								onChange={(event) => setTitle(event.target.value)}
 							/>
 							<Button size="small" type="submit" disabled={busy}>
-								Сохранить
+								{t("Сохранить")}
 							</Button>
 						</form>
 					) : (
 						<div className="flex flex-wrap gap-2">
 							<Button size="small" onClick={() => setRenaming(true)}>
-								<Pencil size={14} aria-hidden="true" /> Переименовать
+								<Pencil size={14} aria-hidden="true" /> {t("Переименовать")}
 							</Button>
 							{deleting ? (
 								<>
@@ -175,14 +179,14 @@ function MailGroupRow({
 										disabled={busy}
 										onClick={() => onChange({ kind: "delete", id: group.id })}
 									>
-										Удалить группу и её доступы
+										{t("Удалить группу и её доступы")}
 									</Button>
 									<Button
 										size="small"
 										variant="ghost"
 										onClick={() => setDeleting(false)}
 									>
-										Отмена
+										{t("Отмена")}
 									</Button>
 								</>
 							) : (
@@ -191,13 +195,15 @@ function MailGroupRow({
 									variant="ghost"
 									onClick={() => setDeleting(true)}
 								>
-									<Trash2 size={14} aria-hidden="true" /> Удалить
+									<Trash2 size={14} aria-hidden="true" /> {t("Удалить")}
 								</Button>
 							)}
 						</div>
 					)}
 					{group.members.length === 0 ? (
-						<p className="text-sm text-muted">В группе пока нет сотрудников.</p>
+						<p className="text-sm text-muted">
+							{t("В группе пока нет сотрудников.")}
+						</p>
 					) : (
 						<ul className="mail-members">
 							{group.members.map((member) => (
@@ -209,7 +215,9 @@ function MailGroupRow({
 									<button
 										type="button"
 										className="mail-icon"
-										aria-label={`Убрать ${member.display_name || member.email} из группы`}
+										aria-label={t("Убрать {value} из группы", {
+											value: member.display_name || member.email,
+										})}
 										disabled={busy}
 										onClick={() =>
 											onChange({
@@ -238,13 +246,15 @@ function MailGroupRow({
 						<input
 							className="ui-input min-w-0 flex-1 basis-56"
 							type="email"
-							aria-label={`Почта сотрудника для группы ${group.name}`}
+							aria-label={t("Почта сотрудника для группы {name}", {
+								name: group.name,
+							})}
 							placeholder="account@example.com"
 							value={email}
 							onChange={(event) => setEmail(event.target.value)}
 						/>
 						<Button size="small" type="submit" disabled={!email.trim() || busy}>
-							<Plus size={14} aria-hidden="true" /> Добавить в группу
+							<Plus size={14} aria-hidden="true" /> {t("Добавить в группу")}
 						</Button>
 					</form>
 				</div>

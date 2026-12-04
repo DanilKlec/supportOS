@@ -18,13 +18,17 @@ import {
 	ticketTypes,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
+import { t } from "@/shared/i18n";
 
 const input = "ui-input w-full";
 
 /** Private note left in the chat or letter so colleagues see the ticket. */
 export function ticketNote(ticket: Ticket, typeName: string) {
 	return [
-		`Создан тикет ${ticketNumber(ticket.number)} · ${typeName}`,
+		t("Создан тикет {ticketNumber} · {typeName}", {
+			ticketNumber: ticketNumber(ticket.number),
+			typeName,
+		}),
 		ticket.title,
 	].join("\n");
 }
@@ -78,20 +82,27 @@ export function CreateTicketDialog({
 				await onCreated?.(ticket, type.name);
 			} catch {
 				showToast(
-					`Тикет ${ticketNumber(ticket.number)} создан, но заметку оставить не удалось.`,
+					t("Тикет {ticketNumber} создан, но заметку оставить не удалось.", {
+						ticketNumber: ticketNumber(ticket.number),
+					}),
 				);
 			}
 			return ticket;
 		},
 		onSuccess: (ticket) => {
-			showToast(`Создан тикет ${ticketNumber(ticket.number)} · ${type.name}`);
+			showToast(
+				t("Создан тикет {ticketNumber} · {name}", {
+					ticketNumber: ticketNumber(ticket.number),
+					name: type.name,
+				}),
+			);
 			void client.invalidateQueries({ queryKey: ["tickets"] });
 			onClose();
 		},
 	});
 	return (
 		<BaseModal
-			title="Новый тикет"
+			title={t("Новый тикет")}
 			size="lg"
 			onClose={onClose}
 			closeDisabled={create.isPending}
@@ -104,7 +115,7 @@ export function CreateTicketDialog({
 				}}
 			>
 				<div className="ticket-form-row">
-					<Field label="Тип">
+					<Field label={t("Тип")}>
 						<select
 							className={input}
 							value={typeId}
@@ -120,7 +131,7 @@ export function CreateTicketDialog({
 							))}
 						</select>
 					</Field>
-					<Field label="Приоритет">
+					<Field label={t("Приоритет")}>
 						<select
 							className={input}
 							value={priority || type.priority}
@@ -138,24 +149,25 @@ export function CreateTicketDialog({
 				</div>
 				{sameType.length > 0 && (
 					<p className="ticket-warning" role="status">
-						У игрока уже есть открытый тикет этого типа:{" "}
+						{t("У игрока уже есть открытый тикет этого типа:")}{" "}
 						{sameType
 							.map(
 								(ticket) =>
 									`${ticketNumber(ticket.number)} (${ticketStatuses[ticket.status]})`,
 							)
 							.join(", ")}
-						. Если это тот же запрос, допишите комментарий в нём на странице
-						«Тикеты».
+						{t(
+							". Если это тот же запрос, допишите комментарий в нём на странице «Тикеты».",
+						)}
 					</p>
 				)}
-				<Field label="Суть запроса">
+				<Field label={t("Суть запроса")}>
 					<input
 						className={input}
 						required
 						maxLength={200}
 						value={title}
-						placeholder="Например: игрок просит закрыть аккаунт"
+						placeholder={t("Например: игрок просит закрыть аккаунт")}
 						onChange={(event) => setTitle(event.target.value)}
 					/>
 				</Field>
@@ -170,7 +182,7 @@ export function CreateTicketDialog({
 									setFields({ ...fields, [field.id]: event.target.value })
 								}
 							>
-								<option value="">Не выбрано</option>
+								<option value="">{t("Не выбрано")}</option>
 								{field.options?.map((option) => (
 									<option key={option} value={option}>
 										{option}
@@ -190,7 +202,7 @@ export function CreateTicketDialog({
 					</Field>
 				))}
 				<div className="ticket-form-row">
-					<Field label="Логин игрока">
+					<Field label={t("Логин игрока")}>
 						<input
 							className={input}
 							maxLength={200}
@@ -200,7 +212,7 @@ export function CreateTicketDialog({
 							}
 						/>
 					</Field>
-					<Field label="Email игрока">
+					<Field label={t("Email игрока")}>
 						<input
 							className={input}
 							type="email"
@@ -212,7 +224,7 @@ export function CreateTicketDialog({
 						/>
 					</Field>
 				</div>
-				<Field label="Проект">
+				<Field label={t("Проект")}>
 					<input
 						className={input}
 						maxLength={200}
@@ -222,13 +234,13 @@ export function CreateTicketDialog({
 						}
 					/>
 				</Field>
-				<Field label="Подробности для команды">
+				<Field label={t("Подробности для команды")}>
 					<textarea
 						className={`${input} ticket-textarea`}
 						maxLength={8000}
 						rows={4}
 						value={details}
-						placeholder="Что именно хочет игрок, что уже уточнили"
+						placeholder={t("Что именно хочет игрок, что уже уточнили")}
 						onChange={(event) => setDetails(event.target.value)}
 					/>
 				</Field>
@@ -244,10 +256,10 @@ export function CreateTicketDialog({
 						disabled={create.isPending}
 						onClick={onClose}
 					>
-						Отмена
+						{t("Отмена")}
 					</Button>
 					<Button type="submit" variant="primary" disabled={create.isPending}>
-						{create.isPending ? "Создаём…" : "Создать тикет"}
+						{create.isPending ? t("Создаём…") : t("Создать тикет")}
 					</Button>
 				</div>
 			</form>

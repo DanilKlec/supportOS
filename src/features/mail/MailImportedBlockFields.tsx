@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { mailHtmlLimit, type MailBlock } from "../../../shared/mail-layout.js";
+import { t } from "@/shared/i18n";
+import { type MailBlock, mailHtmlLimit } from "../../../shared/mail-layout.js";
 import { editMailHtmlBlock } from "./mailLayoutImport";
 
 export function MailImportedBlockFields({
@@ -14,7 +15,7 @@ export function MailImportedBlockFields({
 		<div className="mail-block-fields">
 			<nav
 				className="mail-template-scopes"
-				aria-label="Режим редактирования HTML-блока"
+				aria-label={t("Режим редактирования HTML-блока")}
 			>
 				<button
 					type="button"
@@ -22,7 +23,7 @@ export function MailImportedBlockFields({
 					aria-pressed={!source}
 					onClick={() => setSource(false)}
 				>
-					Содержимое
+					{t("Содержимое")}
 				</button>
 				<button
 					type="button"
@@ -30,12 +31,12 @@ export function MailImportedBlockFields({
 					aria-pressed={source}
 					onClick={() => setSource(true)}
 				>
-					Код блока
+					{t("Код блока")}
 				</button>
 			</nav>
 			{source ? (
 				<label className="mail-field">
-					HTML блока
+					{t("HTML блока")}
 					<textarea
 						className="mail-html-source"
 						value={html}
@@ -67,7 +68,7 @@ function VisualHtmlFields({
 		<>
 			{draft.fields.length === 0 && (
 				<p className="mail-muted">
-					В этом блоке нет текста, ссылок или изображений для правки.
+					{t("В этом блоке нет текста, ссылок или изображений для правки.")}
 				</p>
 			)}
 			{draft.fields.slice(0, visible).map(({ label, kind, value }, index) => (
@@ -104,7 +105,7 @@ function VisualHtmlFields({
 					className="mail-button mail-add-link"
 					onClick={() => setVisible(visible + 20)}
 				>
-					Показать ещё поля
+					{t("Показать ещё поля")}
 				</button>
 			)}
 		</>

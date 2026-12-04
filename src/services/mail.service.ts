@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import type { MailLayout } from "../../shared/mail-layout.js";
 import { authenticatedFetch } from "./authenticated-fetch";
 
@@ -167,7 +168,7 @@ async function request<T>(
 	const result = await response.json().catch(() => ({}));
 	if (!response.ok)
 		throw Object.assign(
-			new Error(result.error ?? "Не удалось загрузить почту."),
+			new Error(result.error ?? t("Не удалось загрузить почту.")),
 			{ code: result.code, status: response.status, state: result.state },
 		);
 	return result;

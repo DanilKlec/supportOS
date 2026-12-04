@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ActionMenuPortal } from "@/components/ActionMenuPortal";
+import { t } from "@/shared/i18n";
 
 export function MailThreadActions({
 	labels,
@@ -59,18 +60,18 @@ export function MailThreadActions({
 	const spam = folder === "SPAM" || labels.includes("SPAM");
 	const actions = [
 		unread
-			? { id: "read", text: "Отметить прочитанным", Icon: MailCheck }
-			: { id: "unread", text: "Отметить непрочитанным", Icon: MailOpen },
+			? { id: "read", text: t("Отметить прочитанным"), Icon: MailCheck }
+			: { id: "unread", text: t("Отметить непрочитанным"), Icon: MailOpen },
 		trash
-			? { id: "untrash", text: "Восстановить из корзины", Icon: RotateCcw }
+			? { id: "untrash", text: t("Восстановить из корзины"), Icon: RotateCcw }
 			: inbox
-				? { id: "archive", text: "В архив", Icon: Archive }
-				: { id: "inbox", text: "Во входящие", Icon: Inbox },
+				? { id: "archive", text: t("В архив"), Icon: Archive }
+				: { id: "inbox", text: t("Во входящие"), Icon: Inbox },
 		spam
-			? { id: "unspam", text: "Не спам", Icon: ShieldCheck }
-			: { id: "spam", text: "В спам", Icon: ShieldAlert, danger: true },
+			? { id: "unspam", text: t("Не спам"), Icon: ShieldCheck }
+			: { id: "spam", text: t("В спам"), Icon: ShieldAlert, danger: true },
 		...(!trash
-			? [{ id: "trash", text: "В корзину", Icon: Trash2, danger: true }]
+			? [{ id: "trash", text: t("В корзину"), Icon: Trash2, danger: true }]
 			: []),
 	];
 	return (
@@ -78,9 +79,9 @@ export function MailThreadActions({
 			<button
 				type="button"
 				className="mail-icon mail-star-button"
-				aria-label="Пометить письмо"
+				aria-label={t("Пометить письмо")}
 				aria-pressed={starred}
-				title={starred ? "Снять отметку" : "Пометить письмо"}
+				title={starred ? t("Снять отметку") : t("Пометить письмо")}
 				disabled={busy}
 				onClick={() => onAction(starred ? "unstar" : "star")}
 			>
@@ -94,8 +95,8 @@ export function MailThreadActions({
 				ref={trigger}
 				type="button"
 				className="mail-icon"
-				aria-label="Действия с перепиской"
-				title="Действия с перепиской"
+				aria-label={t("Действия с перепиской")}
+				title={t("Действия с перепиской")}
 				aria-haspopup="menu"
 				aria-expanded={open}
 				disabled={busy && !open}

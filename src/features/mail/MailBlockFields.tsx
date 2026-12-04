@@ -1,32 +1,33 @@
 import { Plus, X } from "lucide-react";
 import { useId } from "react";
+import { t } from "@/shared/i18n";
 import type { MailBlock, MailBlockType } from "../../../shared/mail-layout.js";
 
 const mainFields: Partial<Record<MailBlockType, string>> = {
-	brand: "Название бренда",
-	hero: "Заголовок обложки",
-	offer: "Заголовок карточки",
-	signature: "Имя в подписи",
-	footer: "Текст подвала",
-	heading: "Текст заголовка",
-	text: "Текст блока",
-	image: "Описание картинки",
-	button: "Текст кнопки",
+	brand: t("Название бренда"),
+	hero: t("Заголовок обложки"),
+	offer: t("Заголовок карточки"),
+	signature: t("Имя в подписи"),
+	footer: t("Текст подвала"),
+	heading: t("Текст заголовка"),
+	text: t("Текст блока"),
+	image: t("Описание картинки"),
+	button: t("Текст кнопки"),
 };
 
 const urlFields: Partial<Record<MailBlockType, string>> = {
-	brand: "Логотип",
-	hero: "Изображение или GIF обложки",
-	offer: "Иллюстрация карточки",
-	signature: "Изображение подписи",
-	image: "Ссылка на картинку или GIF",
-	button: "Ссылка кнопки",
+	brand: t("Логотип"),
+	hero: t("Изображение или GIF обложки"),
+	offer: t("Иллюстрация карточки"),
+	signature: t("Изображение подписи"),
+	image: t("Ссылка на картинку или GIF"),
+	button: t("Ссылка кнопки"),
 };
 
 const alignmentOptions = [
-	["left", "Слева"],
-	["center", "По центру"],
-	["right", "Справа"],
+	["left", t("Слева")],
+	["center", t("По центру")],
+	["right", t("Справа")],
 ] as const;
 
 export function MailLayoutSelect<T extends string>({
@@ -74,7 +75,7 @@ export function MailBlockFields({
 	if (type === "space")
 		return (
 			<MailLayoutSelect
-				label="Высота отступа"
+				label={t("Высота отступа")}
 				value={block.spaceHeight ?? "small"}
 				options={[
 					["small", "20 px"],
@@ -91,7 +92,7 @@ export function MailBlockFields({
 		<div className="mail-block-fields">
 			{(type === "hero" || type === "offer" || type === "brand") && (
 				<label className="mail-field">
-					{type === "brand" ? "Слоган" : "Надзаголовок"}
+					{type === "brand" ? t("Слоган") : t("Надзаголовок")}
 					<input
 						value={block.eyebrow ?? ""}
 						maxLength={100}
@@ -120,7 +121,7 @@ export function MailBlockFields({
 			</label>
 			{type === "hero" && (
 				<label className="mail-field">
-					Акцентная строка
+					{t("Акцентная строка")}
 					<input
 						value={block.accentLine ?? ""}
 						maxLength={100}
@@ -131,8 +132,8 @@ export function MailBlockFields({
 			{(type === "hero" || type === "offer" || type === "signature") && (
 				<label className="mail-field">
 					{type === "signature"
-						? "Должность и контакты"
-						: "Дополнительный текст"}
+						? t("Должность и контакты")
+						: t("Дополнительный текст")}
 					<textarea
 						rows={3}
 						maxLength={1200}
@@ -157,41 +158,41 @@ export function MailBlockFields({
 			{type !== "image" && (
 				<div className="mail-layout-fields-row">
 					<MailLayoutSelect
-						label="Выравнивание"
+						label={t("Выравнивание")}
 						value={block.align ?? "left"}
 						options={alignmentOptions}
 						onChange={(align) => onChange({ align })}
 					/>
 					{type === "hero" && (
 						<MailLayoutSelect
-							label="Высота обложки"
+							label={t("Высота обложки")}
 							value={block.heroHeight ?? "regular"}
 							options={[
-								["compact", "Компактная"],
-								["regular", "Средняя"],
-								["tall", "Высокая"],
+								["compact", t("Компактная")],
+								["regular", t("Средняя")],
+								["tall", t("Высокая")],
 							]}
 							onChange={(heroHeight) => onChange({ heroHeight })}
 						/>
 					)}
 					{type === "button" && (
 						<MailLayoutSelect
-							label="Ширина кнопки"
+							label={t("Ширина кнопки")}
 							value={block.buttonWidth ?? "auto"}
 							options={[
-								["auto", "По тексту"],
-								["full", "На всю ширину"],
+								["auto", t("По тексту")],
+								["full", t("На всю ширину")],
 							]}
 							onChange={(buttonWidth) => onChange({ buttonWidth })}
 						/>
 					)}
 					{type === "offer" && (
 						<MailLayoutSelect
-							label="Изображение в карточке"
+							label={t("Изображение в карточке")}
 							value={block.offerImagePlacement ?? "left"}
 							options={[
-								["left", "Слева от текста"],
-								["above", "Над текстом"],
+								["left", t("Слева от текста")],
+								["above", t("Над текстом")],
 							]}
 							onChange={(offerImagePlacement) =>
 								onChange({ offerImagePlacement })
@@ -203,18 +204,18 @@ export function MailBlockFields({
 			{type === "hero" && (
 				<div className="mail-layout-fields-row">
 					<MailLayoutSelect
-						label="Фокус изображения"
+						label={t("Фокус изображения")}
 						value={block.imagePosition ?? "right"}
 						options={alignmentOptions}
 						onChange={(imagePosition) => onChange({ imagePosition })}
 					/>
 					<MailLayoutSelect
-						label="Затемнение изображения"
+						label={t("Затемнение изображения")}
 						value={block.shade ?? "medium"}
 						options={[
-							["none", "Без затемнения"],
-							["medium", "Среднее"],
-							["strong", "Сильное"],
+							["none", t("Без затемнения")],
+							["medium", t("Среднее")],
+							["strong", t("Сильное")],
 						]}
 						onChange={(shade) => onChange({ shade })}
 					/>
@@ -222,11 +223,11 @@ export function MailBlockFields({
 			)}
 			{type === "button" && (
 				<MailLayoutSelect
-					label="Форма кнопки"
+					label={t("Форма кнопки")}
 					value={block.buttonShape ?? "rounded"}
 					options={[
-						["rounded", "Скруглённая"],
-						["pill", "Овальная"],
+						["rounded", t("Скруглённая")],
+						["pill", t("Овальная")],
 					]}
 					onChange={(buttonShape) => onChange({ buttonShape })}
 				/>
@@ -257,7 +258,7 @@ function FooterLinks({
 			{[0, 1, 2].slice(0, links.length).map((slot) => (
 				<div className="mail-layout-footer-link" key={slot}>
 					<label className="mail-field">
-						{`Текст ссылки ${slot + 1}`}
+						{t("Текст ссылки {value}", { value: slot + 1 })}
 						<input
 							maxLength={80}
 							value={links[slot].text}
@@ -265,7 +266,7 @@ function FooterLinks({
 						/>
 					</label>
 					<label className="mail-field">
-						{`Адрес ссылки ${slot + 1}`}
+						{t("Адрес ссылки {value}", { value: slot + 1 })}
 						<input
 							type="url"
 							maxLength={2048}
@@ -277,7 +278,7 @@ function FooterLinks({
 					<button
 						type="button"
 						className="mail-icon mail-delete"
-						aria-label={`Удалить ссылку ${slot + 1}`}
+						aria-label={t("Удалить ссылку {value}", { value: slot + 1 })}
 						onClick={() => onChange(links.filter((_, i) => i !== slot))}
 					>
 						<X size={15} />
@@ -290,7 +291,7 @@ function FooterLinks({
 					className="mail-button mail-add-link"
 					onClick={() => onChange([...links, { text: "", url: "" }])}
 				>
-					<Plus size={14} aria-hidden="true" /> Добавить ссылку
+					<Plus size={14} aria-hidden="true" /> {t("Добавить ссылку")}
 				</button>
 			)}
 		</div>

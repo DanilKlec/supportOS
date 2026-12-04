@@ -23,6 +23,7 @@ import { MailAccessEditor } from "./MailAccessEditor";
 import { MailAccessGroups } from "./MailAccessGroups";
 import { MailboxIconFields, MailboxMark } from "./MailboxIcon";
 import "./mail.css";
+import { localeTag, t } from "@/shared/i18n";
 
 const oauthSessionKey = "supportos:mail:oauth";
 type MailDialogMode = "connect" | "access" | "icon";
@@ -90,7 +91,9 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 			pending.state !== params.get("mail_state")
 		) {
 			setReturnError(
-				"Подключение не завершено. Нажмите «Подключить Gmail», чтобы повторить вход.",
+				t(
+					"Подключение не завершено. Нажмите «Подключить Gmail», чтобы повторить вход.",
+				),
 			);
 			return;
 		}
@@ -129,25 +132,25 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 					{returnError || finish.error?.message}
 				</p>
 			)}
-			{finish.isPending && <LoadingState message="Подключаем Gmail…" />}
+			{finish.isPending && <LoadingState message={t("Подключаем Gmail…")} />}
 			{finish.data && canConnect && (
 				<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-3">
 					<output className="min-w-0 break-words text-sm">
-						Подключён ящик {finish.data.address}
+						{t("Подключён ящик")} {finish.data.address}
 					</output>
 					<Button
 						size="small"
 						onClick={() => setDialog({ mode: "access", box: finish.data })}
 					>
-						Настроить доступ
+						{t("Настроить доступ")}
 					</Button>
 				</div>
 			)}
 			<Panel
 				title={
 					list.data?.configured
-						? `Подключённые ящики · ${boxes.length}`
-						: "Подключённые ящики"
+						? t("Подключённые ящики · {length}", { length: boxes.length })
+						: t("Подключённые ящики")
 				}
 				aside={
 					canConnect && (
@@ -155,10 +158,13 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 							{boxes.length > 0 && (
 								<Button
 									loading={health.isPending}
-									title="Спросить Google, работает ли доступ к каждому ящику"
+									title={t(
+										"Спросить Google, работает ли доступ к каждому ящику",
+									)}
 									onClick={() => health.mutate()}
 								>
-									<ShieldCheck size={16} aria-hidden="true" /> Проверить ящики
+									<ShieldCheck size={16} aria-hidden="true" />{" "}
+									{t("Проверить ящики")}
 								</Button>
 							)}
 							<Button
@@ -170,7 +176,7 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 									setDialog({ mode: "connect" });
 								}}
 							>
-								<Plus size={16} aria-hidden="true" /> Подключить Gmail
+								<Plus size={16} aria-hidden="true" /> {t("Подключить Gmail")}
 							</Button>
 						</div>
 					)
@@ -182,8 +188,18 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 							{health.data.mailboxes.every(
 								({ auth_status }) => auth_status === "ok",
 							)
-								? `Все ящики работают: ${health.data.mailboxes.length}.`
-								: `Проверено ящиков: ${health.data.mailboxes.length}. Нужно переподключить: ${health.data.mailboxes.filter(({ auth_status }) => auth_status === "reconnect").length}.`}
+								? t("Все ящики работают: {length}.", {
+										length: health.data.mailboxes.length,
+									})
+								: t(
+										"Проверено ящиков: {length}. Нужно переподключить: {length2}.",
+										{
+											length: health.data.mailboxes.length,
+											length2: health.data.mailboxes.filter(
+												({ auth_status }) => auth_status === "reconnect",
+											).length,
+										},
+									)}
 						</output>
 					)}
 					{health.error && (
@@ -195,38 +211,44 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 						<div role="alert" className="mail-auth-alert">
 							<TriangleAlert size={16} aria-hidden="true" />
 							<p>
-								Google закрыл доступ к{" "}
-								{broken.length === 1 ? "ящику" : `${broken.length} ящикам`}. Так
-								бывает после смены пароля, сброса или включения 2FA, или если
-								разрешение SupportOS удалили в аккаунте Google. Нажмите
-								«Переподключить» и войдите в ящик заново.
+								{t("Google закрыл доступ к")}{" "}
+								{broken.length === 1
+									? t("ящику")
+									: t("{length} ящикам", { length: broken.length })}
+								{t(
+									". Так бывает после смены пароля, сброса или включения 2FA, или если разрешение SupportOS удалили в аккаунте Google. Нажмите «Переподключить» и войдите в ящик заново.",
+								)}
 							</p>
 						</div>
 					)}
 					{list.isPending ? (
-						<LoadingState message="Загружаем почтовые ящики…" />
+						<LoadingState message={t("Загружаем почтовые ящики…")} />
 					) : list.error ? (
 						<ErrorState
-							title="Не удалось загрузить ящики"
+							title={t("Не удалось загрузить ящики")}
 							description={list.error.message}
 							onRetry={() => void list.refetch()}
 							retrying={list.isFetching}
 						/>
 					) : !list.data?.configured ? (
 						<EmptyState
-							title="Подключение Gmail ожидает настройки"
-							description="Для добавления ящиков нужны настройки Google OAuth на сервере."
+							title={t("Подключение Gmail ожидает настройки")}
+							description={t(
+								"Для добавления ящиков нужны настройки Google OAuth на сервере.",
+							)}
 						/>
 					) : boxes.length === 0 ? (
 						<EmptyState
-							title="Нет подключённых ящиков"
-							description="Подключите первый рабочий адрес, чтобы выдать сотрудникам доступ."
+							title={t("Нет подключённых ящиков")}
+							description={t(
+								"Подключите первый рабочий адрес, чтобы выдать сотрудникам доступ.",
+							)}
 						/>
 					) : (
 						<>
 							<div className="flex flex-wrap items-center gap-2">
 								<label className="relative block w-full max-w-sm">
-									<span className="sr-only">Найти почтовый ящик</span>
+									<span className="sr-only">{t("Найти почтовый ящик")}</span>
 									<Search
 										className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
 										size={16}
@@ -237,40 +259,43 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 										className="ui-input w-full pl-9"
 										value={search}
 										onChange={(event) => setSearch(event.target.value)}
-										placeholder="Найти по адресу"
+										placeholder={t("Найти по адресу")}
 									/>
 								</label>
 								{departments.length > 0 && (
 									<label className="block">
-										<span className="sr-only">Отдел</span>
+										<span className="sr-only">{t("Отдел")}</span>
 										<select
 											className="ui-input"
 											value={department}
 											onChange={(event) => setDepartment(event.target.value)}
 										>
-											<option value="">Все отделы</option>
+											<option value="">{t("Все отделы")}</option>
 											{departments.map(({ id, name }) => (
 												<option key={id} value={id}>
 													{name}
 												</option>
 											))}
-											<option value="none">Без отдела</option>
+											<option value="none">{t("Без отдела")}</option>
 										</select>
 									</label>
 								)}
 								<span className="text-sm text-muted">
 									{results.length === boxes.length
-										? `Ящиков: ${boxes.length}`
-										: `Показано ${results.length} из ${boxes.length}`}
+										? t("Ящиков: {length}", { length: boxes.length })
+										: t("Показано {length} из {length2}", {
+												length: results.length,
+												length2: boxes.length,
+											})}
 								</span>
 							</div>
 							{results.length === 0 ? (
 								<p className="py-4 text-sm text-muted">
-									Ящики не найдены. Измените поиск или отдел.
+									{t("Ящики не найдены. Измените поиск или отдел.")}
 								</p>
 							) : (
 								<ul
-									aria-label="Подключённые ящики"
+									aria-label={t("Подключённые ящики")}
 									className="mt-3 divide-y divide-border"
 								>
 									{results.map((box) => (
@@ -297,11 +322,15 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 														className="mail-auth-badge"
 														title={
 															box.auth_failed_at
-																? `Доступ закрыт ${new Date(box.auth_failed_at).toLocaleString("ru-RU")}`
+																? t("Доступ закрыт {value}", {
+																		value: new Date(
+																			box.auth_failed_at,
+																		).toLocaleString(localeTag()),
+																	})
 																: undefined
 														}
 													>
-														Нужно переподключить
+														{t("Нужно переподключить")}
 													</span>
 												)}
 											</div>
@@ -309,17 +338,21 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 												<div className="flex flex-wrap gap-2">
 													<Button
 														size="small"
-														aria-label={`Настроить значок ${box.address}`}
+														aria-label={t("Настроить значок {address}", {
+															address: box.address,
+														})}
 														onClick={() => setDialog({ mode: "icon", box })}
 													>
-														<Image size={14} aria-hidden="true" /> Значок
+														<Image size={14} aria-hidden="true" /> {t("Значок")}
 													</Button>
 													<Button
 														size="small"
-														aria-label={`Доступ к ${box.address}`}
+														aria-label={t("Доступ к {address}", {
+															address: box.address,
+														})}
 														onClick={() => setDialog({ mode: "access", box })}
 													>
-														<Users size={14} aria-hidden="true" /> Доступ
+														<Users size={14} aria-hidden="true" /> {t("Доступ")}
 													</Button>
 													<Button
 														size="small"
@@ -328,10 +361,12 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 																? "primary"
 																: "ghost"
 														}
-														aria-label={`Переподключить ${box.address}`}
+														aria-label={t("Переподключить {address}", {
+															address: box.address,
+														})}
 														onClick={() => setDialog({ mode: "connect", box })}
 													>
-														Переподключить
+														{t("Переподключить")}
 													</Button>
 												</div>
 											)}
@@ -406,18 +441,18 @@ function MailAdministration({
 	const busy = connect.isPending || saveIcon.isPending || preparingIcon;
 	const title =
 		mode === "icon"
-			? "Значок ящика"
+			? t("Значок ящика")
 			: mode === "access"
-				? "Доступ к ящику"
+				? t("Доступ к ящику")
 				: box
-					? "Переподключить Gmail"
-					: "Подключить Gmail";
+					? t("Переподключить Gmail")
+					: t("Подключить Gmail");
 	const error = mode === "icon" ? saveIcon.error : connect.error;
 	return (
 		<dialog
 			ref={modal}
 			className="mail-modal mail-admin-dialog"
-			aria-label={mode === "connect" ? "Подключение Gmail" : title}
+			aria-label={mode === "connect" ? t("Подключение Gmail") : title}
 			onCancel={(event) => {
 				event.preventDefault();
 				onClose();
@@ -431,7 +466,7 @@ function MailAdministration({
 				<button
 					type="button"
 					className="mail-icon"
-					aria-label="Закрыть настройки почты"
+					aria-label={t("Закрыть настройки почты")}
 					onClick={onClose}
 				>
 					<X size={17} />
@@ -449,7 +484,7 @@ function MailAdministration({
 				>
 					{mode === "connect" && (
 						<label className="mail-field">
-							Рабочий адрес
+							{t("Рабочий адрес")}
 							<input
 								ref={input}
 								type="email"
@@ -471,9 +506,9 @@ function MailAdministration({
 					/>
 					{mode === "connect" && (
 						<p className="mail-muted">
-							Войдите в рабочий ящик на странице Google. Если Google запросит
-							двухэтапную проверку (2FA), администратор вводит код или
-							подтверждает вход там же.
+							{t(
+								"Войдите в рабочий ящик на странице Google. Если Google запросит двухэтапную проверку (2FA), администратор вводит код или подтверждает вход там же.",
+							)}
 						</p>
 					)}
 					{error && (
@@ -488,10 +523,10 @@ function MailAdministration({
 						disabled={busy}
 					>
 						{mode === "icon" ? (
-							"Сохранить значок"
+							t("Сохранить значок")
 						) : (
 							<>
-								<ExternalLink size={15} /> Продолжить в Google
+								<ExternalLink size={15} /> {t("Продолжить в Google")}
 							</>
 						)}
 					</button>
