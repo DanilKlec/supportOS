@@ -396,7 +396,7 @@ export function BindViewer() {
 		<div className="bind-viewer flex min-h-0 flex-1 flex-col">
 			<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto">
 				<div
-					className={`mx-auto w-full ${contentWidthClass} px-4 py-5 pb-28 sm:px-6 md:px-8 md:py-7 md:pb-8`}
+					className={`mx-auto w-full ${contentWidthClass} px-4 pt-3 pb-28 sm:px-6 md:px-8 md:pt-4 md:pb-8`}
 				>
 					<div className="bind-context">
 						<nav
