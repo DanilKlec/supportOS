@@ -1,7 +1,7 @@
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
-import { addressOf, completeGoogle, composeRaw, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
+import { addressOf, completeGoogle, composeRaw, forgetMailboxToken, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
 import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
@@ -92,8 +92,10 @@ async function accessMailbox(env, actor, admin, mailboxId) {
  */
 export async function recordMailboxAuth(env, mailbox, ok) {
 	const status = ok ? 'ok' : 'reconnect';
-	const known = authMarks.get(mailbox.id) ?? mailbox.auth_status ?? 'ok';
+	// The row was just read, so its status is the truth; the memo only covers rows read without it.
+	const known = mailbox.auth_status ?? authMarks.get(mailbox.id) ?? 'ok';
 	if (known === status) return;
+	mailbox.auth_status = status;
 	authMarks.set(mailbox.id, status);
 	if (authMarks.size > 500) authMarks.delete(authMarks.keys().next().value);
 	try {
@@ -101,9 +103,16 @@ export async function recordMailboxAuth(env, mailbox, ok) {
 			? { auth_status: 'ok', auth_failed_at: null }
 			: { auth_status: 'reconnect', auth_failed_at: new Date().toISOString() }, 'PATCH');
 	} catch (error) {
+		mailbox.auth_status = known;
 		authMarks.delete(mailbox.id);
 		console.error('Mailbox auth status failed', error.storageCode ?? error.name);
 	}
+}
+
+/** Gmail refused the mailbox's access token: Google revoked it, so ask for a new one next time. */
+async function mailboxRevoked(env, mailbox) {
+	forgetMailboxToken(mailbox.id);
+	await recordMailboxAuth(env, mailbox, false);
 }
 
 async function mailboxAccessToken(env, cfg, mailbox, options) {
@@ -112,7 +121,7 @@ async function mailboxAccessToken(env, cfg, mailbox, options) {
 		await recordMailboxAuth(env, mailbox, true);
 		return token;
 	} catch (error) {
-		if (error.code === 'reconnect') await recordMailboxAuth(env, mailbox, false);
+		if (error.code === 'reconnect') await mailboxRevoked(env, mailbox);
 		throw error;
 	}
 }
@@ -216,16 +225,22 @@ function folderPage(env, cfg, box, url) {
 // Inbox page of one mailbox for the shared queue. One cheap probe per poll:
 // the page is read again only when the newest inbox message changed.
 async function queueRows(env, cfg, box) {
+	const recent = queuePages.get(box.id);
+	// Many agents poll the same mailboxes: one probe per mailbox every 15 seconds is enough for all of them.
+	if (recent?.version === box.encrypted_token && Date.now() - recent.probedAt < 15_000) return recent.rows;
 	const token = await mailboxAccessToken(env, cfg, box);
 	const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
 	const probe = await g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id)');
 	const latest = probe.messages?.[0]?.id ?? '';
 	const cached = queuePages.get(box.id);
-	if (cached?.version === box.encrypted_token && cached.latest === latest && Date.now() - cached.at < 120_000) return cached.rows;
+	if (cached?.version === box.encrypted_token && cached.latest === latest && Date.now() - cached.at < 120_000) {
+		cached.probedAt = Date.now();
+		return cached.rows;
+	}
 	const { rows } = await folder(env, box.id, g, new URL('http://localhost/?label=INBOX'), false);
 	const page = rows.filter((row) => !row.draftId).map((row) => ({ ...row, boxId: box.id }));
 	if (!cached && queuePages.size >= 300) queuePages.delete(queuePages.keys().next().value);
-	queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, at: Date.now() });
+	queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, at: Date.now(), probedAt: Date.now() });
 	return page;
 }
 
@@ -285,6 +300,7 @@ function unreadSnapshot(env, cfg, mailbox) {
 			return entry.previous;
 		} catch (error) {
 			const reconnect = error.code === 'reconnect';
+			if (reconnect) await mailboxRevoked(env, mailbox);
 			entry.expires = Date.now() + (reconnect ? 75_000 : 15_000);
 			return { id: mailbox.id, unread: null, reconnect };
 		}
@@ -323,6 +339,8 @@ export default async function handler(req, res) {
 	res.setHeader('Content-Type', 'application/json; charset=utf-8');
 	res.setHeader('X-Content-Type-Options', 'nosniff');
 	const send = (status, data) => { res.statusCode = status; return res.end(JSON.stringify(data)); };
+	let currentBox;
+	let currentEnv;
 	try {
 		const url = new URL(req.url ?? '/', 'http://localhost');
 		const action = url.searchParams.get('action') ?? 'list';
@@ -338,6 +356,7 @@ export default async function handler(req, res) {
 			throw mailError('Подключение Gmail ещё не настроено на сервере.', 503);
 		}
 		const env = config();
+		currentEnv = env;
 		const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});
 		if (action === 'list') return send(200, { configured: true, admin, canManageFolders, mailboxes: await accessMailboxes(env, user.id, admin) });
 		if (action === 'oauth-start') {
@@ -398,6 +417,7 @@ export default async function handler(req, res) {
 					return await queueRows(env, cfg, mailbox);
 				} catch (error) {
 					failed.push(mailbox.id);
+					if (error.code === 'reconnect') await mailboxRevoked(env, mailbox);
 					if (error.status !== 401 && error.status !== 403) console.error('Mail queue page failed', error.status ?? error.name);
 					return [];
 				}
@@ -409,6 +429,7 @@ export default async function handler(req, res) {
 			return send(200, { rows, failed });
 		}
 		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'));
+		currentBox = box;
 		if (action === 'import-template-html') return send(200, importTemplateHtml(body.html));
 		if (templateActions.has(action)) return send(200, await mailTemplates(env, box.id, user.id, action, url.searchParams, body));
 		if (action === 'members') return send(200, await mailboxAccess(env, box.id));
@@ -621,6 +642,7 @@ export default async function handler(req, res) {
 		}
 		return send(404, { error: 'Неизвестное действие.' });
 	} catch (error) {
+		if (error.code === 'reconnect' && currentBox && currentEnv) await mailboxRevoked(currentEnv, currentBox);
 		return send(error.status ?? 502, { error: error.status ? error.message : 'Почтовый сервис временно недоступен.', code: error.code, ...(error.state ? { state: error.state } : {}) });
 	}
 }

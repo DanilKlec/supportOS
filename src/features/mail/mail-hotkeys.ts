@@ -54,7 +54,9 @@ function clickable(root: ParentNode, selector: string) {
  * Returns false when nothing on screen fits.
  */
 export function runMailHotkey(root: HTMLElement, action: MailHotkey) {
-	if (dialogOpen()) return false;
+	// Never act behind a dialog or an open letter editor: a shortcut there could replace the draft.
+	if (dialogOpen() || document.querySelector("dialog[open], .mail-overlay"))
+		return false;
 	if (action === "next" || action === "previous") {
 		const rows = [
 			...root.querySelectorAll<HTMLButtonElement>(".mail-list .mail-row"),
