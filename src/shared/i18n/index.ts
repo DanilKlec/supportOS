@@ -107,6 +107,14 @@ export function translateMessage(message: string): string {
 	return currentLocale === "en" ? (dictionary[message] ?? message) : message;
 }
 
+/**
+ * Display text for a value that comes as data (server meta, shared constants):
+ * translated on an exact dictionary match, the value itself otherwise.
+ */
+export function tv<T extends string | null | undefined>(value: T): T {
+	return (typeof value === "string" ? translateMessage(value) : value) as T;
+}
+
 const ruPlural = new Intl.PluralRules("ru-RU");
 const enPlural = new Intl.PluralRules("en-US");
 

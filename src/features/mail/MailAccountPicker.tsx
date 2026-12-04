@@ -1,6 +1,7 @@
 import { ChevronDown, Search, ShieldAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Mailbox, MailStats } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import { MailboxMark } from "./MailboxIcon";
 import { MailFolderCount } from "./MailFolderTree";
 
@@ -67,14 +68,14 @@ export function MailAccountPicker({
 
 	return (
 		<div ref={container} className="mail-account-switch">
-			<nav className="mail-account-rail" aria-label="Ящики">
+			<nav className="mail-account-rail" aria-label={t("Ящики")}>
 				<div className="mail-account-rail-heading">
 					<button
 						type="button"
 						className="mail-icon"
 						ref={searchTrigger}
-						aria-label="Найти почтовый ящик"
-						title="Найти почтовый ящик"
+						aria-label={t("Найти почтовый ящик")}
+						title={t("Найти почтовый ящик")}
 						aria-expanded={open === "search"}
 						aria-controls={open === "search" ? id : undefined}
 						disabled={!mailboxes.length}
@@ -89,8 +90,8 @@ export function MailAccountPicker({
 						const unread = status?.unread ?? 0;
 						const label = [
 							box.address,
-							unread > 0 && `Непрочитанных: ${unread}`,
-							status?.reconnect && "Нужно переподключить",
+							unread > 0 && t("Непрочитанных: {unread}", { unread }),
+							status?.reconnect && t("Нужно переподключить"),
 						]
 							.filter(Boolean)
 							.join(" · ");
@@ -132,7 +133,7 @@ export function MailAccountPicker({
 				type="button"
 				ref={mobileTrigger}
 				className="mail-account-trigger"
-				aria-label="Почтовый ящик"
+				aria-label={t("Почтовый ящик")}
 				aria-describedby={`${id}-active`}
 				aria-expanded={open === "mobile"}
 				aria-controls={open === "mobile" ? id : undefined}
@@ -141,7 +142,7 @@ export function MailAccountPicker({
 			>
 				<MailboxMark address={active?.address ?? ""} icon={active?.icon} />
 				<span className="mail-account-caption">
-					<strong>Ящики</strong>
+					<strong>{t("Ящики")}</strong>
 					<span id={`${id}-active`} className="sr-only">
 						{active?.address}
 					</span>
@@ -151,7 +152,7 @@ export function MailAccountPicker({
 			{open && (
 				<section
 					id={id}
-					aria-label="Выбор почтового ящика"
+					aria-label={t("Выбор почтового ящика")}
 					className="mail-account-options"
 					data-mode={open}
 					onKeyDown={(event) => {
@@ -166,8 +167,8 @@ export function MailAccountPicker({
 							<input
 								ref={searchInput}
 								type="search"
-								aria-label="Найти ящик"
-								placeholder="Найти ящик"
+								aria-label={t("Найти ящик")}
+								placeholder={t("Найти ящик")}
 								value={search}
 								onChange={(event) => setSearch(event.target.value)}
 							/>
@@ -188,7 +189,9 @@ export function MailAccountPicker({
 													? [
 															box.address,
 															status?.unread &&
-																`Непрочитанных: ${status.unread}`,
+																t("Непрочитанных: {unread}", {
+																	unread: status.unread,
+																}),
 														]
 															.filter(Boolean)
 															.join(" · ")
@@ -205,7 +208,7 @@ export function MailAccountPicker({
 											{status?.reconnect && (
 												<ShieldAlert
 													size={14}
-													aria-label="Нужно переподключить"
+													aria-label={t("Нужно переподключить")}
 												/>
 											)}
 											<MailFolderCount count={status?.unread} />
@@ -215,7 +218,9 @@ export function MailAccountPicker({
 							})}
 						</ul>
 					) : (
-						<output className="mail-picker-empty">Ящики не найдены</output>
+						<output className="mail-picker-empty">
+							{t("Ящики не найдены")}
+						</output>
 					)}
 				</section>
 			)}

@@ -9,13 +9,14 @@ import {
 	mailService,
 } from "@/services/mail.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { localeTag, t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { labelPalette } from "./MailFolderTree";
 import { MailProjectEditor, type MailProjectFolder } from "./MailProjectEditor";
 
 const emptyProjects: MailProjectFolder[] = [];
 const emptyDepartments: MailDepartment[] = [];
-const number = new Intl.NumberFormat("ru");
+const number = new Intl.NumberFormat(localeTag());
 
 function isProject(value: unknown): value is MailProjectFolder {
 	if (!value || typeof value !== "object") return false;
@@ -58,7 +59,7 @@ export function useMailProjects(
 		client.invalidateQueries({ queryKey: ["mail", "list"] });
 	const failed = (error: unknown) =>
 		showToast(
-			error instanceof Error ? error.message : "Не удалось сохранить отдел.",
+			error instanceof Error ? error.message : t("Не удалось сохранить отдел."),
 		);
 	const save = (folder: MailProjectFolder) =>
 		mailService.saveDepartment(folder).then(refresh).catch(failed);
@@ -160,14 +161,14 @@ export function MailProjectFolders({
 	};
 
 	return (
-		<aside className="mail-project-rail" aria-label="Отделы">
+		<aside className="mail-project-rail" aria-label={t("Отделы")}>
 			{canManage && (
 				<div className="mail-project-rail-heading">
 					<button
 						type="button"
 						className="mail-icon mail-project-add"
-						aria-label="Создать отдел"
-						title="Создать отдел"
+						aria-label={t("Создать отдел")}
+						title={t("Создать отдел")}
 						onClick={() => setEditing({})}
 					>
 						<FolderPlus size={18} aria-hidden="true" />
@@ -176,8 +177,8 @@ export function MailProjectFolders({
 						<button
 							type="button"
 							className="mail-icon"
-							aria-label="Управление отделами"
-							title="Управление отделами"
+							aria-label={t("Управление отделами")}
+							title={t("Управление отделами")}
 							onClick={() => setManaging(true)}
 						>
 							<FolderCog size={18} aria-hidden="true" />
@@ -187,13 +188,13 @@ export function MailProjectFolders({
 			)}
 			<nav
 				className="mail-project-shortcuts supportos-scroll"
-				aria-label="Список отделов"
+				aria-label={t("Список отделов")}
 			>
 				<button
 					type="button"
 					className="mail-project-shortcut"
-					aria-label="Все ящики"
-					title="Все ящики"
+					aria-label={t("Все ящики")}
+					title={t("Все ящики")}
 					aria-pressed={selected === null}
 					data-active={selected === null}
 					onClick={() => {
@@ -201,7 +202,7 @@ export function MailProjectFolders({
 					}}
 				>
 					<span className="mail-project-mark" aria-hidden="true">
-						Все
+						{t("Все")}
 					</span>
 				</button>
 				{(sorted.length && groups.has("")
@@ -209,7 +210,7 @@ export function MailProjectFolders({
 					: sorted
 				).map((folder) => {
 					const key = folder?.id ?? "";
-					const name = folder?.name ?? "Без отдела";
+					const name = folder?.name ?? t("Без отдела");
 					const statuses = (groups.get(key) ?? []).map(({ id }) =>
 						statusByMailbox.get(id),
 					);
@@ -219,9 +220,12 @@ export function MailProjectFolders({
 					);
 					const reconnect = statuses.some((status) => status?.reconnect);
 					const hint = unread
-						? `${name} · ${number.format(unread)} непрочитанных`
+						? t("{name} · {format} непрочитанных", {
+								name,
+								format: number.format(unread),
+							})
 						: reconnect
-							? `${name} · нужно переподключить ящик`
+							? t("{name} · нужно переподключить ящик", { name })
 							: name;
 					return (
 						<button
@@ -239,7 +243,9 @@ export function MailProjectFolders({
 							{folder ? (
 								<ProjectMark folder={folder} />
 							) : (
-								<span className="mail-project-unassigned">Без отдела</span>
+								<span className="mail-project-unassigned">
+									{t("Без отдела")}
+								</span>
 							)}
 							{unread > 0 ? (
 								<span className="mail-project-badge" aria-hidden="true">
@@ -265,8 +271,8 @@ export function MailProjectFolders({
 					<button
 						type="button"
 						className="mail-icon"
-						aria-label="Настроить отдел"
-						title={`Настроить отдел «${project.name}»`}
+						aria-label={t("Настроить отдел")}
+						title={t("Настроить отдел «{name}»", { name: project.name })}
 						onClick={() => setEditing({ folder: project })}
 					>
 						<Pencil size={17} aria-hidden="true" />
@@ -275,7 +281,7 @@ export function MailProjectFolders({
 			)}
 			{canManage && managing && (
 				<BaseModal
-					title="Управление отделами"
+					title={t("Управление отделами")}
 					onClose={() => setManaging(false)}
 				>
 					<ul className="mail-project-management">
@@ -283,7 +289,9 @@ export function MailProjectFolders({
 							<li key={folder.id}>
 								<button
 									type="button"
-									aria-label={`Редактировать отдел «${folder.name}»`}
+									aria-label={t("Редактировать отдел «{name}»", {
+										name: folder.name,
+									})}
 									onClick={() => {
 										setManaging(false);
 										setEditing({ folder });

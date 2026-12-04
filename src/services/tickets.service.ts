@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import type {
 	TicketPriority,
 	TicketStatus,
@@ -110,7 +111,7 @@ async function request<T>(
 	const result = await response.json().catch(() => ({}));
 	if (!response.ok)
 		throw Object.assign(
-			new Error(result.error ?? "Не удалось загрузить тикеты."),
+			new Error(result.error ?? t("Не удалось загрузить тикеты.")),
 			{ status: response.status, code: result.code },
 		);
 	return result;

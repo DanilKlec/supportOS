@@ -1,6 +1,7 @@
 import { ImagePlus, Mail } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import type { MailboxIcon } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import { labelPalette } from "./MailFolderTree";
 
 function fallbackTone(address: string) {
@@ -61,13 +62,13 @@ export function MailboxMark({
 
 async function thumbnail(file: File) {
 	if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000)
-		throw new Error("Выберите PNG, JPEG или WebP до 5 МБ.");
+		throw new Error(t("Выберите PNG, JPEG или WebP до 5 МБ."));
 	const image = await createImageBitmap(file);
 	try {
 		const canvas = document.createElement("canvas");
 		canvas.width = canvas.height = 36;
 		const context = canvas.getContext("2d");
-		if (!context) throw new Error("Не удалось подготовить значок.");
+		if (!context) throw new Error(t("Не удалось подготовить значок."));
 		const side = Math.min(image.width, image.height);
 		context.drawImage(
 			image,
@@ -103,14 +104,14 @@ export function MailboxIconFields({
 	const icon = value ?? { text: "", tone: fallbackTone(address) };
 	return (
 		<fieldset className="mail-icon-editor" disabled={busy}>
-			<legend>Значок ящика</legend>
+			<legend>{t("Значок ящика")}</legend>
 			<div className="mail-icon-editor-main">
 				<MailboxMark address={address} icon={icon} />
 				<label className="mail-field">
-					Буквы или цифры
+					{t("Буквы или цифры")}
 					<input
 						type="text"
-						placeholder="Авто"
+						placeholder={t("Авто")}
 						value={icon.text}
 						onChange={(event) =>
 							update({
@@ -125,7 +126,7 @@ export function MailboxIconFields({
 					/>
 				</label>
 				<fieldset className="mail-icon-colors">
-					<legend>Цвет</legend>
+					<legend>{t("Цвет")}</legend>
 					{labelPalette.map((color, tone) => (
 						<button
 							type="button"
@@ -140,8 +141,8 @@ export function MailboxIconFields({
 					<input
 						type="color"
 						className="mail-custom-icon-color"
-						aria-label="Свой RGB-цвет"
-						title="Свой RGB-цвет"
+						aria-label={t("Свой RGB-цвет")}
+						title={t("Свой RGB-цвет")}
 						value={
 							icon.color ??
 							labelPalette[icon.tone]?.backgroundColor ??
@@ -154,7 +155,7 @@ export function MailboxIconFields({
 			<div className="mail-icon-editor-actions">
 				<label className="mail-button">
 					<ImagePlus size={15} aria-hidden="true" />{" "}
-					{icon.image ? "Заменить логотип" : "Загрузить логотип"}
+					{icon.image ? t("Заменить логотип") : t("Загрузить логотип")}
 					<input
 						className="sr-only"
 						type="file"
@@ -171,7 +172,7 @@ export function MailboxIconFields({
 								setError(
 									error instanceof Error && error.name === "Error"
 										? error.message
-										: "Не удалось открыть изображение.",
+										: t("Не удалось открыть изображение."),
 								);
 							} finally {
 								setBusy(false);
@@ -185,7 +186,7 @@ export function MailboxIconFields({
 						className="mail-button"
 						onClick={() => update({ ...icon, image: undefined })}
 					>
-						Убрать логотип
+						{t("Убрать логотип")}
 					</button>
 				)}
 				{value && (
@@ -194,7 +195,7 @@ export function MailboxIconFields({
 						className="mail-button"
 						onClick={() => update(null)}
 					>
-						Сбросить
+						{t("Сбросить")}
 					</button>
 				)}
 			</div>

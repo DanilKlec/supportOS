@@ -9,11 +9,12 @@ import {
 	type MailThreadStatus,
 	mailService,
 } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 
 export const mailStatusLabels: Record<MailThreadStatus, string> = {
-	open: "Открыто",
-	pending: "Ждём клиента",
-	closed: "Закрыто",
+	open: t("Открыто"),
+	pending: t("Ждём клиента"),
+	closed: t("Закрыто"),
 };
 
 /** "Name <email>" → the player's email and name. */
@@ -93,14 +94,14 @@ export function MailThreadOwner({
 	const mine = Boolean(userId) && state.assignee?.id === userId;
 	const expected = state.assignee?.id ?? null;
 	return (
-		<div className="mail-owner" role="group" aria-label="Работа с письмом">
+		<div className="mail-owner" role="group" aria-label={t("Работа с письмом")}>
 			<span className="mail-owner-who" data-mine={mine}>
 				<UserRound size={13} aria-hidden="true" />
 				{state.assignee
 					? mine
-						? "Письмо ведёте вы"
-						: `Ведёт: ${state.assignee.name}`
-					: "Без исполнителя"}
+						? t("Письмо ведёте вы")
+						: t("Ведёт: {name}", { name: state.assignee.name })
+					: t("Без исполнителя")}
 			</span>
 			{!mine && (
 				<button
@@ -111,7 +112,7 @@ export function MailThreadOwner({
 					disabled={change.isPending}
 					onClick={() => change.mutate({ assignee: "me", expected })}
 				>
-					{state.assignee ? "Забрать себе" : "Взять в работу"}
+					{state.assignee ? t("Забрать себе") : t("Взять в работу")}
 				</button>
 			)}
 			{picking ? (
@@ -120,7 +121,7 @@ export function MailThreadOwner({
 					// biome-ignore lint/a11y/noAutofocus: the list opens on the agent's own click
 					autoFocus
 					value=""
-					aria-label="Передать письмо"
+					aria-label={t("Передать письмо")}
 					onBlur={() => setPicking(false)}
 					onChange={(event) => {
 						const value = event.target.value;
@@ -134,37 +135,39 @@ export function MailThreadOwner({
 				>
 					<option value="">
 						{assignees.isPending
-							? "Загружаем сотрудников…"
+							? t("Загружаем сотрудников…")
 							: assignees.error
-								? "Не удалось загрузить список"
-								: "Кому передать"}
+								? t("Не удалось загрузить список")
+								: t("Кому передать")}
 					</option>
 					{assignees.data?.assignees
 						.filter(({ id }) => id !== state.assignee?.id)
 						.map(({ id, name }) => (
 							<option key={id} value={id}>
-								{id === userId ? `${name} (вы)` : name}
+								{id === userId ? t("{name} (вы)", { name }) : name}
 							</option>
 						))}
-					{state.assignee && <option value="none">Снять исполнителя</option>}
+					{state.assignee && (
+						<option value="none">{t("Снять исполнителя")}</option>
+					)}
 				</select>
 			) : (
 				<button
 					type="button"
 					className="mail-button"
 					data-mail-hotkey="transfer"
-					title="Передать коллеге (Alt + T)"
+					title={t("Передать коллеге (Alt + T)")}
 					disabled={change.isPending}
 					onClick={() => setPicking(true)}
 				>
-					Передать
+					{t("Передать")}
 				</button>
 			)}
 			<select
 				className="mail-owner-select"
 				value={state.status}
 				disabled={change.isPending}
-				aria-label="Статус письма"
+				aria-label={t("Статус письма")}
 				onChange={(event) =>
 					change.mutate({ status: event.target.value as MailThreadStatus })
 				}
@@ -180,10 +183,10 @@ export function MailThreadOwner({
 					type="button"
 					className="mail-button"
 					data-mail-hotkey="ticket"
-					title="Создать тикет для команды (Alt + K)"
+					title={t("Создать тикет для команды (Alt + K)")}
 					onClick={() => setTicketOpen(true)}
 				>
-					<TicketIcon size={13} aria-hidden="true" /> Тикет
+					<TicketIcon size={13} aria-hidden="true" /> {t("Тикет")}
 				</button>
 			)}
 			{ticket && ticketOpen && (

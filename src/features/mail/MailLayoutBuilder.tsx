@@ -20,12 +20,13 @@ import {
 	Type,
 } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
+import { t } from "@/shared/i18n";
 import {
 	defaultMailLayout,
-	mailHtmlLimit,
 	type MailBlock,
 	type MailBlockType,
 	type MailLayout,
+	mailHtmlLimit,
 	renderMailLayout,
 } from "../../../shared/mail-layout.js";
 import { MailBlockFields, MailLayoutSelect } from "./MailBlockFields";
@@ -33,33 +34,33 @@ import { MailHtmlPreview } from "./MailHtmlPreview";
 import { MailImportedBlockFields } from "./MailImportedBlockFields";
 
 const colors = [
-	["background", "Внешний фон"],
-	["paper", "Фон письма"],
-	["foreground", "Текст"],
-	["accent", "Акцент"],
+	["background", t("Внешний фон")],
+	["paper", t("Фон письма")],
+	["foreground", t("Текст")],
+	["accent", t("Акцент")],
 ] as const;
 
 const palettes = [
-	{ label: "Светлая", colors: ["#eef2f7", "#ffffff", "#172238", "#394cc9"] },
-	{ label: "Графит", colors: ["#101419", "#1a222a", "#f0f4f7", "#a7c5ff"] },
-	{ label: "Изумруд", colors: ["#071211", "#10221d", "#eaf6ef", "#80e5ab"] },
-	{ label: "Слива", colors: ["#120a1b", "#25162f", "#fcf1ff", "#df9cf5"] },
-	{ label: "Золото", colors: ["#13100d", "#24201a", "#fff4df", "#e7c284"] },
+	{ label: t("Светлая"), colors: ["#eef2f7", "#ffffff", "#172238", "#394cc9"] },
+	{ label: t("Графит"), colors: ["#101419", "#1a222a", "#f0f4f7", "#a7c5ff"] },
+	{ label: t("Изумруд"), colors: ["#071211", "#10221d", "#eaf6ef", "#80e5ab"] },
+	{ label: t("Слива"), colors: ["#120a1b", "#25162f", "#fcf1ff", "#df9cf5"] },
+	{ label: t("Золото"), colors: ["#13100d", "#24201a", "#fff4df", "#e7c284"] },
 ] as const;
 
 const blockOptions = {
-	brand: { title: "Бренд", Icon: Type },
-	hero: { title: "Обложка", Icon: LayoutTemplate },
-	offer: { title: "Карточка", Icon: RectangleHorizontal },
-	signature: { title: "Подпись", Icon: PenLine },
-	footer: { title: "Подвал", Icon: SquareStack },
-	heading: { title: "Заголовок", Icon: Heading },
-	text: { title: "Текст", Icon: Text },
-	image: { title: "Картинка / GIF", Icon: Image },
-	button: { title: "Кнопка", Icon: MousePointer2 },
-	divider: { title: "Линия", Icon: Minus },
-	space: { title: "Отступ", Icon: Plus },
-	html: { title: "HTML-блок", Icon: FileCode2 },
+	brand: { title: t("Бренд"), Icon: Type },
+	hero: { title: t("Обложка"), Icon: LayoutTemplate },
+	offer: { title: t("Карточка"), Icon: RectangleHorizontal },
+	signature: { title: t("Подпись"), Icon: PenLine },
+	footer: { title: t("Подвал"), Icon: SquareStack },
+	heading: { title: t("Заголовок"), Icon: Heading },
+	text: { title: t("Текст"), Icon: Text },
+	image: { title: t("Картинка / GIF"), Icon: Image },
+	button: { title: t("Кнопка"), Icon: MousePointer2 },
+	divider: { title: t("Линия"), Icon: Minus },
+	space: { title: t("Отступ"), Icon: Plus },
+	html: { title: t("HTML-блок"), Icon: FileCode2 },
 };
 
 export function MailLayoutBuilder({
@@ -113,13 +114,13 @@ export function MailLayoutBuilder({
 					ref={jumpToPreview}
 					onClick={() => previewPane.current?.focus()}
 				>
-					<Monitor size={15} aria-hidden="true" /> К предпросмотру
+					<Monitor size={15} aria-hidden="true" /> {t("К предпросмотру")}
 				</button>
 				<details className="mail-layout-appearance" ref={importPanel}>
-					<summary>Вставить HTML</summary>
+					<summary>{t("Вставить HTML")}</summary>
 					<div className="mail-layout-appearance-content">
 						<label className="mail-field">
-							HTML для импорта
+							{t("HTML для импорта")}
 							<textarea
 								className="mail-html-source"
 								placeholder="<table>…</table>"
@@ -144,14 +145,17 @@ export function MailLayoutBuilder({
 									.catch(() => {});
 							}}
 						>
-							{importing ? "Импортируем…" : "Добавить HTML в письмо"}
+							{importing ? t("Импортируем…") : t("Добавить HTML в письмо")}
 						</button>
 					</div>
 				</details>
 				<details className="mail-layout-appearance" open>
-					<summary>Оформление письма</summary>
+					<summary>{t("Оформление письма")}</summary>
 					<div className="mail-layout-appearance-content">
-						<fieldset className="mail-layout-palettes" aria-label="Палитры">
+						<fieldset
+							className="mail-layout-palettes"
+							aria-label={t("Палитры")}
+						>
 							{palettes.map(({ label, colors: palette }) => {
 								const [background, paper, foreground, accent] = palette;
 								return (
@@ -196,7 +200,7 @@ export function MailLayoutBuilder({
 							))}
 						</div>
 						<label className="mail-field">
-							Фоновое изображение или GIF
+							{t("Фоновое изображение или GIF")}
 							<input
 								type="url"
 								inputMode="url"
@@ -210,11 +214,11 @@ export function MailLayoutBuilder({
 						</label>
 						<div className="mail-layout-fields-row">
 							<MailLayoutSelect
-								label="Рамка письма"
+								label={t("Рамка письма")}
 								value={layout.frame ?? "builder"}
 								options={[
-									["builder", "Оформление конструктора"],
-									["source", "Исходная вёрстка"],
+									["builder", t("Оформление конструктора")],
+									["source", t("Исходная вёрстка")],
 								]}
 								onChange={(frame) =>
 									onChange({
@@ -224,22 +228,22 @@ export function MailLayoutBuilder({
 								}
 							/>
 							<MailLayoutSelect
-								label="Расположение фона"
+								label={t("Расположение фона")}
 								value={layout.backgroundPlacement ?? "outer"}
 								options={[
-									["outer", "Вокруг письма"],
-									["canvas", "За содержимым"],
+									["outer", t("Вокруг письма")],
+									["canvas", t("За содержимым")],
 								]}
 								onChange={(backgroundPlacement) =>
 									onChange({ ...layout, backgroundPlacement })
 								}
 							/>
 							<MailLayoutSelect
-								label="Шрифт заголовков"
+								label={t("Шрифт заголовков")}
 								value={layout.headingFont ?? "sans"}
 								options={[
-									["sans", "Без засечек"],
-									["serif", "С засечками"],
+									["sans", t("Без засечек")],
+									["serif", t("С засечками")],
 								]}
 								onChange={(headingFont) => onChange({ ...layout, headingFont })}
 							/>
@@ -247,7 +251,7 @@ export function MailLayoutBuilder({
 					</div>
 				</details>
 				<fieldset className="mail-layout-tools">
-					<legend>Добавить блок</legend>
+					<legend>{t("Добавить блок")}</legend>
 					{Object.entries(blockOptions).map(([type, { title, Icon }]) => (
 						<button
 							key={type}
@@ -259,7 +263,7 @@ export function MailLayoutBuilder({
 						</button>
 					))}
 				</fieldset>
-				<ol className="mail-layout-blocks" aria-label="Блоки письма">
+				<ol className="mail-layout-blocks" aria-label={t("Блоки письма")}>
 					{layout.blocks.map((block, index) => {
 						const { title, Icon } = blockOptions[block.type];
 						const editable = block.type !== "divider";
@@ -293,7 +297,7 @@ export function MailLayoutBuilder({
 									<button
 										type="button"
 										className="mail-icon"
-										aria-label={`Поднять блок ${index + 1}`}
+										aria-label={t("Поднять блок {value}", { value: index + 1 })}
 										disabled={index === 0}
 										onClick={() => move(index, -1)}
 									>
@@ -302,7 +306,9 @@ export function MailLayoutBuilder({
 									<button
 										type="button"
 										className="mail-icon"
-										aria-label={`Опустить блок ${index + 1}`}
+										aria-label={t("Опустить блок {value}", {
+											value: index + 1,
+										})}
 										disabled={index === layout.blocks.length - 1}
 										onClick={() => move(index, 1)}
 									>
@@ -311,7 +317,7 @@ export function MailLayoutBuilder({
 									<button
 										type="button"
 										className="mail-icon mail-delete"
-										aria-label={`Удалить блок ${index + 1}`}
+										aria-label={t("Удалить блок {value}", { value: index + 1 })}
 										onClick={() =>
 											onChange({
 												...layout,
@@ -343,21 +349,21 @@ export function MailLayoutBuilder({
 			</div>
 			<section
 				className="mail-layout-preview"
-				aria-label="Предпросмотр конструктора"
+				aria-label={t("Предпросмотр конструктора")}
 				ref={previewPane}
 				tabIndex={-1}
 			>
 				<div className="mail-layout-preview-header">
-					<h4>Предпросмотр</h4>
+					<h4>{t("Предпросмотр")}</h4>
 					<fieldset
 						className="mail-layout-preview-modes"
-						aria-label="Размер предпросмотра"
+						aria-label={t("Размер предпросмотра")}
 					>
 						<button
 							type="button"
 							className="mail-icon"
-							aria-label="Широкий экран"
-							title="Широкий экран"
+							aria-label={t("Широкий экран")}
+							title={t("Широкий экран")}
 							aria-pressed={!mobile}
 							onClick={() => setMobile(false)}
 						>
@@ -366,8 +372,8 @@ export function MailLayoutBuilder({
 						<button
 							type="button"
 							className="mail-icon"
-							aria-label="Мобильный экран"
-							title="Мобильный экран"
+							aria-label={t("Мобильный экран")}
+							title={t("Мобильный экран")}
 							aria-pressed={mobile}
 							onClick={() => setMobile(true)}
 						>
@@ -385,7 +391,7 @@ export function MailLayoutBuilder({
 					</div>
 				) : (
 					<p className="mail-layout-empty">
-						Добавьте блок и заполните его, чтобы увидеть письмо.
+						{t("Добавьте блок и заполните его, чтобы увидеть письмо.")}
 					</p>
 				)}
 				<button
@@ -393,7 +399,7 @@ export function MailLayoutBuilder({
 					className="mail-button mail-layout-jump"
 					onClick={() => jumpToPreview.current?.focus()}
 				>
-					<ArrowUp size={15} aria-hidden="true" /> К редактору
+					<ArrowUp size={15} aria-hidden="true" /> {t("К редактору")}
 				</button>
 			</section>
 		</div>

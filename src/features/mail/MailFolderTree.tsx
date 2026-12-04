@@ -1,15 +1,16 @@
 import { ChevronRight, Folder, FolderOpen, Inbox, Pencil } from "lucide-react";
 import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
 import type { MailLabel, MailLabelColor } from "@/services/mail.service";
+import { localeTag, t } from "@/shared/i18n";
 
 export const labelPalette: (MailLabelColor & { name: string })[] = [
-	{ name: "Синий", backgroundColor: "#a4c2f4", textColor: "#0d3472" },
-	{ name: "Фиолетовый", backgroundColor: "#d0bcf1", textColor: "#41236d" },
-	{ name: "Зелёный", backgroundColor: "#89d3b2", textColor: "#0b4f30" },
-	{ name: "Розовый", backgroundColor: "#fbc8d9", textColor: "#711a36" },
-	{ name: "Янтарный", backgroundColor: "#ffd6a2", textColor: "#7a4706" },
-	{ name: "Бирюзовый", backgroundColor: "#98d7e4", textColor: "#0d3b44" },
-	{ name: "Красный", backgroundColor: "#efa093", textColor: "#8a1c0a" },
+	{ name: t("Синий"), backgroundColor: "#a4c2f4", textColor: "#0d3472" },
+	{ name: t("Фиолетовый"), backgroundColor: "#d0bcf1", textColor: "#41236d" },
+	{ name: t("Зелёный"), backgroundColor: "#89d3b2", textColor: "#0b4f30" },
+	{ name: t("Розовый"), backgroundColor: "#fbc8d9", textColor: "#711a36" },
+	{ name: t("Янтарный"), backgroundColor: "#ffd6a2", textColor: "#7a4706" },
+	{ name: t("Бирюзовый"), backgroundColor: "#98d7e4", textColor: "#0d3b44" },
+	{ name: t("Красный"), backgroundColor: "#efa093", textColor: "#8a1c0a" },
 ];
 
 export function labelStyle(label: MailLabel): CSSProperties {
@@ -31,7 +32,7 @@ export function MailLabelChip({ label }: { label: MailLabel }) {
 	);
 }
 
-const countFormat = new Intl.NumberFormat("ru");
+const countFormat = new Intl.NumberFormat(localeTag());
 
 export function MailFolderCount({
 	count,
@@ -41,7 +42,7 @@ export function MailFolderCount({
 	drafts?: boolean;
 }) {
 	if (!count || count < 1) return null;
-	const label = drafts ? "Черновиков" : "Непрочитанных";
+	const label = drafts ? t("Черновиков") : t("Непрочитанных");
 	return (
 		<b
 			className="mail-folder-count"
@@ -106,7 +107,7 @@ export function MailFolderTree({
 	const matches = filter
 		? labels.filter(({ name }) => name.toLocaleLowerCase().includes(filter))
 		: [];
-	const offerInbox = inbox && (!filter || "входящие".includes(filter));
+	const offerInbox = inbox && (!filter || t("входящие").includes(filter));
 
 	const render = (nodes: Map<string, Node>): ReactNode[] =>
 		[...nodes.values()].map((node) => {
@@ -127,7 +128,7 @@ export function MailFolderTree({
 								type="button"
 								className="mail-folder-expand"
 								aria-expanded={open}
-								aria-label={`${open ? "Свернуть" : "Раскрыть"} папку ${path}`}
+								aria-label={t("{value} папку {path}", { value: open ? t("Свернуть") : t("Раскрыть"), path })}
 								onClick={toggle}
 							>
 								<ChevronRight size={14} aria-hidden="true" />
@@ -151,7 +152,7 @@ export function MailFolderTree({
 							{label && counts && <MailFolderCount count={counts[label.id]} />}
 						</button>
 						{onEdit && label?.type === "user" && (
-							<button type="button" className="mail-icon" title={`Изменить папку «${path}»`} onClick={() => onEdit(label)}>
+							<button type="button" className="mail-icon" title={t("Изменить папку «{path}»", { path })} onClick={() => onEdit(label)}>
 								<Pencil size={14} aria-hidden="true" />
 							</button>
 						)}
@@ -174,7 +175,7 @@ export function MailFolderTree({
 						onClick={() => onSelect("INBOX")}
 					>
 						<Inbox size={16} aria-hidden="true" />
-						<span>Входящие</span>
+						<span>{t("Входящие")}</span>
 						{counts && <MailFolderCount count={counts.INBOX} />}
 					</button>
 				</li>
@@ -198,7 +199,7 @@ export function MailFolderTree({
 					))
 				: render(tree)}
 			{filter && !offerInbox && !matches.length && (
-				<li className="mail-picker-empty">Папки не найдены</li>
+				<li className="mail-picker-empty">{t("Папки не найдены")}</li>
 			)}
 		</ul>
 	);

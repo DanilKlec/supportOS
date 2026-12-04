@@ -5,6 +5,7 @@ import {
 	publishNotifications,
 } from "@/features/notifications/notification-feed";
 import { mailService } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useMailNotificationPreference } from "./useMailNotificationPreference";
 
@@ -55,7 +56,7 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 					source: "mail",
 					mailboxId: status.id,
 					address: mailbox.address,
-					title: "Новое входящее письмо",
+					title: t("Новое входящее письмо"),
 					stamp: new Date(now).toISOString(),
 				});
 			}

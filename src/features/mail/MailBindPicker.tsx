@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Bind } from "@/entities/bind";
+import { t } from "@/shared/i18n";
 import {
 	getBindTitle,
 	preferUsedBinds,
@@ -61,14 +62,14 @@ export function MailBindPicker({
 		onInsert(content);
 	};
 	return (
-		<div className="mail-bind-picker" role="dialog" aria-label="Бинды">
+		<div className="mail-bind-picker" role="dialog" aria-label={t("Бинды")}>
 			<div className="mail-bind-search">
 				<input
 					// biome-ignore lint/a11y/noAutofocus: the picker opens on the agent's own shortcut or click
 					autoFocus
 					value={query}
-					placeholder="Найти бинд"
-					aria-label="Найти бинд"
+					placeholder={t("Найти бинд")}
+					aria-label={t("Найти бинд")}
 					aria-controls="mail-bind-list"
 					onChange={(event) => {
 						setQuery(event.target.value);
@@ -98,7 +99,7 @@ export function MailBindPicker({
 				{languages.length > 1 && (
 					<select
 						className="mail-owner-select"
-						aria-label="Язык бинда"
+						aria-label={t("Язык бинда")}
 						value={language}
 						onChange={(event) => setLanguage(event.target.value)}
 					>
@@ -128,7 +129,7 @@ export function MailBindPicker({
 				</ul>
 			) : (
 				<p className="mail-bind-empty">
-					{all.length ? "Ничего не найдено" : "Биндов пока нет"}
+					{all.length ? t("Ничего не найдено") : t("Биндов пока нет")}
 				</p>
 			)}
 		</div>

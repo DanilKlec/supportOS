@@ -11,6 +11,7 @@ import { useState } from "react";
 import { depositTags, totalDepositFrom } from "@/features/chatwoot/chat-tags";
 import { mailService } from "@/services/mail.service";
 import { ticketsService } from "@/services/tickets.service";
+import { t, tv } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import { ticketNumber, ticketStatuses } from "../../../shared/ticket-types.js";
@@ -60,7 +61,7 @@ export function MailPlayerCard({
 	const openTickets = tickets.data?.tickets ?? [];
 	const canChats = canAccessPage(access, "/inbox");
 	return (
-		<section className="mail-player" aria-label="Карточка игрока">
+		<section className="mail-player" aria-label={t("Карточка игрока")}>
 			<button
 				type="button"
 				className="mail-player-summary"
@@ -70,24 +71,28 @@ export function MailPlayerCard({
 				<UserRound size={14} aria-hidden="true" />
 				<span className="mail-player-name">{name}</span>
 				{contact?.login && (
-					<span className="mail-player-chip">Логин {contact.login}</span>
+					<span className="mail-player-chip">
+						{t("Логин")} {contact.login}
+					</span>
 				)}
 				{deposit && (
-					<span className="mail-player-chip">Депозиты {deposit}</span>
+					<span className="mail-player-chip">
+						{t("Депозиты")} {deposit}
+					</span>
 				)}
 				{contact?.blocked && (
 					<span className="mail-player-chip" data-tone="danger">
-						Заблокирован в чатах
+						{t("Заблокирован в чатах")}
 					</span>
 				)}
 				{openTickets.length > 0 && (
 					<span className="mail-player-chip" data-tone="accent">
 						<TicketIcon size={12} aria-hidden="true" />
-						Открытых тикетов: {openTickets.length}
+						{t("Открытых тикетов:")} {openTickets.length}
 					</span>
 				)}
 				{card.isPending && (
-					<span className="mail-player-muted">Ищем в чатах…</span>
+					<span className="mail-player-muted">{t("Ищем в чатах…")}</span>
 				)}
 				<ChevronDown
 					size={14}
@@ -102,28 +107,28 @@ export function MailPlayerCard({
 						<dd>{email}</dd>
 						{contact?.phone && (
 							<>
-								<dt>Телефон</dt>
+								<dt>{t("Телефон")}</dt>
 								<dd>{contact.phone}</dd>
 							</>
 						)}
 						{deposits.length > 0 && (
 							<>
-								<dt>Теги депозитов</dt>
+								<dt>{t("Теги депозитов")}</dt>
 								<dd>{deposits.join(" · ")}</dd>
 							</>
 						)}
 					</dl>
 					{card.data && !card.data.chats && (
-						<p className="mail-player-muted">Чаты не подключены.</p>
+						<p className="mail-player-muted">{t("Чаты не подключены.")}</p>
 					)}
 					{card.data?.unavailable && (
 						<p className="mail-player-muted">
-							Чаты сейчас не ответили, данные игрока появятся позже.
+							{t("Чаты сейчас не ответили, данные игрока появятся позже.")}
 						</p>
 					)}
 					{card.data?.chats && !card.data.unavailable && !contact && (
 						<p className="mail-player-muted">
-							В чатах нет контакта с этим email.
+							{t("В чатах нет контакта с этим email.")}
 						</p>
 					)}
 					{card.error && (
@@ -132,7 +137,10 @@ export function MailPlayerCard({
 						</p>
 					)}
 					{openTickets.length > 0 && (
-						<ul className="mail-player-tickets" aria-label="Открытые тикеты">
+						<ul
+							className="mail-player-tickets"
+							aria-label={t("Открытые тикеты")}
+						>
 							{openTickets.map((ticket) => (
 								<li key={ticket.id}>
 									<button
@@ -140,8 +148,8 @@ export function MailPlayerCard({
 										disabled={!ticket.title}
 										title={
 											ticket.title
-												? "Открыть тикет"
-												: "Тикет другой команды, открыть его может она"
+												? t("Открыть тикет")
+												: t("Тикет другой команды, открыть его может она")
 										}
 										onClick={() =>
 											void navigate({
@@ -151,7 +159,7 @@ export function MailPlayerCard({
 										}
 									>
 										{ticketNumber(ticket.number)} ·{" "}
-										{ticketStatuses[ticket.status]}
+										{tv(ticketStatuses[ticket.status])}
 										{ticket.title ? ` · ${ticket.title}` : ""}
 									</button>
 								</li>
@@ -165,7 +173,7 @@ export function MailPlayerCard({
 								className="mail-button"
 								onClick={() => onLetters(email)}
 							>
-								<History size={13} aria-hidden="true" /> Письма игрока
+								<History size={13} aria-hidden="true" /> {t("Письма игрока")}
 							</button>
 						)}
 						{canChats && (
@@ -179,7 +187,8 @@ export function MailPlayerCard({
 									})
 								}
 							>
-								<MessagesSquare size={13} aria-hidden="true" /> Чаты игрока
+								<MessagesSquare size={13} aria-hidden="true" />{" "}
+								{t("Чаты игрока")}
 							</button>
 						)}
 					</div>

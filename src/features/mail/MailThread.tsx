@@ -14,12 +14,13 @@ import {
 	type MailRow,
 	mailService,
 } from "@/services/mail.service";
+import { localeTag, t } from "@/shared/i18n";
 import { emptyMailDraft } from "./MailComposer";
 import { MailHtmlPreview, plainFromMailPreview } from "./MailHtmlPreview";
 import { MailPlayerCard } from "./MailPlayerCard";
 import { MailThreadOwner } from "./MailThreadOwner";
 
-const formatter = new Intl.DateTimeFormat("ru", {
+const formatter = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "medium",
 	timeStyle: "short",
 });
@@ -35,11 +36,15 @@ export function plainMailBody(message: MailMessage) {
 function MailBody({ message }: { message: MailMessage }) {
 	if (message.html)
 		return (
-			<MailHtmlPreview html={message.html} title="Содержимое письма" reading />
+			<MailHtmlPreview
+				html={message.html}
+				title={t("Содержимое письма")}
+				reading
+			/>
 		);
 	if (message.text)
 		return <div className="mail-message-body">{message.text}</div>;
-	return <p className="mail-muted">Письмо без текста</p>;
+	return <p className="mail-muted">{t("Письмо без текста")}</p>;
 }
 
 function MessageCard({
@@ -115,20 +120,24 @@ function MessageCard({
 				</span>
 				<div className="mail-message-sender">
 					<h3 title={from}>
-						{senderName || senderAddress || "Отправитель не указан"}
+						{senderName || senderAddress || t("Отправитель не указан")}
 					</h3>
 					{senderName && (
 						<span className="mail-message-address">{senderAddress}</span>
 					)}
 					<p>
-						Кому {message.to || "—"}
-						{message.cc ? ` · Копия ${message.cc}` : ""}
-						{message.bcc ? ` · Скрытая копия ${message.bcc}` : ""}
+						{t("Кому")} {message.to || "—"}
+						{message.cc ? t(" · Копия {cc}", { cc: message.cc }) : ""}
+						{message.bcc
+							? t(" · Скрытая копия {bcc}", { bcc: message.bcc })
+							: ""}
 					</p>
 					{message.staffSender && (
 						<span className="mail-staff-sender">
 							<UserRound size={12} aria-hidden="true" />
-							<span>Отправил: {message.staffSender}</span>
+							<span>
+								{t("Отправил:")} {message.staffSender}
+							</span>
 						</span>
 					)}
 				</div>
@@ -137,7 +146,9 @@ function MessageCard({
 			<MailBody message={message} />
 			{message.clipped && (
 				<p className="mail-muted">
-					Для просмотра полного текста длинного письма откройте его в Gmail.
+					{t(
+						"Для просмотра полного текста длинного письма откройте его в Gmail.",
+					)}
 				</p>
 			)}
 			{message.attachments.length > 0 && (
@@ -151,7 +162,9 @@ function MessageCard({
 							onClick={() => download.mutate(file)}
 						>
 							<Download size={13} /> <span>{file.name}</span>
-							<small>{Math.ceil(file.size / 1024)} КБ</small>
+							<small>
+								{Math.ceil(file.size / 1024)} {t("КБ")}
+							</small>
 						</button>
 					))}
 				</div>
@@ -169,7 +182,7 @@ function MessageCard({
 					title="Alt + R"
 					onClick={() => reply()}
 				>
-					<Reply size={14} /> Ответить
+					<Reply size={14} /> {t("Ответить")}
 				</button>
 				{message.cc && (
 					<button
@@ -177,7 +190,7 @@ function MessageCard({
 						className="mail-button"
 						onClick={() => reply(true)}
 					>
-						<ReplyAll size={14} /> Ответить всем
+						<ReplyAll size={14} /> {t("Ответить всем")}
 					</button>
 				)}
 				<button
@@ -191,7 +204,7 @@ function MessageCard({
 						})
 					}
 				>
-					<Forward size={14} /> Переслать
+					<Forward size={14} /> {t("Переслать")}
 				</button>
 			</footer>
 		</article>
@@ -239,17 +252,17 @@ export function MailThread({
 	];
 	const counterpart = row.labels.includes("SENT") && row.to ? row.to : row.from;
 	return (
-		<section className="mail-thread" aria-label="Переписка">
+		<section className="mail-thread" aria-label={t("Переписка")}>
 			<header className="mail-thread-header">
 				<button
 					type="button"
 					className="mail-icon mail-back"
 					onClick={onBack}
-					aria-label="К списку писем"
+					aria-label={t("К списку писем")}
 				>
 					<ArrowLeft size={18} />
 				</button>
-				<h2>{row.subject || "Без темы"}</h2>
+				<h2>{row.subject || t("Без темы")}</h2>
 				{toolbar}
 			</header>
 			{organizer}
@@ -276,7 +289,7 @@ export function MailThread({
 			)}
 			<div className="mail-messages supportos-scroll">
 				{thread.isPending ? (
-					<p className="mail-empty">Загружаем переписку…</p>
+					<p className="mail-empty">{t("Загружаем переписку…")}</p>
 				) : thread.error && !messages.length ? (
 					<p role="alert" className="mail-empty mail-error">
 						{thread.error.message}
@@ -290,7 +303,7 @@ export function MailThread({
 								disabled={thread.isFetchingNextPage}
 								onClick={() => void thread.fetchNextPage()}
 							>
-								Более ранние письма
+								{t("Более ранние письма")}
 							</button>
 						)}
 						{thread.error && (

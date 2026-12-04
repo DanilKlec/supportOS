@@ -19,6 +19,7 @@ import {
 	type MailTemplateScope,
 	mailService,
 } from "@/services/mail.service";
+import { t } from "@/shared/i18n";
 import {
 	defaultMailLayout,
 	mailHtmlLimit,
@@ -30,9 +31,9 @@ import { importMailLayout } from "./mailLayoutImport";
 
 const emptyTemplate: MailTemplateInput = { title: "", subject: "", body: "" };
 const formats = [
-	["text", "Текст"],
-	["builder", "Конструктор"],
-	["html", "HTML-код"],
+	["text", t("Текст")],
+	["builder", t("Конструктор")],
+	["html", t("HTML-код")],
 ] as const;
 type TemplateFormat = (typeof formats)[number][0];
 
@@ -47,15 +48,15 @@ export function MailTemplates({
 }) {
 	const [scope, setScope] = useState<MailTemplateScope>("shared");
 	return (
-		<section className="mail-templates" aria-label="Шаблоны писем">
-			<nav className="mail-template-scopes" aria-label="Разделы шаблонов">
+		<section className="mail-templates" aria-label={t("Шаблоны писем")}>
+			<nav className="mail-template-scopes" aria-label={t("Разделы шаблонов")}>
 				<button
 					type="button"
 					className="mail-category"
 					aria-pressed={scope === "shared"}
 					onClick={() => setScope("shared")}
 				>
-					Общие
+					{t("Общие")}
 				</button>
 				<button
 					type="button"
@@ -63,7 +64,7 @@ export function MailTemplates({
 					aria-pressed={scope === "personal"}
 					onClick={() => setScope("personal")}
 				>
-					Личные
+					{t("Личные")}
 				</button>
 			</nav>
 			<TemplateCollection
@@ -192,9 +193,9 @@ function TemplateCollection({
 						});
 					}}
 				>
-					<h3>{editor.id ? "Редактировать шаблон" : "Новый шаблон"}</h3>
+					<h3>{editor.id ? t("Редактировать шаблон") : t("Новый шаблон")}</h3>
 					<label className="mail-field">
-						Название
+						{t("Название")}
 						<input
 							required
 							maxLength={120}
@@ -205,7 +206,7 @@ function TemplateCollection({
 						/>
 					</label>
 					<label className="mail-field">
-						Тема письма (необязательно)
+						{t("Тема письма (необязательно)")}
 						<input
 							maxLength={500}
 							value={editor.subject}
@@ -214,7 +215,10 @@ function TemplateCollection({
 							}
 						/>
 					</label>
-					<nav className="mail-template-scopes" aria-label="Формат шаблона">
+					<nav
+						className="mail-template-scopes"
+						aria-label={t("Формат шаблона")}
+					>
 						{formats.map(([key, label]) => (
 							<button
 								key={key}
@@ -251,7 +255,7 @@ function TemplateCollection({
 					</nav>
 					{format === "text" && (
 						<label className="mail-field">
-							Текст шаблона
+							{t("Текст шаблона")}
 							<textarea
 								required
 								maxLength={200000}
@@ -277,7 +281,7 @@ function TemplateCollection({
 						<div className="mail-layout-studio">
 							<div className="mail-layout-settings">
 								<label className="mail-field">
-									HTML шаблона
+									{t("HTML шаблона")}
 									<textarea
 										className="mail-html-source"
 										required
@@ -306,24 +310,28 @@ function TemplateCollection({
 									}}
 								>
 									{importHtml.isPending
-										? "Импортируем…"
+										? t("Импортируем…")
 										: editor.layout?.blocks.length
-											? "Заменить блоки HTML-кодом"
-											: "Импортировать в конструктор"}
+											? t("Заменить блоки HTML-кодом")
+											: t("Импортировать в конструктор")}
 								</button>
 								<p className="mail-muted">
-									Таблицы и стили в атрибутах style сохраняются при отправке.
+									{t(
+										"Таблицы и стили в атрибутах style сохраняются при отправке.",
+									)}
 								</p>
 							</div>
 							<section
 								className="mail-layout-preview"
-								aria-label="Предпросмотр HTML"
+								aria-label={t("Предпросмотр HTML")}
 							>
-								<h4>Предпросмотр</h4>
+								<h4>{t("Предпросмотр")}</h4>
 								{editorHtml.trim() ? (
 									<MailHtmlPreview html={editorHtml} fit="desktop" />
 								) : (
-									<p className="mail-layout-empty">Вставьте HTML письма.</p>
+									<p className="mail-layout-empty">
+										{t("Вставьте HTML письма.")}
+									</p>
 								)}
 							</section>
 						</div>
@@ -343,7 +351,7 @@ function TemplateCollection({
 								if (selected) void detail.refetch();
 							}}
 						>
-							Отмена
+							{t("Отмена")}
 						</button>
 						<button
 							type="submit"
@@ -356,7 +364,7 @@ function TemplateCollection({
 								!hasContent
 							}
 						>
-							{save.isPending ? "Сохраняем…" : "Сохранить шаблон"}
+							{save.isPending ? t("Сохраняем…") : t("Сохранить шаблон")}
 						</button>
 					</div>
 				</form>
@@ -368,8 +376,8 @@ function TemplateCollection({
 							<input
 								type="search"
 								maxLength={120}
-								aria-label="Найти шаблон"
-								placeholder="Найти шаблон"
+								aria-label={t("Найти шаблон")}
+								placeholder={t("Найти шаблон")}
 								value={search}
 								onChange={(event) => setSearch(event.target.value)}
 							/>
@@ -379,16 +387,16 @@ function TemplateCollection({
 							className="mail-button"
 							onClick={() => openEditor()}
 						>
-							<Plus size={15} aria-hidden="true" /> Новый шаблон
+							<Plus size={15} aria-hidden="true" /> {t("Новый шаблон")}
 						</button>
 					</div>
 					<div className="mail-template-grid">
 						<section
 							className="mail-template-list supportos-scroll"
-							aria-label="Список шаблонов"
+							aria-label={t("Список шаблонов")}
 						>
 							{list.isPending ? (
-								<p className="mail-muted">Загружаем шаблоны…</p>
+								<p className="mail-muted">{t("Загружаем шаблоны…")}</p>
 							) : list.isError ? (
 								<p className="mail-error" role="alert">
 									{list.error.message}
@@ -396,10 +404,10 @@ function TemplateCollection({
 							) : !list.data.pages[0]?.templates.length ? (
 								<p className="mail-muted">
 									{query
-										? "Шаблоны не найдены"
+										? t("Шаблоны не найдены")
 										: scope === "personal"
-											? "У вас пока нет личных шаблонов"
-											: "У этого ящика пока нет шаблонов"}
+											? t("У вас пока нет личных шаблонов")
+											: t("У этого ящика пока нет шаблонов")}
 								</p>
 							) : (
 								<ul>
@@ -432,14 +440,14 @@ function TemplateCollection({
 									disabled={list.isFetchingNextPage}
 									onClick={() => void list.fetchNextPage()}
 								>
-									Показать ещё
+									{t("Показать ещё")}
 								</button>
 							)}
 						</section>
 						{selected ? (
 							<div className="mail-template-preview">
 								{detail.isPending ? (
-									<p className="mail-muted">Загружаем шаблон…</p>
+									<p className="mail-muted">{t("Загружаем шаблон…")}</p>
 								) : detail.isError ? (
 									<p className="mail-error" role="alert">
 										{detail.error.message}
@@ -449,7 +457,8 @@ function TemplateCollection({
 										<h3>{detail.data.title}</h3>
 										{detail.data.subject && (
 											<p className="mail-muted">
-												Тема письма <strong>{detail.data.subject}</strong>
+												{t("Тема письма")}{" "}
+												<strong>{detail.data.subject}</strong>
 											</p>
 										)}
 										{detail.data.html ? (
@@ -468,8 +477,10 @@ function TemplateCollection({
 											<div className="mail-notice">
 												<p>
 													{scope === "personal"
-														? "Удалить личный шаблон?"
-														: "Удалить шаблон для всех сотрудников этого ящика?"}
+														? t("Удалить личный шаблон?")
+														: t(
+																"Удалить шаблон для всех сотрудников этого ящика?",
+															)}
 												</p>
 												<div className="mail-template-actions">
 													<button
@@ -482,7 +493,7 @@ function TemplateCollection({
 															void detail.refetch();
 														}}
 													>
-														Отмена
+														{t("Отмена")}
 													</button>
 													<button
 														type="button"
@@ -490,7 +501,7 @@ function TemplateCollection({
 														disabled={remove.isPending}
 														onClick={() => remove.mutate(detail.data)}
 													>
-														Удалить
+														{t("Удалить")}
 													</button>
 												</div>
 											</div>
@@ -499,8 +510,8 @@ function TemplateCollection({
 												<button
 													type="button"
 													className="mail-icon"
-													aria-label="Редактировать шаблон"
-													title="Редактировать"
+													aria-label={t("Редактировать шаблон")}
+													title={t("Редактировать")}
 													onClick={() => openEditor(detail.data)}
 												>
 													<Pencil size={15} />
@@ -508,8 +519,8 @@ function TemplateCollection({
 												<button
 													type="button"
 													className="mail-icon mail-delete"
-													aria-label="Удалить шаблон"
-													title="Удалить"
+													aria-label={t("Удалить шаблон")}
+													title={t("Удалить")}
 													onClick={() => setConfirmDelete(true)}
 												>
 													<Trash2 size={16} />
@@ -522,7 +533,7 @@ function TemplateCollection({
 														setInsertionError(onInsert(detail.data) ?? "")
 													}
 												>
-													Вставить в письмо
+													{t("Вставить в письмо")}
 												</button>
 											</div>
 										)}
@@ -531,7 +542,7 @@ function TemplateCollection({
 							</div>
 						) : (
 							<p className="mail-muted mail-template-unselected">
-								Выберите шаблон для предпросмотра.
+								{t("Выберите шаблон для предпросмотра.")}
 							</p>
 						)}
 					</div>
