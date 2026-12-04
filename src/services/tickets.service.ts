@@ -77,8 +77,11 @@ export type TicketChange = {
 };
 export type PlayerTicket = Pick<
 	Ticket,
-	"id" | "number" | "type" | "teamId" | "status" | "title" | "createdAt"
->;
+	"id" | "number" | "type" | "teamId" | "status" | "createdAt"
+> & {
+	/** Only for tickets the agent may open. */
+	title: string | null;
+};
 
 async function request<T>(
 	action: string,

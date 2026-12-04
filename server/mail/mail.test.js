@@ -728,6 +728,11 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 	expect(attention.body.rows.map(({ threadId }) => threadId)).toEqual(['a-new', 'b-new', 'a-old']);
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
 	latest['token-2'] = 'm3';
+	// Within 15 seconds every agent gets the same page without asking Gmail again.
+	await call('GET', 'queue', '&filter=all');
+	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
+	const later = Date.now() + 16_000;
+	vi.spyOn(Date, 'now').mockReturnValue(later);
 	await call('GET', 'queue', '&filter=all');
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 2 });
 	expect((await call('GET', 'queue', '&filter=bogus')).status).toBe(400);
@@ -741,6 +746,8 @@ test('a password change or 2FA reset in Google marks the mailbox for reconnectio
 	const box = '40000000-0000-4000-8000-0000000000a1';
 	let status = 'ok';
 	let revoked = true;
+	let gmailRefuses = false;
+	let tokenRequests = 0;
 	const patches = [];
 	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
 		const parsed = new URL(url);
@@ -753,9 +760,11 @@ test('a password change or 2FA reset in Google marks the mailbox for reconnectio
 			}
 			return Response.json([{ id: box, address, auth_status: status, encrypted_token: seal(cfg, 'refresh', `gmail:${address}`) }]);
 		}
-		if (parsed.hostname === 'oauth2.googleapis.com')
+		if (parsed.hostname === 'oauth2.googleapis.com') {
+			tokenRequests++;
 			return revoked ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'access', expires_in: 3600 });
-		return Response.json({ labels: [] });
+		}
+		return gmailRefuses ? new Response('{}', { status: 401 }) : Response.json({ labels: [] });
 	}));
 	const failed = await call('GET', 'labels', `&box=${box}`);
 	expect(failed).toMatchObject({ status: 409, body: { code: 'reconnect' } });
@@ -764,11 +773,24 @@ test('a password change or 2FA reset in Google marks the mailbox for reconnectio
 	revoked = false;
 	expect((await call('GET', 'labels', `&box=${box}`)).status).toBe(200);
 	expect(patches).toEqual(['reconnect', 'ok']);
+	// Google also kills issued access tokens: a 401 from Gmail drops the cached one and marks the mailbox.
+	gmailRefuses = true;
+	expect(await call('GET', 'labels', `&box=${box}`)).toMatchObject({ status: 409, body: { code: 'reconnect' } });
+	expect(patches).toEqual(['reconnect', 'ok', 'reconnect']);
+	// The refresh token was revoked together with it, so the next request asks Google again and fails.
+	revoked = true;
+	const tokenCalls = tokenRequests;
+	expect((await call('GET', 'labels', `&box=${box}`)).status).toBe(409);
+	expect(tokenRequests).toBe(tokenCalls + 1);
+	revoked = false;
+	gmailRefuses = false;
+	expect((await call('GET', 'labels', `&box=${box}`)).status).toBe(200);
+	expect(patches).toEqual(['reconnect', 'ok', 'reconnect', 'ok']);
 	revoked = true;
 	status = 'ok';
 	const check = await call('POST', 'health-check', '', {});
 	expect(check.body.mailboxes).toEqual([{ id: box, auth_status: 'reconnect' }]);
-	expect(patches).toEqual(['reconnect', 'ok', 'reconnect']);
+	expect(patches).toEqual(['reconnect', 'ok', 'reconnect', 'ok', 'reconnect']);
 });
 
 test('mailbox access lists group members, leaves out exclusions and lets admins exclude one person', async () => {

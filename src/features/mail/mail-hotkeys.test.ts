@@ -85,9 +85,16 @@ describe("runMailHotkey", () => {
 		expect(clicks.mock.calls).toEqual([["последнее"], ["Написать"]]);
 	});
 
-	it("does nothing while a dialog is open", () => {
-		const { root } = screen();
-		root.insertAdjacentHTML("beforeend", '<div aria-modal="true"></div>');
-		expect(runMailHotkey(root, "next")).toBe(false);
+	it("does nothing while a dialog or the letter editor is open", () => {
+		for (const markup of [
+			'<div aria-modal="true"></div>',
+			'<div class="mail-overlay"></div>',
+			"<dialog open></dialog>",
+		]) {
+			const { root } = screen();
+			root.insertAdjacentHTML("beforeend", markup);
+			expect(runMailHotkey(root, "next")).toBe(false);
+			expect(runMailHotkey(root, "reply")).toBe(false);
+		}
 	});
 });

@@ -74,6 +74,11 @@ export async function completeGoogle(cfg, actor, code, state) {
 	return { address, sealedToken: seal(cfg, token.refresh_token, `gmail:${address}`) };
 }
 
+/** Drops a cached access token, for example after Gmail answered 401 to it. */
+export function forgetMailboxToken(id) {
+	tokens.delete(id);
+}
+
 /** A fresh token asks Google again, so a revoked access shows up at once instead of after the cached hour. */
 export async function mailboxToken(cfg, mailbox, { fresh = false } = {}) {
 	const existing = tokens.get(mailbox.id);

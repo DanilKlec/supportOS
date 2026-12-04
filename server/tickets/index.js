@@ -157,12 +157,15 @@ export default async function handler(req, res) {
 			const quote = (value) => `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 			const or = [login && `player->>login.eq.${quote(login)}`, email && `player->>email.eq.${quote(email)}`].filter(Boolean).join(',');
 			const params = new URLSearchParams({
-				select: 'id,number,type,team_id,status,title,created_at', status: `in.(${openTicketStatuses.join(',')})`,
+				select: 'id,number,type,team_id,status,title,created_at,author_id,assignee_id', status: `in.(${openTicketStatuses.join(',')})`,
 				or: `(${or})`, order: 'created_at.desc', limit: '20',
 			});
 			const rows = await db(env, `supportos_tickets?${params}`);
+			// The agent learns that a ticket exists; its title stays with the people who may open it.
+			const visible = (row) => canWork(ctx, row) || row.author_id === user.id || row.assignee_id === user.id;
 			return send(200, { tickets: (rows ?? []).map((row) => ({
-				id: row.id, number: row.number, type: row.type, teamId: row.team_id, status: row.status, title: row.title, createdAt: row.created_at,
+				id: row.id, number: row.number, type: row.type, teamId: row.team_id, status: row.status,
+				title: visible(row) ? row.title : null, createdAt: row.created_at,
 			})) });
 		}
 
