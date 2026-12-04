@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { normalizeSearchValue } from "@/shared/lib/bind-search";
 import { can, canAccessPage } from "../../../shared/access.js";
 
@@ -16,18 +17,18 @@ export function searchCommands(access: unknown, query = ""): SearchCommand[] {
 	const commands: SearchCommand[] = [
 		{
 			id: "user",
-			label: "Открыть пользователя",
-			description: "Выбрать сотрудника в списке пользователей",
-			keywords: "пользователи сотрудники аккаунт admin",
+			label: t("Открыть пользователя"),
+			description: t("Выбрать сотрудника в списке пользователей"),
+			keywords: t("пользователи сотрудники аккаунт admin"),
 			action: { type: "navigate", to: "/admin", hash: "users" },
 		},
 		{
 			id: "project",
-			label: "Открыть проект",
+			label: t("Открыть проект"),
 			description: projectEmails
-				? "Выбрать проект в почтах проектов"
-				: "Выбрать проект в бонусах",
-			keywords: "проекты каталог почты бонусы",
+				? t("Выбрать проект в почтах проектов")
+				: t("Выбрать проект в бонусах"),
+			keywords: t("проекты каталог почты бонусы"),
 			action: {
 				type: "navigate",
 				to: projectEmails ? "/project-emails" : "/bonuses",
@@ -36,23 +37,23 @@ export function searchCommands(access: unknown, query = ""): SearchCommand[] {
 		},
 		{
 			id: "settings",
-			label: "Открыть настройки",
-			description: "Общие настройки приложения",
-			keywords: "настройки settings",
+			label: t("Открыть настройки"),
+			description: t("Общие настройки приложения"),
+			keywords: t("настройки settings"),
 			action: { type: "navigate", to: "/settings", hash: "" },
 		},
 		{
 			id: "create-bind",
-			label: "Создать бинд",
-			description: "Открыть форму нового бинда",
-			keywords: "новый бинд добавить материал",
+			label: t("Создать бинд"),
+			description: t("Открыть форму нового бинда"),
+			keywords: t("новый бинд добавить материал"),
 			action: { type: "create-bind" },
 		},
 		{
 			id: "materials",
-			label: "Открыть QC → Материалы",
-			description: "Рабочие источники команды",
-			keywords: "qc материалы общая база знания",
+			label: t("Открыть QC → Материалы"),
+			description: t("Рабочие источники команды"),
+			keywords: t("qc материалы общая база знания"),
 			action: { type: "navigate", to: "/qc", hash: "materials" },
 		},
 	];

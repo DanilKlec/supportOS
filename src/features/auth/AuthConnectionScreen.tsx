@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { SupportOSLogo } from "@/components/brand/SupportOSLogo";
 import { Button } from "@/components/ui/Button";
 import "./auth-connection.css";
+import { t } from "@/shared/i18n";
 
 function InternetCourier() {
 	return (
@@ -150,7 +151,7 @@ export function AuthConnectionScreen({
 			setActionError(
 				cause instanceof Error
 					? cause.message
-					: "Не получилось. Попробуйте ещё раз.",
+					: t("Не получилось. Попробуйте ещё раз."),
 			);
 		} finally {
 			inFlight.current = false;
@@ -174,16 +175,19 @@ export function AuthConnectionScreen({
 			<section className="connection-card">
 				<span className="connection-status">
 					<span />
-					{timeout ? "Соединение задерживается" : "Проверка соединения"}
+					{timeout ? t("Соединение задерживается") : t("Проверка соединения")}
 				</span>
 				<InternetCourier />
-				<p className="connection-caption">Интернет едет. Но очень медленно.</p>
+				<p className="connection-caption">
+					{t("Интернет едет. Но очень медленно.")}
+				</p>
 				<h1 id="connection-title">
-					{error ? "Сервер немного задумался" : "Проверяем доступ"}
+					{error ? t("Сервер немного задумался") : t("Проверяем доступ")}
 				</h1>
 				<p className="connection-description">
-					Кажется, пакеты доставляет улитка. Повторите проверку, чтобы вернуться
-					к работе.
+					{t(
+						"Кажется, пакеты доставляет улитка. Повторите проверку, чтобы вернуться к работе.",
+					)}
 				</p>
 				<div className="connection-actions" aria-busy={Boolean(pending)}>
 					<Button
@@ -199,7 +203,7 @@ export function AuthConnectionScreen({
 									: ""
 							}
 						/>
-						{pending === "retry" ? "Проверяем…" : "Повторить проверку"}
+						{pending === "retry" ? t("Проверяем…") : t("Повторить проверку")}
 					</Button>
 					<Button
 						variant="secondary"
@@ -207,7 +211,7 @@ export function AuthConnectionScreen({
 						onClick={() => void run("signout")}
 					>
 						<LogOut aria-hidden="true" />
-						{pending === "signout" ? "Выходим…" : "Выйти"}
+						{pending === "signout" ? t("Выходим…") : t("Выйти")}
 					</Button>
 				</div>
 				{actionError && (
@@ -218,13 +222,16 @@ export function AuthConnectionScreen({
 				{error && (
 					<details className="connection-details">
 						<summary>
-							Технические подробности{timeout ? " · timeout" : ""}
+							{t("Технические подробности")}
+							{timeout ? " · timeout" : ""}
 						</summary>
 						<p>{error}</p>
 					</details>
 				)}
 			</section>
-			<p className="connection-footnote">Пусть улитка торопится, а вы — нет.</p>
+			<p className="connection-footnote">
+				{t("Пусть улитка торопится, а вы — нет.")}
+			</p>
 		</main>
 	);
 }

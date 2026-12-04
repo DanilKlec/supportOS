@@ -8,8 +8,8 @@ import {
 	Edit3,
 	FileText,
 	Folder,
-	FolderOpen,
 	FolderInput,
+	FolderOpen,
 	FolderPlus,
 	GripVertical,
 	MoreHorizontal,
@@ -28,6 +28,7 @@ import { ActionMenuPortal } from "@/components/ActionMenuPortal";
 import type { KnowledgeTreeNode } from "@/entities/knowledge";
 import { knowledgeService } from "@/services/knowledge.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t as tr } from "@/shared/i18n";
 import {
 	getDraggedBindIds,
 	getDraggedFolderId,
@@ -61,7 +62,7 @@ function createDragPreview(label: string, count: number) {
 
 	preview.className =
 		"fixed -top-20 left-0 z-50 rounded-md border border-accent/50 bg-surface px-3 py-2 text-xs font-medium text-foreground shadow-2xl";
-	preview.textContent = count > 1 ? `Биндов: ${count}` : label;
+	preview.textContent = count > 1 ? tr("Биндов: {count}", { count }) : label;
 	document.body.appendChild(preview);
 
 	return preview;
@@ -276,7 +277,7 @@ export function TreeNode({
 			showToast(
 				error instanceof Error
 					? error.message
-					: "Не удалось выполнить действие",
+					: tr("Не удалось выполнить действие"),
 			);
 		}
 	};
@@ -427,15 +428,15 @@ export function TreeNode({
 					parentId: targetFolderId,
 				});
 				expandDropTarget();
-				showToast("Папка перемещена", {
+				showToast(tr("Папка перемещена"), {
 					action: {
-						label: "Отменить",
+						label: tr("Отменить"),
 						onClick: () => {
 							knowledgeService.moveFolderTo(folderId, {
 								categoryId: previousFolder.categoryId,
 								parentId: previousFolder.parentId,
 							});
-							showToast("Перемещение отменено");
+							showToast(tr("Перемещение отменено"));
 						},
 					},
 					duration: 6000,
@@ -444,7 +445,7 @@ export function TreeNode({
 				showToast(
 					error instanceof Error
 						? error.message
-						: "Не удалось переместить папку",
+						: tr("Не удалось переместить папку"),
 				);
 			}
 
@@ -471,11 +472,11 @@ export function TreeNode({
 			onClearBindSelection?.();
 			showToast(
 				node.type === "bind"
-					? "Порядок биндов сохранён"
-					: `Перемещено биндов: ${bindIds.length}`,
+					? tr("Порядок биндов сохранён")
+					: tr("Перемещено биндов: {length}", { length: bindIds.length }),
 				{
 					action: {
-						label: "Отменить",
+						label: tr("Отменить"),
 						onClick: () => {
 							void (async () => {
 								try {
@@ -498,12 +499,12 @@ export function TreeNode({
 									}
 									for (const group of groups.values())
 										await knowledgeService.transferBinds(group.ids, group);
-									showToast("Перемещение отменено");
+									showToast(tr("Перемещение отменено"));
 								} catch (error) {
 									showToast(
 										error instanceof Error
 											? error.message
-											: "Не удалось отменить перенос",
+											: tr("Не удалось отменить перенос"),
 									);
 								}
 							})();
@@ -514,7 +515,9 @@ export function TreeNode({
 			);
 		} catch (error) {
 			showToast(
-				error instanceof Error ? error.message : "Не удалось переместить бинды",
+				error instanceof Error
+					? error.message
+					: tr("Не удалось переместить бинды"),
 			);
 		}
 	};
@@ -553,8 +556,10 @@ export function TreeNode({
 						<button
 							type="button"
 							aria-pressed={bindSelected}
-							aria-label={`${bindSelected ? "Снять выделение" : "Выделить"}: ${name}`}
-							title={bindSelected ? "Снять выделение бинда" : "Выделить бинд"}
+							aria-label={`${bindSelected ? tr("Снять выделение") : tr("Выделить")}: ${name}`}
+							title={
+								bindSelected ? tr("Снять выделение бинда") : tr("Выделить бинд")
+							}
 							onClick={() => onToggleBindSelection?.(node.id)}
 							className="workspace-tree-check"
 						>
@@ -566,7 +571,7 @@ export function TreeNode({
 						type="button"
 						data-tree-toggle
 						className="workspace-tree-toggle"
-						aria-label={`${expanded ? "Свернуть" : "Раскрыть"} ${name}`}
+						aria-label={`${expanded ? tr("Свернуть") : tr("Раскрыть")} ${name}`}
 						onClick={() => toggle(node.id)}
 					>
 						{expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -598,14 +603,14 @@ export function TreeNode({
 					<small className="workspace-tree-count">
 						<span aria-hidden="true">{countTreeBinds(node.children)}</span>
 						<span className="sr-only">
-							Материалов: {countTreeBinds(node.children)}
+							{tr("Материалов:")} {countTreeBinds(node.children)}
 						</span>
 					</small>
 				)}
 
 				{dragOver && (
 					<div className="workspace-tree-drop-note">
-						{node.type === "bind" ? "Перед биндом" : "В эту папку"}
+						{node.type === "bind" ? tr("Перед биндом") : tr("В эту папку")}
 					</div>
 				)}
 
@@ -613,7 +618,7 @@ export function TreeNode({
 					// biome-ignore lint/a11y/noStaticElementInteractions: pointer drag handle; keyboard users move items from the row menu.
 					<span
 						className="workspace-tree-drag"
-						title={`Перетащить: ${name}`}
+						title={tr("Перетащить: {name}", { name })}
 						draggable
 						onDragStart={handleDragStart}
 						onDragEnd={handleDragEnd}
@@ -624,10 +629,10 @@ export function TreeNode({
 				<div ref={actionsRef} className="workspace-tree-actions">
 					<button
 						type="button"
-						aria-label={`Действия: ${name}`}
+						aria-label={tr("Действия: {name}", { name })}
 						aria-haspopup="menu"
 						aria-expanded={actionsOpen}
-						title="Действия"
+						title={tr("Действия")}
 						onClick={() => setActionsOpen((open) => !open)}
 						className={`workspace-tree-more${actionsOpen ? " is-open" : ""}`}
 					>
@@ -640,7 +645,7 @@ export function TreeNode({
 								{node.type === "folder" && manageStructure && (
 									<ActionMenuItem
 										icon={<FolderInput size={14} />}
-										label="Переместить"
+										label={tr("Переместить")}
 										onClick={() => {
 											modalManager.open("moveBind", {
 												moveFolderId: node.id,
@@ -655,7 +660,7 @@ export function TreeNode({
 									<>
 										<ActionMenuItem
 											icon={<Edit3 size={14} />}
-											label="Редактировать"
+											label={tr("Редактировать")}
 											onClick={() => {
 												modalManager.open("editBind", { bindId: node.id });
 												setActionsOpen(false);
@@ -663,7 +668,7 @@ export function TreeNode({
 										/>
 										<ActionMenuItem
 											icon={<FolderInput size={14} />}
-											label="Переместить"
+											label={tr("Переместить")}
 											onClick={() => {
 												modalManager.open("moveBind", {
 													bindId: node.id,
@@ -679,13 +684,13 @@ export function TreeNode({
 									<>
 										<ActionMenuItem
 											icon={<ArrowUp size={14} />}
-											label="Выше"
+											label={tr("Выше")}
 											disabled={!canMoveUp || !manageStructure}
 											onClick={() => moveNode("up")}
 										/>
 										<ActionMenuItem
 											icon={<ArrowDown size={14} />}
-											label="Ниже"
+											label={tr("Ниже")}
 											disabled={!canMoveDown || !manageStructure}
 											onClick={() => moveNode("down")}
 										/>
@@ -699,8 +704,8 @@ export function TreeNode({
 												}
 												label={
 													folderFavorite
-														? "Убрать из избранного"
-														: "В избранное"
+														? tr("Убрать из избранного")
+														: tr("В избранное")
 												}
 												onClick={toggleFolderFavorite}
 											/>
@@ -710,17 +715,17 @@ export function TreeNode({
 
 										<ActionMenuItem
 											icon={<Plus size={14} />}
-											label="Новый бинд"
+											label={tr("Новый бинд")}
 											onClick={createBind}
 										/>
 										<ActionMenuItem
 											icon={<FolderInput size={14} />}
-											label="Добавить существующий бинд"
+											label={tr("Добавить существующий бинд")}
 											onClick={moveBindHere}
 										/>
 										<ActionMenuItem
 											icon={<FolderPlus size={14} />}
-											label="Новая папка"
+											label={tr("Новая папка")}
 											onClick={createFolder}
 										/>
 
@@ -731,7 +736,7 @@ export function TreeNode({
 									<>
 										<ActionMenuItem
 											icon={<FileText size={14} />}
-											label="Копировать заголовок"
+											label={tr("Копировать заголовок")}
 											onClick={() =>
 												bindAction(() => {
 													void copyToClipboard(node.name);
@@ -740,7 +745,7 @@ export function TreeNode({
 										/>
 										<ActionMenuItem
 											icon={<Plus size={14} />}
-											label="Дублировать"
+											label={tr("Дублировать")}
 											onClick={() =>
 												bindAction(() => {
 													const copy = knowledgeService.duplicateBind(node.id);
@@ -752,8 +757,8 @@ export function TreeNode({
 											icon={<Star size={14} />}
 											label={
 												node.bind?.favorite
-													? "Убрать из избранного"
-													: "В избранное"
+													? tr("Убрать из избранного")
+													: tr("В избранное")
 											}
 											onClick={() =>
 												bindAction(() => {
@@ -763,7 +768,9 @@ export function TreeNode({
 										/>
 										<ActionMenuItem
 											icon={<FileText size={14} />}
-											label={node.bind?.pinned ? "Открепить" : "Закрепить"}
+											label={
+												node.bind?.pinned ? tr("Открепить") : tr("Закрепить")
+											}
 											onClick={() =>
 												bindAction(() => {
 													knowledgeService.updateBind(node.id, {
@@ -774,7 +781,7 @@ export function TreeNode({
 										/>
 										<ActionMenuItem
 											icon={<FileText size={14} />}
-											label="История"
+											label={tr("История")}
 											onClick={() =>
 												bindAction(() =>
 													modalManager.open("bindHistory", { bindId: node.id }),
@@ -783,7 +790,7 @@ export function TreeNode({
 										/>
 										<ActionMenuItem
 											icon={<FileText size={14} />}
-											label="Найти дубликаты"
+											label={tr("Найти дубликаты")}
 											onClick={() =>
 												bindAction(() =>
 													modalManager.open("findDuplicates", {
@@ -798,14 +805,16 @@ export function TreeNode({
 								{node.type !== "bind" && manageStructure && (
 									<ActionMenuItem
 										icon={<Edit3 size={14} />}
-										label="Переименовать"
+										label={tr("Переименовать")}
 										onClick={renameNode}
 									/>
 								)}
 								{manageStructure && (
 									<ActionMenuItem
 										icon={<Trash2 size={14} />}
-										label={node.type === "bind" ? "Архивировать" : "Удалить"}
+										label={
+											node.type === "bind" ? tr("Архивировать") : tr("Удалить")
+										}
 										danger
 										onClick={deleteNode}
 									/>
@@ -842,7 +851,8 @@ export function TreeNode({
 								paddingLeft: 30 + (level + 1) * 10,
 							}}
 						>
-							Показать ещё ({hiddenChildrenCount})
+							{tr("Показать ещё (")}
+							{hiddenChildrenCount})
 						</button>
 					)}
 					{node.children.length === 0 && (
@@ -850,7 +860,7 @@ export function TreeNode({
 							className="workspace-tree-empty"
 							style={{ paddingLeft: 30 + level * 10 }}
 						>
-							Пока пусто
+							{tr("Пока пусто")}
 						</p>
 					)}
 				</div>

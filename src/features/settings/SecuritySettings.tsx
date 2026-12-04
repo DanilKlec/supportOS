@@ -2,6 +2,7 @@ import { ChevronDown, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { AuthenticatorPanel } from "@/features/accounts/AuthenticatorPanel";
 import { PasswordPanel } from "@/features/accounts/PasswordPanel";
+import { t } from "@/shared/i18n";
 
 export function SecuritySettings() {
 	const [changingPassword, setChangingPassword] = useState(false);
@@ -14,8 +15,8 @@ export function SecuritySettings() {
 						<KeyRound size={20} />
 					</span>
 					<div className="account-row-copy">
-						<h3>Пароль</h3>
-						<p>Обновите пароль для входа в аккаунт.</p>
+						<h3>{t("Пароль")}</h3>
+						<p>{t("Обновите пароль для входа в аккаунт.")}</p>
 					</div>
 					<button
 						type="button"
@@ -23,7 +24,7 @@ export function SecuritySettings() {
 						aria-expanded={changingPassword}
 						onClick={() => setChangingPassword((value) => !value)}
 					>
-						{changingPassword ? "Скрыть" : "Изменить пароль"}
+						{changingPassword ? t("Скрыть") : t("Изменить пароль")}
 						<ChevronDown size={14} aria-hidden="true" />
 					</button>
 				</div>

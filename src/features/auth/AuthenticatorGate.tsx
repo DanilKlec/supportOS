@@ -2,6 +2,7 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { supabaseService } from "@/services/supabase.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { AuthenticatorForm } from "./AuthenticatorForm";
 
@@ -20,17 +21,17 @@ export function AuthenticatorGate() {
 						<ShieldCheck size={28} strokeWidth={1.6} aria-hidden="true" />
 					</span>
 					<h1 id="mfa-title" className="text-2xl font-semibold tracking-tight">
-						Подтвердите вход
+						{t("Подтвердите вход")}
 					</h1>
 					{email && (
 						<p className="mt-1 break-all text-sm text-muted">{email}</p>
 					)}
 					<p className="mt-3 text-sm leading-relaxed text-muted">
-						Введите шестизначный код из приложения Google Authenticator.
+						{t("Введите шестизначный код из приложения Google Authenticator.")}
 					</p>
 				</header>
 				<AuthenticatorForm
-					submitLabel="Войти"
+					submitLabel={t("Войти")}
 					onVerified={() => supabaseService.refreshIdentity()}
 				/>
 				{(error || authError) && (
@@ -40,8 +41,9 @@ export function AuthenticatorGate() {
 				)}
 				<footer className="mt-6 space-y-3 border-t border-border pt-4 text-center">
 					<p className="text-xs leading-relaxed text-muted">
-						Если у вас больше нет доступа к Authenticator, обратитесь к
-						администратору.
+						{t(
+							"Если у вас больше нет доступа к Authenticator, обратитесь к администратору.",
+						)}
 					</p>
 					<Button
 						type="button"
@@ -50,11 +52,13 @@ export function AuthenticatorGate() {
 							void supabaseService
 								.signOut()
 								.catch((e: unknown) =>
-									setError(e instanceof Error ? e.message : "Не удалось выйти"),
+									setError(
+										e instanceof Error ? e.message : t("Не удалось выйти"),
+									),
 								)
 						}
 					>
-						<ArrowLeft size={15} aria-hidden="true" /> Отменить вход
+						<ArrowLeft size={15} aria-hidden="true" /> {t("Отменить вход")}
 					</Button>
 				</footer>
 			</section>

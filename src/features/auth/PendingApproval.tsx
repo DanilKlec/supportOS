@@ -18,6 +18,7 @@ import { supabaseService } from "@/services/supabase.service";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import { displayIdentity } from "../../../shared/login-identity.js";
+import { t } from "@/shared/i18n";
 export function PendingApproval({
 	registeredEmail,
 	onBackToLogin,
@@ -46,17 +47,17 @@ export function PendingApproval({
 				if (to) await navigate({ to });
 				else
 					setMessage(
-						"Аккаунт подтверждён, но доступные разделы пока не назначены.",
+						t("Аккаунт подтверждён, но доступные разделы пока не назначены."),
 					);
 			} else
 				setMessage(
 					access?.status === "disabled"
-						? "Доступ не одобрен. Обратитесь к администратору."
-						: "Заявка ещё ожидает проверки.",
+						? t("Доступ не одобрен. Обратитесь к администратору.")
+						: t("Заявка ещё ожидает проверки."),
 				);
 		} catch (error) {
 			setMessage(
-				error instanceof Error ? error.message : "Не удалось проверить статус",
+				error instanceof Error ? error.message : t("Не удалось проверить статус"),
 			);
 		} finally {
 			setBusy(false);
@@ -85,20 +86,20 @@ export function PendingApproval({
 				</div>
 				<span className="approval-status">
 					<span />
-					{awaitingEmail ? "Проверьте почту" : "Ожидает одобрения"}
+					{awaitingEmail ? t("Проверьте почту") : t("Ожидает одобрения")}
 				</span>
-				<h1 id="approval-title">Вы почти в команде.</h1>
+				<h1 id="approval-title">{t("Вы почти в команде.")}</h1>
 				<p className="approval-description">
 					{awaitingEmail
-						? "Регистрация отправлена. Откройте письмо и подтвердите адрес, затем войдите в аккаунт. Администратор проверит заявку и назначит роли."
-						: "Аккаунт создан. Остался один шаг: администратор проверит заявку и откроет нужные вам инструменты."}
+						? t("Регистрация отправлена. Откройте письмо и подтвердите адрес, затем войдите в аккаунт. Администратор проверит заявку и назначит роли.")
+						: t("Аккаунт создан. Остался один шаг: администратор проверит заявку и откроет нужные вам инструменты.")}
 				</p>
 				<div className="approval-account">
 					<span className="approval-avatar" aria-hidden="true">
 						{email?.[0]?.toUpperCase() || "S"}
 					</span>
 					<div>
-						<span>Ваш аккаунт</span>
+						<span>{t("Ваш аккаунт")}</span>
 						<strong>{email}</strong>
 					</div>
 					<Check
@@ -107,7 +108,7 @@ export function PendingApproval({
 						aria-hidden="true"
 					/>
 				</div>
-				<ol className="approval-steps" aria-label="Этапы получения доступа">
+				<ol className="approval-steps" aria-label={t("Этапы получения доступа")}>
 					<li className="is-complete">
 						<span className="approval-step-icon">
 							<Check size={17} />
@@ -115,14 +116,14 @@ export function PendingApproval({
 						<div>
 							<strong>
 								{awaitingEmail
-									? "Регистрация отправлена"
-									: "Регистрация завершена"}
+									? t("Регистрация отправлена")
+									: t("Регистрация завершена")}
 							</strong>
 							<p>
-								{awaitingEmail ? "Данные отправлены" : "Ваша заявка сохранена"}
+								{awaitingEmail ? t("Данные отправлены") : t("Ваша заявка сохранена")}
 							</p>
 						</div>
-						<span className="approval-step-label">Готово</span>
+						<span className="approval-step-label">{t("Готово")}</span>
 					</li>
 					{awaitingEmail && (
 						<li className="is-current" aria-current="step">
@@ -130,9 +131,9 @@ export function PendingApproval({
 								<Clock3 size={17} />
 							</span>
 							<div>
-								<strong>Подтвердите почту</strong>
+								<strong>{t("Подтвердите почту")}</strong>
 								<p>
-									Перейдите по ссылке из письма. Проверьте также папку «Спам».
+									{t("Перейдите по ссылке из письма. Проверьте также папку «Спам».")}
 								</p>
 							</div>
 						</li>
@@ -145,8 +146,8 @@ export function PendingApproval({
 							<Clock3 size={17} />
 						</span>
 						<div>
-							<strong>Проверка администратором</strong>
-							<p>Сейчас ожидаем подтверждения</p>
+							<strong>{t("Проверка администратором")}</strong>
+							<p>{t("Сейчас ожидаем подтверждения")}</p>
 						</div>
 					</li>
 					<li>
@@ -154,8 +155,8 @@ export function PendingApproval({
 							<KeyRound size={17} />
 						</span>
 						<div>
-							<strong>Доступ к рабочему пространству</strong>
-							<p>По ролям, которые назначит администратор</p>
+							<strong>{t("Доступ к рабочему пространству")}</strong>
+							<p>{t("По ролям, которые назначит администратор")}</p>
 						</div>
 					</li>
 				</ol>
@@ -171,7 +172,7 @@ export function PendingApproval({
 							className="ui-button ui-button--primary"
 							onClick={onBackToLogin}
 						>
-							Перейти ко входу
+							{t("Перейти ко входу")}
 						</button>
 					) : (
 						<>
@@ -188,7 +189,7 @@ export function PendingApproval({
 									}
 									aria-hidden="true"
 								/>
-								{busy ? "Проверяем…" : "Проверить статус"}
+								{busy ? t("Проверяем…") : t("Проверить статус")}
 							</button>
 							<button
 								type="button"
@@ -198,24 +199,24 @@ export function PendingApproval({
 									void supabaseService
 										.signOut()
 										.catch(() =>
-											setMessage("Не удалось выйти. Попробуйте ещё раз."),
+											setMessage(t("Не удалось выйти. Попробуйте ещё раз.")),
 										)
 								}
 							>
 								<LogOut size={16} aria-hidden="true" />
-								Выйти
+								{t("Выйти")}
 							</button>
 						</>
 					)}
 				</div>
 				<p className="approval-footnote">
-					Можно закрыть страницу и вернуться позже.
+					{t("Можно закрыть страницу и вернуться позже.")}
 					<br />
-					Повторно регистрироваться не нужно.
+					{t("Повторно регистрироваться не нужно.")}
 				</p>
 			</div>
 			<footer className="approval-footer">
-				SupportOS · Всё для хорошей поддержки
+				{t("SupportOS · Всё для хорошей поддержки")}
 			</footer>
 		</section>
 	);

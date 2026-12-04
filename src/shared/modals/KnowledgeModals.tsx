@@ -7,10 +7,10 @@ import {
 	knowledgeService,
 	type RestoreDeletedItemsInput,
 } from "@/services/knowledge.service";
-import { useToast } from "@/shared/hooks/useToast";
 import { supabaseService } from "@/services/supabase.service";
+import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
-
 import { BaseModal } from "./BaseModal";
 import { FolderDestination } from "./FolderDestination";
 import {
@@ -46,7 +46,7 @@ export function CreateCategoryModal({ onClose }: { onClose: () => void }) {
 		const trimmedName = name.trim();
 
 		if (!trimmedName) {
-			nextErrors.name = "Укажите название";
+			nextErrors.name = t("Укажите название");
 		}
 
 		if (Object.keys(nextErrors).length > 0) {
@@ -62,7 +62,7 @@ export function CreateCategoryModal({ onClose }: { onClose: () => void }) {
 				icon: optional(icon),
 				color: optional(color),
 			});
-			showToast("Категория создана");
+			showToast(t("Категория создана"));
 			void navigate({ to: "/binds" });
 			onClose();
 		} catch (error) {
@@ -73,11 +73,15 @@ export function CreateCategoryModal({ onClose }: { onClose: () => void }) {
 	};
 
 	return (
-		<BaseModal title="Новая категория" onClose={onClose} closeDisabled={saving}>
+		<BaseModal
+			title={t("Новая категория")}
+			onClose={onClose}
+			closeDisabled={saving}
+		>
 			<form onSubmit={submit} className="space-y-4">
 				<FormError message={errors.form} />
 
-				<Field label="Название" error={errors.name}>
+				<Field label={t("Название")} error={errors.name}>
 					<input
 						value={name}
 						onChange={(event) => setName(event.target.value)}
@@ -86,7 +90,7 @@ export function CreateCategoryModal({ onClose }: { onClose: () => void }) {
 					/>
 				</Field>
 
-				<Field label="Значок" hint="Необязательно">
+				<Field label={t("Значок")} hint={t("Необязательно")}>
 					<input
 						value={icon}
 						onChange={(event) => setIcon(event.target.value)}
@@ -99,7 +103,7 @@ export function CreateCategoryModal({ onClose }: { onClose: () => void }) {
 				<ColorField value={color} onChange={setColor} disabled={saving} />
 
 				<ModalActions
-					submitLabel="Создать"
+					submitLabel={t("Создать")}
 					saving={saving}
 					onCancel={onClose}
 				/>
@@ -151,11 +155,11 @@ export function CreateFolderModal({
 		const trimmedName = name.trim();
 
 		if (!trimmedName) {
-			nextErrors.name = "Укажите название";
+			nextErrors.name = t("Укажите название");
 		}
 
 		if (!categoryId) {
-			nextErrors.categoryId = "Выберите категорию";
+			nextErrors.categoryId = t("Выберите категорию");
 		}
 
 		if (Object.keys(nextErrors).length > 0) {
@@ -173,7 +177,7 @@ export function CreateFolderModal({
 				icon: optional(icon),
 				color: optional(color),
 			});
-			showToast("Папка создана");
+			showToast(t("Папка создана"));
 			void navigate({ to: "/binds" });
 			onClose();
 		} catch (error) {
@@ -184,11 +188,15 @@ export function CreateFolderModal({
 	};
 
 	return (
-		<BaseModal title="Новая папка" onClose={onClose} closeDisabled={saving}>
+		<BaseModal
+			title={t("Новая папка")}
+			onClose={onClose}
+			closeDisabled={saving}
+		>
 			<form onSubmit={submit} className="space-y-4">
 				<FormError message={errors.form} />
 
-				<Field label="Название" error={errors.name}>
+				<Field label={t("Название")} error={errors.name}>
 					<input
 						value={name}
 						onChange={(event) => setName(event.target.value)}
@@ -197,7 +205,7 @@ export function CreateFolderModal({
 					/>
 				</Field>
 
-				<Field label="Категория" error={errors.categoryId}>
+				<Field label={t("Категория")} error={errors.categoryId}>
 					<select
 						value={categoryId}
 						onChange={(event) => setCategoryId(event.target.value)}
@@ -205,7 +213,7 @@ export function CreateFolderModal({
 						className={`ui-input ${inputClass}`}
 					>
 						{categories.length === 0 ? (
-							<option value="">Нет категорий</option>
+							<option value="">{t("Нет категорий")}</option>
 						) : (
 							categories.map((category) => (
 								<option key={category.id} value={category.id}>
@@ -216,14 +224,14 @@ export function CreateFolderModal({
 					</select>
 				</Field>
 
-				<Field label="Родительская папка" hint="Необязательно">
+				<Field label={t("Родительская папка")} hint={t("Необязательно")}>
 					<select
 						value={parentId}
 						onChange={(event) => setParentId(event.target.value)}
 						disabled={saving || !categoryId}
 						className={`ui-input ${inputClass}`}
 					>
-						<option value="">Корень категории</option>
+						<option value="">{t("Корень категории")}</option>
 						{availableParents.map((folder) => (
 							<option key={folder.id} value={folder.id}>
 								{getFolderPath(folder, folders)}
@@ -232,20 +240,20 @@ export function CreateFolderModal({
 					</select>
 				</Field>
 
-				<Field label="Значок" hint="Необязательно">
+				<Field label={t("Значок")} hint={t("Необязательно")}>
 					<input
 						value={icon}
 						onChange={(event) => setIcon(event.target.value)}
 						disabled={saving}
 						className={`ui-input ${inputClass}`}
-						placeholder="Папка"
+						placeholder={t("Папка")}
 					/>
 				</Field>
 
 				<ColorField value={color} onChange={setColor} disabled={saving} />
 
 				<ModalActions
-					submitLabel="Создать"
+					submitLabel={t("Создать")}
 					saving={saving}
 					onCancel={onClose}
 				/>
@@ -283,14 +291,14 @@ export function RenameModal({
 		event.preventDefault();
 
 		if (!payload.type || !payload.id || !target) {
-			setErrors({ form: "Объект не найден" });
+			setErrors({ form: t("Объект не найден") });
 			return;
 		}
 
 		const trimmedName = name.trim();
 
 		if (!trimmedName) {
-			setErrors({ name: "Укажите название" });
+			setErrors({ name: t("Укажите название") });
 			return;
 		}
 
@@ -319,7 +327,7 @@ export function RenameModal({
 				});
 			}
 
-			showToast("Название изменено");
+			showToast(t("Название изменено"));
 			onClose();
 		} catch (error) {
 			setErrors({ form: getErrorMessage(error) });
@@ -329,11 +337,15 @@ export function RenameModal({
 	};
 
 	return (
-		<BaseModal title="Переименовать" onClose={onClose} closeDisabled={saving}>
+		<BaseModal
+			title={t("Переименовать")}
+			onClose={onClose}
+			closeDisabled={saving}
+		>
 			<form onSubmit={submit} className="space-y-4">
 				<FormError message={errors.form} />
 
-				<Field label="Название" error={errors.name}>
+				<Field label={t("Название")} error={errors.name}>
 					<input
 						value={name}
 						onChange={(event) => setName(event.target.value)}
@@ -345,7 +357,7 @@ export function RenameModal({
 				<ColorField value={color} onChange={setColor} disabled={saving} />
 
 				<ModalActions
-					submitLabel="Сохранить"
+					submitLabel={t("Сохранить")}
 					saving={saving}
 					onCancel={onClose}
 				/>
@@ -388,7 +400,7 @@ export function DeleteModal({
 		event.preventDefault();
 
 		if (!payload.type || !payload.id || !target) {
-			setErrors({ form: "Объект не найден" });
+			setErrors({ form: t("Объект не найден") });
 			return;
 		}
 
@@ -415,9 +427,9 @@ export function DeleteModal({
 						: knowledgeService.archiveBind(payload.id);
 			}
 
-			showToast(payload.type === "bind" ? "Архивировано" : "Удалено", {
+			showToast(payload.type === "bind" ? t("Архивировано") : t("Удалено"), {
 				action: {
-					label: "Отменить",
+					label: t("Отменить"),
 					onClick: () => {
 						if (payload.type === "bind") {
 							if (
@@ -426,20 +438,20 @@ export function DeleteModal({
 							) {
 								void knowledgeService
 									.setPersonalBindArchived(archivedBind.id, false)
-									.then(() => showToast("Восстановлено"))
+									.then(() => showToast(t("Восстановлено")))
 									.catch((error) => showToast(getErrorMessage(error)));
 							} else {
 								knowledgeService.updateBind(
 									archivedBind?.id ?? (payload.id as string),
 									{ archived: false },
 								);
-								showToast("Восстановлено");
+								showToast(t("Восстановлено"));
 							}
 							return;
 						}
 
 						knowledgeService.restoreDeletedItems(deletedItems);
-						showToast("Восстановлено");
+						showToast(t("Восстановлено"));
 					},
 				},
 				duration: 6000,
@@ -454,7 +466,7 @@ export function DeleteModal({
 
 	return (
 		<BaseModal
-			title="Удалить"
+			title={t("Удалить")}
 			onClose={onClose}
 			closeDisabled={saving}
 			size="sm"
@@ -463,15 +475,17 @@ export function DeleteModal({
 				<FormError message={errors.form} />
 
 				<div className="space-y-2">
-					<p className="text-sm font-medium">Подтвердите действие</p>
+					<p className="text-sm font-medium">{t("Подтвердите действие")}</p>
 					<p className="rounded-md border border-border bg-background px-3 py-2 text-sm text-muted">
-						{target?.name ?? payload.name ?? "Неизвестный объект"}
+						{target?.name ?? payload.name ?? t("Неизвестный объект")}
 					</p>
 					<DeletePreview snapshot={deletePreview} type={payload.type} />
 				</div>
 
 				<ModalActions
-					submitLabel={payload.type === "bind" ? "Архивировать" : "Удалить"}
+					submitLabel={
+						payload.type === "bind" ? t("Архивировать") : t("Удалить")
+					}
 					saving={saving}
 					onCancel={onClose}
 					danger
@@ -521,7 +535,7 @@ export function MoveBindModal({
 				string,
 			];
 			if (!categories.some((c) => c.id === categoryId))
-				throw new Error("Выберите категорию");
+				throw new Error(t("Выберите категорию"));
 			if (payload.moveFolderId) {
 				knowledgeService.moveFolderTo(payload.moveFolderId, {
 					categoryId,
@@ -533,14 +547,14 @@ export function MoveBindModal({
 					!ids.length ||
 					ids.some((id) => !binds.some((b) => b.id === id && !b.archived))
 				)
-					throw new Error("Выберите доступный бинд");
+					throw new Error(t("Выберите доступный бинд"));
 				await knowledgeService.transferBinds(ids, {
 					categoryId,
 					folderId: folderId || undefined,
 				});
 			}
 			knowledgeService.revealLocation(categoryId, folderId);
-			showToast("Перемещение выполнено");
+			showToast(t("Перемещение выполнено"));
 			void navigate({ to: "/binds" });
 			onClose();
 		} catch (e) {
@@ -553,10 +567,12 @@ export function MoveBindModal({
 		<BaseModal
 			title={
 				payload.moveFolderId
-					? "Переместить папку"
+					? t("Переместить папку")
 					: fixedIds.length
-						? "Переместить бинд" + (fixedIds.length > 1 ? "ы" : "")
-						: "Добавить существующий бинд"
+						? fixedIds.length > 1
+							? t("Переместить бинды")
+							: t("Переместить бинд")
+						: t("Добавить существующий бинд")
 			}
 			onClose={onClose}
 			closeDisabled={moving}
@@ -564,7 +580,7 @@ export function MoveBindModal({
 			<form onSubmit={submit} className="space-y-4">
 				<FormError message={error} />
 				{!fixedIds.length && !payload.moveFolderId && (
-					<Field label="Бинд">
+					<Field label={t("Бинд")}>
 						<select
 							className={`ui-input ${inputClass}`}
 							value={bindId}
@@ -587,7 +603,7 @@ export function MoveBindModal({
 					excluded={excluded}
 				/>
 				<ModalActions
-					submitLabel="Переместить"
+					submitLabel={t("Переместить")}
 					saving={moving}
 					onCancel={onClose}
 				/>
@@ -609,7 +625,7 @@ function DeletePreview({
 	if (type === "bind") {
 		return (
 			<p className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted">
-				Бинд будет архивирован. Его можно восстановить из архива.
+				{t("Бинд будет архивирован. Его можно восстановить из архива.")}
 			</p>
 		);
 	}
@@ -618,7 +634,8 @@ function DeletePreview({
 
 	return (
 		<div className="rounded-md border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-xs text-yellow-200">
-			Будет удалено папок: {folderCount}, биндов: {bindCount}.
+			{t("Будет удалено папок:")} {folderCount}
+			{t(", биндов:")} {bindCount}.
 		</div>
 	);
 }

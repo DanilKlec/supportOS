@@ -1,5 +1,6 @@
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
+import { t } from "@/shared/i18n";
 import { getBindTitle } from "@/shared/lib/bind-search";
 import type { CatalogResult } from "./search-catalog";
 
@@ -107,7 +108,7 @@ export function SearchResults({
 	if (!query.trim()) {
 		return (
 			<div className="px-4 py-8 text-center text-sm text-muted">
-				Введите команду, название, проект, почту или текст ответа.
+				{t("Введите команду, название, проект, почту или текст ответа.")}
 			</div>
 		);
 	}
@@ -116,22 +117,23 @@ export function SearchResults({
 		if (hasNavigationResults) return null;
 		return (
 			<div className="px-4 py-8 text-center text-sm text-muted">
-				Ничего не найдено по запросу «{query.trim()}».
+				{t("Ничего не найдено по запросу «")}
+				{query.trim()}».
 			</div>
 		);
 	}
 
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: A listbox option group is not a form fieldset.
-		<div role="group" aria-label="Материалы" className="py-1">
+		<div role="group" aria-label={t("Материалы")} className="py-1">
 			{results.map((bind, index) => {
 				const category = categories.find((item) => item.id === bind.categoryId);
 				const folderPath = getFolderPath(bind.folderId, folders);
 				const title = getBindTitle(bind, language);
 				const resultLanguage = getResultLanguage(bind, language);
 				const location = bind.resultKind
-					? `${bind.resultKind === "email" ? "Почты" : "Бонусы"} · ${bind.projectName}`
-					: `${category?.name ?? "Бинды"}${
+					? `${bind.resultKind === "email" ? t("Почты") : t("Бонусы")} · ${bind.projectName}`
+					: `${category?.name ?? t("Бинды")}${
 							folderPath ? ` / ${folderPath}` : ""
 						}`;
 				const active = index === activeIndex;

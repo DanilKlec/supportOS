@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { Button } from "./Button";
 import { classNames } from "./classNames";
 
@@ -10,8 +11,8 @@ export interface ErrorStateProps {
 }
 
 export function ErrorState({
-	title = "Не удалось загрузить данные.",
-	description = "Попробуйте ещё раз.",
+	title = t("Не удалось загрузить данные."),
+	description = t("Попробуйте ещё раз."),
 	onRetry,
 	retrying = false,
 	className,
@@ -29,7 +30,7 @@ export function ErrorState({
 			{onRetry && (
 				<div className="ui-actions mt-3">
 					<Button variant="secondary" onClick={onRetry} loading={retrying}>
-						Повторить
+						{t("Повторить")}
 					</Button>
 				</div>
 			)}

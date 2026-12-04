@@ -1,5 +1,6 @@
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
+import { t } from "@/shared/i18n";
 
 export function getBindTitle(bind: Bind, language: string) {
 	return (
@@ -36,10 +37,10 @@ export function getBindLocation(
 		: undefined;
 
 	if (folder) {
-		return `${category?.name ?? "Категория"} / ${getFolderPath(folder, folders)}`;
+		return `${category?.name ?? t("Категория")} / ${getFolderPath(folder, folders)}`;
 	}
 
-	return category?.name ?? "Без категории";
+	return category?.name ?? t("Без категории");
 }
 
 export function getFolderPath(

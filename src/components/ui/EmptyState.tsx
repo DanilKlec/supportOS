@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { classNames } from "./classNames";
 
 export interface EmptyStateProps {
@@ -9,7 +10,7 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({
-	title = "Здесь пока нет данных.",
+	title = t("Здесь пока нет данных."),
 	description,
 	action,
 	className,

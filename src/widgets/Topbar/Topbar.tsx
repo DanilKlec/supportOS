@@ -38,6 +38,7 @@ import { Highlight, SearchResults } from "./SearchResults";
 import { type CatalogResult, catalogResults } from "./search-catalog";
 import { type SearchCommand, searchCommands } from "./search-commands";
 import "./workspace-navigation.css";
+import { t } from "@/shared/i18n";
 
 type SearchSection = SpaceItem & {
 	group: string;
@@ -45,22 +46,22 @@ type SearchSection = SpaceItem & {
 };
 
 const sectionLabels: Record<string, string> = {
-	"/binds": "База знаний",
-	"/favorites": "Избранное",
-	"/recent": "Недавние материалы",
-	"/archive": "Личный архив",
-	"/inbox": "Чаты",
-	"/mail": "Рабочая почта",
-	"/tickets": "Тикеты",
-	"/qc": "Контроль качества",
-	"/health": "Качество материалов",
-	"/admin": "Администрирование",
-	"/team": "Активность команды",
-	"/bonuses": "Бонусы",
-	"/project-emails": "Почты проектов",
-	"/settings": "Личный кабинет",
-	"/manual": "Мануал",
-	"/assistant": "Помощник ответа",
+	"/binds": t("База знаний"),
+	"/favorites": t("Избранное"),
+	"/recent": t("Недавние материалы"),
+	"/archive": t("Личный архив"),
+	"/inbox": t("Чаты"),
+	"/mail": t("Рабочая почта"),
+	"/tickets": t("Тикеты"),
+	"/qc": t("Контроль качества"),
+	"/health": t("Качество материалов"),
+	"/admin": t("Администрирование"),
+	"/team": t("Активность команды"),
+	"/bonuses": t("Бонусы"),
+	"/project-emails": t("Почты проектов"),
+	"/settings": t("Личный кабинет"),
+	"/manual": t("Мануал"),
+	"/assistant": t("Помощник ответа"),
 };
 
 function getShortcutLabel() {
@@ -233,7 +234,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					.map(({ id, address }) => ({
 						to: "/mail",
 						label: address,
-						group: "Почтовый ящик",
+						group: t("Почтовый ящик"),
 						destination: { mailboxId: id },
 					}))
 			: [];
@@ -244,7 +245,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			? [
 					{
 						to: "/inbox",
-						label: "Найти диалоги по email",
+						label: t("Найти диалоги по email"),
 						group: queryText,
 						destination: { archiveEmail: queryText.slice(0, 254) },
 					},
@@ -292,10 +293,12 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 		// biome-ignore lint/a11y/useSemanticElements: A listbox option group is not a form fieldset.
 		<div
 			role="group"
-			aria-label="Команды"
+			aria-label={t("Команды")}
 			className="border-b border-border py-1"
 		>
-			<div className="px-4 py-2 text-xs font-semibold text-muted">Команды</div>
+			<div className="px-4 py-2 text-xs font-semibold text-muted">
+				{t("Команды")}
+			</div>
 			{commands.map((command, index) => (
 				<button
 					key={command.id}
@@ -329,7 +332,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	};
 	const sectionSearch = sectionResults.length > 0 && (
 		// biome-ignore lint/a11y/useSemanticElements: A listbox option group is not a form fieldset.
-		<div role="group" aria-label="Разделы">
+		<div role="group" aria-label={t("Разделы")}>
 			{sectionResults.map((i, index) => (
 				<button
 					type="button"
@@ -356,15 +359,15 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			<KnowledgeGapButton />
 			<div className="flex gap-1">
 				{[
-					{ id: "all", label: "Всё" },
+					{ id: "all", label: t("Всё") },
 					...(can(access, "binds.read")
-						? [{ id: "bind", label: "Бинды" }]
+						? [{ id: "bind", label: t("Бинды") }]
 						: []),
 					...(can(access, "projects.read") || canAccessPage(access, "/mail")
-						? [{ id: "email", label: "Почты" }]
+						? [{ id: "email", label: t("Почты") }]
 						: []),
 					...(can(access, "bonuses.read")
-						? [{ id: "bonus", label: "Бонусы" }]
+						? [{ id: "bonus", label: t("Бонусы") }]
 						: []),
 				].map((item) => (
 					<button
@@ -385,13 +388,13 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			{((can(access, "projects.read") && emails.isFetching) ||
 				(can(access, "bonuses.read") && bonuses.isFetching)) && (
 				<output className="p-2 text-xs text-muted">
-					Обновляем справочники…
+					{t("Обновляем справочники…")}
 				</output>
 			)}
 			{((can(access, "projects.read") && emails.error) ||
 				(can(access, "bonuses.read") && bonuses.error)) && (
 				<p role="alert" className="p-2 text-xs text-red-400">
-					Часть справочников недоступна.{" "}
+					{t("Часть справочников недоступна.")}{" "}
 					<Button
 						type="button"
 						onMouseDown={(e) => e.preventDefault()}
@@ -403,7 +406,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						size="small"
 						className="underline"
 					>
-						Повторить
+						{t("Повторить")}
 					</Button>
 				</p>
 			)}
@@ -420,10 +423,10 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 		try {
 			await supabaseService.signOut();
 		} catch {
-			showToast("Не удалось выйти. Повторите попытку.");
+			showToast(t("Не удалось выйти. Повторите попытку."));
 			return;
 		}
-		showToast("Вы вышли из аккаунта");
+		showToast(t("Вы вышли из аккаунта"));
 	};
 
 	const openGlobalSearch = useCallback(() => {
@@ -547,16 +550,16 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						<div className="mb-3">
 							<p className="text-xs text-muted">
 								{preview.resultKind === "email"
-									? "Почта проекта"
+									? t("Почта проекта")
 									: preview.resultKind === "bonus"
-										? "Сохранённые условия бонуса"
-										: "Предпросмотр материала"}
+										? t("Сохранённые условия бонуса")
+										: t("Предпросмотр материала")}
 							</p>
 							{preview.resultKind !== "email" &&
 								previewLanguages.length > 0 && (
 									<fieldset className="mt-3 flex min-w-0 flex-wrap gap-1 rounded-xl bg-surface-elevated p-1">
 										<legend className="mb-1 text-xs text-muted">
-											Язык материала
+											{t("Язык материала")}
 										</legend>
 										{previewLanguages.map((code) => {
 											const available = previewTranslations.some(
@@ -568,7 +571,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 													key={code}
 													type="button"
 													aria-label={`${getLabelForLanguage(code)} (${label})`}
-													title={`${getLabelForLanguage(code)}${available ? "" : " — перевод пока не добавлен"}`}
+													title={`${getLabelForLanguage(code)}${available ? "" : t(" — перевод пока не добавлен")}`}
 													disabled={!available}
 													aria-pressed={previewTranslation?.language === code}
 													onClick={() => setPreviewLanguage(code)}
@@ -584,7 +587,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						{preview.freshness && <BonusFreshness bonus={preview.freshness} />}
 						<p className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-border p-4 text-sm leading-6">
 							{previewTranslation?.content ??
-								"Текст материала пока не заполнен."}
+								t("Текст материала пока не заполнен.")}
 						</p>
 						<div className="ui-actions items-center mt-4 flex gap-2">
 							<Button
@@ -593,12 +596,14 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 								onClick={() =>
 									void copyToClipboard(previewTranslation?.content ?? "").then(
 										(ok) =>
-											showToast(ok ? "Скопировано" : "Не удалось скопировать"),
+											showToast(
+												ok ? t("Скопировано") : t("Не удалось скопировать"),
+											),
 									)
 								}
 								variant="primary"
 							>
-								Копировать
+								{t("Копировать")}
 							</Button>
 							<Button
 								type="button"
@@ -622,7 +627,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 								}}
 								variant="secondary"
 							>
-								Открыть раздел
+								{t("Открыть раздел")}
 							</Button>
 						</div>
 					</BaseModal>
@@ -633,8 +638,8 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					<div className="product-context">
 						<Link
 							to="/"
-							title="На главную"
-							aria-label="SupportOS — на главную"
+							title={t("На главную")}
+							aria-label={t("SupportOS — на главную")}
 							className="product-brand"
 						>
 							<SupportOSLogo className="product-brand-mark" />
@@ -655,7 +660,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 							/>
 							<Input
 								ref={searchInputRef}
-								aria-label="Глобальный поиск"
+								aria-label={t("Глобальный поиск")}
 								value={searchValue}
 								onChange={(event) => {
 									setSearch(event.target.value);
@@ -673,11 +678,11 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									}, 120);
 								}}
 								className="product-search-input"
-								placeholder="Поиск по SupportOS…"
+								placeholder={t("Поиск по SupportOS…")}
 							/>
 							{searchValue ? (
 								<IconButton
-									label="Очистить поиск"
+									label={t("Очистить поиск")}
 									onClick={() => clearSearch(searchInputRef.current)}
 									className="absolute right-1 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
 								>
@@ -692,7 +697,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									{searchFilters}
 									<div
 										role="listbox"
-										aria-label="Результаты поиска"
+										aria-label={t("Результаты поиска")}
 										ref={desktopResultsRef}
 									>
 										{commandSearch}
@@ -718,7 +723,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 
 					<div className="product-actions">
 						<IconButton
-							label="Поиск"
+							label={t("Поиск")}
 							onClick={() => {
 								onLibraryDemand?.();
 								setActiveResultIndex(0);
@@ -745,7 +750,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 							) : (
 								<IconButton
 									type="button"
-									label="Войти в облако"
+									label={t("Войти в облако")}
 									onClick={() => void navigate({ to: "/login" })}
 									variant="ghost"
 								>
@@ -762,7 +767,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					tabIndex={-1}
 					role="dialog"
 					aria-modal="true"
-					aria-label="Поиск материалов"
+					aria-label={t("Поиск материалов")}
 					className="fixed inset-0 z-50 flex flex-col bg-background text-foreground md:hidden"
 				>
 					<div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
@@ -770,19 +775,19 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						<Input
 							ref={mobileSearchInputRef}
 							data-autofocus
-							aria-label="Глобальный поиск"
+							aria-label={t("Глобальный поиск")}
 							value={searchValue}
 							onChange={(event) => {
 								setSearch(event.target.value);
 								setActiveResultIndex(0);
 							}}
 							onKeyDown={handleSearchKeyDown}
-							placeholder="Команды и материалы…"
+							placeholder={t("Команды и материалы…")}
 							className="min-w-0 flex-1 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
 						/>
 						{searchValue && (
 							<IconButton
-								label="Очистить поиск"
+								label={t("Очистить поиск")}
 								onClick={() => clearSearch(mobileSearchInputRef.current)}
 								className="shrink-0 text-muted hover:text-foreground"
 							>
@@ -790,7 +795,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 							</IconButton>
 						)}
 						<IconButton
-							label="Закрыть поиск"
+							label={t("Закрыть поиск")}
 							onClick={() => setMobileSearchOpen(false)}
 							className="shrink-0 text-muted hover:bg-surface-elevated hover:text-foreground"
 						>
@@ -802,7 +807,7 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						{searchFilters}
 						<div
 							role="listbox"
-							aria-label="Результаты поиска"
+							aria-label={t("Результаты поиска")}
 							ref={mobileResultsRef}
 						>
 							{commandSearch}

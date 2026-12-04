@@ -4,13 +4,14 @@ import { workspaceReferences } from "@/features/spaces/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import "./workspace-navigation.css";
+import { t } from "@/shared/i18n";
 
 const [emails, bonuses, calculator] = workspaceReferences;
 const links = [
-	{ to: "/binds", hash: "", label: "Бинды", icon: BookOpen },
-	{ ...emails, label: "Почты", icon: Mail },
-	{ ...bonuses, label: "Бонусы", icon: Gift },
-	{ ...calculator, label: "Калькулятор", icon: Calculator },
+	{ to: "/binds", hash: "", label: t("Бинды"), icon: BookOpen },
+	{ ...emails, label: t("Почты"), icon: Mail },
+	{ ...bonuses, label: t("Бонусы"), icon: Gift },
+	{ ...calculator, label: t("Калькулятор"), icon: Calculator },
 ] as const;
 export function WorkspaceDock() {
 	const access = useAuthStore((s) => s.session?.user.access);
@@ -25,7 +26,7 @@ export function WorkspaceDock() {
 	return (
 		<footer className="workspace-dock">
 			<div>
-				<nav aria-label="Рабочие справочники">
+				<nav aria-label={t("Рабочие справочники")}>
 					{visibleLinks.map(({ to, hash: targetHash, label, icon: Icon }) => (
 						<Link
 							key={to + targetHash}

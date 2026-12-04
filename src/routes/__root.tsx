@@ -19,6 +19,7 @@ import { LazyModalRoot } from "#/shared/modals/LazyModalRoot";
 import { ApplicationStatus } from "@/app/ApplicationStatus";
 import { safeAuthRedirect } from "@/app/auth-redirect";
 import { cleanupDevelopmentCaches } from "@/app/dev-cleanup";
+import { t } from "@/shared/i18n";
 import {
 	applyAppearance,
 	getAppearanceSettings,
@@ -213,19 +214,21 @@ function RootComponent() {
 							session && (
 								<>
 									<p>
-										Нет доступа к этому разделу. Обратитесь к администратору.
+										{t(
+											"Нет доступа к этому разделу. Обратитесь к администратору.",
+										)}
 									</p>
 									<button
 										type="button"
 										onClick={() => void navigate({ to: "/settings" })}
 									>
-										Мой аккаунт
+										{t("Мой аккаунт")}
 									</button>
 									<button
 										type="button"
 										onClick={() => void supabaseService.signOut()}
 									>
-										Выйти
+										{t("Выйти")}
 									</button>
 								</>
 							)
@@ -245,9 +248,9 @@ function NotFoundPage() {
 	return (
 		<div className="flex min-h-[calc(100vh-56px)] items-center justify-center bg-background text-foreground">
 			<div className="rounded-xl border border-border bg-surface p-6 text-center shadow-lg">
-				<h1 className="text-xl font-semibold">Страница не найдена</h1>
+				<h1 className="text-xl font-semibold">{t("Страница не найдена")}</h1>
 				<p className="mt-2 text-sm text-muted-foreground">
-					TanStack Router не нашёл маршрут для текущего адреса.
+					{t("TanStack Router не нашёл маршрут для текущего адреса.")}
 				</p>
 			</div>
 		</div>

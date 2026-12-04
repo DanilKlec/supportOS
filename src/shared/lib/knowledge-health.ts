@@ -1,6 +1,7 @@
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { languages } from "@/entities/language";
+import { t } from "@/shared/i18n";
 import { getBindTitle, normalizeSearchValue } from "@/shared/lib/bind-search";
 
 export type KnowledgeHealthSeverity = "critical" | "warning" | "info";
@@ -55,8 +56,11 @@ export function getKnowledgeHealthReport({
 		if (Date.parse(bind.updatedAt) < Date.now() - 90 * 86400000) {
 			issues.push({
 				id: `stale-${bind.id}`,
-				title: "Материал давно не обновлялся",
-				description: `${getBindTitle(bind)}: более 90 дней без изменений. Проверьте актуальность.`,
+				title: t("Материал давно не обновлялся"),
+				description: t(
+					"{getBindTitle}: более 90 дней без изменений. Проверьте актуальность.",
+					{ getBindTitle: getBindTitle(bind) },
+				),
 				severity: "info",
 				bindId: bind.id,
 			});
@@ -69,8 +73,11 @@ export function getKnowledgeHealthReport({
 		for (const bind of group) {
 			issues.push({
 				id: `duplicate-${bind.id}`,
-				title: "Возможный дубль",
-				description: `${getBindTitle(bind)}: содержимое повторяется в других биндах (${group.length - 1}).`,
+				title: t("Возможный дубль"),
+				description: t(
+					"{getBindTitle}: содержимое повторяется в других биндах ({value}).",
+					{ getBindTitle: getBindTitle(bind), value: group.length - 1 },
+				),
 				severity: "warning",
 				bindId: bind.id,
 			});
@@ -91,8 +98,10 @@ export function getKnowledgeHealthReport({
 		if (filledTranslations.length === 0) {
 			issues.push({
 				id: `empty-${bind.id}`,
-				title: "Пустой бинд",
-				description: `${getBindTitle(bind)}: содержимое не заполнено.`,
+				title: t("Пустой бинд"),
+				description: t("{getBindTitle}: содержимое не заполнено.", {
+					getBindTitle: getBindTitle(bind),
+				}),
 				severity: "critical",
 				bindId: bind.id,
 			});
@@ -101,8 +110,11 @@ export function getKnowledgeHealthReport({
 		if (missingLanguages.length > 0) {
 			issues.push({
 				id: `missing-lang-${bind.id}`,
-				title: "Нет переводов",
-				description: `${getBindTitle(bind)}: отсутствуют переводы на языки ${missingLanguages.map((code) => code.toUpperCase()).join(", ")}.`,
+				title: t("Нет переводов"),
+				description: t("{getBindTitle}: отсутствуют переводы на языки {map}.", {
+					getBindTitle: getBindTitle(bind),
+					map: missingLanguages.map((code) => code.toUpperCase()).join(", "),
+				}),
 				severity: "warning",
 				bindId: bind.id,
 			});
@@ -111,8 +123,10 @@ export function getKnowledgeHealthReport({
 		if (bind.tags.length === 0) {
 			issues.push({
 				id: `no-tags-${bind.id}`,
-				title: "Нет тегов",
-				description: `${getBindTitle(bind)}: нет тегов для фильтрации.`,
+				title: t("Нет тегов"),
+				description: t("{getBindTitle}: нет тегов для фильтрации.", {
+					getBindTitle: getBindTitle(bind),
+				}),
 				severity: "info",
 				bindId: bind.id,
 			});
@@ -123,8 +137,11 @@ export function getKnowledgeHealthReport({
 		) {
 			issues.push({
 				id: `long-${bind.id}`,
-				title: "Длинный текст",
-				description: `${getBindTitle(bind)}: текст может быть трудно просмотреть быстро.`,
+				title: t("Длинный текст"),
+				description: t(
+					"{getBindTitle}: текст может быть трудно просмотреть быстро.",
+					{ getBindTitle: getBindTitle(bind) },
+				),
 				severity: "info",
 				bindId: bind.id,
 			});
@@ -133,8 +150,11 @@ export function getKnowledgeHealthReport({
 		if (!categoryIds.has(bind.categoryId)) {
 			issues.push({
 				id: `orphan-category-${bind.id}`,
-				title: "Нет категории",
-				description: `${getBindTitle(bind)}: указанная категория больше не существует.`,
+				title: t("Нет категории"),
+				description: t(
+					"{getBindTitle}: указанная категория больше не существует.",
+					{ getBindTitle: getBindTitle(bind) },
+				),
 				severity: "critical",
 				bindId: bind.id,
 			});
@@ -143,8 +163,11 @@ export function getKnowledgeHealthReport({
 		if (bind.folderId && !folderIds.has(bind.folderId)) {
 			issues.push({
 				id: `orphan-folder-${bind.id}`,
-				title: "Нет папки",
-				description: `${getBindTitle(bind)}: указанная папка больше не существует.`,
+				title: t("Нет папки"),
+				description: t(
+					"{getBindTitle}: указанная папка больше не существует.",
+					{ getBindTitle: getBindTitle(bind) },
+				),
 				severity: "critical",
 				bindId: bind.id,
 			});
@@ -158,8 +181,10 @@ export function getKnowledgeHealthReport({
 		if (!hasChildFolder && !hasBind) {
 			issues.push({
 				id: `unused-folder-${folder.id}`,
-				title: "Неиспользуемая папка",
-				description: `${folder.name}: нет биндов или вложенных папок.`,
+				title: t("Неиспользуемая папка"),
+				description: t("{name}: нет биндов или вложенных папок.", {
+					name: folder.name,
+				}),
 				severity: "info",
 				folderId: folder.id,
 				categoryId: folder.categoryId,

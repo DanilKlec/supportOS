@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
 
 export function FolderDestination({
@@ -44,9 +45,9 @@ export function FolderDestination({
 	}
 	return (
 		<label className="ui-field text-sm">
-			Куда переместить
+			{t("Куда переместить")}
 			<select
-				aria-label="Куда переместить"
+				aria-label={t("Куда переместить")}
 				className="ui-input mt-2 w-full border border-border bg-background"
 				value={value}
 				onChange={(e) => onChange(e.target.value)}

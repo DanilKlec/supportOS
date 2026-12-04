@@ -30,6 +30,7 @@ import { modalManager } from "@/shared/modals/modal.store";
 import { useKnowledgeStore, useWorkspaceStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import "./workspace-tree.css";
+import { t } from "@/shared/i18n";
 
 function getBindTitle(bind: Bind, language: string) {
 	return (
@@ -186,8 +187,8 @@ export function Sidebar({
 
 		showToast(
 			favorite
-				? `Добавлено в избранное: ${changed.length}`
-				: `Удалено из избранного: ${changed.length}`,
+				? t("Добавлено в избранное: {length}", { length: changed.length })
+				: t("Удалено из избранного: {length}", { length: changed.length }),
 		);
 	};
 	const setSelectedPinned = () => {
@@ -200,8 +201,8 @@ export function Sidebar({
 
 		showToast(
 			pinned
-				? `Закреплено биндов: ${changed.length}`
-				: `Снято закрепление: ${changed.length}`,
+				? t("Закреплено биндов: {length}", { length: changed.length })
+				: t("Снято закрепление: {length}", { length: changed.length }),
 		);
 	};
 	const archiveSelected = async () => {
@@ -219,34 +220,37 @@ export function Sidebar({
 				);
 			}
 			setSelectedBindIds([]);
-			showToast(`Архивировано биндов: ${archived.length}`, {
-				action: {
-					label: "Отменить",
-					onClick: () => {
-						void Promise.all(
-							archived.map((bind) =>
-								bind.ownerId === actor
-									? knowledgeService.setPersonalBindArchived(bind.id, false)
-									: knowledgeService.restoreArchivedBind(bind.id),
-							),
-						)
-							.then(() => showToast("Архивирование отменено"))
-							.catch((error) =>
-								showToast(
-									error instanceof Error
-										? error.message
-										: "Не удалось восстановить бинды",
+			showToast(
+				t("Архивировано биндов: {length}", { length: archived.length }),
+				{
+					action: {
+						label: t("Отменить"),
+						onClick: () => {
+							void Promise.all(
+								archived.map((bind) =>
+									bind.ownerId === actor
+										? knowledgeService.setPersonalBindArchived(bind.id, false)
+										: knowledgeService.restoreArchivedBind(bind.id),
 								),
-							);
+							)
+								.then(() => showToast(t("Архивирование отменено")))
+								.catch((error) =>
+									showToast(
+										error instanceof Error
+											? error.message
+											: t("Не удалось восстановить бинды"),
+									),
+								);
+						},
 					},
+					duration: 7000,
 				},
-				duration: 7000,
-			});
+			);
 		} catch (error) {
 			showToast(
 				error instanceof Error
 					? error.message
-					: "Не удалось архивировать бинды",
+					: t("Не удалось архивировать бинды"),
 			);
 		}
 	};
@@ -257,7 +261,7 @@ export function Sidebar({
 
 		setBulkTag("");
 		setBulkTagOpen(false);
-		showToast(`Теги добавлены: ${changed.length}`);
+		showToast(t("Теги добавлены: {length}", { length: changed.length }));
 	};
 	const exportSelected = () => {
 		if (selectedBinds.length === 0) return;
@@ -314,7 +318,7 @@ export function Sidebar({
 		anchor.download = `supportos-selected-${new Date().toISOString().slice(0, 10)}.json`;
 		anchor.click();
 		URL.revokeObjectURL(url);
-		showToast("Выбранные бинды экспортированы");
+		showToast(t("Выбранные бинды экспортированы"));
 	};
 
 	const renderBindShortcut = (bind: Bind) => (
@@ -354,12 +358,12 @@ export function Sidebar({
 					? undefined
 					: { width: Math.min(480, Math.max(240, sidebarPixels)) }
 			}
-			aria-label="Библиотека материалов"
+			aria-label={t("Библиотека материалов")}
 			className={`workspace-library flex h-full ${mobile ? "w-full" : sidebarWidthClass[layout.sidebarWidth]} flex-col border-r border-border pb-[env(safe-area-inset-bottom)]`}
 		>
 			<div className="workspace-library-heading">
 				<div className="min-w-0 px-1">
-					<div className="truncate text-sm font-semibold">Материалы</div>
+					<div className="truncate text-sm font-semibold">{t("Материалы")}</div>
 					<div className="text-xs text-muted">
 						{pluralRu(
 							binds.filter((b) => !b.archived).length,
@@ -371,7 +375,7 @@ export function Sidebar({
 				</div>
 
 				<IconButton
-					label={mobile ? "Закрыть папки" : "Свернуть папки"}
+					label={mobile ? t("Закрыть папки") : t("Свернуть папки")}
 					onClick={() =>
 						mobile ? onRequestClose?.() : setLayout({ showSidebar: false })
 					}
@@ -385,7 +389,7 @@ export function Sidebar({
 				(favoriteBinds.length > 0 || favoriteFolderItems.length > 0) && (
 					<details className="shrink-0 border-b border-border/60 px-4 py-3">
 						<summary className="cursor-pointer text-xs font-medium text-muted">
-							Избранное{" "}
+							{t("Избранное")}{" "}
 							<span className="ml-2 text-accent">
 								{favoriteBinds.length + favoriteFolderItems.length}
 							</span>
@@ -398,11 +402,11 @@ export function Sidebar({
 				)}
 
 			<div className="flex min-h-0 flex-1 flex-col">
-				<nav aria-label="Библиотека" className="workspace-library-tabs">
+				<nav aria-label={t("Библиотека")} className="workspace-library-tabs">
 					{[
-						["/", "Все"],
-						["/favorites", "Избранное"],
-						["/recent", "Недавние"],
+						["/", t("Все")],
+						["/favorites", t("Избранное")],
+						["/recent", t("Недавние")],
 					].map(([to, label]) => (
 						<button
 							key={to}
@@ -428,10 +432,10 @@ export function Sidebar({
 				</nav>
 				<div className="workspace-library-controls">
 					<div className="workspace-library-structure-heading">
-						<strong>Структура</strong>
+						<strong>{t("Структура")}</strong>
 						<div className="ui-actions">
 							<IconButton
-								label="Раскрыть все папки"
+								label={t("Раскрыть все папки")}
 								size="small"
 								variant="ghost"
 								onClick={() =>
@@ -448,7 +452,7 @@ export function Sidebar({
 								<Layers3 size={14} />
 							</IconButton>
 							<IconButton
-								label="Свернуть все папки"
+								label={t("Свернуть все папки")}
 								size="small"
 								variant="ghost"
 								onClick={() =>
@@ -458,7 +462,7 @@ export function Sidebar({
 								<ChevronsLeft size={14} />
 							</IconButton>
 							<IconButton
-								label="Добавить категорию"
+								label={t("Добавить категорию")}
 								onClick={createCategory}
 								size="small"
 								className="text-muted hover:bg-surface-elevated hover:text-foreground"
@@ -472,16 +476,17 @@ export function Sidebar({
 						<Button
 							size="small"
 							variant="ghost"
-							aria-label="Очистить поиск"
+							aria-label={t("Очистить поиск")}
 							onClick={() => useKnowledgeStore.getState().setSearch("")}
 						>
-							<X size={14} aria-hidden="true" /> Сбросить поиск
+							<X size={14} aria-hidden="true" /> {t("Сбросить поиск")}
 						</Button>
 					)}
 					{tags.length > 0 && (
 						<details className="mt-3">
 							<summary className="cursor-pointer text-xs text-muted">
-								Фильтр по тегам{selectedTag ? ` · #${selectedTag}` : ""}
+								{t("Фильтр по тегам")}
+								{selectedTag ? ` · #${selectedTag}` : ""}
 							</summary>
 							<div className="supportos-scroll mt-3 flex max-h-20 flex-wrap gap-1.5 overflow-auto pr-1">
 								{tags.map((tag) => (
@@ -511,14 +516,14 @@ export function Sidebar({
 									<span className="font-semibold text-foreground">
 										{selectedBindIds.length}
 									</span>{" "}
-									выбрано — перетащите или выберите действие
+									{t("выбрано — перетащите или выберите действие")}
 								</span>
 								<IconButton
 									type="button"
 									onClick={() => setSelectedBindIds([])}
 									size="small"
 									className="text-foreground hover:bg-accent/15"
-									label="Снять выделение"
+									label={t("Снять выделение")}
 								>
 									<X size={13} />
 								</IconButton>
@@ -533,7 +538,7 @@ export function Sidebar({
 										modalManager.open("moveBind", { bindIds: selectedBindIds })
 									}
 								>
-									Переместить выбранные
+									{t("Переместить выбранные")}
 								</Button>
 								<IconButton
 									type="button"
@@ -541,7 +546,9 @@ export function Sidebar({
 									size="small"
 									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
 									label={
-										allSelectedFavorite ? "Убрать из избранного" : "В избранное"
+										allSelectedFavorite
+											? t("Убрать из избранного")
+											: t("В избранное")
 									}
 								>
 									<Star
@@ -556,8 +563,8 @@ export function Sidebar({
 									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
 									label={
 										allSelectedPinned
-											? "Открепить выбранные"
-											: "Закрепить выбранные"
+											? t("Открепить выбранные")
+											: t("Закрепить выбранные")
 									}
 								>
 									<Pin
@@ -570,7 +577,7 @@ export function Sidebar({
 									onClick={() => setBulkTagOpen((value) => !value)}
 									size="small"
 									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
-									label="Добавить тег"
+									label={t("Добавить тег")}
 								>
 									<Tag size={14} />
 								</IconButton>
@@ -579,7 +586,7 @@ export function Sidebar({
 									onClick={exportSelected}
 									size="small"
 									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
-									label="Экспортировать выбранные"
+									label={t("Экспортировать выбранные")}
 								>
 									<Download size={14} />
 								</IconButton>
@@ -588,7 +595,7 @@ export function Sidebar({
 									onClick={archiveSelected}
 									size="small"
 									className="border-red-500/30 bg-background text-red-300 hover:bg-red-500/10"
-									label="Архивировать выбранные"
+									label={t("Архивировать выбранные")}
 								>
 									<Archive size={14} />
 								</IconButton>
@@ -604,7 +611,7 @@ export function Sidebar({
 												addTagToSelected();
 											}
 										}}
-										placeholder="Тег"
+										placeholder={t("Тег")}
 										className="ui-input--small min-w-0 flex-1 bg-background outline-none focus:border-accent"
 									/>
 									<IconButton
@@ -612,7 +619,7 @@ export function Sidebar({
 										onClick={addTagToSelected}
 										variant="primary"
 										size="small"
-										label="Применить тег"
+										label={t("Применить тег")}
 									>
 										<Check size={14} />
 									</IconButton>
@@ -643,12 +650,12 @@ export function Sidebar({
 						}}
 					>
 						<Archive size={15} />
-						<span>Личный архив</span>
+						<span>{t("Личный архив")}</span>
 						<span className="ml-auto tabular-nums">{archiveCount}</span>
 					</button>
 					<footer className="workspace-library-footer">
 						<ListTree size={13} />
-						<span>Папки и бинды можно перетаскивать</span>
+						<span>{t("Папки и бинды можно перетаскивать")}</span>
 					</footer>
 				</div>
 			</div>

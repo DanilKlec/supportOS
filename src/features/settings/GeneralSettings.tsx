@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, LogIn, Palette, ShieldCheck } from "lucide-react";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { accountIdentity } from "./account-sections";
 
@@ -13,11 +14,15 @@ export function GeneralSettings() {
 	if (!session)
 		return (
 			<section className="account-card">
-				<h3>Ваш аккаунт</h3>
+				<h3>{t("Ваш аккаунт")}</h3>
 				<p className="mt-2 text-sm text-muted">
 					{configured
-						? "Подключение к серверу настроено. Войдите в аккаунт, чтобы загрузить рабочие данные."
-						: "Подключение к серверу не настроено. Рабочие данные недоступны."}
+						? t(
+								"Подключение к серверу настроено. Войдите в аккаунт, чтобы загрузить рабочие данные.",
+							)
+						: t(
+								"Подключение к серверу не настроено. Рабочие данные недоступны.",
+							)}
 				</p>
 				{configured && (
 					<Link
@@ -25,7 +30,7 @@ export function GeneralSettings() {
 						className="ui-button mt-4 inline-flex items-center gap-2"
 					>
 						<LogIn size={16} />
-						Войти
+						{t("Войти")}
 					</Link>
 				)}
 			</section>
@@ -46,7 +51,7 @@ export function GeneralSettings() {
 						<p>
 							{session.user.access?.roles
 								.map((role) => role.name)
-								.join(" · ") || "Роли ещё не назначены"}
+								.join(" · ") || t("Роли ещё не назначены")}
 						</p>
 					</div>
 					<span
@@ -54,24 +59,24 @@ export function GeneralSettings() {
 					>
 						<span />
 						{active
-							? "Аккаунт активен"
+							? t("Аккаунт активен")
 							: session.user.access?.status === "disabled"
-								? "Доступ отключён"
-								: "Ожидает доступа"}
+								? t("Доступ отключён")
+								: t("Ожидает доступа")}
 					</span>
 				</div>
 				<dl className="account-profile-fields">
 					<div>
-						<dt>Имя в команде</dt>
+						<dt>{t("Имя в команде")}</dt>
 						<dd>{identity.name}</dd>
 					</div>
 					<div>
 						<dt>{identity.addressLabel}</dt>
-						<dd className="break-all">{identity.address || "Не указана"}</dd>
+						<dd className="break-all">{identity.address || t("Не указана")}</dd>
 					</div>
 				</dl>
 				<div className="account-profile-roles">
-					<span>Роли и доступ</span>
+					<span>{t("Роли и доступ")}</span>
 					<div>
 						{session.user.access?.roles.length ? (
 							session.user.access.roles.map((role) => (
@@ -81,12 +86,16 @@ export function GeneralSettings() {
 								</span>
 							))
 						) : (
-							<span className="text-sm text-muted">Назначит администратор</span>
+							<span className="text-sm text-muted">
+								{t("Назначит администратор")}
+							</span>
 						)}
 					</div>
 				</div>
 				<p className="account-card-note">
-					Имя, рабочую почту и роли помогает изменить администратор команды.
+					{t(
+						"Имя, рабочую почту и роли помогает изменить администратор команды.",
+					)}
 				</p>
 			</section>
 			<div className="account-shortcuts">
@@ -97,11 +106,11 @@ export function GeneralSettings() {
 						<ShieldCheck size={20} />
 					</span>
 					<span>
-						<strong>Защита аккаунта</strong>
+						<strong>{t("Защита аккаунта")}</strong>
 						<small>
 							{session.mfaEnabled
-								? "Двухфакторная защита включена"
-								: "Подключите двухфакторную защиту"}
+								? t("Двухфакторная защита включена")
+								: t("Подключите двухфакторную защиту")}
 						</small>
 					</span>
 					<ArrowUpRight size={17} aria-hidden="true" />
@@ -111,8 +120,8 @@ export function GeneralSettings() {
 						<Palette size={20} />
 					</span>
 					<span>
-						<strong>Ваш интерфейс</strong>
-						<small>Тема, язык и удобный вид приложения</small>
+						<strong>{t("Ваш интерфейс")}</strong>
+						<small>{t("Тема, язык и удобный вид приложения")}</small>
 					</span>
 					<ArrowUpRight size={17} aria-hidden="true" />
 				</Link>

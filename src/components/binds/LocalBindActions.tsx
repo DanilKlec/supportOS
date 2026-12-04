@@ -2,6 +2,7 @@ import { Copy, FolderInput, Pin, Star, Trash2 } from "lucide-react";
 import type { Bind } from "@/entities/bind";
 import { knowledgeService } from "@/services/knowledge.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { modalManager } from "@/shared/modals/modal.store";
 import { useKnowledgeStore } from "@/store";
 
@@ -17,7 +18,7 @@ export function LocalBindActions({ bind }: { bind: Bind }) {
 			showToast(
 				error instanceof Error
 					? error.message
-					: "Не удалось выполнить действие",
+					: t("Не удалось выполнить действие"),
 			);
 		}
 	};
@@ -35,7 +36,7 @@ export function LocalBindActions({ bind }: { bind: Bind }) {
 				}
 			>
 				<FolderInput size={16} />
-				Переместить в папку
+				{t("Переместить в папку")}
 			</button>
 			<button
 				type="button"
@@ -43,7 +44,7 @@ export function LocalBindActions({ bind }: { bind: Bind }) {
 				onClick={() => run(() => knowledgeService.duplicateBind(bind.id))}
 			>
 				<Copy size={16} />
-				Дублировать
+				{t("Дублировать")}
 			</button>
 			<button
 				type="button"
@@ -51,7 +52,7 @@ export function LocalBindActions({ bind }: { bind: Bind }) {
 				onClick={() => run(() => knowledgeService.toggleFavorite(bind.id))}
 			>
 				<Star size={16} />
-				{favorite ? "Убрать из избранного" : "В избранное"}
+				{favorite ? t("Убрать из избранного") : t("В избранное")}
 			</button>
 			<button
 				type="button"
@@ -59,7 +60,7 @@ export function LocalBindActions({ bind }: { bind: Bind }) {
 				onClick={() => useKnowledgeStore.getState().togglePinnedTab(bind.id)}
 			>
 				<Pin size={16} />
-				{pinned ? "Открепить вкладку" : "Закрепить вкладку"}
+				{pinned ? t("Открепить вкладку") : t("Закрепить вкладку")}
 			</button>
 			<button
 				type="button"
@@ -72,7 +73,8 @@ export function LocalBindActions({ bind }: { bind: Bind }) {
 					})
 				}
 			>
-				<Trash2 size={16} />В архив
+				<Trash2 size={16} />
+				{t("В архив")}
 			</button>
 		</>
 	);

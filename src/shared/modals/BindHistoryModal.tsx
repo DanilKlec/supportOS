@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { knowledgeService } from "@/services/knowledge.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { localeTag, t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
-
 import { BaseModal } from "./BaseModal";
 import type { ModalPayload } from "./modal.types";
 
@@ -25,7 +25,7 @@ export function BindHistoryModal({
 	const query = useQuery({
 		queryKey: ["knowledge-bind-history", actor, bind?.id],
 		queryFn: () => {
-			if (!bind) throw new Error("Бинд недоступен");
+			if (!bind) throw new Error(t("Бинд недоступен"));
 			return knowledgeService.loadBindHistory(bind.id);
 		},
 		enabled: Boolean(actor && bind),
@@ -63,36 +63,38 @@ export function BindHistoryModal({
 
 	if (!bind) {
 		return (
-			<BaseModal title="История" onClose={onClose}>
-				<p className="text-sm text-muted">Бинд не найден</p>
+			<BaseModal title={t("История")} onClose={onClose}>
+				<p className="text-sm text-muted">{t("Бинд не найден")}</p>
 			</BaseModal>
 		);
 	}
 
 	const restore = (historyId: string) => {
 		knowledgeService.restoreBindHistory(bind.id, historyId);
-		showToast("Версия восстановлена");
+		showToast(t("Версия восстановлена"));
 		onClose();
 	};
 
 	return (
-		<BaseModal title="История" onClose={onClose} size="lg">
+		<BaseModal title={t("История")} onClose={onClose} size="lg">
 			<div className="space-y-3">
 				{query.isFetching && (
 					<output className="text-sm text-muted">
-						Загружаем историю этого бинда…
+						{t("Загружаем историю этого бинда…")}
 					</output>
 				)}
 				{query.error && (
 					<p role="alert" className="text-sm text-red-400">
-						Не удалось загрузить историю.{" "}
+						{t("Не удалось загрузить историю.")}{" "}
 						<button type="button" onClick={() => void query.refetch()}>
-							Повторить
+							{t("Повторить")}
 						</button>
 					</p>
 				)}
 				{history.length === 0 && !query.isFetching && !query.error ? (
-					<p className="text-sm text-muted">Предыдущих версий пока нет</p>
+					<p className="text-sm text-muted">
+						{t("Предыдущих версий пока нет")}
+					</p>
 				) : (
 					history.map((entry) => {
 						const translation =
@@ -110,7 +112,7 @@ export function BindHistoryModal({
 											{translation?.title ?? entry.slug}
 										</div>
 										<div className="mt-1 text-xs text-muted">
-											{new Date(entry.createdAt).toLocaleString()} -{" "}
+											{new Date(entry.createdAt).toLocaleString(localeTag())} -{" "}
 											{entry.translations.length} languages
 										</div>
 									</div>
@@ -125,7 +127,7 @@ export function BindHistoryModal({
 								</div>
 
 								<p className="mt-3 line-clamp-3 text-sm leading-6 text-muted">
-									{translation?.content ?? "Нет содержания"}
+									{translation?.content ?? t("Нет содержания")}
 								</p>
 							</div>
 						);

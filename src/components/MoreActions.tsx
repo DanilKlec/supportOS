@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { t } from "@/shared/i18n";
 import { ActionMenuPortal } from "./ActionMenuPortal";
 export function MoreActions({
 	children,
-	label = "Действия бинда",
+	label = t("Действия бинда"),
 	compact = false,
 }: {
 	children: ReactNode;
@@ -68,7 +69,7 @@ export function MoreActions({
 				<span aria-hidden="true" className="text-lg leading-none">
 					···
 				</span>
-				{!compact && <span>Действия</span>}
+				{!compact && <span>{t("Действия")}</span>}
 			</summary>
 			{open && <ActionMenuPortal anchor={ref}>{children}</ActionMenuPortal>}
 		</details>

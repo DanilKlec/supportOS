@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 export function withTimeout<T>(
 	request: Promise<T>,
 	milliseconds = 15000,
@@ -7,7 +8,9 @@ export function withTimeout<T>(
 			() =>
 				reject(
 					new Error(
-						"Время ожидания истекло. Проверьте соединение и повторите попытку.",
+						t(
+							"Время ожидания истекло. Проверьте соединение и повторите попытку.",
+						),
 					),
 				),
 			milliseconds,

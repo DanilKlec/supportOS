@@ -38,13 +38,20 @@ import {
 	useWorkspaceStore,
 } from "@/store";
 import { useSettingsAppearance } from "./SettingsLayout";
+import {
+	changeLocale,
+	getLocale,
+	LOCALES,
+	type Locale,
+	t,
+} from "@/shared/i18n";
 
 const languageLabels: Record<string, string> = {
-	ru: "Русский",
-	en: "Английский",
-	de: "Немецкий",
-	pt: "Португальский",
-	el: "Греческий",
+	ru: t("Русский"),
+	en: t("Английский"),
+	de: t("Немецкий"),
+	pt: t("Португальский"),
+	el: t("Греческий"),
 };
 
 const themeOptions: Array<{
@@ -55,20 +62,20 @@ const themeOptions: Array<{
 }> = [
 	{
 		value: "system",
-		title: "Системная",
-		description: "Следовать теме операционной системы.",
+		title: t("Системная"),
+		description: t("Следовать теме операционной системы."),
 		icon: Monitor,
 	},
 	{
 		value: "dark",
-		title: "Тёмная",
-		description: "Использовать тёмное рабочее пространство.",
+		title: t("Тёмная"),
+		description: t("Использовать тёмное рабочее пространство."),
 		icon: Moon,
 	},
 	{
 		value: "light",
-		title: "Светлая",
-		description: "Использовать светлое рабочее пространство.",
+		title: t("Светлая"),
+		description: t("Использовать светлое рабочее пространство."),
 		icon: Sun,
 	},
 ];
@@ -80,18 +87,18 @@ const sidebarWidthOptions: Array<{
 }> = [
 	{
 		value: "narrow",
-		title: "Узкая",
-		description: "Больше места для содержимого бинда.",
+		title: t("Узкая"),
+		description: t("Больше места для содержимого бинда."),
 	},
 	{
 		value: "standard",
-		title: "Стандартная",
-		description: "Сбалансированное дерево и содержимое.",
+		title: t("Стандартная"),
+		description: t("Сбалансированное дерево и содержимое."),
 	},
 	{
 		value: "wide",
-		title: "Широкая",
-		description: "Удобнее для вложенных папок.",
+		title: t("Широкая"),
+		description: t("Удобнее для вложенных папок."),
 	},
 ];
 
@@ -102,18 +109,18 @@ const contentWidthOptions: Array<{
 }> = [
 	{
 		value: "standard",
-		title: "Стандартная",
-		description: "Удобный центрированный просмотр бинда.",
+		title: t("Стандартная"),
+		description: t("Удобный центрированный просмотр бинда."),
 	},
 	{
 		value: "wide",
-		title: "Широкая",
-		description: "Больше места для длинных ответов.",
+		title: t("Широкая"),
+		description: t("Больше места для длинных ответов."),
 	},
 	{
 		value: "full",
-		title: "Полная",
-		description: "Использовать всё рабочее пространство.",
+		title: t("Полная"),
+		description: t("Использовать всё рабочее пространство."),
 	},
 ];
 
@@ -133,26 +140,26 @@ const workspaceToggleOptions: Array<{
 }> = [
 	{
 		key: "showTopbar",
-		title: "Верхняя панель",
-		description: "Поиск, создание и настройки.",
+		title: t("Верхняя панель"),
+		description: t("Поиск, создание и настройки."),
 		icon: PanelTop,
 	},
 	{
 		key: "showSidebar",
-		title: "Дерево знаний",
-		description: "Левая панель навигации.",
+		title: t("Дерево знаний"),
+		description: t("Левая панель навигации."),
 		icon: PanelLeft,
 	},
 	{
 		key: "showTabs",
-		title: "Открытые вкладки",
-		description: "Вкладки биндов над просмотрщиком.",
+		title: t("Открытые вкладки"),
+		description: t("Вкладки биндов над просмотрщиком."),
 		icon: FileText,
 	},
 	{
 		key: "showSidebarFavorites",
-		title: "Блок избранного",
-		description: "Закреплённые ярлыки в дереве.",
+		title: t("Блок избранного"),
+		description: t("Закреплённые ярлыки в дереве."),
 		icon: Star,
 	},
 ];
@@ -198,7 +205,7 @@ export function AppearanceSettings() {
 
 	const resetWorkspace = () => {
 		resetWorkspaceLayout();
-		showToast("Макет рабочего пространства сброшен");
+		showToast(t("Макет рабочего пространства сброшен"));
 	};
 
 	const resolvedTheme = resolveThemeMode(appearance.themeMode);
@@ -209,23 +216,23 @@ export function AppearanceSettings() {
 					<div>
 						<div className="flex items-center gap-2 text-lg font-semibold">
 							<Palette size={18} />
-							Оформление
+							{t("Оформление")}
 						</div>
 						<p className="mt-1 text-sm text-muted">
-							Настройте рабочее пространство, не покидая приложение.
+							{t("Настройте рабочее пространство, не покидая приложение.")}
 						</p>
 					</div>
 
 					<div className="ui-actions items-center flex  gap-2">
 						<div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted">
-							Текущая тема: {resolvedTheme === "dark" ? "Тёмная" : "Светлая"}
+							{t("Текущая тема:")} {resolvedTheme === "dark" ? t("Тёмная") : t("Светлая")}
 						</div>
 						<button
 							type="button"
 							onClick={resetAppearance}
 							className="ui-button ui-button--secondary border border-border bg-background font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 						>
-							Сбросить
+							{t("Сбросить")}
 						</button>
 					</div>
 				</div>
@@ -263,7 +270,7 @@ export function AppearanceSettings() {
 						</div>
 
 						<div className="space-y-2">
-							<div className="text-sm font-medium">Цвет акцента</div>
+							<div className="text-sm font-medium">{t("Цвет акцента")}</div>
 							<div className="flex flex-wrap gap-2">
 								{ACCENT_COLORS.map((color) => {
 									const active = appearance.accent === color.value;
@@ -295,10 +302,10 @@ export function AppearanceSettings() {
 						<label className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-3">
 							<span>
 								<span className="block text-sm font-medium">
-									Свой цвет акцента
+									{t("Свой цвет акцента")}
 								</span>
 								<span className="mt-1 block text-xs text-muted">
-									Выберите цвет для активных состояний и выделений.
+									{t("Выберите цвет для активных состояний и выделений.")}
 								</span>
 							</span>
 							<input
@@ -313,7 +320,7 @@ export function AppearanceSettings() {
 
 						<div className="space-y-2">
 							<div className="text-sm font-medium">
-								Палитра рабочего пространства
+								{t("Палитра рабочего пространства")}
 							</div>
 							<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
 								{PALETTE_OPTIONS.map((option) => {
@@ -351,7 +358,7 @@ export function AppearanceSettings() {
 						{appearance.palette === "custom" && (
 							<div className="rounded-lg border border-border bg-background p-3">
 								<div className="mb-3 flex items-center justify-between gap-3">
-									<div className="text-sm font-medium">Свои цвета</div>
+									<div className="text-sm font-medium">{t("Свои цвета")}</div>
 									<div className="flex overflow-hidden rounded-md border border-border">
 										{CUSTOM_PALETTE_FIELDS.map((field) => (
 											<span
@@ -392,7 +399,30 @@ export function AppearanceSettings() {
 					<div className="space-y-4">
 						<label className="ui-field ">
 							<span className="text-sm font-medium">
-								Язык рабочего пространства
+								{t("Язык интерфейса")}
+							</span>
+							<select
+								value={getLocale()}
+								onChange={(event) =>
+									void changeLocale(event.target.value as Locale)
+								}
+								className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+							>
+								{LOCALES.map((item) => (
+									<option key={item.code} value={item.code}>
+										{item.label}
+									</option>
+								))}
+							</select>
+							<span className="text-xs text-muted">
+								{t(
+									"Язык меню, кнопок и сообщений SupportOS. Сохраняется в вашем аккаунте.",
+								)}
+							</span>
+						</label>
+						<label className="ui-field ">
+							<span className="text-sm font-medium">
+								{t("Язык рабочего пространства")}
 							</span>
 							<select
 								value={language}
@@ -411,7 +441,7 @@ export function AppearanceSettings() {
 						</label>
 
 						<div className="space-y-2">
-							<div className="text-sm font-medium">Плотность интерфейса</div>
+							<div className="text-sm font-medium">{t("Плотность интерфейса")}</div>
 							<div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
 								<button
 									type="button"
@@ -422,7 +452,7 @@ export function AppearanceSettings() {
 											: "border-border bg-background hover:bg-surface-elevated"
 									}`}
 								>
-									Комфортная
+									{t("Комфортная")}
 								</button>
 								<button
 									type="button"
@@ -433,13 +463,13 @@ export function AppearanceSettings() {
 											: "border-border bg-background hover:bg-surface-elevated"
 									}`}
 								>
-									Компактная
+									{t("Компактная")}
 								</button>
 							</div>
 						</div>
 
 						<div className="space-y-2">
-							<div className="text-sm font-medium">Размер текста</div>
+							<div className="text-sm font-medium">{t("Размер текста")}</div>
 							<div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2">
 								{FONT_SCALE_OPTIONS.map((option) => {
 									const active = appearance.fontScale === option.value;
@@ -465,7 +495,7 @@ export function AppearanceSettings() {
 						</div>
 
 						<div className="space-y-2">
-							<div className="text-sm font-medium">Стиль углов</div>
+							<div className="text-sm font-medium">{t("Стиль углов")}</div>
 							<div className="grid gap-2">
 								{RADIUS_OPTIONS.map((option) => {
 									const active = appearance.radius === option.value;
@@ -497,7 +527,7 @@ export function AppearanceSettings() {
 						<div className="rounded-lg border border-border bg-background p-3">
 							<div className="mb-2 flex items-center gap-2 text-sm font-medium">
 								<Zap size={16} />
-								Установка приложения
+								{t("Установка приложения")}
 							</div>
 							<PWAInstallButton />
 						</div>
@@ -509,11 +539,10 @@ export function AppearanceSettings() {
 					<div>
 						<div className="flex items-center gap-2 text-lg font-semibold">
 							<LayoutDashboard size={18} />
-							Макет рабочего пространства
+							{t("Макет рабочего пространства")}
 						</div>
 						<p className="mt-1 text-sm text-muted">
-							Выберите видимые панели и объём места для дерева и просмотрщика
-							биндов.
+							{t("Выберите видимые панели и объём места для дерева и просмотрщика биндов.")}
 						</p>
 					</div>
 
@@ -522,7 +551,7 @@ export function AppearanceSettings() {
 						onClick={resetWorkspace}
 						className="ui-button ui-button--secondary border border-border bg-background font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 					>
-						Сбросить макет
+						{t("Сбросить макет")}
 					</button>
 				</div>
 
@@ -531,7 +560,7 @@ export function AppearanceSettings() {
 						<div className="space-y-2">
 							<div className="flex items-center gap-2 text-sm font-medium">
 								<PanelLeft size={16} />
-								Ширина дерева
+								{t("Ширина дерева")}
 							</div>
 							<div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
 								{sidebarWidthOptions.map((option) => {
@@ -570,7 +599,7 @@ export function AppearanceSettings() {
 						<div className="space-y-2">
 							<div className="flex items-center gap-2 text-sm font-medium">
 								<FileText size={16} />
-								Ширина просмотрщика биндов
+								{t("Ширина просмотрщика биндов")}
 							</div>
 							<div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
 								{contentWidthOptions.map((option) => {
@@ -644,7 +673,7 @@ export function AppearanceSettings() {
 														: "bg-surface-elevated text-muted"
 												}`}
 											>
-												{enabled ? "Вкл." : "Выкл."}
+												{enabled ? t("Вкл.") : t("Выкл.")}
 											</span>
 										</span>
 										<span className="mt-1 block text-xs text-muted">

@@ -4,6 +4,7 @@
  * Styles, formulas and dates are not interpreted; cells keep their stored text.
  */
 
+import { t } from "@/shared/i18n";
 import { cleanSheetCell } from "./delimited";
 
 /** Decides whether a cell counts as empty when trimming rows. */
@@ -50,7 +51,7 @@ function findEndOfCentralDirectory(bytes: Uint8Array, view: DataView) {
 
 async function inflateRawBytes(compressed: Uint8Array) {
 	if (typeof DecompressionStream === "undefined") {
-		throw new Error("Распаковка XLSX не поддерживается этим браузером");
+		throw new Error(t("Распаковка XLSX не поддерживается этим браузером"));
 	}
 
 	const compressedBuffer = new Uint8Array(compressed).buffer;
@@ -69,7 +70,7 @@ async function unzipEntries(bytes: ArrayBuffer) {
 	const entries = new Map<string, string>();
 
 	if (endOfCentralDirectory < 0) {
-		throw new Error("Некорректный архив XLSX");
+		throw new Error(t("Некорректный архив XLSX"));
 	}
 
 	const entryCount = readUint16(view, endOfCentralDirectory + 10);
@@ -77,7 +78,7 @@ async function unzipEntries(bytes: ArrayBuffer) {
 
 	for (let index = 0; index < entryCount; index += 1) {
 		if (readUint32(view, centralDirectoryOffset) !== 0x02014b50) {
-			throw new Error("Повреждён каталог XLSX");
+			throw new Error(t("Повреждён каталог XLSX"));
 		}
 
 		const compressionMethod = readUint16(view, centralDirectoryOffset + 10);
@@ -93,7 +94,7 @@ async function unzipEntries(bytes: ArrayBuffer) {
 		const name = decoder.decode(nameBytes);
 
 		if (readUint32(view, localHeaderOffset) !== 0x04034b50) {
-			throw new Error("Повреждён заголовок XLSX");
+			throw new Error(t("Повреждён заголовок XLSX"));
 		}
 
 		const localNameLength = readUint16(view, localHeaderOffset + 26);
@@ -113,7 +114,9 @@ async function unzipEntries(bytes: ArrayBuffer) {
 
 		if (!uncompressed) {
 			throw new Error(
-				`Неподдерживаемый метод сжатия XLSX ${compressionMethod}`,
+				t("Неподдерживаемый метод сжатия XLSX {compressionMethod}", {
+					compressionMethod,
+				}),
 			);
 		}
 
@@ -320,7 +323,7 @@ export async function parseXlsxWorkbook(
 	const relationshipsXml = entries.get("xl/_rels/workbook.xml.rels");
 
 	if (!workbookXml || !relationshipsXml) {
-		throw new Error("В XLSX нет сведений о книге");
+		throw new Error(t("В XLSX нет сведений о книге"));
 	}
 
 	const relationships = parseWorkbookRelationships(relationshipsXml);

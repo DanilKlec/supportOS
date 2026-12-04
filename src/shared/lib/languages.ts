@@ -1,15 +1,16 @@
 import type { LanguageCode } from "#/types/bind";
+import { t } from "@/shared/i18n";
 
 export const SUPPORTED_LANGUAGES: Array<{
 	code: LanguageCode;
 	label: string;
 	flag: string;
 }> = [
-	{ code: "ru", label: "Русский", flag: "🇷🇺" },
-	{ code: "en", label: "Английский", flag: "🇬🇧" },
-	{ code: "el", label: "Греческий", flag: "🇬🇷" },
-	{ code: "de", label: "Немецкий", flag: "🇩🇪" },
-	{ code: "pt", label: "Португальский", flag: "🇵🇹" },
+	{ code: "ru", label: t("Русский"), flag: "🇷🇺" },
+	{ code: "en", label: t("Английский"), flag: "🇬🇧" },
+	{ code: "el", label: t("Греческий"), flag: "🇬🇷" },
+	{ code: "de", label: t("Немецкий"), flag: "🇩🇪" },
+	{ code: "pt", label: t("Португальский"), flag: "🇵🇹" },
 ];
 
 export const DEFAULT_LANGUAGE_CODES: LanguageCode[] = SUPPORTED_LANGUAGES.map(

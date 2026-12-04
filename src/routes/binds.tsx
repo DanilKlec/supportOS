@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { BindList } from "#/components/binds/BindList";
 import { modalManager } from "#/shared/modals/modal.store";
 import { useKnowledgeStore } from "#/store";
+import { t } from "@/shared/i18n";
 import { BindWorkspace } from "@/widgets/Workspace";
 
 interface BindsSearch {
@@ -38,7 +39,7 @@ function BindsPage() {
 							className="ui-button ui-button--primary flex items-center gap-1.5 bg-accent font-medium text-accent-foreground transition-colors hover:bg-accent/90"
 						>
 							<Plus size={16} />
-							Создать бинд
+							{t("Создать бинд")}
 						</button>
 					</div>
 

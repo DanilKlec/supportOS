@@ -1,6 +1,7 @@
 import type { Bind, BindTranslation } from "@/entities/bind";
 import { languages } from "@/entities/language";
 import type { CheckIssue } from "@/services/answer-assistant.service";
+import { localeTag, t } from "@/shared/i18n";
 
 export function getTranslation(bind: Bind, language: string): BindTranslation {
 	return (
@@ -20,11 +21,11 @@ export function getTranslation(bind: Bind, language: string): BindTranslation {
 
 export function getLanguageName(code: string) {
 	const names: Record<string, string> = {
-		ru: "Русский",
-		en: "Английский",
-		de: "Немецкий",
-		pt: "Португальский",
-		el: "Греческий",
+		ru: t("Русский"),
+		en: t("Английский"),
+		de: t("Немецкий"),
+		pt: t("Португальский"),
+		el: t("Греческий"),
 	};
 	return names[code] ?? code;
 }
@@ -49,18 +50,20 @@ export function getQualityIssues(bind: Bind, binds: Bind[]) {
 
 	if (missingLanguages.length > 0) {
 		issues.push(
-			`Нет переводов: ${missingLanguages.map((code) => code.toUpperCase()).join(", ")}`,
+			t("Нет переводов: {map}", {
+				map: missingLanguages.map((code) => code.toUpperCase()).join(", "),
+			}),
 		);
 	}
 
 	if (bind.tags.length === 0) {
-		issues.push("Нет тегов");
+		issues.push(t("Нет тегов"));
 	}
 
 	if (
 		bind.translations.some((translation) => translation.content.length > 1200)
 	) {
-		issues.push("Длинный текст");
+		issues.push(t("Длинный текст"));
 	}
 
 	if (
@@ -75,16 +78,16 @@ export function getQualityIssues(bind: Bind, binds: Bind[]) {
 				),
 		)
 	) {
-		issues.push("Возможный дубликат");
+		issues.push(t("Возможный дубликат"));
 	}
 
 	return issues;
 }
 
 export function formatDate(value?: string) {
-	if (!value) return "Нет данных";
+	if (!value) return t("Нет данных");
 
-	return new Date(value).toLocaleString();
+	return new Date(value).toLocaleString(localeTag());
 }
 
 export function getCopyWarnings(issues: CheckIssue[]) {

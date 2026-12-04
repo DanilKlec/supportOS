@@ -10,10 +10,11 @@ import {
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui";
 import { mfaService } from "@/services/mfa.service";
+import { t } from "@/shared/i18n";
 
 export function AuthenticatorForm({
 	enroll = false,
-	submitLabel = "Подтвердить код",
+	submitLabel = t("Подтвердить код"),
 	onVerified,
 }: {
 	enroll?: boolean;
@@ -50,7 +51,7 @@ export function AuthenticatorForm({
 			})
 			.catch((e) => {
 				if (generation.current === revision)
-					setError(e instanceof Error ? e.message : "Не удалось проверить 2FA");
+					setError(e instanceof Error ? e.message : t("Не удалось проверить 2FA"));
 			})
 			.finally(() => {
 				if (generation.current === revision) setLoading(false);
@@ -114,7 +115,7 @@ export function AuthenticatorForm({
 			setSetup(result.totp);
 		} catch (e) {
 			setError(
-				e instanceof Error ? e.message : "Не удалось подключить приложение",
+				e instanceof Error ? e.message : t("Не удалось подключить приложение"),
 			);
 		} finally {
 			setBusy(false);
@@ -134,7 +135,7 @@ export function AuthenticatorForm({
 			await onVerified();
 		} catch (e) {
 			setDigits(Array(6).fill(""));
-			setError(e instanceof Error ? e.message : "Не удалось подтвердить код");
+			setError(e instanceof Error ? e.message : t("Не удалось подтвердить код"));
 		} finally {
 			setBusy(false);
 		}
@@ -142,23 +143,22 @@ export function AuthenticatorForm({
 	return (
 		<div className="space-y-4">
 			<a href="/2fa.html" target="_blank" rel="noopener" className="text-sm text-accent underline underline-offset-4">
-				Инструкция по 2FA
+				{t("Инструкция по 2FA")}
 			</a>
 			{loading ? (
-				<output>Проверяем Google Authenticator…</output>
+				<output>{t("Проверяем Google Authenticator…")}</output>
 			) : !factorId && !enroll ? (
 				<p className="text-sm text-muted">
-					2FA ещё не включена. Подключите Google Authenticator в{" "}
+					{t("2FA ещё не включена. Подключите Google Authenticator в")}{" "}
 					<a className="underline" href="/settings#security">
-						настройках безопасности
+						{t("настройках безопасности")}
 					</a>
 					.
 				</p>
 			) : !factorId ? (
 				<>
 					<p className="text-sm text-muted">
-						Подключите Google Authenticator на телефоне. Приложение будет
-						выдавать коды для входа в SupportOS.
+						{t("Подключите Google Authenticator на телефоне. Приложение будет выдавать коды для входа в SupportOS.")}
 					</p>
 					<button
 						type="button"
@@ -166,17 +166,17 @@ export function AuthenticatorForm({
 						disabled={busy || !checked}
 						onClick={() => void start()}
 					>
-						Подключить Google Authenticator
+						{t("Подключить Google Authenticator")}
 					</button>
 				</>
 			) : (
 				<>
 					{setup && (
 						<div className="space-y-3">
-							<p>В Google Authenticator нажмите «+» и отсканируйте QR-код.</p>
+							<p>{t("В Google Authenticator нажмите «+» и отсканируйте QR-код.")}</p>
 							<img
 								className="h-52 w-52 rounded-xl bg-white p-3"
-								alt="QR-код подключения Google Authenticator"
+								alt={t("QR-код подключения Google Authenticator")}
 								src={
 									setup.qr_code.startsWith("data:")
 										? setup.qr_code
@@ -184,7 +184,7 @@ export function AuthenticatorForm({
 								}
 							/>
 							<details>
-								<summary>Ввести ключ вручную</summary>
+								<summary>{t("Ввести ключ вручную")}</summary>
 								<code className="block break-all py-2 select-all">
 									{setup.secret}
 								</code>
@@ -194,7 +194,7 @@ export function AuthenticatorForm({
 					<form onSubmit={submit} className="space-y-3">
 						{!setup && factors.length > 1 && (
 							<label className="ui-field">
-								Устройство
+								{t("Устройство")}
 								<select
 									className="ui-input"
 									value={factorId}
@@ -203,7 +203,7 @@ export function AuthenticatorForm({
 								>
 									{factors.map((factor, index) => (
 										<option key={factor.id} value={factor.id}>
-											{factor.friendly_name || `Устройство ${index + 1}`}
+											{factor.friendly_name || t("Устройство {value}", { value: index + 1 })}
 										</option>
 									))}
 								</select>
@@ -211,7 +211,7 @@ export function AuthenticatorForm({
 						)}
 						<fieldset className="min-w-0" disabled={busy}>
 							<legend className="mb-3 text-sm font-medium">
-								Код Google Authenticator
+								{t("Код Google Authenticator")}
 							</legend>
 							<div className="grid w-full max-w-md grid-cols-6 gap-2 sm:gap-3">
 								{digits.map((digit, index) => (
@@ -222,7 +222,7 @@ export function AuthenticatorForm({
 											inputs.current[index] = input;
 										}}
 										type="text"
-										aria-label={`Цифра ${index + 1} из 6`}
+										aria-label={t("Цифра {value} из 6", { value: index + 1 })}
 										aria-invalid={Boolean(error)}
 										className="h-12 w-full min-w-0 rounded-xl border border-border bg-background text-center text-xl font-semibold tabular-nums shadow-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 sm:h-14"
 										inputMode="numeric"
@@ -244,7 +244,7 @@ export function AuthenticatorForm({
 							loading={busy}
 							disabled={code.length !== 6}
 						>
-							{busy ? "Проверяем…" : submitLabel}
+							{busy ? t("Проверяем…") : submitLabel}
 							{!busy && <ArrowRight size={16} aria-hidden="true" />}
 						</Button>
 					</form>
@@ -257,7 +257,7 @@ export function AuthenticatorForm({
 			)}
 			{!loading && !checked && (
 				<button type="button" className="ui-button" onClick={() => void load()}>
-					Повторить проверку
+					{t("Повторить проверку")}
 				</button>
 			)}
 		</div>

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { knowledgeService } from "@/services/knowledge.service";
 import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
@@ -53,11 +54,13 @@ export function ArchivePage() {
 		setError("");
 		try {
 			await knowledgeService.setPersonalBindArchived(id, false);
-			showToast("Бинд восстановлен");
+			showToast(t("Бинд восстановлен"));
 			await navigate({ to: "/binds" });
 		} catch (error) {
 			setError(
-				error instanceof Error ? error.message : "Не удалось восстановить бинд",
+				error instanceof Error
+					? error.message
+					: t("Не удалось восстановить бинд"),
 			);
 		} finally {
 			setPendingRestoreId(null);
@@ -67,7 +70,7 @@ export function ArchivePage() {
 	const deleteForever = (id: string) => {
 		const deleted = knowledgeService.deleteManyBinds([id]);
 
-		showToast(`Удалено биндов: ${deleted.length}`);
+		showToast(t("Удалено биндов: {length}", { length: deleted.length }));
 		setPendingDeleteId(null);
 	};
 	const pendingDeleteBind = pendingDeleteId
@@ -99,12 +102,13 @@ export function ArchivePage() {
 					<div>
 						<div className="mb-2 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted">
 							<Archive size={14} />
-							Архив
+							{t("Архив")}
 						</div>
-						<h1 className="text-2xl font-semibold">Личный архив</h1>
+						<h1 className="text-2xl font-semibold">{t("Личный архив")}</h1>
 						<p className="mt-2 max-w-2xl text-sm text-muted">
-							Здесь ваши архивные бинды. Восстановите нужный — он вернётся в
-							свою папку.
+							{t(
+								"Здесь ваши архивные бинды. Восстановите нужный — он вернётся в свою папку.",
+							)}
 						</p>
 					</div>
 
@@ -112,7 +116,7 @@ export function ArchivePage() {
 						<span className="text-2xl font-semibold">
 							{archivedBinds.length}
 						</span>
-						<span className="ml-2 text-muted">в архиве</span>
+						<span className="ml-2 text-muted">{t("в архиве")}</span>
 					</div>
 				</header>
 
@@ -121,7 +125,7 @@ export function ArchivePage() {
 					<input
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
-						placeholder="Поиск в архиве"
+						placeholder={t("Поиск в архиве")}
 						className="ui-input flex-1 bg-transparent outline-none"
 					/>
 				</div>
@@ -137,8 +141,8 @@ export function ArchivePage() {
 				{visibleBinds.length === 0 ? (
 					<div className="rounded-lg border border-border bg-surface p-10 text-center text-sm text-muted">
 						{query.trim()
-							? "По вашему запросу ничего не найдено"
-							: "В личном архиве пока ничего нет"}
+							? t("По вашему запросу ничего не найдено")
+							: t("В личном архиве пока ничего нет")}
 					</div>
 				) : (
 					<div className="space-y-3">
@@ -168,19 +172,21 @@ export function ArchivePage() {
 														?.name,
 												]
 													.filter(Boolean)
-													.join(" / ") || "Личные материалы"}
+													.join(" / ") || t("Личные материалы")}
 												{bind.tags.length > 0
 													? ` - ${bind.tags.join(", ")}`
 													: ""}
 											</div>
 											<details className="mt-3 text-sm">
 												<summary className="w-fit cursor-pointer text-muted hover:text-foreground">
-													Посмотреть текст
+													{t("Посмотреть текст")}
 												</summary>
 												<div
 													className="mt-3 flex flex-wrap gap-1"
 													role="group"
-													aria-label={`Языки: ${getBindTitle(bind, language)}`}
+													aria-label={t("Языки: {getBindTitle}", {
+														getBindTitle: getBindTitle(bind, language),
+													})}
 												>
 													{bind.translations.map((item) => (
 														<button
@@ -204,7 +210,7 @@ export function ArchivePage() {
 													))}
 												</div>
 												<div className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background p-3 leading-relaxed">
-													{translation?.content || "Нет содержимого"}
+													{translation?.content || t("Нет содержимого")}
 												</div>
 											</details>
 										</div>
@@ -218,15 +224,15 @@ export function ArchivePage() {
 											>
 												<RotateCcw size={15} />
 												{pendingRestoreId === bind.id
-													? "Восстанавливаем…"
-													: "Восстановить"}
+													? t("Восстанавливаем…")
+													: t("Восстановить")}
 											</button>
 											<button
 												type="button"
 												onClick={() => setPendingDeleteId(bind.id)}
 												disabled={pendingRestoreId !== null}
 												className="ui-button ui-button--danger border border-red-500/30 text-red-300 hover:bg-red-500/10"
-												title="Удалить навсегда"
+												title={t("Удалить навсегда")}
 											>
 												<Trash2 size={15} />
 											</button>
@@ -246,13 +252,16 @@ export function ArchivePage() {
 						tabIndex={-1}
 						role="alertdialog"
 						aria-modal="true"
-						aria-label="Удалить архивный материал"
+						aria-label={t("Удалить архивный материал")}
 						className="w-full max-w-sm rounded-xl border border-border bg-surface p-5 shadow-2xl"
 					>
-						<div className="text-base font-semibold">Удалить навсегда?</div>
+						<div className="text-base font-semibold">
+							{t("Удалить навсегда?")}
+						</div>
 						<p className="mt-2 text-sm leading-6 text-muted">
-							Этот архивный материал будет удалён без возможности
-							восстановления.
+							{t(
+								"Этот архивный материал будет удалён без возможности восстановления.",
+							)}
 						</p>
 						{pendingDeleteBind && (
 							<div className="mt-3 rounded-xl bg-background px-3 py-2 text-sm">
@@ -266,14 +275,14 @@ export function ArchivePage() {
 								onClick={() => setPendingDeleteId(null)}
 								className="min-h-10 rounded-lg border border-border px-4 text-sm font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 							>
-								Отмена
+								{t("Отмена")}
 							</button>
 							<button
 								type="button"
 								onClick={() => deleteForever(pendingDeleteId)}
 								className="min-h-10 rounded-lg bg-red-500 px-4 text-sm font-semibold text-white hover:bg-red-400"
 							>
-								Удалить
+								{t("Удалить")}
 							</button>
 						</div>
 					</div>

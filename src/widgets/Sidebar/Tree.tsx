@@ -2,6 +2,7 @@ import type { KnowledgeTreeNode } from "@/entities/knowledge";
 
 import { TreeNode } from "./TreeNode";
 import "./workspace-tree.css";
+import { t } from "@/shared/i18n";
 
 interface Props {
 	nodes: KnowledgeTreeNode[];
@@ -20,7 +21,7 @@ export function Tree({
 	onToggleBindSelection,
 	onClearBindSelection,
 	onOpenItem,
-	label = "Дерево материалов",
+	label = t("Дерево материалов"),
 }: Props) {
 	return (
 		<div

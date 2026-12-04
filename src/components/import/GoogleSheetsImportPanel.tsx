@@ -6,6 +6,7 @@ import {
 	type SheetPreview,
 } from "@/services/google-sheets.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
 import { can } from "../../../shared/access.js";
@@ -119,12 +120,12 @@ export function GoogleSheetsImportPanel({
 			const nextPreview = await googleSheetsService.preview(url);
 
 			setPreview(nextPreview);
-			showToast("Google-таблица загружена");
+			showToast(t("Google-таблица загружена"));
 		} catch (previewError) {
 			setError(
 				previewError instanceof Error
 					? previewError.message
-					: "Не удалось загрузить Google-таблицу",
+					: t("Не удалось загрузить Google-таблицу"),
 			);
 		} finally {
 			setLoadingPreview(false);
@@ -145,12 +146,12 @@ export function GoogleSheetsImportPanel({
 				mode,
 			});
 
-			showToast(`Импортировано биндов: ${imported}`);
+			showToast(t("Импортировано биндов: {imported}", { imported }));
 		} catch (commitError) {
 			setError(
 				commitError instanceof Error
 					? commitError.message
-					: "Импорт не выполнен",
+					: t("Импорт не выполнен"),
 			);
 		} finally {
 			setSaving(false);
@@ -162,19 +163,22 @@ export function GoogleSheetsImportPanel({
 			{showHeading && (
 				<div className="flex flex-wrap items-center justify-between gap-4">
 					<div>
-						<h1 className="text-2xl font-bold">Импорт из Google-таблицы</h1>
+						<h1 className="text-2xl font-bold">
+							{t("Импорт из Google-таблицы")}
+						</h1>
 						<p className="mt-1 text-sm text-muted">
-							Импортируйте строки как переводы биндов на русский, английский,
-							немецкий, португальский и греческий языки.
+							{t(
+								"Импортируйте строки как переводы биндов на русский, английский, немецкий, португальский и греческий языки.",
+							)}
 						</p>
 					</div>
 
 					<div className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">
 						{configured
 							? isAdmin
-								? "Импорт для администратора включён"
-								: "Требуется роль администратора"
-							: "Локальный режим импорта"}
+								? t("Импорт для администратора включён")
+								: t("Требуется роль администратора")
+							: t("Локальный режим импорта")}
 					</div>
 				</div>
 			)}
@@ -195,7 +199,7 @@ export function GoogleSheetsImportPanel({
 						onChange={(event) => setUrl(event.target.value)}
 						disabled={loadingPreview || saving || !isAdmin}
 						className="ui-input border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
-						placeholder="Вставьте общедоступную ссылку на Google-таблицу"
+						placeholder={t("Вставьте общедоступную ссылку на Google-таблицу")}
 					/>
 
 					<button
@@ -208,14 +212,14 @@ export function GoogleSheetsImportPanel({
 						) : (
 							<FileSpreadsheet size={16} />
 						)}
-						Предпросмотр
+						{t("Предпросмотр")}
 					</button>
 				</div>
 			</form>
 
 			<div className="grid gap-4 rounded-lg border border-border bg-surface p-4 lg:grid-cols-3">
 				<label className="ui-field ">
-					<span className="text-sm font-medium">Категория</span>
+					<span className="text-sm font-medium">{t("Категория")}</span>
 					<select
 						value={categoryId}
 						onChange={(event) => {
@@ -234,14 +238,14 @@ export function GoogleSheetsImportPanel({
 				</label>
 
 				<label className="ui-field ">
-					<span className="text-sm font-medium">Папка</span>
+					<span className="text-sm font-medium">{t("Папка")}</span>
 					<select
 						value={folderId}
 						onChange={(event) => setFolderId(event.target.value)}
 						disabled={saving || !isAdmin}
 						className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
 					>
-						<option value="">Без папки</option>
+						<option value="">{t("Без папки")}</option>
 						{availableFolders.map((folder) => (
 							<option key={folder.id} value={folder.id}>
 								{folder.name}
@@ -251,15 +255,17 @@ export function GoogleSheetsImportPanel({
 				</label>
 
 				<label className="ui-field ">
-					<span className="text-sm font-medium">Режим</span>
+					<span className="text-sm font-medium">{t("Режим")}</span>
 					<select
 						value={mode}
 						onChange={(event) => setMode(event.target.value as SheetImportMode)}
 						disabled={saving || !isAdmin}
 						className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
 					>
-						<option value="upsert">Обновить и добавить</option>
-						<option value="replace">Заменить импортированный набор</option>
+						<option value="upsert">{t("Обновить и добавить")}</option>
+						<option value="replace">
+							{t("Заменить импортированный набор")}
+						</option>
 					</select>
 				</label>
 			</div>
@@ -269,23 +275,29 @@ export function GoogleSheetsImportPanel({
 					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
 						<div>
 							<div className="text-sm font-semibold">
-								Найдено строк: {preview.rows.length}
+								{t("Найдено строк:")} {preview.rows.length}
 							</div>
 							<div className="mt-1 text-xs text-muted">
 								{preview.rows.filter((row) => row.errors.length === 0).length}{" "}
-								готово к импорту
+								{t("готово к импорту")}
 							</div>
 						</div>
 
 						<div className="flex flex-wrap gap-2 text-xs">
-							<StatusPill label="Новые" value={previewCounts.new} />
-							<StatusPill label="Обновления" value={previewCounts.update} />
+							<StatusPill label={t("Новые")} value={previewCounts.new} />
 							<StatusPill
-								label="Без изменений"
+								label={t("Обновления")}
+								value={previewCounts.update}
+							/>
+							<StatusPill
+								label={t("Без изменений")}
 								value={previewCounts.unchanged}
 							/>
-							<StatusPill label="Конфликты" value={previewCounts.conflict} />
-							<StatusPill label="Ошибки" value={previewCounts.error} />
+							<StatusPill
+								label={t("Конфликты")}
+								value={previewCounts.conflict}
+							/>
+							<StatusPill label={t("Ошибки")} value={previewCounts.error} />
 						</div>
 
 						<button
@@ -304,7 +316,7 @@ export function GoogleSheetsImportPanel({
 							) : (
 								<UploadCloud size={16} />
 							)}
-							Импортировать
+							{t("Импортировать")}
 						</button>
 					</div>
 
@@ -312,15 +324,21 @@ export function GoogleSheetsImportPanel({
 						<table className="w-full border-collapse text-sm">
 							<thead className="sticky top-0 bg-surface-elevated text-left text-xs uppercase tracking-wider text-muted">
 								<tr>
-									<th className="border-b border-border px-4 py-2">Строка</th>
 									<th className="border-b border-border px-4 py-2">
-										Заголовок
+										{t("Строка")}
 									</th>
 									<th className="border-b border-border px-4 py-2">
-										Короткий идентификатор
+										{t("Заголовок")}
 									</th>
-									<th className="border-b border-border px-4 py-2">Языки</th>
-									<th className="border-b border-border px-4 py-2">Статус</th>
+									<th className="border-b border-border px-4 py-2">
+										{t("Короткий идентификатор")}
+									</th>
+									<th className="border-b border-border px-4 py-2">
+										{t("Языки")}
+									</th>
+									<th className="border-b border-border px-4 py-2">
+										{t("Статус")}
+									</th>
 								</tr>
 							</thead>
 
@@ -373,11 +391,11 @@ function StatusPill({ label, value }: { label: string; value: number }) {
 
 function ImportStatus({ status }: { status: PreviewStatus }) {
 	const labelByStatus: Record<PreviewStatus, string> = {
-		new: "Новый",
-		update: "Обновлён",
-		unchanged: "Без изменений",
-		conflict: "Возможный дубликат",
-		error: "Ошибка",
+		new: t("Новый"),
+		update: t("Обновлён"),
+		unchanged: t("Без изменений"),
+		conflict: t("Возможный дубликат"),
+		error: t("Ошибка"),
 	};
 	const classByStatus: Record<PreviewStatus, string> = {
 		new: "text-green-300",
