@@ -1,13 +1,4 @@
-import {
-	ChevronRight,
-	Copy,
-	Mail,
-	Pencil,
-	Plus,
-	Search,
-	Trash2,
-	Upload,
-} from "lucide-react";
+import { ChevronRight, Copy, Mail, Pencil, Plus, Upload } from "lucide-react";
 import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
 import type {
@@ -19,11 +10,6 @@ import {
 	MaterialWorkbench,
 	useMaterialNavigation,
 } from "@/features/qc/MaterialWorkbench";
-import {
-	type ProjectEmailImportMode,
-	type ProjectEmailImportPreview,
-	projectEmailImportService,
-} from "@/services/project-email-import.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { useViewState } from "@/shared/hooks/useViewState";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -31,64 +17,25 @@ import { pluralRu } from "@/shared/lib/plural";
 import { useProjectEmailStore } from "@/store/project-email.store";
 import {
 	emailAddresses,
-	mergeEmailImport,
 	normalizeProjectEmail,
 	projectEmailText,
 } from "../../../shared/project-emails.js";
-import { createId, type EmailDraft } from "./email-draft";
 import {
-	DeleteConfirmDialog,
-	EmailRow,
-	EmptyState,
-} from "./ProjectEmailDetails";
+	createId,
+	EMPTY_DRAFT,
+	type EmailDraft,
+	filterEmailRecords,
+	isEmail,
+	toRecord,
+} from "./email-draft";
+import { DeleteConfirmDialog, EmptyState } from "./ProjectEmailDetails";
 import { ProjectEmailEditor } from "./ProjectEmailEditor";
 import { ProjectEmailImportPanel } from "./ProjectEmailImportPanel";
+import { ProjectEmailList } from "./ProjectEmailList";
+import { ProjectEmailRecordView } from "./ProjectEmailRecordView";
+import { useProjectEmailImport } from "./useProjectEmailImport";
 
 type WorkPanel = "closed" | "editor" | "import";
-
-const EMPTY_DRAFT: EmailDraft = { projectName: "", addresses: [] };
-
-function slugify(value: string) {
-	const slug = value
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-
-	return slug || `project-${Date.now()}`;
-}
-
-function normalizeEmail(value: string) {
-	return value.trim().toLowerCase();
-}
-
-function isEmail(value: string) {
-	if (!value.trim()) return true;
-
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
-const buildProjectEmailBlock = projectEmailText;
-
-function toRecord(draft: EmailDraft, existing?: ProjectEmailRecord) {
-	const projectName = draft.projectName.trim();
-
-	return {
-		id: existing?.id ?? createId("project-email"),
-		projectName,
-		slug: existing?.slug ?? slugify(projectName),
-		addresses: draft.addresses.map((row, order) => ({
-			...row,
-			order,
-			type: row.type.trim(),
-			email: normalizeEmail(row.email),
-			note: row.note?.trim(),
-		})),
-		sourceHash: existing?.sourceHash,
-		updatedAt: new Date().toISOString(),
-	};
-}
 
 export function ProjectEmailsPage({
 	management = false,
@@ -120,11 +67,27 @@ export function ProjectEmailsPage({
 	const [deleteId, setDeleteId] = useState<string>();
 	const [workPanel, setWorkPanel] = useState<WorkPanel>("closed");
 	const [formError, setFormError] = useState("");
-	const [sheetUrl, setSheetUrl] = useState("");
-	const [mode, setMode] = useState<ProjectEmailImportMode>("upsert");
-	const [preview, setPreview] = useState<ProjectEmailImportPreview>();
-	const [importing, setImporting] = useState(false);
-	const [committing, setCommitting] = useState(false);
+	const importer = useProjectEmailImport({
+		canEdit,
+		records,
+		replaceRecords,
+		upsertRecords,
+		onCommitted: (firstId) => {
+			setSelectedId(firstId);
+			setWorkPanel("closed");
+		},
+	});
+	const {
+		sheetUrl,
+		setSheetUrl,
+		mode,
+		setMode,
+		preview,
+		importing,
+		committing,
+		loadPreview,
+		commitPreview,
+	} = importer;
 	const [selectedAddressId, setSelectedAddressId] = useState<string>();
 	const [draftBase, setDraftBase] = useState(JSON.stringify(EMPTY_DRAFT));
 	const navigation = useMaterialNavigation(
@@ -135,23 +98,10 @@ export function ProjectEmailsPage({
 		address: ProjectEmailAddress;
 	} | null>(null);
 
-	const filteredRecords = useMemo(() => {
-		const value = query.trim().toLowerCase();
-
-		return records.filter((record) =>
-			[
-				record.projectName,
-				...emailAddresses(record).flatMap((row) => [
-					row.type,
-					row.email,
-					row.note || "",
-				]),
-			]
-				.join(" ")
-				.toLowerCase()
-				.includes(value),
-		);
-	}, [query, records]);
+	const filteredRecords = useMemo(
+		() => filterEmailRecords(records, query),
+		[query, records],
+	);
 
 	const selectedRecord =
 		filteredRecords.find((record) => record.id === selectedId) ??
@@ -236,56 +186,6 @@ export function ProjectEmailsPage({
 
 		const copied = await copyToClipboard(text);
 		showToast(copied ? successMessage : "Не удалось скопировать");
-	};
-
-	const loadPreview = async () => {
-		if (!canEdit) return;
-		setImporting(true);
-
-		try {
-			const nextPreview = await projectEmailImportService.preview(sheetUrl);
-
-			setPreview(nextPreview);
-			showToast("Предпросмотр готов");
-		} catch (error) {
-			showToast(
-				error instanceof Error ? error.message : "Не удалось загрузить данные",
-			);
-		} finally {
-			setImporting(false);
-		}
-	};
-
-	const commitPreview = () => {
-		if (!canEdit) return;
-		if (!preview || preview.records.length === 0) return;
-
-		setCommitting(true);
-
-		try {
-			if (mode === "replace") {
-				replaceRecords(preview.records);
-			} else {
-				upsertRecords(
-					preview.records.map((row) =>
-						mergeEmailImport(
-							records.find((old) => old.slug === row.slug),
-							row,
-						),
-					),
-				);
-			}
-
-			setSelectedId(preview.records[0]?.id);
-			showToast(
-				`Добавлено в черновик проектов: ${preview.records.length}. Сохраните для публикации.`,
-			);
-			setPreview(undefined);
-			setSheetUrl("");
-			setWorkPanel("closed");
-		} finally {
-			setCommitting(false);
-		}
 	};
 
 	const confirmDelete = () => {
@@ -505,7 +405,7 @@ export function ProjectEmailsPage({
 									className="ui-button ui-button--secondary border border-border"
 									onClick={() =>
 										void copyText(
-											buildProjectEmailBlock(selectedRecord),
+											projectEmailText(selectedRecord),
 											"Почты проекта скопированы",
 										)
 									}
@@ -652,81 +552,14 @@ export function ProjectEmailsPage({
 				</header>
 
 				<div className="grid min-h-0 min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(16rem,21rem)_minmax(0,1fr)]">
-					<aside className="flex h-[min(24rem,45dvh)] min-h-[18rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-auto lg:min-h-0">
-						<div className="shrink-0 border-b border-border p-3">
-							<div className="relative">
-								<Search
-									size={16}
-									className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-								/>
-								<input
-									value={query}
-									onChange={(event) => setQuery(event.target.value)}
-									className="ui-input w-full border border-border bg-background pl-10 pr-3 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
-									placeholder="Поиск проекта или почты…"
-								/>
-							</div>
-							<div className="mt-2 text-xs text-muted">
-								{filteredRecords.length} из {records.length} проектов
-							</div>
-							{query && (
-								<button
-									type="button"
-									className="ui-button ui-button--secondary ui-button--compact mt-2"
-									onClick={() => setQuery("")}
-								>
-									Сбросить поиск
-								</button>
-							)}
-						</div>
-
-						<div className="supportos-scroll min-h-0 flex-1 overflow-auto">
-							{filteredRecords.length > 0 ? (
-								<div className="divide-y divide-border">
-									{filteredRecords.map((record) => {
-										const active = record.id === selectedRecord?.id;
-
-										return (
-											<button
-												key={record.id}
-												type="button"
-												onClick={() => setSelectedId(record.id)}
-												className={`flex w-full min-w-0 items-center justify-between gap-3 px-3 py-3 text-left transition ${
-													active
-														? "bg-accent/10 text-foreground"
-														: "text-foreground hover:bg-surface-elevated"
-												}`}
-											>
-												<span className="min-w-0">
-													<span className="block truncate text-sm font-semibold">
-														{record.projectName}
-													</span>
-													<span className="mt-0.5 block truncate text-xs text-muted">
-														{emailAddresses(record)[0]?.email ||
-															"Почта не указана"}
-													</span>
-												</span>
-												<span className="shrink-0 rounded-md bg-background px-2 py-1 text-xs text-muted">
-													{emailAddresses(record).length}
-												</span>
-											</button>
-										);
-									})}
-								</div>
-							) : (
-								<EmptyState
-									title={
-										records.length ? "Ничего не найдено" : "Проектов пока нет"
-									}
-									description={
-										records.length
-											? "Попробуйте другое название или почту."
-											: "Данные публикуются через общую базу команды."
-									}
-								/>
-							)}
-						</div>
-					</aside>
+					<ProjectEmailList
+						query={query}
+						onQueryChange={setQuery}
+						filteredRecords={filteredRecords}
+						totalCount={records.length}
+						selectedId={selectedRecord?.id}
+						onSelect={setSelectedId}
+					/>
 
 					<main className="min-h-0 min-w-0 rounded-xl border border-border bg-surface lg:overflow-y-auto">
 						{canEdit && workPanel === "editor" && (
@@ -756,103 +589,29 @@ export function ProjectEmailsPage({
 						)}
 
 						{selectedRecord ? (
-							<section>
-								<div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-start sm:justify-between">
-									<div className="min-w-0 sm:flex-1">
-										<div className="text-xs font-semibold uppercase text-muted">
-											Выбранный проект
-										</div>
-										<h2 className="mt-1 truncate text-xl font-semibold">
-											{selectedRecord.projectName}
-										</h2>
-										<div className="mt-1 text-xs text-muted">
-											Обновлено{" "}
-											{new Date(selectedRecord.updatedAt).toLocaleDateString()}
-										</div>
-									</div>
-
-									<div className="ui-actions items-center flex flex-wrap shrink-0 gap-2">
-										<button
-											type="button"
-											onClick={() =>
-												void copyText(
-													buildProjectEmailBlock(selectedRecord),
-													"Почты проекта скопированы",
-												)
-											}
-											className="ui-button ui-button--primary inline-flex items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground transition hover:bg-accent/90"
-										>
-											<Copy size={16} />
-											Копировать всё
-										</button>
-										<button
-											type="button"
-											style={!management ? { display: "none" } : undefined}
-											disabled={!canEdit}
-											onClick={() => editRecord(selectedRecord)}
-											className="ui-button ui-button--secondary ui-button--icon inline-flex items-center justify-center border border-border text-muted transition hover:bg-surface-elevated hover:text-foreground"
-											aria-label="Редактировать почты проекта"
-										>
-											<Pencil size={16} />
-										</button>
-										<button
-											type="button"
-											style={!management ? { display: "none" } : undefined}
-											disabled={!canEdit}
-											onClick={() => setDeleteId(selectedRecord.id)}
-											className="ui-button ui-button--danger-quiet ui-button--icon inline-flex items-center justify-center border border-border text-muted transition hover:bg-surface-elevated hover:text-red-400"
-											aria-label="Удалить почты проекта"
-										>
-											<Trash2 size={16} />
-										</button>
-									</div>
-								</div>
-
-								<div className="p-4">
-									<div className="grid min-w-0 grid-cols-1 gap-2">
-										{emailAddresses(selectedRecord).map((row) => (
-											<EmailRow
-												key={row.id}
-												label={row.type}
-												email={row.email}
-												note={row.note}
-												onCopy={(email) =>
-													void copyText(email, "Почта скопирована")
-												}
-											/>
-										))}
-										{canEdit && (
-											<button
-												type="button"
-												className="ui-button"
-												onClick={() => {
-													editRecord(selectedRecord);
-													setDraft({
-														projectName: selectedRecord.projectName,
-														addresses: [
-															...emailAddresses(selectedRecord),
-															{
-																id: createId("email"),
-																type: "",
-																email: "",
-																order: emailAddresses(selectedRecord).length,
-															},
-														],
-													});
-												}}
-											>
-												+ Добавить адрес
-											</button>
-										)}
-									</div>
-
-									<div className="mt-4 rounded-lg bg-background p-3 text-xs text-muted">
-										<pre className="whitespace-pre-wrap break-all font-sans leading-5">
-											{buildProjectEmailBlock(selectedRecord)}
-										</pre>
-									</div>
-								</div>
-							</section>
+							<ProjectEmailRecordView
+								record={selectedRecord}
+								showManagement={management}
+								canEdit={canEdit}
+								onCopy={(text, message) => void copyText(text, message)}
+								onEdit={() => editRecord(selectedRecord)}
+								onDelete={() => setDeleteId(selectedRecord.id)}
+								onAddAddress={() => {
+									editRecord(selectedRecord);
+									setDraft({
+										projectName: selectedRecord.projectName,
+										addresses: [
+											...emailAddresses(selectedRecord),
+											{
+												id: createId("email"),
+												type: "",
+												email: "",
+												order: emailAddresses(selectedRecord).length,
+											},
+										],
+									});
+								}}
+							/>
 						) : (
 							<EmptyState
 								title={
