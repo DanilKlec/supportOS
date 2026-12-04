@@ -253,6 +253,11 @@ export function MailThread({
 					threadId={row.threadId}
 					initial={row.state}
 					userId={userId}
+					ticket={{
+						from: row.labels.includes("SENT") && row.to ? row.to : row.from,
+						subject: row.subject,
+						address,
+					}}
 				/>
 			)}
 			<div className="mail-messages supportos-scroll">

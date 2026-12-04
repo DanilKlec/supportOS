@@ -112,6 +112,9 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				return block();
 			network.reads.add(`${path}${action ? `?action=${action}` : ""}`);
 			if (path === "/api/notifications") return json({ notices: [] });
+			if (path === "/api/tickets" && action === "meta")
+				return json({ types: [], teams: [], myTeams: [], admin: false, waiting: 0 });
+			if (path === "/api/tickets" && action === "list") return json({ tickets: [] });
 			if (path === "/api/chatwoot" && action === "health")
 				return json({ configured: false });
 			if (path === "/api/chatwoot" && action === "vip-reply-profiles")

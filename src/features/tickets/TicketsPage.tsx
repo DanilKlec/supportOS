@@ -1,0 +1,571 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	Mail,
+	MessageSquare,
+	Ticket as TicketIcon,
+	UserRound,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button, Field } from "@/components/ui";
+import {
+	type Ticket,
+	type TicketChange,
+	type TicketEvent,
+	type TicketMeta,
+	ticketsService,
+} from "@/services/tickets.service";
+import { useAuthStore } from "@/store/auth.store";
+import type {
+	TicketPriority,
+	TicketStatus,
+} from "../../../shared/ticket-types.js";
+import {
+	ticketNumber,
+	ticketPriorities,
+	ticketStatuses,
+	ticketType,
+} from "../../../shared/ticket-types.js";
+import "./tickets.css";
+
+type Scope = "team" | "assigned" | "mine";
+const dateFormat = new Intl.DateTimeFormat("ru", {
+	dateStyle: "short",
+	timeStyle: "short",
+});
+const when = (value: string | null) =>
+	value ? dateFormat.format(new Date(value)) : "";
+
+function teamName(meta: TicketMeta | undefined, id: string) {
+	return meta?.teams.find((team) => team.id === id)?.name ?? id;
+}
+
+function eventText(event: TicketEvent, meta: TicketMeta | undefined) {
+	const { from, to } = event.data ?? {};
+	if (event.kind === "created") return "создал(а) тикет";
+	if (event.kind === "comment") return event.body;
+	if (event.kind === "status")
+		return `статус: ${ticketStatuses[from as TicketStatus] ?? from ?? "—"} → ${ticketStatuses[to as TicketStatus] ?? to}`;
+	if (event.kind === "priority")
+		return `приоритет: ${ticketPriorities[from as TicketPriority] ?? from} → ${ticketPriorities[to as TicketPriority] ?? to}`;
+	if (event.kind === "assignee")
+		return to ? "назначил(а) исполнителя" : "снял(а) исполнителя";
+	void meta;
+	return "";
+}
+
+function TicketSourceLine({ ticket }: { ticket: Ticket }) {
+	if (ticket.sourceKind === "chat")
+		return (
+			<span className="ticket-source">
+				<MessageSquare size={13} aria-hidden="true" /> Чат #
+				{ticket.source.conversationId}
+			</span>
+		);
+	if (ticket.sourceKind === "mail")
+		return (
+			<span className="ticket-source">
+				<Mail size={13} aria-hidden="true" /> Письмо «
+				{ticket.source.subject || "Без темы"}»
+				{ticket.source.address ? ` · ${ticket.source.address}` : ""}
+			</span>
+		);
+	return null;
+}
+
+function TicketDetail({
+	id,
+	meta,
+	userId,
+}: {
+	id: string;
+	meta?: TicketMeta;
+	userId?: string;
+}) {
+	const client = useQueryClient();
+	const detail = useQuery({
+		queryKey: ["tickets", "detail", id],
+		queryFn: ({ signal }) => ticketsService.get(id, signal),
+		refetchInterval: 60_000,
+	});
+	const team = useQuery({
+		queryKey: ["tickets", "team", detail.data?.ticket.teamId],
+		queryFn: ({ signal }) =>
+			ticketsService.team(detail.data?.ticket.teamId ?? "", signal),
+		enabled: Boolean(detail.data?.canWork),
+		staleTime: 5 * 60_000,
+	});
+	const [comment, setComment] = useState("");
+	const [resolution, setResolution] = useState("");
+	const ticket = detail.data?.ticket;
+	useEffect(
+		() => setResolution(ticket?.resolution ?? ""),
+		[ticket?.resolution],
+	);
+	const refresh = () =>
+		void client.invalidateQueries({ queryKey: ["tickets"] });
+	const update = useMutation({
+		mutationFn: (change: Omit<TicketChange, "id">) =>
+			ticketsService.update({ id, ...change }),
+		onSuccess: refresh,
+	});
+	const note = useMutation({
+		mutationFn: (body: string) => ticketsService.comment(id, body),
+		onSuccess: () => {
+			setComment("");
+			refresh();
+		},
+	});
+	if (detail.isPending) return <p className="ticket-empty">Загружаем тикет…</p>;
+	if (detail.error || !ticket)
+		return (
+			<p role="alert" className="ticket-empty ticket-error">
+				{detail.error?.message ?? "Тикет не найден."}
+			</p>
+		);
+	const type = ticketType(ticket.type);
+	const canWork = detail.data.canWork;
+	const busy = update.isPending || note.isPending;
+	return (
+		<article
+			className="ticket-detail"
+			aria-label={`Тикет ${ticketNumber(ticket.number)}`}
+		>
+			<header className="ticket-detail-header">
+				<p className="ticket-muted">
+					{ticketNumber(ticket.number)} · {type?.name ?? ticket.type} ·{" "}
+					{teamName(meta, ticket.teamId)}
+				</p>
+				<h2>{ticket.title}</h2>
+				<div className="ticket-chips">
+					<span className="ticket-chip" data-status={ticket.status}>
+						{ticketStatuses[ticket.status]}
+					</span>
+					<span className="ticket-chip" data-priority={ticket.priority}>
+						{ticketPriorities[ticket.priority]}
+					</span>
+					<TicketSourceLine ticket={ticket} />
+				</div>
+			</header>
+			<dl className="ticket-facts">
+				{ticket.player.login && (
+					<>
+						<dt>Логин</dt>
+						<dd>{ticket.player.login}</dd>
+					</>
+				)}
+				{ticket.player.email && (
+					<>
+						<dt>Email</dt>
+						<dd>{ticket.player.email}</dd>
+					</>
+				)}
+				{ticket.player.name && (
+					<>
+						<dt>Имя</dt>
+						<dd>{ticket.player.name}</dd>
+					</>
+				)}
+				{ticket.player.project && (
+					<>
+						<dt>Проект</dt>
+						<dd>{ticket.player.project}</dd>
+					</>
+				)}
+				{type?.fields.map(
+					(field) =>
+						ticket.fields[field.id] && (
+							<div key={field.id} className="contents">
+								<dt>{field.label}</dt>
+								<dd>{ticket.fields[field.id]}</dd>
+							</div>
+						),
+				)}
+				<dt>Создал(а)</dt>
+				<dd>
+					{ticket.author?.name ?? "—"} · {when(ticket.createdAt)}
+				</dd>
+				<dt>Исполнитель</dt>
+				<dd>{ticket.assignee?.name ?? "Не назначен"}</dd>
+			</dl>
+			{ticket.details && <p className="ticket-details">{ticket.details}</p>}
+			{canWork && (
+				<section className="ticket-controls" aria-label="Работа с тикетом">
+					{ticket.assignee?.id !== userId && (
+						<Button
+							size="small"
+							variant="primary"
+							disabled={busy}
+							onClick={() => update.mutate({ assignee: "me" })}
+						>
+							Взять в работу
+						</Button>
+					)}
+					<select
+						className="ui-input"
+						aria-label="Исполнитель"
+						value={ticket.assignee?.id ?? ""}
+						disabled={busy}
+						onChange={(event) =>
+							update.mutate({ assignee: event.target.value || null })
+						}
+					>
+						<option value="">Не назначен</option>
+						{ticket.assignee &&
+							!team.data?.members.some(
+								({ id }) => id === ticket.assignee?.id,
+							) && (
+								<option value={ticket.assignee.id}>
+									{ticket.assignee.name}
+								</option>
+							)}
+						{team.data?.members.map((member) => (
+							<option key={member.id} value={member.id}>
+								{member.name}
+							</option>
+						))}
+					</select>
+					<select
+						className="ui-input"
+						aria-label="Статус тикета"
+						value={ticket.status}
+						disabled={busy}
+						onChange={(event) =>
+							update.mutate({ status: event.target.value as TicketStatus })
+						}
+					>
+						{Object.entries(ticketStatuses).map(([value, label]) => (
+							<option key={value} value={value}>
+								{label}
+							</option>
+						))}
+					</select>
+					<select
+						className="ui-input"
+						aria-label="Приоритет тикета"
+						value={ticket.priority}
+						disabled={busy}
+						onChange={(event) =>
+							update.mutate({ priority: event.target.value as TicketPriority })
+						}
+					>
+						{Object.entries(ticketPriorities).map(([value, label]) => (
+							<option key={value} value={value}>
+								{label}
+							</option>
+						))}
+					</select>
+				</section>
+			)}
+			{canWork && (
+				<form
+					className="ticket-resolution"
+					onSubmit={(event) => {
+						event.preventDefault();
+						update.mutate({ resolution, status: "resolved" });
+					}}
+				>
+					<Field label="Итог для агента">
+						<textarea
+							className="ui-input ticket-textarea"
+							rows={2}
+							maxLength={4000}
+							value={resolution}
+							placeholder="Что сделано. Агент увидит это и ответит игроку"
+							onChange={(event) => setResolution(event.target.value)}
+						/>
+					</Field>
+					<Button
+						type="submit"
+						size="small"
+						disabled={busy || !resolution.trim()}
+					>
+						Решён
+					</Button>
+				</form>
+			)}
+			{!canWork && ticket.resolution && (
+				<p className="ticket-details">
+					<strong>Итог:</strong> {ticket.resolution}
+				</p>
+			)}
+			{(update.error || note.error) && (
+				<p role="alert" className="ticket-error">
+					{(update.error ?? note.error)?.message}
+				</p>
+			)}
+			<section className="ticket-events" aria-label="История">
+				<h3>История</h3>
+				<ol>
+					{detail.data.events.map((event) => (
+						<li key={event.id} data-kind={event.kind}>
+							<span className="ticket-muted">
+								{event.actor?.name ?? "Система"} · {when(event.createdAt)}
+							</span>
+							<span>{eventText(event, meta)}</span>
+						</li>
+					))}
+				</ol>
+				<form
+					className="ticket-comment"
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (comment.trim()) note.mutate(comment);
+					}}
+				>
+					<textarea
+						className="ui-input ticket-textarea"
+						rows={2}
+						maxLength={4000}
+						aria-label="Комментарий"
+						placeholder={
+							ticket.status === "need_info" && !canWork
+								? "Ответьте команде — тикет вернётся в работу"
+								: "Комментарий"
+						}
+						value={comment}
+						onChange={(event) => setComment(event.target.value)}
+					/>
+					<Button type="submit" size="small" disabled={busy || !comment.trim()}>
+						Отправить
+					</Button>
+				</form>
+			</section>
+		</article>
+	);
+}
+
+function TeamAdministration({ meta }: { meta: TicketMeta }) {
+	const client = useQueryClient();
+	const [teamId, setTeamId] = useState(meta.teams[0]?.id ?? "");
+	const [email, setEmail] = useState("");
+	const members = useQuery({
+		queryKey: ["tickets", "team", teamId],
+		queryFn: ({ signal }) => ticketsService.team(teamId, signal),
+		enabled: Boolean(teamId),
+	});
+	const change = useMutation({
+		mutationFn: (step: { add?: string; remove?: string }) =>
+			step.add
+				? ticketsService.teamAdd(teamId, step.add)
+				: ticketsService.teamRemove(teamId, step.remove ?? ""),
+		onSuccess: () => {
+			setEmail("");
+			void client.invalidateQueries({ queryKey: ["tickets"] });
+		},
+	});
+	return (
+		<details className="ticket-admin">
+			<summary>Состав команд</summary>
+			<div className="ticket-admin-body">
+				<select
+					className="ui-input"
+					aria-label="Команда"
+					value={teamId}
+					onChange={(event) => setTeamId(event.target.value)}
+				>
+					{meta.teams.map((team) => (
+						<option key={team.id} value={team.id}>
+							{team.name}
+						</option>
+					))}
+				</select>
+				<ul>
+					{members.data?.members.map((member) => (
+						<li key={member.id}>
+							<span>{member.name}</span>
+							<Button
+								size="small"
+								variant="danger-quiet"
+								disabled={change.isPending}
+								onClick={() => change.mutate({ remove: member.id })}
+							>
+								Убрать
+							</Button>
+						</li>
+					))}
+					{members.data?.members.length === 0 && (
+						<li className="ticket-muted">В команде пока никого</li>
+					)}
+				</ul>
+				<form
+					className="ticket-comment"
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (email.trim()) change.mutate({ add: email.trim() });
+					}}
+				>
+					<input
+						className="ui-input"
+						type="email"
+						aria-label="Почта сотрудника"
+						placeholder="Почта сотрудника в SupportOS"
+						value={email}
+						onChange={(event) => setEmail(event.target.value)}
+					/>
+					<Button type="submit" size="small" disabled={change.isPending}>
+						Добавить
+					</Button>
+				</form>
+				{change.error && (
+					<p role="alert" className="ticket-error">
+						{change.error.message}
+					</p>
+				)}
+			</div>
+		</details>
+	);
+}
+
+export function TicketsPage() {
+	const userId = useAuthStore((state) => state.session?.user.id);
+	const meta = useQuery({
+		queryKey: ["tickets", "meta"],
+		queryFn: ({ signal }) => ticketsService.meta(signal),
+		refetchInterval: 60_000,
+	});
+	const inTeam = Boolean(meta.data?.admin || meta.data?.myTeams.length);
+	const [scope, setScope] = useState<Scope>();
+	const activeScope: Scope = scope ?? (inTeam ? "team" : "mine");
+	const [state, setState] = useState<"open" | "done">("open");
+	const [selected, setSelected] = useState<string>();
+	const list = useQuery({
+		queryKey: ["tickets", "list", activeScope, state],
+		queryFn: ({ signal }) =>
+			ticketsService.list(activeScope, state, "", signal),
+		enabled: meta.isSuccess,
+		refetchInterval: 30_000,
+	});
+	const tabs: { id: Scope; label: string }[] = [
+		...(inTeam ? [{ id: "team" as const, label: "Очередь команды" }] : []),
+		...(inTeam ? [{ id: "assigned" as const, label: "Назначены мне" }] : []),
+		{ id: "mine", label: "Мои запросы" },
+	];
+	const tickets = list.data?.tickets ?? [];
+	return (
+		<div className="tickets-page">
+			<header className="tickets-header">
+				<h1>
+					<TicketIcon size={18} aria-hidden="true" /> Тикеты
+					{meta.data && meta.data.waiting > 0 && (
+						<span className="ticket-count" title="Новые тикеты в очереди">
+							{meta.data.waiting}
+						</span>
+					)}
+				</h1>
+				<div
+					className="tickets-tabs"
+					role="tablist"
+					aria-label="Списки тикетов"
+				>
+					{tabs.map((tab) => (
+						<button
+							key={tab.id}
+							type="button"
+							role="tab"
+							aria-selected={activeScope === tab.id}
+							onClick={() => {
+								setScope(tab.id);
+								setSelected(undefined);
+							}}
+						>
+							{tab.label}
+						</button>
+					))}
+				</div>
+				<select
+					className="ui-input"
+					aria-label="Показать"
+					value={state}
+					onChange={(event) => {
+						setState(event.target.value as "open" | "done");
+						setSelected(undefined);
+					}}
+				>
+					<option value="open">Открытые</option>
+					<option value="done">Завершённые</option>
+				</select>
+			</header>
+			{meta.error && (
+				<p role="alert" className="ticket-error">
+					{meta.error.message}
+				</p>
+			)}
+			<div className="tickets-body">
+				<section className="tickets-list" aria-label="Список тикетов">
+					{list.isPending ? (
+						<p className="ticket-empty">Загружаем…</p>
+					) : list.error ? (
+						<p role="alert" className="ticket-empty ticket-error">
+							{list.error.message}
+						</p>
+					) : tickets.length === 0 ? (
+						<p className="ticket-empty">
+							{activeScope === "mine"
+								? "Вы ещё не создавали тикетов. Создать тикет можно из чата или письма."
+								: "Тикетов нет"}
+						</p>
+					) : (
+						<ul>
+							{tickets.map((ticket) => (
+								<li key={ticket.id}>
+									<button
+										type="button"
+										className="ticket-row"
+										aria-pressed={selected === ticket.id}
+										onClick={() => setSelected(ticket.id)}
+									>
+										<span className="ticket-row-top">
+											<span>
+												{ticketNumber(ticket.number)} ·{" "}
+												{ticketType(ticket.type)?.name ?? ticket.type}
+											</span>
+											<time>{when(ticket.createdAt)}</time>
+										</span>
+										<span className="ticket-row-title">{ticket.title}</span>
+										<span className="ticket-chips">
+											<span className="ticket-chip" data-status={ticket.status}>
+												{ticketStatuses[ticket.status]}
+											</span>
+											{ticket.priority !== "normal" && (
+												<span
+													className="ticket-chip"
+													data-priority={ticket.priority}
+												>
+													{ticketPriorities[ticket.priority]}
+												</span>
+											)}
+											<span className="ticket-muted">
+												{ticket.player.login || ticket.player.email}
+											</span>
+											{ticket.assignee && (
+												<span className="ticket-muted">
+													<UserRound size={11} aria-hidden="true" />{" "}
+													{ticket.assignee.id === userId
+														? "Моё"
+														: ticket.assignee.name}
+												</span>
+											)}
+										</span>
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+				<section className="tickets-pane" aria-label="Тикет">
+					{selected ? (
+						<TicketDetail
+							key={selected}
+							id={selected}
+							meta={meta.data}
+							userId={userId}
+						/>
+					) : (
+						<p className="ticket-empty">Выберите тикет из списка</p>
+					)}
+				</section>
+			</div>
+			{meta.data?.admin && <TeamAdministration meta={meta.data} />}
+		</div>
+	);
+}

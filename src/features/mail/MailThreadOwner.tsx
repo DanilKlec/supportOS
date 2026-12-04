@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserRound } from "lucide-react";
+import { Ticket as TicketIcon, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CreateTicketDialog } from "@/features/tickets/CreateTicketDialog";
 import {
 	type MailThreadState,
 	type MailThreadStateChange,
@@ -14,6 +15,17 @@ export const mailStatusLabels: Record<MailThreadStatus, string> = {
 	closed: "Закрыто",
 };
 
+/** "Name <email>" → the player's email and name. */
+export function mailPlayer(from: string) {
+	const parts = /^(.*?)\s*<([^<>]+)>$/.exec(from.trim());
+	const email = (parts?.[2] ?? from).trim().toLowerCase();
+	const name = parts?.[1].trim().replace(/^"|"$/g, "");
+	return {
+		...(email.includes("@") ? { email } : {}),
+		...(name ? { name } : {}),
+	};
+}
+
 const freeThread: MailThreadState = { status: "open", assignee: null };
 
 /** Who leads the thread and its queue status, shown above the messages. */
@@ -22,15 +34,19 @@ export function MailThreadOwner({
 	threadId,
 	initial,
 	userId,
+	ticket,
 }: {
 	box: string;
 	threadId: string;
+	/** Letter data for a new ticket: the sender becomes the player. */
+	ticket?: { from: string; subject: string; address: string };
 	initial?: MailThreadState;
 	userId?: string;
 }) {
 	const client = useQueryClient();
 	const [state, setState] = useState<MailThreadState>(initial ?? freeThread);
 	const [picking, setPicking] = useState(false);
+	const [ticketOpen, setTicketOpen] = useState(false);
 	const initialStatus = initial?.status;
 	const initialAssignee = initial?.assignee?.id;
 	// The list refetches after every change; follow it when another agent moves the thread.
@@ -138,6 +154,30 @@ export function MailThreadOwner({
 					</option>
 				))}
 			</select>
+			{ticket && (
+				<button
+					type="button"
+					className="mail-button"
+					title="Создать тикет для команды"
+					onClick={() => setTicketOpen(true)}
+				>
+					<TicketIcon size={13} aria-hidden="true" /> Тикет
+				</button>
+			)}
+			{ticket && ticketOpen && (
+				<CreateTicketDialog
+					sourceKind="mail"
+					source={{
+						mailboxId: box,
+						threadId,
+						subject: ticket.subject.slice(0, 300),
+						address: ticket.address,
+					}}
+					player={mailPlayer(ticket.from)}
+					title={ticket.subject.slice(0, 200)}
+					onClose={() => setTicketOpen(false)}
+				/>
+			)}
 			{change.error && (
 				<p role="alert" className="mail-error mail-owner-error">
 					{change.error.message}

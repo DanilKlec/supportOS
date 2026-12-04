@@ -4,6 +4,7 @@ export type InboxHotkey =
 	| "take-oldest"
 	| "resolve"
 	| "transfer"
+	| "ticket"
 	| "toggle-note"
 	| "binds";
 
@@ -25,6 +26,7 @@ const altKeys: Record<string, InboxHotkey> = {
 	KeyN: "take-oldest",
 	KeyR: "resolve",
 	KeyT: "transfer",
+	KeyK: "ticket",
 	KeyM: "toggle-note",
 };
 

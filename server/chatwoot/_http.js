@@ -3,12 +3,14 @@ import webhook from './webhook.js';
 import { readBytes } from './_body.js';
 import mail from '../mail/index.js';
 import mailCallback from '../mail/callback.js';
+import tickets from '../tickets/index.js';
 
 export default async function chatwootHttp(req, res) {
 	const url = new URL(req.url ?? '/', 'http://localhost');
 	const surface = url.searchParams.get('surface');
 	if (url.pathname === '/api/mail/callback' || surface === 'mail-callback') return mailCallback(req, res);
-	const proxyHandler = url.pathname === '/api/mail' || surface === 'mail' ? mail : proxy;
+	const proxyHandler = url.pathname === '/api/mail' || surface === 'mail' ? mail
+		: url.pathname === '/api/tickets' || surface === 'tickets' ? tickets : proxy;
 	if (proxyHandler === proxy && (url.pathname === '/api/chatwoot/webhook' || url.searchParams.get('action') === 'webhook')) {
 		return webhook(req, res);
 	}

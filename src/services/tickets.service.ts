@@ -1,0 +1,149 @@
+import type {
+	TicketPriority,
+	TicketStatus,
+	TicketType,
+} from "../../shared/ticket-types.js";
+import { authenticatedFetch } from "./authenticated-fetch";
+
+export type TicketPerson = { id: string; name: string };
+export type TicketPlayer = {
+	login?: string;
+	email?: string;
+	name?: string;
+	project?: string;
+	language?: string;
+};
+export type TicketSourceKind = "chat" | "mail" | "manual";
+export type TicketSource = {
+	conversationId?: number;
+	url?: string;
+	mailboxId?: string;
+	threadId?: string;
+	subject?: string;
+	address?: string;
+};
+export type Ticket = {
+	id: string;
+	number: number;
+	type: string;
+	teamId: string;
+	status: TicketStatus;
+	priority: TicketPriority;
+	title: string;
+	details: string;
+	fields: Record<string, string>;
+	player: TicketPlayer;
+	sourceKind: TicketSourceKind;
+	source: TicketSource;
+	resolution: string;
+	author: TicketPerson | null;
+	assignee: TicketPerson | null;
+	createdAt: string;
+	updatedAt: string;
+	resolvedAt: string | null;
+};
+export type TicketEvent = {
+	id: number;
+	kind: "created" | "status" | "assignee" | "priority" | "comment";
+	body: string;
+	data: { from?: string | null; to?: string | null };
+	createdAt: string;
+	actor: TicketPerson | null;
+};
+export type TicketMeta = {
+	types: TicketType[];
+	teams: { id: string; name: string }[];
+	myTeams: string[];
+	admin: boolean;
+	waiting: number;
+};
+export type TicketDraft = {
+	type: string;
+	title: string;
+	details: string;
+	priority?: TicketPriority;
+	fields: Record<string, string>;
+	player: TicketPlayer;
+	sourceKind: TicketSourceKind;
+	source: TicketSource;
+};
+export type TicketChange = {
+	id: string;
+	status?: TicketStatus;
+	priority?: TicketPriority;
+	assignee?: string | null;
+	resolution?: string;
+	comment?: string;
+};
+export type PlayerTicket = Pick<
+	Ticket,
+	"id" | "number" | "type" | "teamId" | "status" | "title" | "createdAt"
+>;
+
+async function request<T>(
+	action: string,
+	query: Record<string, string> = {},
+	body?: unknown,
+	signal?: AbortSignal,
+): Promise<T> {
+	const response = await authenticatedFetch(
+		`/api/tickets?${new URLSearchParams({ action, ...query })}`,
+		body === undefined
+			? { signal }
+			: {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(body),
+				},
+	);
+	const result = await response.json().catch(() => ({}));
+	if (!response.ok)
+		throw Object.assign(
+			new Error(result.error ?? "Не удалось загрузить тикеты."),
+			{ status: response.status, code: result.code },
+		);
+	return result;
+}
+
+export const ticketsService = {
+	meta: (signal?: AbortSignal) =>
+		request<TicketMeta>("meta", {}, undefined, signal),
+	list: (
+		scope: "team" | "mine" | "assigned",
+		state: "open" | "done" | "all",
+		team = "",
+		signal?: AbortSignal,
+	) =>
+		request<{ tickets: Ticket[] }>(
+			"list",
+			{ scope, state, ...(team ? { team } : {}) },
+			undefined,
+			signal,
+		),
+	player: (player: TicketPlayer, signal?: AbortSignal) =>
+		request<{ tickets: PlayerTicket[] }>(
+			"player",
+			{ login: player.login ?? "", email: player.email ?? "" },
+			undefined,
+			signal,
+		),
+	get: (id: string, signal?: AbortSignal) =>
+		request<{ ticket: Ticket; events: TicketEvent[]; canWork: boolean }>(
+			"get",
+			{ id },
+			undefined,
+			signal,
+		),
+	create: (draft: TicketDraft) =>
+		request<{ ticket: Ticket }>("create", {}, draft),
+	update: (change: TicketChange) =>
+		request<{ ticket: Ticket }>("update", {}, change),
+	comment: (id: string, body: string) =>
+		request<{ ok: true }>("comment", {}, { id, body }),
+	team: (team: string, signal?: AbortSignal) =>
+		request<{ members: TicketPerson[] }>("team", { team }, undefined, signal),
+	teamAdd: (team: string, email: string) =>
+		request<{ ok: true }>("team-add", {}, { team, email }),
+	teamRemove: (team: string, userId: string) =>
+		request<{ ok: true }>("team-remove", {}, { team, userId }),
+};

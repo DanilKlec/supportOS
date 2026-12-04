@@ -21,6 +21,7 @@ describe("inboxHotkey", () => {
 		expect(inboxHotkey(key("KeyN", { altKey: true }))).toBe("take-oldest");
 		expect(inboxHotkey(key("KeyR", { altKey: true }))).toBe("resolve");
 		expect(inboxHotkey(key("KeyT", { altKey: true }))).toBe("transfer");
+		expect(inboxHotkey(key("KeyK", { altKey: true }))).toBe("ticket");
 		expect(inboxHotkey(key("KeyM", { altKey: true }))).toBe("toggle-note");
 		expect(inboxHotkey(key("Slash", { ctrlKey: true }))).toBe("binds");
 		expect(inboxHotkey(key("Slash", { metaKey: true }))).toBe("binds");
