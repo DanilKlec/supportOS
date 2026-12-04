@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+	ArrowLeft,
 	Mail,
 	MessageSquare,
 	Ticket as TicketIcon,
@@ -54,21 +55,43 @@ function eventText(event: TicketEvent, meta: TicketMeta | undefined) {
 	return "";
 }
 
+/** Where the request came from; opens that chat or mailbox. */
 function TicketSourceLine({ ticket }: { ticket: Ticket }) {
-	if (ticket.sourceKind === "chat")
+	const navigate = useNavigate();
+	const { conversationId, mailboxId } = ticket.source;
+	if (ticket.sourceKind === "chat" && conversationId)
 		return (
-			<span className="ticket-source">
-				<MessageSquare size={13} aria-hidden="true" /> Чат #
-				{ticket.source.conversationId}
-			</span>
+			<button
+				type="button"
+				className="ticket-source"
+				title="Открыть чат"
+				onClick={() =>
+					void navigate({
+						to: "/inbox",
+						state: { workspaceSearch: { chatId: conversationId } },
+					})
+				}
+			>
+				<MessageSquare size={13} aria-hidden="true" /> Чат #{conversationId}
+			</button>
 		);
-	if (ticket.sourceKind === "mail")
+	if (ticket.sourceKind === "mail" && mailboxId)
 		return (
-			<span className="ticket-source">
+			<button
+				type="button"
+				className="ticket-source"
+				title="Открыть ящик"
+				onClick={() =>
+					void navigate({
+						to: "/mail",
+						state: { workspaceSearch: { mailboxId } },
+					})
+				}
+			>
 				<Mail size={13} aria-hidden="true" /> Письмо «
 				{ticket.source.subject || "Без темы"}»
 				{ticket.source.address ? ` · ${ticket.source.address}` : ""}
-			</span>
+			</button>
 		);
 	return null;
 }
@@ -77,10 +100,12 @@ function TicketDetail({
 	id,
 	meta,
 	userId,
+	onBack,
 }: {
 	id: string;
 	meta?: TicketMeta;
 	userId?: string;
+	onBack: () => void;
 }) {
 	const client = useQueryClient();
 	const detail = useQuery({
@@ -132,6 +157,9 @@ function TicketDetail({
 			aria-label={`Тикет ${ticketNumber(ticket.number)}`}
 		>
 			<header className="ticket-detail-header">
+				<button type="button" className="ticket-back" onClick={onBack}>
+					<ArrowLeft size={14} aria-hidden="true" /> К списку
+				</button>
 				<p className="ticket-muted">
 					{ticketNumber(ticket.number)} · {type?.name ?? ticket.type} ·{" "}
 					{teamName(meta, ticket.teamId)}
@@ -278,9 +306,10 @@ function TicketDetail({
 					<Button
 						type="submit"
 						size="small"
+						variant="secondary"
 						disabled={busy || !resolution.trim()}
 					>
-						Решён
+						Отметить решённым
 					</Button>
 				</form>
 			)}
@@ -326,7 +355,12 @@ function TicketDetail({
 						value={comment}
 						onChange={(event) => setComment(event.target.value)}
 					/>
-					<Button type="submit" size="small" disabled={busy || !comment.trim()}>
+					<Button
+						type="submit"
+						size="small"
+						variant="secondary"
+						disabled={busy || !comment.trim()}
+					>
 						Отправить
 					</Button>
 				</form>
@@ -500,14 +534,22 @@ export function TicketsPage() {
 					<option value="done">Завершённые</option>
 				</select>
 			</header>
-			{meta.error && (
-				<p role="alert" className="ticket-error">
-					{meta.error.message}
-				</p>
-			)}
-			<div className="tickets-body">
+			<div className="tickets-body" data-selected={Boolean(selected)}>
 				<section className="tickets-list" aria-label="Список тикетов">
-					{list.isPending ? (
+					{meta.error ? (
+						<div className="ticket-empty">
+							<p role="alert" className="ticket-error">
+								{meta.error.message}
+							</p>
+							<Button
+								size="small"
+								variant="secondary"
+								onClick={() => void meta.refetch()}
+							>
+								Повторить
+							</Button>
+						</div>
+					) : list.isPending ? (
 						<p className="ticket-empty">Загружаем…</p>
 					) : list.error ? (
 						<p role="alert" className="ticket-empty ticket-error">
@@ -574,6 +616,7 @@ export function TicketsPage() {
 							id={selected}
 							meta={meta.data}
 							userId={userId}
+							onBack={() => setSelected(undefined)}
 						/>
 					) : (
 						<p className="ticket-empty">Выберите тикет из списка</p>

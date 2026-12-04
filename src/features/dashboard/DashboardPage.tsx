@@ -17,6 +17,7 @@ import {
 	RefreshCw,
 	ShieldCheck,
 	SlidersHorizontal,
+	Ticket,
 } from "lucide-react";
 import { chatwootService } from "@/services/chatwoot.service";
 import { useAuthStore } from "@/store/auth.store";
@@ -50,6 +51,13 @@ const sections = [
 				description: "Входящие и ответы с общих ящиков",
 				icon: Mail,
 				tone: "green",
+			},
+			{
+				to: "/tickets",
+				label: "Тикеты",
+				description: "Запросы игроков для команд",
+				icon: Ticket,
+				tone: "amber",
 			},
 		],
 	},
@@ -248,7 +256,7 @@ export function DashboardPage() {
 							aria-label={title}
 						>
 							<h2>{title}</h2>
-							<div className="dashboard-cards">
+							<div className="dashboard-cards" data-count={visible.length}>
 								{visible.map(({ icon: Icon, tone, ...card }) => (
 									<Link
 										className="dashboard-card"

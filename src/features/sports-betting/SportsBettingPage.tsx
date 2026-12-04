@@ -275,10 +275,13 @@ export function SportsBettingPage() {
 					showToast("Данные спортивных ставок обновлены");
 				}
 			} catch (loadError) {
+				// A dropped connection surfaces as the browser's English "Failed to fetch".
 				setError(
-					loadError instanceof Error
-						? loadError.message
-						: "Не удалось загрузить данные спортивных ставок",
+					loadError instanceof TypeError
+						? "Нет соединения с сервером. Проверьте интернет и нажмите «Обновить»."
+						: loadError instanceof Error
+							? loadError.message
+							: "Не удалось загрузить данные спортивных ставок",
 				);
 			} finally {
 				setLoading(false);
