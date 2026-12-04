@@ -41,6 +41,7 @@ test("expand an HTML email in the reading pane and load its photo only on reques
 			case "thread": return route.fulfill({ json: { messages: [message], before: null } });
 			case "labels": return route.fulfill({ json: { labels: [] } });
 			case "folder-counts": return route.fulfill({ json: { counts: {} } });
+			case "changes": return route.fulfill({ json: { push: false, at: null } });
 			case "stats": return route.fulfill({ json: { stats: [] } });
 			default: return route.fallback();
 		}
@@ -304,6 +305,7 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 				return route.fulfill({
 					json: { configured: true, admin: true, canManageFolders: true, mailboxes },
 				});
+			case "changes": return route.fulfill({ json: { push: false, at: null } });
 			case "stats":
 				activeMailboxes++;
 				return route.fulfill({
@@ -1135,6 +1137,7 @@ test("see new mail from every mailbox in one queue and take a letter", async ({ 
 				return route.fulfill({ json: { state: { status: "open", assignee: { id: "me", name: "Вы" } } } });
 			case "labels": return route.fulfill({ json: { labels: [] } });
 			case "folder-counts": return route.fulfill({ json: { counts: {} } });
+			case "changes": return route.fulfill({ json: { push: false, at: null } });
 			case "stats": return route.fulfill({ json: { stats: [] } });
 			default: return route.fallback();
 		}
@@ -1260,6 +1263,7 @@ test("see who wrote the letter: chat profile, deposits and open tickets", async 
 				} } });
 			case "labels": return route.fulfill({ json: { labels: [] } });
 			case "folder-counts": return route.fulfill({ json: { counts: {} } });
+			case "changes": return route.fulfill({ json: { push: false, at: null } });
 			case "stats": return route.fulfill({ json: { stats: [] } });
 			case "assignees": return route.fulfill({ json: { assignees: [] } });
 			default: return route.fulfill({ json: {} });

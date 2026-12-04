@@ -8,6 +8,7 @@ import { mailService } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useMailNotificationPreference } from "./useMailNotificationPreference";
+import { useMailPushRefresh } from "./useMailPushRefresh";
 
 export function MailNotifications() {
 	const userId = useAuthStore((state) => state.session?.user.id);
@@ -33,6 +34,7 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 		retry: false,
 	});
 	const hasMail = Boolean(list.data?.mailboxes.length);
+	useMailPushRefresh(userId, started && hasMail);
 	const stats = useQuery({
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),

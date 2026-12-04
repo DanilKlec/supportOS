@@ -187,6 +187,14 @@ export const mailService = {
 		request<{ id: string }>("department-save", {}, department),
 	deleteDepartment: (id: string) =>
 		request<{ ok: true }>("department-delete", {}, { id }),
+	/** Время последнего push от Gmail по доступным ящикам (если push включён). */
+	changes: (signal?: AbortSignal) =>
+		request<{ push: boolean; at: string | null }>(
+			"changes",
+			{},
+			undefined,
+			signal,
+		),
 	stats: (signal?: AbortSignal) =>
 		request<{ stats: MailStats[] }>("stats", {}, undefined, signal),
 	folderCounts: (box: string, ids: string, signal?: AbortSignal) =>
