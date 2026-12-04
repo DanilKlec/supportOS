@@ -17,6 +17,7 @@ import {
 } from "@/components/brand/AmbientBackground";
 import { GoogleIcon } from "@/components/brand/GoogleIcon";
 import { SupportOSLogo } from "@/components/brand/SupportOSLogo";
+import { authErrorKind, authErrorMessage } from "@/features/auth/auth-errors";
 import { PasswordForm } from "@/features/auth/PasswordForm";
 import { supabaseService } from "@/services/supabase.service";
 import { useAuthStore } from "@/store/auth.store";
@@ -61,10 +62,25 @@ export function LoginPage() {
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
+	const [unconfirmed, setUnconfirmed] = useState(false);
+	async function resendConfirmation() {
+		setBusy(true);
+		try {
+			await supabaseService.resendSignupConfirmation(email);
+			setUnconfirmed(false);
+			setError("");
+			setMessage(t("Письмо подтверждения отправлено ещё раз. Проверьте почту, включая «Спам»."));
+		} catch (error) {
+			setError(authErrorMessage(error, t("Не удалось отправить письмо")));
+		} finally {
+			setBusy(false);
+		}
+	}
 	const enabled = supabaseService.isConfigured();
 	async function submit(event: FormEvent) {
 		event.preventDefault();
 		setError("");
+		setUnconfirmed(false);
 		useAuthStore.getState().setError(undefined);
 		setBusy(true);
 		try {
@@ -84,13 +100,8 @@ export function LoginPage() {
 			await supabaseService.signIn(email, password);
 			setPassword("");
 		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : t("Не удалось войти");
-			setError(
-				/email.*rate.*limit|over_email_send_rate_limit/i.test(message)
-					? t("Достигнут лимит отправки писем. Если письмо подтверждения уже пришло, откройте его. Иначе попробуйте позже или обратитесь к администратору.")
-					: message,
-			);
+			setUnconfirmed(authErrorKind(error) === "email_not_confirmed");
+			setError(authErrorMessage(error, t("Не удалось войти")));
 		} finally {
 			setBusy(false);
 		}
@@ -262,6 +273,16 @@ export function LoginPage() {
 								className="rounded-xl border border-red-400/20 bg-red-400/5 p-3 text-sm text-red-300"
 							>
 								{error || authError}
+								{unconfirmed && error && (
+									<button
+										type="button"
+										className="mt-2 block font-medium underline"
+										disabled={busy}
+										onClick={() => void resendConfirmation()}
+									>
+										{t("Отправить письмо ещё раз")}
+									</button>
+								)}
 							</p>
 						)}
 						<label className="block text-sm font-medium text-zinc-300">
