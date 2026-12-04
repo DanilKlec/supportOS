@@ -1,0 +1,254 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus, Trash2, UsersRound, X } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
+import { Panel } from "@/features/operations/OperationsWorkspace";
+import { type MailGroup, mailService } from "@/services/mail.service";
+
+type GroupChange =
+	| { kind: "save"; name: string; id?: string }
+	| { kind: "delete"; id: string }
+	| { kind: "add"; group: string; email: string }
+	| { kind: "remove"; group: string; userId: string };
+
+/**
+ * Admin list of mail access groups. A group is given to mailboxes in the
+ * mailbox's «Доступ» dialog; single people can be excluded there.
+ */
+export function MailAccessGroups() {
+	const client = useQueryClient();
+	const key = ["mail", "groups"];
+	const groups = useQuery({
+		queryKey: key,
+		queryFn: ({ signal }) => mailService.groups(signal),
+		staleTime: 30_000,
+	});
+	const [name, setName] = useState("");
+	const change = useMutation({
+		mutationFn: (operation: GroupChange) => {
+			if (operation.kind === "save")
+				return mailService.saveGroup(operation.name, operation.id);
+			if (operation.kind === "delete")
+				return mailService.deleteGroup(operation.id);
+			if (operation.kind === "add")
+				return mailService.groupMember(operation.group, {
+					email: operation.email,
+				});
+			return mailService.groupMember(
+				operation.group,
+				{ userId: operation.userId },
+				true,
+			);
+		},
+		onSuccess: (data, operation) => {
+			client.setQueryData(key, data);
+			// Group changes move access of every mailbox the group has.
+			void client.invalidateQueries({ queryKey: ["mail", "members"] });
+			void client.invalidateQueries({ queryKey: ["mail", "list"] });
+			if (operation.kind === "save" && !operation.id) setName("");
+		},
+	});
+	const create = (event: FormEvent) => {
+		event.preventDefault();
+		if (name.trim() && !change.isPending)
+			change.mutate({ kind: "save", name: name.trim() });
+	};
+	return (
+		<Panel title="Группы доступа к почте">
+			<div className="grid gap-3 p-4">
+				<p className="text-sm text-muted">
+					Выдайте ящик группе в окне «Доступ» у ящика. Новый сотрудник группы
+					сразу получает все её ящики, а отдельного человека можно исключить из
+					одного ящика.
+				</p>
+				<form className="flex flex-wrap gap-2" onSubmit={create}>
+					<label className="min-w-0 flex-1 basis-56">
+						<span className="sr-only">Название новой группы</span>
+						<input
+							className="ui-input w-full"
+							value={name}
+							maxLength={80}
+							placeholder="Например, VIP-команда"
+							onChange={(event) => setName(event.target.value)}
+						/>
+					</label>
+					<Button
+						type="submit"
+						variant="primary"
+						disabled={!name.trim()}
+						loading={change.isPending && change.variables?.kind === "save"}
+					>
+						<Plus size={16} aria-hidden="true" /> Создать группу
+					</Button>
+				</form>
+				{change.error && (
+					<p role="alert" className="text-sm text-danger">
+						{change.error.message}
+					</p>
+				)}
+				{groups.isPending ? (
+					<LoadingState message="Загружаем группы…" />
+				) : groups.error ? (
+					<ErrorState
+						title="Не удалось загрузить группы"
+						description={groups.error.message}
+						onRetry={() => void groups.refetch()}
+						retrying={groups.isFetching}
+					/>
+				) : groups.data.groups.length === 0 ? (
+					<EmptyState
+						title="Групп пока нет"
+						description="Создайте группу, например «VIP-команда», и добавьте в неё сотрудников."
+					/>
+				) : (
+					<ul className="mail-groups" aria-label="Группы доступа к почте">
+						{groups.data.groups.map((group) => (
+							<MailGroupRow
+								key={group.id}
+								group={group}
+								busy={change.isPending}
+								onChange={(operation) => change.mutate(operation)}
+							/>
+						))}
+					</ul>
+				)}
+			</div>
+		</Panel>
+	);
+}
+
+function MailGroupRow({
+	group,
+	busy,
+	onChange,
+}: {
+	group: MailGroup;
+	busy: boolean;
+	onChange: (operation: GroupChange) => void;
+}) {
+	const [renaming, setRenaming] = useState(false);
+	const [title, setTitle] = useState(group.name);
+	const [email, setEmail] = useState("");
+	const [deleting, setDeleting] = useState(false);
+	return (
+		<li>
+			<details>
+				<summary>
+					<UsersRound size={16} aria-hidden="true" />
+					<b>{group.name}</b>
+					<span className="text-muted">
+						{group.members.length} сотр. · {group.mailboxes.length} ящ.
+					</span>
+				</summary>
+				<div className="mail-group-body">
+					{renaming ? (
+						<form
+							className="flex flex-wrap gap-2"
+							onSubmit={(event) => {
+								event.preventDefault();
+								if (title.trim())
+									onChange({ kind: "save", id: group.id, name: title.trim() });
+								setRenaming(false);
+							}}
+						>
+							<input
+								className="ui-input min-w-0 flex-1"
+								aria-label="Новое название группы"
+								value={title}
+								maxLength={80}
+								onChange={(event) => setTitle(event.target.value)}
+							/>
+							<Button size="small" type="submit" disabled={busy}>
+								Сохранить
+							</Button>
+						</form>
+					) : (
+						<div className="flex flex-wrap gap-2">
+							<Button size="small" onClick={() => setRenaming(true)}>
+								<Pencil size={14} aria-hidden="true" /> Переименовать
+							</Button>
+							{deleting ? (
+								<>
+									<Button
+										size="small"
+										variant="danger"
+										disabled={busy}
+										onClick={() => onChange({ kind: "delete", id: group.id })}
+									>
+										Удалить группу и её доступы
+									</Button>
+									<Button
+										size="small"
+										variant="ghost"
+										onClick={() => setDeleting(false)}
+									>
+										Отмена
+									</Button>
+								</>
+							) : (
+								<Button
+									size="small"
+									variant="ghost"
+									onClick={() => setDeleting(true)}
+								>
+									<Trash2 size={14} aria-hidden="true" /> Удалить
+								</Button>
+							)}
+						</div>
+					)}
+					{group.members.length === 0 ? (
+						<p className="text-sm text-muted">В группе пока нет сотрудников.</p>
+					) : (
+						<ul className="mail-members">
+							{group.members.map((member) => (
+								<li key={member.id}>
+									<div>
+										<b>{member.display_name || member.email}</b>
+										<p>{member.email}</p>
+									</div>
+									<button
+										type="button"
+										className="mail-icon"
+										aria-label={`Убрать ${member.display_name || member.email} из группы`}
+										disabled={busy}
+										onClick={() =>
+											onChange({
+												kind: "remove",
+												group: group.id,
+												userId: member.id,
+											})
+										}
+									>
+										<X size={15} aria-hidden="true" />
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+					<form
+						className="flex flex-wrap gap-2"
+						onSubmit={(event) => {
+							event.preventDefault();
+							if (email.trim()) {
+								onChange({ kind: "add", group: group.id, email: email.trim() });
+								setEmail("");
+							}
+						}}
+					>
+						<input
+							className="ui-input min-w-0 flex-1 basis-56"
+							type="email"
+							aria-label={`Почта сотрудника для группы ${group.name}`}
+							placeholder="account@example.com"
+							value={email}
+							onChange={(event) => setEmail(event.target.value)}
+						/>
+						<Button size="small" type="submit" disabled={!email.trim() || busy}>
+							<Plus size={14} aria-hidden="true" /> Добавить в группу
+						</Button>
+					</form>
+				</div>
+			</details>
+		</li>
+	);
+}

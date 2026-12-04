@@ -68,7 +68,7 @@ export async function addQueueStates(env, rows) {
 }
 
 async function isMember(env, boxId, userId) {
-	const [row] = await db(env, `supportos_mailbox_members?select=user_id&mailbox_id=eq.${boxId}&user_id=eq.${userId}&limit=1`) ?? [];
+	const [row] = await db(env, `supportos_mailbox_access?select=user_id&mailbox_id=eq.${boxId}&user_id=eq.${userId}&limit=1`) ?? [];
 	return Boolean(row);
 }
 
@@ -132,11 +132,12 @@ export async function markReplied(env, boxId, actor, id) {
 	}
 }
 
-/** Staff who can receive a thread: members of the mailbox. */
+/** Staff who can receive a thread: everyone with access to the mailbox, directly or by group. */
 export async function threadAssignees(env, boxId) {
-	const rows = await db(env, `supportos_mailbox_members?select=user:supportos_users!supportos_mailbox_members_user_id_fkey(id,display_name,email,status)&mailbox_id=eq.${boxId}`);
+	const access = await db(env, `supportos_mailbox_access?select=user_id&mailbox_id=eq.${boxId}`);
+	const ids = [...new Set((Array.isArray(access) ? access : []).map(({ user_id }) => user_id))];
+	const rows = ids.length ? await db(env, `supportos_users?select=id,display_name,email,status&id=in.(${ids.join(',')})`) : [];
 	return (Array.isArray(rows) ? rows : [])
-		.map(({ user }) => user)
 		.filter((user) => user?.id && user.status !== 'disabled')
 		.map((user) => ({ id: user.id, name: displayName(user) }))
 		.sort((a, b) => a.name.localeCompare(b.name, 'ru'));

@@ -93,6 +93,9 @@ test("connect and delegate a mailbox from administration", async ({ context, pag
 	const mailboxes: typeof mailbox[] = [{ id: "other-box", address: "existing@example.invalid", provider: "gmail", icon: { text: "", tone: 0 } }];
 	const agent = { id: "agent", email: "agent@example.invalid", display_name: "Тестовый сотрудник почты" };
 	let members: typeof agent[] = [];
+	const accessOf = (people: typeof agent[]) => ({
+		members: people.map((person) => ({ ...person, direct: true, groups: [] })), groups: [], excluded: [],
+	});
 	let attempts = 0;
 	let completed = 0;
 	await context.route("**/api/binds?action=workspace", (route) =>
@@ -131,19 +134,21 @@ test("connect and delegate a mailbox from administration", async ({ context, pag
 				mailbox.icon = icon;
 				return route.fulfill({ json: mailbox });
 			}
+			case "groups":
+				return route.fulfill({ json: { groups: [] } });
 			case "members":
 				expect(url.searchParams.get("box")).toBe(mailbox.id);
-				return route.fulfill({ json: { members } });
+				return route.fulfill({ json: accessOf(members) });
 			case "grant":
 				expect(url.searchParams.get("box")).toBe(mailbox.id);
 				expect(request.postDataJSON()).toEqual({ email: agent.email });
 				members = [agent];
-				return route.fulfill({ json: { ok: true } });
+				return route.fulfill({ json: accessOf(members) });
 			case "revoke":
 				expect(url.searchParams.get("box")).toBe(mailbox.id);
 				expect(request.postDataJSON()).toEqual({ userId: agent.id });
 				members = [];
-				return route.fulfill({ json: { ok: true } });
+				return route.fulfill({ json: accessOf(members) });
 			default:
 				throw new Error(`Unexpected mail request ${url.searchParams.get("action")}`);
 		}
@@ -185,7 +190,7 @@ test("connect and delegate a mailbox from administration", async ({ context, pag
 	await page.getByRole("button", { name: "Настроить доступ" }).click();
 	const access = page.getByRole("dialog", { name: "Доступ к ящику" });
 	await expect(access.getByText(mailbox.address, { exact: true })).toBeVisible();
-	await access.getByRole("textbox", { name: "Адрес сотрудника" }).fill(agent.email);
+	await access.getByRole("textbox", { name: "Выдать доступ сотруднику" }).fill(agent.email);
 	await access.getByRole("button", { name: "Выдать доступ" }).click();
 	await expect(access.getByText(agent.display_name)).toBeVisible();
 	await access.getByRole("button", { name: "Отозвать", exact: true }).click();
@@ -1152,4 +1157,67 @@ test("see new mail from every mailbox in one queue and take a letter", async ({ 
 	if (!(await queue.isVisible())) await page.getByRole("button", { name: "К списку писем" }).first().click();
 	await queue.getByRole("button", { name: "Мои" }).click();
 	await expect.poll(() => queueFilters).toContain("mine");
+});
+
+test("give a mailbox to a group, exclude one person and see a mailbox that needs reconnection", async ({ context, page }, info) => {
+	const vip = { id: "vip-box", address: "vip@example.invalid", provider: "gmail", icon: { text: "VIP", tone: 5 }, auth_status: "ok" };
+	const help = { id: "help-box", address: "help@example.invalid", provider: "gmail", icon: { text: "HE", tone: 2 }, auth_status: "reconnect", auth_failed_at: "2026-12-04T09:00:00Z" };
+	const people = [
+		{ id: "u1", email: "aidar@example.invalid", display_name: "Айдар" },
+		{ id: "u2", email: "dina@example.invalid", display_name: "Дина" },
+	];
+	const group = { id: "g1", name: "VIP-команда", members: people, mailboxes: [] as string[] };
+	let granted = false;
+	const excluded = new Set<string>();
+	const access = () => ({
+		members: granted ? people.filter(({ id }) => !excluded.has(id)).map((person) => ({ ...person, direct: false, groups: [{ id: group.id, name: group.name }] })) : [],
+		groups: granted ? [{ id: group.id, name: group.name, size: people.length }] : [],
+		excluded: people.filter(({ id }) => excluded.has(id)).map((person) => ({ ...person, groups: [{ id: group.id, name: group.name }] })),
+	});
+	await context.route("**/api/binds?action=workspace", (route) =>
+		route.fulfill({ json: { ...knowledge, branches: { choices: {}, incoming: [], outgoing: [] } } }),
+	);
+	await context.route("**/api/mail?**", (route) => {
+		const request = route.request();
+		const url = new URL(request.url());
+		switch (url.searchParams.get("action")) {
+			case "list":
+				return route.fulfill({ json: { configured: true, admin: true, mailboxes: [help, vip] } });
+			case "groups":
+				return route.fulfill({ json: { groups: [{ ...group, mailboxes: granted ? [vip.id] : [] }] } });
+			case "members":
+				return route.fulfill({ json: access() });
+			case "box-group":
+				expect(request.postDataJSON()).toEqual({ group: group.id, remove: false });
+				granted = true;
+				return route.fulfill({ json: access() });
+			case "exclude":
+				expect(request.postDataJSON()).toEqual({ userId: "u2", remove: false });
+				excluded.add("u2");
+				return route.fulfill({ json: access() });
+			case "health-check":
+				return route.fulfill({ json: { mailboxes: [{ id: help.id, auth_status: "reconnect" }, { id: vip.id, auth_status: "ok" }] } });
+			default:
+				throw new Error(`Unexpected mail request ${url.searchParams.get("action")}`);
+		}
+	});
+	await page.goto("/admin#mailboxes");
+	await expect(page.getByRole("alert").filter({ hasText: "смены пароля" })).toBeVisible();
+	await expect(page.getByRole("listitem").filter({ hasText: help.address }).getByText("Нужно переподключить")).toBeVisible();
+	await page.getByRole("button", { name: "Проверить ящики" }).click();
+	await expect(page.getByText("Проверено ящиков: 2. Нужно переподключить: 1.")).toBeVisible();
+	const groups = page.getByRole("list", { name: "Группы доступа к почте" });
+	await expect(groups.getByText("VIP-команда")).toBeVisible();
+	await page.screenshot({ path: info.outputPath("mail-admin-groups.png"), fullPage: true, animations: "disabled" });
+	await page.getByRole("button", { name: `Доступ к ${vip.address}` }).click();
+	const dialog = page.getByRole("dialog", { name: "Доступ к ящику" });
+	await dialog.getByRole("combobox", { name: "Выдать доступ группе" }).selectOption(group.id);
+	const members = dialog.getByRole("region", { name: "Кто работает с ящиком" });
+	await expect(members.getByText("Дина")).toBeVisible();
+	await expect(members.getByText(/группа «VIP-команда»/).first()).toBeVisible();
+	await members.getByRole("listitem").filter({ hasText: "Дина" }).getByRole("button", { name: "Исключить" }).click();
+	await members.getByRole("button", { name: "Подтвердить исключение" }).click();
+	await expect(members.getByText("Дина")).toHaveCount(0);
+	await expect(dialog.getByRole("region", { name: "Исключены из доступа" }).getByText("Дина")).toBeVisible();
+	await page.screenshot({ path: info.outputPath("mail-access-groups.png"), animations: "disabled" });
 });

@@ -1,24 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
-	ChevronDown,
 	ExternalLink,
 	Image,
 	Plus,
 	Search,
+	ShieldCheck,
+	TriangleAlert,
 	Users,
 	X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { Panel } from "@/features/operations/OperationsWorkspace";
-import { ShareRecipientPicker } from "@/features/shared-binds/ShareRecipientPicker";
 import {
 	type Mailbox,
 	type MailboxIcon,
 	mailService,
 } from "@/services/mail.service";
 import { useAuthStore } from "@/store/auth.store";
+import { MailAccessEditor } from "./MailAccessEditor";
+import { MailAccessGroups } from "./MailAccessGroups";
 import { MailboxIconFields, MailboxMark } from "./MailboxIcon";
 import "./mail.css";
 
@@ -101,6 +103,12 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 		address.toLowerCase().includes(query),
 	);
 	const canConnect = list.data?.configured === true && list.data.admin;
+	const broken = boxes.filter(({ auth_status }) => auth_status === "reconnect");
+	const health = useMutation({
+		mutationFn: () => mailService.healthCheck(),
+		onSuccess: () =>
+			void client.invalidateQueries({ queryKey: ["mail", "list"] }),
+	});
 	return (
 		<div className="ops-stack min-w-0">
 			{(returnError || finish.error) && (
@@ -133,21 +141,58 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 				}
 				aside={
 					canConnect && (
-						<Button
-							variant="primary"
-							loading={finish.isPending}
-							onClick={() => {
-								setReturnError("");
-								finish.reset();
-								setDialog({ mode: "connect" });
-							}}
-						>
-							<Plus size={16} aria-hidden="true" /> Подключить Gmail
-						</Button>
+						<div className="flex flex-wrap gap-2">
+							{boxes.length > 0 && (
+								<Button
+									loading={health.isPending}
+									title="Спросить Google, работает ли доступ к каждому ящику"
+									onClick={() => health.mutate()}
+								>
+									<ShieldCheck size={16} aria-hidden="true" /> Проверить ящики
+								</Button>
+							)}
+							<Button
+								variant="primary"
+								loading={finish.isPending}
+								onClick={() => {
+									setReturnError("");
+									finish.reset();
+									setDialog({ mode: "connect" });
+								}}
+							>
+								<Plus size={16} aria-hidden="true" /> Подключить Gmail
+							</Button>
+						</div>
 					)
 				}
 			>
 				<div className="p-4">
+					{health.data && (
+						<output className="mb-3 block text-sm">
+							{health.data.mailboxes.every(
+								({ auth_status }) => auth_status === "ok",
+							)
+								? `Все ящики работают: ${health.data.mailboxes.length}.`
+								: `Проверено ящиков: ${health.data.mailboxes.length}. Нужно переподключить: ${health.data.mailboxes.filter(({ auth_status }) => auth_status === "reconnect").length}.`}
+						</output>
+					)}
+					{health.error && (
+						<p role="alert" className="mb-3 text-sm text-danger">
+							{health.error.message}
+						</p>
+					)}
+					{canConnect && broken.length > 0 && (
+						<div role="alert" className="mail-auth-alert">
+							<TriangleAlert size={16} aria-hidden="true" />
+							<p>
+								Google закрыл доступ к{" "}
+								{broken.length === 1 ? "ящику" : `${broken.length} ящикам`}. Так
+								бывает после смены пароля, сброса или включения 2FA, или если
+								разрешение SupportOS удалили в аккаунте Google. Нажмите
+								«Переподключить» и войдите в ящик заново.
+							</p>
+						</div>
+					)}
 					{list.isPending ? (
 						<LoadingState message="Загружаем почтовые ящики…" />
 					) : list.error ? (
@@ -206,6 +251,18 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 												>
 													{box.address}
 												</span>
+												{box.auth_status === "reconnect" && (
+													<span
+														className="mail-auth-badge"
+														title={
+															box.auth_failed_at
+																? `Доступ закрыт ${new Date(box.auth_failed_at).toLocaleString("ru-RU")}`
+																: undefined
+														}
+													>
+														Нужно переподключить
+													</span>
+												)}
 											</div>
 											{canConnect && (
 												<div className="flex flex-wrap gap-2">
@@ -225,7 +282,11 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 													</Button>
 													<Button
 														size="small"
-														variant="ghost"
+														variant={
+															box.auth_status === "reconnect"
+																? "primary"
+																: "ghost"
+														}
 														aria-label={`Переподключить ${box.address}`}
 														onClick={() => setDialog({ mode: "connect", box })}
 													>
@@ -241,6 +302,7 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 					)}
 				</div>
 			</Panel>
+			{canConnect && <MailAccessGroups />}
 			{dialog && canConnect && (
 				<MailAdministration
 					key={`${dialog.mode}:${dialog.box?.id ?? ""}`}
@@ -274,13 +336,6 @@ function MailAdministration({
 	const [address, setAddress] = useState(box?.address ?? "");
 	const [icon, setIcon] = useState<MailboxIcon | null>(box?.icon ?? null);
 	const [preparingIcon, setPreparingIcon] = useState(false);
-	const [recipient, setRecipient] = useState("");
-	const [revoke, setRevoke] = useState<string>();
-	const members = useQuery({
-		queryKey: ["mail", "members", box?.id],
-		queryFn: () => mailService.members(box?.id ?? ""),
-		enabled: mode === "access" && !!box,
-	});
 	const connect = useMutation({
 		mutationFn: async () => {
 			const { url, state } = await mailService.start(address.trim());
@@ -305,17 +360,6 @@ function MailAdministration({
 			);
 			void client.invalidateQueries({ queryKey, exact: true });
 			onClose();
-		},
-	});
-	const access = useMutation({
-		mutationFn: (operation: { id: string } | { email: string }) =>
-			"id" in operation
-				? mailService.revoke(box?.id ?? "", operation.id)
-				: mailService.grant(box?.id ?? "", operation.email),
-		onSuccess: () => {
-			setRecipient("");
-			setRevoke(undefined);
-			void client.invalidateQueries({ queryKey: ["mail", "members", box?.id] });
 		},
 	});
 	const busy = connect.isPending || saveIcon.isPending || preparingIcon;
@@ -412,96 +456,7 @@ function MailAdministration({
 					</button>
 				</form>
 			) : (
-				<div className="mail-admin-body">
-					<h3>Кто работает с ящиком</h3>
-					{members.isPending ? <p className="mail-muted">Загрузка…</p> : null}
-					{members.error && (
-						<p role="alert" className="mail-error">
-							{members.error.message}
-						</p>
-					)}
-					{members.data?.members.length === 0 && (
-						<p className="mail-muted">Доступ сотрудникам пока не выдан.</p>
-					)}
-					<ul className="mail-members">
-						{members.data?.members.map((member) => (
-							<li key={member.id}>
-								<div>
-									<b>{member.display_name || member.email}</b>
-									<p>{member.email}</p>
-								</div>
-								{revoke === member.id ? (
-									<div className="flex flex-wrap gap-1">
-										<button
-											type="button"
-											className="mail-button"
-											onClick={() => access.mutate({ id: member.id })}
-											disabled={access.isPending}
-										>
-											Подтвердить отзыв
-										</button>
-										<button
-											type="button"
-											className="mail-button"
-											onClick={() => setRevoke(undefined)}
-										>
-											Отмена
-										</button>
-									</div>
-								) : (
-									<button
-										type="button"
-										className="mail-button"
-										onClick={() => setRevoke(member.id)}
-									>
-										Отозвать
-									</button>
-								)}
-							</li>
-						))}
-					</ul>
-					<label className="mail-field">
-						Адрес сотрудника
-						<input
-							ref={input}
-							type="email"
-							value={recipient}
-							onChange={(event) => setRecipient(event.target.value)}
-							placeholder="account@example.com"
-						/>
-					</label>
-					<details className="mail-admin-directory">
-						<summary className="mail-directory-heading">
-							<Search size={15} aria-hidden="true" />
-							<span>Найти сотрудника</span>
-							<ChevronDown size={14} aria-hidden="true" />
-						</summary>
-						<div className="mail-directory-body">
-							<ShareRecipientPicker
-								value={recipient}
-								onChange={setRecipient}
-								disabled={access.isPending}
-								sharedEmails={
-									members.data?.members.map(({ email }) => email) ?? []
-								}
-							/>
-						</div>
-					</details>
-					{access.error && (
-						<p role="alert" className="mail-error">
-							{access.error.message}
-						</p>
-					)}
-					<button
-						type="button"
-						className="mail-button self-start"
-						data-primary="true"
-						disabled={!recipient.trim() || access.isPending}
-						onClick={() => access.mutate({ email: recipient.trim() })}
-					>
-						Выдать доступ
-					</button>
-				</div>
+				box && <MailAccessEditor box={box.id} />
 			)}
 		</dialog>
 	);

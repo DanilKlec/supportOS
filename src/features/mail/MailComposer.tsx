@@ -253,7 +253,7 @@ export function MailComposer({
 								onClick={() => (showBinds ? setShowBinds(false) : openBinds())}
 							>
 								<MessageSquareText size={15} aria-hidden="true" />
-								Бинды
+								<span className="mail-tool-label">Бинды</span>
 							</button>
 						)}
 						<button
@@ -272,7 +272,9 @@ export function MailComposer({
 							) : (
 								<FileText size={15} aria-hidden="true" />
 							)}
-							{showTemplates ? "К письму" : "Шаблоны"}
+							<span className="mail-tool-label">
+								{showTemplates ? "К письму" : "Шаблоны"}
+							</span>
 						</button>
 						{!showTemplates && (
 							<button
