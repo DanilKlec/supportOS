@@ -156,8 +156,10 @@ html.dark[data-palette="glass"] {
 }
 ::selection { background: color-mix(in srgb,var(--color-accent) 38%,var(--color-surface)); color: var(--color-foreground); }
 input { accent-color: var(--color-accent); }
+/* A visually hidden control stays inside its label, so focusing it never scrolls a clipped layout container. */
+label:has(> input.sr-only) { position: relative; }
 .role-choice-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px; }
-.access-role-card { display: block; cursor: pointer; border: 1px solid var(--color-border); border-radius: 16px; padding: 16px; background: var(--color-background); transition: background .15s,border-color .15s; }
+.access-role-card { position: relative; display: block; cursor: pointer; border: 1px solid var(--color-border); border-radius: 16px; padding: 16px; background: var(--color-background); transition: background .15s,border-color .15s; }
 .access-role-card:hover { border-color: color-mix(in srgb,var(--color-accent) 55%,var(--color-border)); }
 .access-role-card:has(input:checked) { background: var(--color-surface-elevated); border-color: color-mix(in srgb,var(--color-accent) 55%,var(--color-border)); box-shadow: inset 0 1px 0 #ffffff0a; }
 .access-role-card:has(input:focus-visible),.access-permission:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 3px; }
@@ -166,7 +168,7 @@ input { accent-color: var(--color-accent); }
 .access-role-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--color-surface-elevated); color: var(--color-foreground); font-size: 11px; }
 .access-role-state { margin-left: auto; color: var(--color-muted); font-size: 10px; }
 .access-role-card:has(input:checked) .access-role-state { color: var(--color-foreground); }
-.access-permission { display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 12px; cursor: pointer; background: var(--color-background); }
+.access-permission { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 12px; cursor: pointer; background: var(--color-background); }
 .access-permission:has(input:checked) { background: var(--color-surface-elevated); }
 .access-switch { width: 34px; height: 20px; padding: 3px; flex-shrink: 0; border-radius: 999px; background: #3f3f46; }
 .access-switch span { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--color-muted); transition: transform .15s; }

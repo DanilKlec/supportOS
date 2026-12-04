@@ -1,6 +1,8 @@
+import { Pencil } from "lucide-react";
 import { Fragment, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { t } from "@/shared/i18n";
+import { BaseModal } from "@/shared/modals/BaseModal";
 import type { ManagedRole, Permission } from "./account-types";
 import {
 	PermissionsEditor,
@@ -36,6 +38,24 @@ export function RolesPanel({
 	return (
 		<>
 			{embedded && (
+				<ul className="flex flex-wrap gap-2" aria-label={t("Роли")}>
+					{roles.map((r) => (
+						<li key={r.id}>
+							<Button
+								disabled={!rolesAllowed || isEditDisabled(r)}
+								onClick={() => onEdit(r)}
+								title={t("Настроить роль")}
+							>
+								{r.name}
+								{rolesAllowed && !isEditDisabled(r) && (
+									<Pencil aria-hidden="true" className="ml-1 inline size-3" />
+								)}
+							</Button>
+						</li>
+					))}
+				</ul>
+			)}
+			{embedded && (
 				<div className="overflow-auto border border-border rounded-lg">
 					<table className="w-full text-sm text-left">
 						<caption className="p-2 text-left font-semibold">
@@ -46,12 +66,7 @@ export function RolesPanel({
 								<th className="p-2">{t("Разрешение")}</th>
 								{roles.map((r) => (
 									<th key={r.id} className="p-2">
-										<Button
-											disabled={!rolesAllowed || isEditDisabled(r)}
-											onClick={() => onEdit(r)}
-										>
-											{r.name}
-										</Button>
+										{r.name}
 									</th>
 								))}
 							</tr>
@@ -115,14 +130,25 @@ export function RolesPanel({
 				</Button>
 			)}
 			{roleEdit && (
-				<EditRole
-					key={`${roleEdit.id}-${roleEdit.version}`}
-					role={roleEdit}
-					permissions={editablePermissions}
-					busy={busy}
-					onSave={onSave}
-					onCancel={onCancel}
-				/>
+				<BaseModal
+					title={
+						roleEdit.version
+							? `${t("Настройка роли")} · ${roleEdit.name}`
+							: t("Новая роль")
+					}
+					size="xl"
+					onClose={onCancel}
+					closeDisabled={busy}
+				>
+					<EditRole
+						key={`${roleEdit.id}-${roleEdit.version}`}
+						role={roleEdit}
+						permissions={editablePermissions}
+						busy={busy}
+						onSave={onSave}
+						onCancel={onCancel}
+					/>
+				</BaseModal>
 			)}
 			<div className="grid gap-3 md:grid-cols-2" hidden={embedded}>
 				{roles.map((r) => (
@@ -176,7 +202,7 @@ function EditRole({
 	const [deleting, setDeleting] = useState(false);
 	return (
 		<form
-			className="space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+			className="space-y-5"
 			onSubmit={(e) => {
 				e.preventDefault();
 				void onSave({
@@ -191,9 +217,6 @@ function EditRole({
 				});
 			}}
 		>
-			<h3 className="font-semibold">
-				{role.version ? t("Настройка роли") : t("Новая роль")}
-			</h3>
 			<Input
 				aria-label={t("Код роли")}
 				placeholder={t("Код: support_senior")}

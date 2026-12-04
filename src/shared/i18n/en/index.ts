@@ -1,3 +1,4 @@
+import { access } from "./access";
 import { admin } from "./admin";
 import { chats } from "./chats";
 import { common } from "./common";
@@ -12,4 +13,5 @@ export const en = {
 	...chats,
 	...mail,
 	...workspace,
+	...access,
 };
