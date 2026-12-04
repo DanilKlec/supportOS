@@ -13,6 +13,7 @@ export const spaces = [
 			{ label: "Бинды", to: "/binds" },
 			{ label: "Чаты", to: "/inbox" },
 			{ label: "Почта", to: "/mail" },
+			{ label: "Тикеты", to: "/tickets" },
 			{ label: "Личный архив", to: "/archive" },
 		],
 	},

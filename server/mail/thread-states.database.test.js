@@ -20,7 +20,7 @@ beforeAll(async () => {
 	await pg.exec(`insert into auth.users(id,email,raw_app_meta_data)
 		select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'fixture-'||n||'@example.test','{"role":"support"}'::jsonb
 		from generate_series(1,3) n`);
-	for (const path of ['schema.sql', 'migrations/20261119222248_shared_mailboxes.sql', 'migrations/20261204120000_mail_thread_states.sql'])
+	for (const path of ['schema.sql', 'migrations/20261119222248_shared_mailboxes.sql', 'migrations/20261204114653_mail_thread_states.sql'])
 		await pg.exec(await readFile(new URL(`../../supabase/${path}`, import.meta.url), 'utf8'));
 	await pg.exec(`insert into public.supportos_users(id,email,display_name,status)
 		select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'fixture-'||n||'@example.test','Agent '||n,'active'

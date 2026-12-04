@@ -35,6 +35,7 @@ import {
 	UserRound,
 	UsersRound,
 	X,
+	Ticket as TicketIcon,
 } from "lucide-react";
 import { Fragment, type CSSProperties, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Bind } from "@/entities/bind";
@@ -80,6 +81,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
+import { CreateTicketDialog, ticketNote } from "@/features/tickets/CreateTicketDialog";
 import { needsTagReminder } from "./chat-tag-reminder";
 import { adjacentChatId, dialogOpen, type InboxHotkey, inboxHotkey } from "./inbox-hotkeys";
 import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
@@ -1335,6 +1337,7 @@ function ConversationPane({
 	const bindMenu = useChatPopover<HTMLDivElement>(visible && bindPickerOpen, closeBinds);
 	const [contextTab, setContextTab] = useState<"player" | "actions" | null>("player");
 	const [transferOpen, setTransferOpen] = useState(false);
+	const [ticketOpen, setTicketOpen] = useState(false);
 	const [dismissedIdentityChat, setDismissedIdentityChat] = useState<number>();
 	const [tagPickerRequest, setTagPickerRequest] = useState(0);
 	const [contextOverlay, setContextOverlay] = useState(true);
@@ -1911,6 +1914,11 @@ function ConversationPane({
 			else if (!status.isPending) resolveChat(false, () => onNextChat?.());
 			return true;
 		}
+		if (action === "ticket") {
+			closeBinds();
+			setTicketOpen(true);
+			return true;
+		}
 		if (action === "transfer" && canTransfer) {
 			closeBinds();
 			setTransferOpen(true);
@@ -1953,6 +1961,16 @@ function ConversationPane({
 			{checkIdentity && selected && !transferOpen && !pauseVipPrompt && needsVipChoice && dismissedIdentityChat !== id && (
 				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} previous={chatIdentity.data?.previous} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
 			)}
+			{visible && ticketOpen && id != null && <CreateTicketDialog
+				sourceKind="chat"
+				source={{ conversationId: id }}
+				player={{ login: playerLogin, email: currentContact?.email || undefined, name: currentContact?.name || undefined, project }}
+				onClose={() => setTicketOpen(false)}
+				onCreated={canWrite ? async (ticket, typeName) => {
+					await chatwootService.sendMessage(id, ticketNote(ticket, typeName), true);
+					void client.invalidateQueries({ queryKey: ["chatwoot", "conversation", id] });
+				} : undefined}
+			/>}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);
 				for (const [key, cached] of client.getQueriesData({ queryKey: ["chatwoot", "conversations"] })) {
@@ -2003,6 +2021,11 @@ function ConversationPane({
 							onClick={() => toggleContext("actions")} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated">
 							<Settings2 size={15} />
 						</button>}
+						<button type="button" aria-label="Создать тикет" title="Создать тикет для команды (Alt+K)" aria-haspopup="dialog"
+							onClick={() => setTicketOpen(true)} className={statusAction}>
+							<TicketIcon size={14} aria-hidden="true" />
+							<span>Тикет</span>
+						</button>
 						{canTransfer && <button type="button" aria-label="Передать чат" title="Передать чат" aria-haspopup="dialog"
 							onClick={() => setTransferOpen(true)} className={statusAction}>
 							<UserRoundPlus size={14} aria-hidden="true" />

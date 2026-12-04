@@ -1,0 +1,256 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Button, Field } from "@/components/ui";
+import {
+	type Ticket,
+	type TicketPlayer,
+	type TicketSource,
+	type TicketSourceKind,
+	ticketsService,
+} from "@/services/tickets.service";
+import { useToast } from "@/shared/hooks/useToast";
+import { BaseModal } from "@/shared/modals/BaseModal";
+import type { TicketPriority } from "../../../shared/ticket-types.js";
+import {
+	ticketNumber,
+	ticketPriorities,
+	ticketStatuses,
+	ticketTypes,
+} from "../../../shared/ticket-types.js";
+import "./tickets.css";
+
+const input = "ui-input w-full";
+
+/** Private note left in the chat or letter so colleagues see the ticket. */
+export function ticketNote(ticket: Ticket, typeName: string) {
+	return [
+		`Создан тикет ${ticketNumber(ticket.number)} · ${typeName}`,
+		ticket.title,
+	].join("\n");
+}
+
+export function CreateTicketDialog({
+	sourceKind,
+	source,
+	player: initialPlayer,
+	title: initialTitle = "",
+	onClose,
+	onCreated,
+}: {
+	sourceKind: TicketSourceKind;
+	source: TicketSource;
+	player: TicketPlayer;
+	title?: string;
+	onClose: () => void;
+	onCreated?: (ticket: Ticket, typeName: string) => Promise<void> | void;
+}) {
+	const client = useQueryClient();
+	const { showToast } = useToast();
+	const [typeId, setTypeId] = useState(ticketTypes[0].id);
+	const type = ticketTypes.find(({ id }) => id === typeId) ?? ticketTypes[0];
+	const [title, setTitle] = useState(initialTitle);
+	const [details, setDetails] = useState("");
+	const [priority, setPriority] = useState<TicketPriority | "">("");
+	const [fields, setFields] = useState<Record<string, string>>({});
+	const [player, setPlayer] = useState<TicketPlayer>(initialPlayer);
+	const existing = useQuery({
+		queryKey: ["tickets", "player", player.login ?? "", player.email ?? ""],
+		queryFn: ({ signal }) => ticketsService.player(player, signal),
+		enabled: Boolean(player.login || player.email),
+		staleTime: 30_000,
+	});
+	const sameType = (existing.data?.tickets ?? []).filter(
+		(ticket) => ticket.type === type.id,
+	);
+	const create = useMutation({
+		mutationFn: async () => {
+			const { ticket } = await ticketsService.create({
+				type: type.id,
+				title,
+				details,
+				priority: priority || undefined,
+				fields,
+				player,
+				sourceKind,
+				source,
+			});
+			try {
+				await onCreated?.(ticket, type.name);
+			} catch {
+				showToast(
+					`Тикет ${ticketNumber(ticket.number)} создан, но заметку оставить не удалось.`,
+				);
+			}
+			return ticket;
+		},
+		onSuccess: (ticket) => {
+			showToast(`Создан тикет ${ticketNumber(ticket.number)} · ${type.name}`);
+			void client.invalidateQueries({ queryKey: ["tickets"] });
+			onClose();
+		},
+	});
+	return (
+		<BaseModal
+			title="Новый тикет"
+			size="lg"
+			onClose={onClose}
+			closeDisabled={create.isPending}
+		>
+			<form
+				className="ui-form ticket-form"
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (!create.isPending) create.mutate();
+				}}
+			>
+				<div className="ticket-form-row">
+					<Field label="Тип">
+						<select
+							className={input}
+							value={typeId}
+							onChange={(event) => {
+								setTypeId(event.target.value);
+								setFields({});
+							}}
+						>
+							{ticketTypes.map(({ id, name }) => (
+								<option key={id} value={id}>
+									{name}
+								</option>
+							))}
+						</select>
+					</Field>
+					<Field label="Приоритет">
+						<select
+							className={input}
+							value={priority || type.priority}
+							onChange={(event) =>
+								setPriority(event.target.value as TicketPriority)
+							}
+						>
+							{Object.entries(ticketPriorities).map(([id, label]) => (
+								<option key={id} value={id}>
+									{label}
+								</option>
+							))}
+						</select>
+					</Field>
+				</div>
+				{sameType.length > 0 && (
+					<p className="ticket-warning" role="status">
+						У игрока уже есть открытый тикет этого типа:{" "}
+						{sameType
+							.map(
+								(ticket) =>
+									`${ticketNumber(ticket.number)} (${ticketStatuses[ticket.status]})`,
+							)
+							.join(", ")}
+						. Если это тот же запрос, допишите комментарий в нём на странице
+						«Тикеты».
+					</p>
+				)}
+				<Field label="Суть запроса">
+					<input
+						className={input}
+						required
+						maxLength={200}
+						value={title}
+						placeholder="Например: игрок просит закрыть аккаунт"
+						onChange={(event) => setTitle(event.target.value)}
+					/>
+				</Field>
+				{type.fields.map((field) => (
+					<Field key={`${type.id}-${field.id}`} label={field.label}>
+						{field.kind === "select" ? (
+							<select
+								className={input}
+								required={field.required}
+								value={fields[field.id] ?? ""}
+								onChange={(event) =>
+									setFields({ ...fields, [field.id]: event.target.value })
+								}
+							>
+								<option value="">Не выбрано</option>
+								{field.options?.map((option) => (
+									<option key={option} value={option}>
+										{option}
+									</option>
+								))}
+							</select>
+						) : (
+							<input
+								className={input}
+								maxLength={500}
+								value={fields[field.id] ?? ""}
+								onChange={(event) =>
+									setFields({ ...fields, [field.id]: event.target.value })
+								}
+							/>
+						)}
+					</Field>
+				))}
+				<div className="ticket-form-row">
+					<Field label="Логин игрока">
+						<input
+							className={input}
+							maxLength={200}
+							value={player.login ?? ""}
+							onChange={(event) =>
+								setPlayer({ ...player, login: event.target.value })
+							}
+						/>
+					</Field>
+					<Field label="Email игрока">
+						<input
+							className={input}
+							type="email"
+							maxLength={200}
+							value={player.email ?? ""}
+							onChange={(event) =>
+								setPlayer({ ...player, email: event.target.value })
+							}
+						/>
+					</Field>
+				</div>
+				<Field label="Проект">
+					<input
+						className={input}
+						maxLength={200}
+						value={player.project ?? ""}
+						onChange={(event) =>
+							setPlayer({ ...player, project: event.target.value })
+						}
+					/>
+				</Field>
+				<Field label="Подробности для команды">
+					<textarea
+						className={`${input} ticket-textarea`}
+						maxLength={8000}
+						rows={4}
+						value={details}
+						placeholder="Что именно хочет игрок, что уже уточнили"
+						onChange={(event) => setDetails(event.target.value)}
+					/>
+				</Field>
+				{create.error && (
+					<p role="alert" className="ticket-error">
+						{create.error.message}
+					</p>
+				)}
+				<div className="ui-actions">
+					<Button
+						type="button"
+						variant="secondary"
+						disabled={create.isPending}
+						onClick={onClose}
+					>
+						Отмена
+					</Button>
+					<Button type="submit" variant="primary" disabled={create.isPending}>
+						{create.isPending ? "Создаём…" : "Создать тикет"}
+					</Button>
+				</div>
+			</form>
+		</BaseModal>
+	);
+}
