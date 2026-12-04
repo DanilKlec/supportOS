@@ -36,7 +36,7 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),
 		enabled: started && hasMail,
-		refetchInterval: 75_000,
+		refetchInterval: 30_000,
 		refetchIntervalInBackground: true,
 		staleTime: 30_000,
 		retry: false,

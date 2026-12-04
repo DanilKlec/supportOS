@@ -698,6 +698,8 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 	});
 	const latest = { 'token-1': 'm1', 'token-2': 'm2' };
 	const listed = { 'token-1': 0, 'token-2': 0 };
+	const history = { 'a-new': '1', 'a-old': '1', 'b-new': '1', 'b-old': '1' };
+	const read = [];
 	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
 		const parsed = new URL(url);
 		if (parsed.hostname === 'database.invalid') {
@@ -714,8 +716,9 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 		const path = parsed.pathname.replace('/gmail/v1/users/me', '');
 		const prefix = token === 'token-1' ? 'a' : 'b';
 		if (path === '/messages') return Response.json({ messages: [{ id: latest[token] }] });
-		if (path === '/threads') { listed[token]++; return Response.json({ threads: [{ id: `${prefix}-new` }, { id: `${prefix}-old` }] }); }
+		if (path === '/threads') { listed[token]++; return Response.json({ threads: [`${prefix}-new`, `${prefix}-old`].map((id) => ({ id, historyId: history[id] })) }); }
 		const id = path.split('/').at(-1);
+		read.push(id);
 		const date = { 'a-new': 4000, 'b-new': 3000, 'a-old': 2000, 'b-old': 1000 }[id];
 		return Response.json({ messages: [{ id, threadId: id, internalDate: String(date), labelIds: ['INBOX'] }] });
 	}));
@@ -728,13 +731,17 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 	expect(attention.body.rows.map(({ threadId }) => threadId)).toEqual(['a-new', 'b-new', 'a-old']);
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
 	latest['token-2'] = 'm3';
-	// Within 15 seconds every agent gets the same page without asking Gmail again.
+	history['b-new'] = '2';
+	read.length = 0;
+	// Within 10 seconds every agent gets the same page without asking Gmail again.
 	await call('GET', 'queue', '&filter=all');
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
 	const later = Date.now() + 16_000;
 	vi.spyOn(Date, 'now').mockReturnValue(later);
 	await call('GET', 'queue', '&filter=all');
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 2 });
+	// Only the thread whose historyId changed is read again.
+	expect(read).toEqual(['b-new']);
 	expect((await call('GET', 'queue', '&filter=bogus')).status).toBe(400);
 	expect((await call('GET', 'queue', '&boxes=not-a-box')).status).toBe(400);
 });

@@ -43,6 +43,7 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 	const navigate = useNavigate();
 	const userId = useAuthStore((state) => state.session?.user.id);
 	const [search, setSearch] = useState("");
+	const [department, setDepartment] = useState("");
 	const [dialog, setDialog] = useState<{
 		mode: MailDialogMode;
 		box?: Mailbox;
@@ -99,8 +100,17 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 
 	const boxes = list.data?.mailboxes ?? [];
 	const query = search.trim().toLowerCase();
-	const results = boxes.filter(({ address }) =>
-		address.toLowerCase().includes(query),
+	const departments = list.data?.departments ?? [];
+	const departmentNames = new Map(
+		departments.map(({ id, name }) => [id, name]),
+	);
+	const results = boxes.filter(
+		({ address, department_id }) =>
+			address.toLowerCase().includes(query) &&
+			(!department ||
+				(department === "none"
+					? !department_id || !departmentNames.has(department_id)
+					: department_id === department)),
 	);
 	const canConnect = list.data?.configured === true && list.data.admin;
 	const broken = boxes.filter(({ auth_status }) => auth_status === "reconnect");
@@ -214,24 +224,49 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 						/>
 					) : (
 						<>
-							<label className="relative block max-w-sm">
-								<span className="sr-only">Найти почтовый ящик</span>
-								<Search
-									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-									size={16}
-									aria-hidden="true"
-								/>
-								<input
-									type="search"
-									className="ui-input w-full pl-9"
-									value={search}
-									onChange={(event) => setSearch(event.target.value)}
-									placeholder="Найти по адресу"
-								/>
-							</label>
+							<div className="flex flex-wrap items-center gap-2">
+								<label className="relative block w-full max-w-sm">
+									<span className="sr-only">Найти почтовый ящик</span>
+									<Search
+										className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+										size={16}
+										aria-hidden="true"
+									/>
+									<input
+										type="search"
+										className="ui-input w-full pl-9"
+										value={search}
+										onChange={(event) => setSearch(event.target.value)}
+										placeholder="Найти по адресу"
+									/>
+								</label>
+								{departments.length > 0 && (
+									<label className="block">
+										<span className="sr-only">Отдел</span>
+										<select
+											className="ui-input"
+											value={department}
+											onChange={(event) => setDepartment(event.target.value)}
+										>
+											<option value="">Все отделы</option>
+											{departments.map(({ id, name }) => (
+												<option key={id} value={id}>
+													{name}
+												</option>
+											))}
+											<option value="none">Без отдела</option>
+										</select>
+									</label>
+								)}
+								<span className="text-sm text-muted">
+									{results.length === boxes.length
+										? `Ящиков: ${boxes.length}`
+										: `Показано ${results.length} из ${boxes.length}`}
+								</span>
+							</div>
 							{results.length === 0 ? (
 								<p className="py-4 text-sm text-muted">
-									Ящики с таким адресом не найдены.
+									Ящики не найдены. Измените поиск или отдел.
 								</p>
 							) : (
 								<ul
@@ -251,6 +286,12 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 												>
 													{box.address}
 												</span>
+												{box.department_id &&
+													departmentNames.has(box.department_id) && (
+														<span className="mail-department-badge">
+															{departmentNames.get(box.department_id)}
+														</span>
+													)}
 												{box.auth_status === "reconnect" && (
 													<span
 														className="mail-auth-badge"

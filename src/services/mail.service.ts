@@ -15,7 +15,10 @@ export type Mailbox = {
 	/** "reconnect" after Google revoked access: password change, 2FA reset or removed permission. */
 	auth_status?: "ok" | "reconnect";
 	auth_failed_at?: string | null;
+	/** Shared department (Support, VIP and so on), set by an administrator. */
+	department_id?: string | null;
 };
+export type MailDepartment = { id: string; name: string; color: number };
 export type MailStats = {
 	id: string;
 	unread: number | null;
@@ -55,7 +58,10 @@ export type MailboxAccess = {
 	groups: (MailGroupRef & { size: number })[];
 	excluded: (StaffMember & { groups: MailGroupRef[] })[];
 };
-export type MailGroup = MailGroupRef & { members: StaffMember[]; mailboxes: string[] };
+export type MailGroup = MailGroupRef & {
+	members: StaffMember[];
+	mailboxes: string[];
+};
 export type MailThreadStatus = "open" | "pending" | "closed";
 export type MailPlayerContact = {
 	id: number;
@@ -78,6 +84,8 @@ export type MailPlayerCard = {
 export type MailThreadState = {
 	status: MailThreadStatus;
 	assignee: { id: string; name: string } | null;
+	/** Клиент написал после последней смены статуса: ветка снова в работе. */
+	reopened?: boolean;
 };
 export type MailThreadStateChange = {
 	id: string;
@@ -172,7 +180,12 @@ export const mailService = {
 			admin: boolean;
 			canManageFolders: boolean;
 			mailboxes: Mailbox[];
+			departments?: MailDepartment[];
 		}>("list", {}, undefined, signal),
+	saveDepartment: (department: MailDepartment & { mailboxIds: string[] }) =>
+		request<{ id: string }>("department-save", {}, department),
+	deleteDepartment: (id: string) =>
+		request<{ ok: true }>("department-delete", {}, { id }),
 	stats: (signal?: AbortSignal) =>
 		request<{ stats: MailStats[] }>("stats", {}, undefined, signal),
 	folderCounts: (box: string, ids: string, signal?: AbortSignal) =>
@@ -188,8 +201,7 @@ export const mailService = {
 		request<Mailbox>("oauth-finish", {}, { code, state, icon }),
 	setIcon: (box: string, icon: MailboxIcon | null) =>
 		request<Mailbox>("set-mailbox-icon", { box }, { icon }),
-	members: (box: string) =>
-		request<MailboxAccess>("members", { box }),
+	members: (box: string) => request<MailboxAccess>("members", { box }),
 	grant: (box: string, email: string) =>
 		request<MailboxAccess>("grant", { box }, { email }),
 	revoke: (box: string, userId: string) =>
@@ -209,13 +221,15 @@ export const mailService = {
 		person: { email: string } | { userId: string },
 		remove = false,
 	) =>
-		request<{ groups: MailGroup[] }>("group-member", {}, { group, ...person, remove }),
-	healthCheck: () =>
-		request<{ mailboxes: { id: string; auth_status: "ok" | "reconnect" | "unknown" }[] }>(
-			"health-check",
+		request<{ groups: MailGroup[] }>(
+			"group-member",
 			{},
-			{},
+			{ group, ...person, remove },
 		),
+	healthCheck: () =>
+		request<{
+			mailboxes: { id: string; auth_status: "ok" | "reconnect" | "unknown" }[];
+		}>("health-check", {}, {}),
 	templates: (
 		box: string,
 		scope: MailTemplateScope,
