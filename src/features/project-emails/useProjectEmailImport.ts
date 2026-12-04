@@ -6,6 +6,7 @@ import {
 	projectEmailImportService,
 } from "@/services/project-email-import.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { mergeEmailImport } from "../../../shared/project-emails.js";
 
 /**
@@ -41,10 +42,12 @@ export function useProjectEmailImport({
 			const nextPreview = await projectEmailImportService.preview(sheetUrl);
 
 			setPreview(nextPreview);
-			showToast("Предпросмотр готов");
+			showToast(t("Предпросмотр готов"));
 		} catch (error) {
 			showToast(
-				error instanceof Error ? error.message : "Не удалось загрузить данные",
+				error instanceof Error
+					? error.message
+					: t("Не удалось загрузить данные"),
 			);
 		} finally {
 			setImporting(false);
@@ -72,7 +75,10 @@ export function useProjectEmailImport({
 			}
 
 			showToast(
-				`Добавлено в черновик проектов: ${preview.records.length}. Сохраните для публикации.`,
+				t(
+					"Добавлено в черновик проектов: {length}. Сохраните для публикации.",
+					{ length: preview.records.length },
+				),
 			);
 			onCommitted(preview.records[0]?.id);
 			setPreview(undefined);

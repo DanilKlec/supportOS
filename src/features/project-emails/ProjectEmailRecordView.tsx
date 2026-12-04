@@ -1,5 +1,6 @@
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import type { ProjectEmailRecord } from "@/entities/project-email";
+import { localeTag, t } from "@/shared/i18n";
 import {
 	emailAddresses,
 	projectEmailText,
@@ -29,13 +30,14 @@ export function ProjectEmailRecordView({
 			<div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-start sm:justify-between">
 				<div className="min-w-0 sm:flex-1">
 					<div className="text-xs font-semibold uppercase text-muted">
-						Выбранный проект
+						{t("Выбранный проект")}
 					</div>
 					<h2 className="mt-1 truncate text-xl font-semibold">
 						{record.projectName}
 					</h2>
 					<div className="mt-1 text-xs text-muted">
-						Обновлено {new Date(record.updatedAt).toLocaleDateString()}
+						{t("Обновлено")}{" "}
+						{new Date(record.updatedAt).toLocaleDateString(localeTag())}
 					</div>
 				</div>
 
@@ -43,12 +45,12 @@ export function ProjectEmailRecordView({
 					<button
 						type="button"
 						onClick={() =>
-							onCopy(projectEmailText(record), "Почты проекта скопированы")
+							onCopy(projectEmailText(record), t("Почты проекта скопированы"))
 						}
 						className="ui-button ui-button--primary inline-flex items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground transition hover:bg-accent/90"
 					>
 						<Copy size={16} />
-						Копировать всё
+						{t("Копировать всё")}
 					</button>
 					<button
 						type="button"
@@ -56,7 +58,7 @@ export function ProjectEmailRecordView({
 						disabled={!canEdit}
 						onClick={onEdit}
 						className="ui-button ui-button--secondary ui-button--icon inline-flex items-center justify-center border border-border text-muted transition hover:bg-surface-elevated hover:text-foreground"
-						aria-label="Редактировать почты проекта"
+						aria-label={t("Редактировать почты проекта")}
 					>
 						<Pencil size={16} />
 					</button>
@@ -66,7 +68,7 @@ export function ProjectEmailRecordView({
 						disabled={!canEdit}
 						onClick={onDelete}
 						className="ui-button ui-button--danger-quiet ui-button--icon inline-flex items-center justify-center border border-border text-muted transition hover:bg-surface-elevated hover:text-red-400"
-						aria-label="Удалить почты проекта"
+						aria-label={t("Удалить почты проекта")}
 					>
 						<Trash2 size={16} />
 					</button>
@@ -81,12 +83,12 @@ export function ProjectEmailRecordView({
 							label={row.type}
 							email={row.email}
 							note={row.note}
-							onCopy={(email) => onCopy(email, "Почта скопирована")}
+							onCopy={(email) => onCopy(email, t("Почта скопирована"))}
 						/>
 					))}
 					{canEdit && (
 						<button type="button" className="ui-button" onClick={onAddAddress}>
-							+ Добавить адрес
+							{t("+ Добавить адрес")}
 						</button>
 					)}
 				</div>

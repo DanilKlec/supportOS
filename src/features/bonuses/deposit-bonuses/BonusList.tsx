@@ -1,6 +1,7 @@
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import type { BonusProject, DepositBonus } from "@/entities/bonus";
 import type { CurrencyRates } from "@/services/currency.service";
+import { t } from "@/shared/i18n";
 import { pluralRu } from "@/shared/lib/plural";
 import { BonusFreshnessControls } from "./BonusFreshnessControls";
 import {
@@ -52,7 +53,7 @@ export function BonusList({
 				<div className="mt-1 text-xs text-muted">
 					{pluralRu(visibleBonuses.length, "бонус", "бонуса", "бонусов")}
 					{visibleBonuses.length !== activeProject.bonuses.length
-						? ` из ${activeProject.bonuses.length}`
+						? t(" из {length}", { length: activeProject.bonuses.length })
 						: ""}
 				</div>
 			</div>
@@ -97,7 +98,9 @@ export function BonusList({
 													key={language}
 													type="button"
 													onClick={() => setSelectedLanguage(language)}
-													title={`Переключить на ${getLanguageLabel(language)}`}
+													title={t("Переключить на {getLanguageLabel}", {
+														getLanguageLabel: getLanguageLabel(language),
+													})}
 													className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition ${
 														selectedLanguage === language
 															? "border-accent bg-accent/10 text-foreground"
@@ -121,15 +124,15 @@ export function BonusList({
 											className="ui-button ui-button--primary inline-flex items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
 										>
 											<Copy size={15} />
-											Копировать
+											{t("Копировать")}
 										</button>
 										<button
 											type="button"
 											disabled={!canEdit}
 											onClick={() => editBonus(bonus)}
 											className="ui-button ui-button--secondary ui-button--icon inline-flex items-center justify-center border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
-											title="Редактировать бонус"
-											aria-label="Редактировать бонус"
+											title={t("Редактировать бонус")}
+											aria-label={t("Редактировать бонус")}
 										>
 											<Pencil size={15} />
 										</button>
@@ -138,8 +141,8 @@ export function BonusList({
 											disabled={!canEdit}
 											onClick={() => setDeleteBonusId(bonus.id)}
 											className="ui-button ui-button--danger-quiet ui-button--icon inline-flex items-center justify-center border border-border text-muted hover:bg-surface-elevated hover:text-red-400"
-											title="Удалить бонус"
-											aria-label="Удалить бонус"
+											title={t("Удалить бонус")}
+											aria-label={t("Удалить бонус")}
 										>
 											<Trash2 size={15} />
 										</button>
@@ -150,8 +153,8 @@ export function BonusList({
 				) : (
 					<div className="px-4 py-12 text-center text-sm text-muted">
 						{searchTokens.length > 0
-							? "По запросу ничего не найдено"
-							: "В проекте пока нет бонусов"}
+							? t("По запросу ничего не найдено")
+							: t("В проекте пока нет бонусов")}
 					</div>
 				)}
 			</div>

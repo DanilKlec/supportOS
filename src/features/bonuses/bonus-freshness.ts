@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 export interface Freshness {
 	validUntil?: string;
 	reviewDue?: string;
@@ -9,9 +10,9 @@ export function localDate(now = new Date()) {
 }
 export function bonusStatus(b: Freshness, today = localDate()) {
 	if (b.validUntil && b.validUntil < today)
-		return { label: "Срок истёк", warning: true };
-	if (!b.checkedAt) return { label: "Требует проверки", warning: true };
+		return { label: t("Срок истёк"), warning: true };
+	if (!b.checkedAt) return { label: t("Требует проверки"), warning: true };
 	if (b.reviewDue && b.reviewDue <= today)
-		return { label: "Пора проверить", warning: true };
-	return { label: "Проверен", warning: false };
+		return { label: t("Пора проверить"), warning: true };
+	return { label: t("Проверен"), warning: false };
 }

@@ -3,11 +3,12 @@ import { Link } from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	ChevronRight,
-	ShieldCheck,
 	type LucideIcon,
+	ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 export type WorkspaceSection = {
@@ -57,7 +58,7 @@ export function OperationsWorkspace({
 					) : (
 						"← "
 					)}
-					Рабочее пространство
+					{t("Рабочее пространство")}
 				</Link>
 				<div className="ops-workspace-title">
 					{area === "qc" && (
@@ -68,17 +69,19 @@ export function OperationsWorkspace({
 					<div>
 						<p>
 							{area === "admin"
-								? "Рабочее пространство платформы"
+								? t("Рабочее пространство платформы")
 								: "Quality Control"}
 						</p>
 						<h1>
-							{area === "admin" ? "Администрирование" : "Контроль качества"}
+							{area === "admin"
+								? t("Администрирование")
+								: t("Контроль качества")}
 						</h1>
 					</div>
 				</div>
 				<nav
 					aria-label={
-						area === "admin" ? "Администрирование" : "Контроль качества"
+						area === "admin" ? t("Администрирование") : t("Контроль качества")
 					}
 				>
 					{[...new Set(navigation.map((s) => s.group))].map((group) => (
@@ -127,20 +130,20 @@ export function OperationsWorkspace({
 					<div>
 						<strong>
 							{area === "admin"
-								? "Система и контроль доступов"
-								: "Качество рабочих материалов"}
+								? t("Система и контроль доступов")
+								: t("Качество рабочих материалов")}
 						</strong>
 						<p>
 							{area === "qc"
-								? "Бинды, почты и бонусы команды"
-								: "Доступ по правам вашей учётной записи"}
+								? t("Бинды, почты и бонусы команды")
+								: t("Доступ по правам вашей учётной записи")}
 						</p>
 					</div>
 				</div>
 			</aside>
 			<div className="ops-content">
 				<label className="ui-field ops-mobile-nav">
-					Раздел
+					{t("Раздел")}
 					<select
 						className="ui-input"
 						value={current?.id ?? ""}
@@ -166,8 +169,10 @@ export function OperationsWorkspace({
 						</>
 					) : (
 						<ErrorState
-							title="Раздел недоступен"
-							description="У вашей учётной записи нет доступа к этому разделу."
+							title={t("Раздел недоступен")}
+							description={t(
+								"У вашей учётной записи нет доступа к этому разделу.",
+							)}
 						/>
 					)}
 				</div>
@@ -217,7 +222,9 @@ export function Badge({ children }: { children: ReactNode }) {
 	return <span className="ops-badge">{children}</span>;
 }
 export function Unavailable({
-	message = "Сервис не настроен. Данные появятся после подключения серверного источника.",
+	message = t(
+		"Сервис не настроен. Данные появятся после подключения серверного источника.",
+	),
 }: {
 	message?: string;
 }) {
@@ -225,8 +232,8 @@ export function Unavailable({
 }
 export function QueryState({
 	query,
-	loadingMessage = "Загружаем данные…",
-	errorTitle = "Не удалось загрузить данные.",
+	loadingMessage = t("Загружаем данные…"),
+	errorTitle = t("Не удалось загрузить данные."),
 }: {
 	query: {
 		isPending: boolean;
@@ -243,7 +250,7 @@ export function QueryState({
 			description={
 				/[а-яё]/i.test(query.error.message)
 					? query.error.message
-					: "Проверьте подключение и повторите попытку."
+					: t("Проверьте подключение и повторите попытку.")
 			}
 			onRetry={() => void query.refetch()}
 			retrying={query.isFetching}

@@ -2,6 +2,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Bind } from "@/entities/bind";
 import { useToast } from "@/shared/hooks/useToast";
+import { t as tr } from "@/shared/i18n";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { BaseModal } from "@/shared/modals/BaseModal";
@@ -74,7 +75,9 @@ export function PersonalLibrary() {
 		)?.content ?? "";
 	const copy = async (value: string) =>
 		showToast(
-			(await copyToClipboard(value)) ? "Скопировано" : "Не удалось скопировать",
+			(await copyToClipboard(value))
+				? tr("Скопировано")
+				: tr("Не удалось скопировать"),
 		);
 	const rows = (ids: string[]) =>
 		ids
@@ -97,14 +100,17 @@ export function PersonalLibrary() {
 						className="min-h-10 px-2 text-sm"
 						onClick={() => inspect(b)}
 					>
-						Просмотр
+						{tr("Просмотр")}
 					</button>
 				</div>
 			));
 	return (
 		<>
 			{open && (
-				<BaseModal title="Рабочая подборка" onClose={() => setOpen(false)}>
+				<BaseModal
+					title={tr("Рабочая подборка")}
+					onClose={() => setOpen(false)}
+				>
 					{activeTab && (
 						<button
 							type="button"
@@ -114,17 +120,17 @@ export function PersonalLibrary() {
 								if (bind) inspect(bind);
 							}}
 						>
-							Текущий материал · заметка и действия
+							{tr("Текущий материал · заметка и действия")}
 						</button>
 					)}
-					<h3 className="font-semibold">Закреплённое</h3>
+					<h3 className="font-semibold">{tr("Закреплённое")}</h3>
 					<KnowledgeGapButton />
 					<KnowledgeGapButton />
 					{pins.length ? (
 						rows(allPins ? pins : pins.slice(0, 10))
 					) : (
 						<p className="py-3 text-sm text-muted">
-							Закрепите материал в его предпросмотре.
+							{tr("Закрепите материал в его предпросмотре.")}
 						</p>
 					)}
 					{pins.length > 10 && (
@@ -133,16 +139,18 @@ export function PersonalLibrary() {
 							onClick={() => setAllPins(!allPins)}
 							className="min-h-10"
 						>
-							{allPins ? "Свернуть" : "Показать все"}
+							{allPins ? tr("Свернуть") : tr("Показать все")}
 						</button>
 					)}
-					<h3 className="mt-5 font-semibold">Недавнее</h3>
+					<h3 className="mt-5 font-semibold">{tr("Недавнее")}</h3>
 					{rows(recent)}
 				</BaseModal>
 			)}
 			{preview && (
 				<BaseModal
-					title={comparison ? "Два материала" : getBindTitle(preview, language)}
+					title={
+						comparison ? tr("Два материала") : getBindTitle(preview, language)
+					}
 					size={comparison ? "xl" : "lg"}
 					onClose={() => {
 						setPreviewId(undefined);
@@ -161,14 +169,14 @@ export function PersonalLibrary() {
 									className="min-h-10 px-2 text-sm"
 									onClick={() => void copy(text(b))}
 								>
-									Копировать текст
+									{tr("Копировать текст")}
 								</button>
 								<button
 									type="button"
 									className="min-h-10 px-2 text-sm"
 									onClick={() => visit(b.id)}
 								>
-									Открыть
+									{tr("Открыть")}
 								</button>
 							</article>
 						))}
@@ -184,15 +192,15 @@ export function PersonalLibrary() {
 										? pins.filter((id) => id !== preview.id)
 										: [...pins, preview.id],
 								);
-								showToast("Подборка обновлена", {
+								showToast(tr("Подборка обновлена"), {
 									action: {
-										label: "Отменить",
+										label: tr("Отменить"),
 										onClick: () => setPins(previous),
 									},
 								});
 							}}
 						>
-							{pins.includes(preview.id) ? "Открепить" : "Закрепить"}
+							{pins.includes(preview.id) ? tr("Открепить") : tr("Закрепить")}
 						</button>
 						<button
 							type="button"
@@ -203,7 +211,7 @@ export function PersonalLibrary() {
 								)
 							}
 						>
-							Копировать ссылку
+							{tr("Копировать ссылку")}
 						</button>
 						{comparison && (
 							<button
@@ -215,7 +223,7 @@ export function PersonalLibrary() {
 									setNote(notes[comparison.id] ?? "");
 								}}
 							>
-								Поменять местами
+								{tr("Поменять местами")}
 							</button>
 						)}
 					</div>
@@ -223,7 +231,7 @@ export function PersonalLibrary() {
 						<BindFeedback bindId={preview.sourceBindId ?? preview.id} />
 					)}
 					<label className="ui-field text-sm">
-						Личная заметка · только в этом браузере
+						{tr("Личная заметка · только в этом браузере")}
 						<textarea
 							maxLength={4000}
 							value={note}
@@ -237,9 +245,9 @@ export function PersonalLibrary() {
 						onClick={() => {
 							const previous = notes;
 							setNotes({ ...notes, [preview.id]: note });
-							showToast("Личная заметка сохранена", {
+							showToast(tr("Личная заметка сохранена"), {
 								action: {
-									label: "Отменить",
+									label: tr("Отменить"),
 									onClick: () => {
 										setNotes(previous);
 										setNote(previous[preview.id] ?? "");
@@ -248,16 +256,16 @@ export function PersonalLibrary() {
 							});
 						}}
 					>
-						Сохранить заметку
+						{tr("Сохранить заметку")}
 					</button>
 					<label className="ui-field mt-4  text-sm">
-						Открыть рядом
+						{tr("Открыть рядом")}
 						<select
 							value={compareId ?? ""}
 							onChange={(e) => setCompareId(e.target.value || undefined)}
 							className="ui-input ml-2 max-w-full border border-border bg-background"
 						>
-							<option value="">Не выбрано</option>
+							<option value="">{tr("Не выбрано")}</option>
 							{values
 								.filter((b) => b.id !== preview.id)
 								.map((b) => (
@@ -267,7 +275,7 @@ export function PersonalLibrary() {
 								))}
 						</select>
 					</label>
-					<h3 className="mt-4 font-semibold">Похожие материалы</h3>
+					<h3 className="mt-4 font-semibold">{tr("Похожие материалы")}</h3>
 					{rows(
 						searchBinds(
 							values.filter((b) => b.id !== preview.id),

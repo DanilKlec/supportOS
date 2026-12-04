@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useModalFocus } from "@/shared/hooks/useModalFocus";
+import { t } from "@/shared/i18n";
 
 /** Asks to confirm deleting a project or bonus from the draft directory. */
 export function ConfirmDialog({
@@ -47,14 +48,14 @@ export function ConfirmDialog({
 						onClick={onCancel}
 						className="ui-button ui-button--secondary inline-flex items-center border border-border font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground"
 					>
-						Отмена
+						{t("Отмена")}
 					</button>
 					<button
 						type="button"
 						onClick={onConfirm}
 						className="ui-button ui-button--danger inline-flex items-center bg-red-500 font-semibold text-white transition hover:bg-red-600"
 					>
-						Удалить
+						{t("Удалить")}
 					</button>
 				</div>
 			</div>

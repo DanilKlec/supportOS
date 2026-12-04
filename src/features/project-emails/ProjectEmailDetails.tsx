@@ -1,6 +1,7 @@
 import { Copy } from "lucide-react";
 import { useRef } from "react";
 import { useModalFocus } from "@/shared/hooks/useModalFocus";
+import { t } from "@/shared/i18n";
 
 export function EmailRow({
 	label,
@@ -19,7 +20,9 @@ export function EmailRow({
 				<div className="text-xs font-semibold uppercase text-muted">
 					{label}
 				</div>
-				<div className="mt-0.5 break-all text-sm">{email || "Не указано"}</div>
+				<div className="mt-0.5 break-all text-sm">
+					{email || t("Не указано")}
+				</div>
 				{note && <p className="text-xs text-muted break-words">{note}</p>}
 			</div>
 
@@ -28,7 +31,7 @@ export function EmailRow({
 				onClick={() => onCopy(email)}
 				disabled={!email}
 				className="ui-button ui-button--secondary ui-button--icon inline-flex items-center justify-center border border-border text-muted transition hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-				aria-label={`Скопировать ${label}`}
+				aria-label={t("Скопировать {label}", { label })}
 			>
 				<Copy size={15} />
 			</button>
@@ -93,14 +96,14 @@ export function DeleteConfirmDialog({
 						onClick={onCancel}
 						className="ui-button ui-button--secondary inline-flex items-center border border-border font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground"
 					>
-						Отмена
+						{t("Отмена")}
 					</button>
 					<button
 						type="button"
 						onClick={onConfirm}
 						className="ui-button ui-button--danger inline-flex items-center bg-red-500 font-semibold text-white transition hover:bg-red-600"
 					>
-						Удалить
+						{t("Удалить")}
 					</button>
 				</div>
 			</div>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { accessApi } from "@/features/accounts/access-api";
 import { sharedBindsService } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 export function TeamActivity() {
@@ -20,13 +21,13 @@ export function TeamActivity() {
 	const sources = [
 		{
 			id: "access",
-			label: "Доступы",
+			label: t("Доступы"),
 			query: audit,
 			allowed: can(user?.access, "users.manage"),
 		},
 		{
 			id: "content",
-			label: "Контент",
+			label: t("Контент"),
 			query: content,
 			allowed: can(user?.access, "binds.read"),
 		},
@@ -36,12 +37,12 @@ export function TeamActivity() {
 		<>
 			<nav
 				className="flex gap-1 overflow-auto mb-4"
-				aria-label="Фильтр активности"
+				aria-label={t("Фильтр активности")}
 			>
 				{[
-					["all", "Все"],
-					["access", "Доступы"],
-					["content", "Контент"],
+					["all", t("Все")],
+					["access", t("Доступы")],
+					["content", t("Контент")],
 				]
 					.filter(([id]) => id === "all" || sources.some((s) => s.id === id))
 					.map(([id, label]) => (
@@ -65,16 +66,16 @@ export function TeamActivity() {
 					>
 						<h2 className="font-semibold mb-2">{s.label}</h2>
 						{s.query.isPending ? (
-							<p>Загрузка событий…</p>
+							<p>{t("Загрузка событий…")}</p>
 						) : s.query.error ? (
 							<p role="alert">
-								Не удалось загрузить события.{" "}
+								{t("Не удалось загрузить события.")}{" "}
 								<button
 									type="button"
 									className="underline"
 									onClick={() => void s.query.refetch()}
 								>
-									Повторить
+									{t("Повторить")}
 								</button>
 							</p>
 						) : (
@@ -93,7 +94,7 @@ function ActivityRows({ kind, data }: { kind: string; data: any }) {
 				<li className="py-3 text-sm" key={r.id ?? i}>
 					<span>
 						{kind === "content" ? r.title : r.actor_label}{" "}
-						· {r.action ?? r.type ?? "Событие"}
+						· {r.action ?? r.type ?? t("Событие")}
 					</span>
 					<time className="block text-xs text-muted">
 						{r.created_at ?? r.resolvedAt}
@@ -102,6 +103,6 @@ function ActivityRows({ kind, data }: { kind: string; data: any }) {
 			))}
 		</ul>
 	) : (
-		<p className="py-4 text-sm text-muted">В доступном журнале нет событий.</p>
+		<p className="py-4 text-sm text-muted">{t("В доступном журнале нет событий.")}</p>
 	);
 }

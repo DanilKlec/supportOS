@@ -6,6 +6,7 @@ import {
 	depositBonusImportService,
 } from "@/services/deposit-bonus-import.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 
 /**
  * Google Sheets import for deposit bonuses: preview a sheet, then merge or
@@ -37,10 +38,12 @@ export function useDepositBonusImport({
 			const nextPreview = await depositBonusImportService.preview(sheetUrl);
 
 			setPreview(nextPreview);
-			showToast("Предпросмотр готов");
+			showToast(t("Предпросмотр готов"));
 		} catch (error) {
 			showToast(
-				error instanceof Error ? error.message : "Не удалось загрузить данные",
+				error instanceof Error
+					? error.message
+					: t("Не удалось загрузить данные"),
 			);
 		} finally {
 			setImporting(false);
@@ -60,7 +63,11 @@ export function useDepositBonusImport({
 				upsertProjects(preview.projects);
 			}
 
-			showToast(`Добавлено в черновик проектов: ${preview.projects.length}`);
+			showToast(
+				t("Добавлено в черновик проектов: {length}", {
+					length: preview.projects.length,
+				}),
+			);
 			setPreview(undefined);
 			setSheetUrl("");
 			onCommitted();

@@ -3,6 +3,7 @@ import type {
 	DepositBonusImportMode,
 	DepositBonusImportPreview,
 } from "@/services/deposit-bonus-import.service";
+import { t } from "@/shared/i18n";
 import { getBonusTranslations, getLanguageLabel } from "./bonus-presentation";
 
 export function ImportSourcePanel({
@@ -30,28 +31,30 @@ export function ImportSourcePanel({
 		<div className="rounded-xl border border-border bg-surface p-4">
 			<div className="mb-3 flex items-center gap-2 text-sm font-semibold">
 				<FileSpreadsheet size={16} />
-				Импорт из Google-таблицы
+				{t("Импорт из Google-таблицы")}
 			</div>
 
 			<div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
 				<textarea
-					aria-label="Ссылки на Google-таблицы"
+					aria-label={t("Ссылки на Google-таблицы")}
 					value={sheetUrl}
 					onChange={(event) => setSheetUrl(event.target.value)}
 					className="ui-input min-h-10 border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-					placeholder="Вставьте ссылку на Google-таблицу. Каждый лист станет проектом. Несколько ссылок указывайте по одной на строку."
+					placeholder={t(
+						"Вставьте ссылку на Google-таблицу. Каждый лист станет проектом. Несколько ссылок указывайте по одной на строку.",
+					)}
 				/>
 
 				<select
-					aria-label="Режим импорта"
+					aria-label={t("Режим импорта")}
 					value={mode}
 					onChange={(event) =>
 						setMode(event.target.value as DepositBonusImportMode)
 					}
 					className="ui-input border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
 				>
-					<option value="upsert">Добавить и обновить</option>
-					<option value="replace">Заменить все проекты</option>
+					<option value="upsert">{t("Добавить и обновить")}</option>
+					<option value="replace">{t("Заменить все проекты")}</option>
 				</select>
 
 				<button
@@ -65,7 +68,7 @@ export function ImportSourcePanel({
 					) : (
 						<FileSpreadsheet size={16} />
 					)}
-					Предпросмотр
+					{t("Предпросмотр")}
 				</button>
 			</div>
 
@@ -74,7 +77,7 @@ export function ImportSourcePanel({
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div className="inline-flex items-center gap-2 text-sm">
 							<CheckCircle2 size={16} className="text-accent" />
-							Найдено проектов:
+							{t("Найдено проектов:")}
 							<span className="font-semibold">{preview.projects.length}</span>
 						</div>
 
@@ -89,7 +92,7 @@ export function ImportSourcePanel({
 							className="ui-button ui-button--primary ui-button--small inline-flex items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
 						>
 							{committing && <Loader2 size={15} className="animate-spin" />}
-							Применить импорт
+							{t("Применить импорт")}
 						</button>
 					</div>
 

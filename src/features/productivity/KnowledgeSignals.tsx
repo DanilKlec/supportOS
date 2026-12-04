@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { localeTag, t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
@@ -20,7 +21,7 @@ async function signals<T>(action: string, payload?: object): Promise<T> {
 	);
 	const result = await response.json();
 	if (!response.ok)
-		throw new Error(result.error ?? "Сервис отметок недоступен");
+		throw new Error(result.error ?? t("Сервис отметок недоступен"));
 	return result;
 }
 export function KnowledgeGapButton() {
@@ -49,20 +50,19 @@ export function KnowledgeGapButton() {
 					setOpen(true);
 				}}
 			>
-				Не нашёл нужный ответ
+				{t("Не нашёл нужный ответ")}
 			</button>
 			{open && (
 				<BaseModal
-					title="Пробел в знаниях"
+					title={t("Пробел в знаниях")}
 					onClose={() => setOpen(false)}
 					closeDisabled={save.isPending}
 				>
 					<p className="mb-3 text-sm">
-						Укажите только общую тему, например «условия вывода бонуса». Не
-						вставляйте сообщение клиента, имена, номера, ссылки или реквизиты.
+						{t("Укажите только общую тему, например «условия вывода бонуса». Не вставляйте сообщение клиента, имена, номера, ссылки или реквизиты.")}
 					</p>
 					<label className="ui-field text-sm">
-						Тема
+						{t("Тема")}
 						<input
 							maxLength={120}
 							value={topic}
@@ -72,7 +72,7 @@ export function KnowledgeGapButton() {
 					</label>
 					{topic && !safeKnowledgeTopic(topic) && (
 						<p className="text-sm">
-							Нужна короткая тема без чувствительных данных.
+							{t("Нужна короткая тема без чувствительных данных.")}
 						</p>
 					)}
 					{save.error && <p role="alert">{save.error.message}</p>}
@@ -82,7 +82,7 @@ export function KnowledgeGapButton() {
 						onClick={() => save.mutate()}
 						className="min-h-10 rounded-lg border border-border px-3 disabled:opacity-40"
 					>
-						{save.isPending ? "Сохранение…" : "Сообщить команде качества"}
+						{save.isPending ? t("Сохранение…") : t("Сообщить команде качества")}
 					</button>
 				</BaseModal>
 			)}
@@ -112,8 +112,8 @@ export function BindFeedback({ bindId }: { bindId: string }) {
 		<div className="my-3">
 			<div className="flex gap-2">
 				{[
-					["helpful", "Полезно"],
-					["outdated", "Устарело"],
+					["helpful", t("Полезно")],
+					["outdated", t("Устарело")],
 				].map(([kind, label]) => (
 					<button
 						type="button"
@@ -162,30 +162,30 @@ export function QualitySignals() {
 	}
 	return (
 		<section className="my-5 rounded-xl border border-border p-4">
-			<h2 className="font-semibold">Обратная связь команды</h2>
-			{query.isPending && <p>Загрузка отметок…</p>}
+			<h2 className="font-semibold">{t("Обратная связь команды")}</h2>
+			{query.isPending && <p>{t("Загрузка отметок…")}</p>}
 			{query.error && (
 				<p role="alert">
 					{query.error.message}{" "}
 					<button type="button" onClick={() => void query.refetch()}>
-						Повторить
+						{t("Повторить")}
 					</button>
 				</p>
 			)}
 			{query.data && (
 				<>
 					<p className="my-2 text-xs text-muted">
-						Сводка последних 100 отметок и сообщений о пробелах.
+						{t("Сводка последних 100 отметок и сообщений о пробелах.")}
 					</p>
 					<ul>
 						{[...totals].map(([id, count]) => (
 							<li key={id} className="py-1 text-sm">
-								<a href={`/binds#bind=${encodeURIComponent(id)}`}>{id}</a> · полезно:{" "}
-								{count.helpful} · устарело: {count.outdated}
+								<a href={`/binds#bind=${encodeURIComponent(id)}`}>{id}</a> {t("· полезно:")}{" "}
+								{count.helpful} {t("· устарело:")} {count.outdated}
 							</li>
 						))}
 					</ul>
-					<h3 className="mt-4 font-semibold">Не найдено</h3>
+					<h3 className="mt-4 font-semibold">{t("Не найдено")}</h3>
 					{query.data.gaps.length ? (
 						<ul>
 							{query.data.gaps.map((row) => (
@@ -193,13 +193,13 @@ export function QualitySignals() {
 									key={row.id}
 									className="border-b border-border py-2 text-sm"
 								>
-									{row.topic} · {new Date(row.created_at).toLocaleDateString()}
+									{row.topic} · {new Date(row.created_at).toLocaleDateString(localeTag())}
 								</li>
 							))}
 						</ul>
 					) : (
 						<p className="py-2 text-sm text-muted">
-							Пока нет сообщений о пробелах в знаниях.
+							{t("Пока нет сообщений о пробелах в знаниях.")}
 						</p>
 					)}
 				</>

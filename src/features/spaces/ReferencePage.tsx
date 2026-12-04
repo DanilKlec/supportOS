@@ -2,6 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { Settings2 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { LoadingState } from "@/components/ui";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 
@@ -41,7 +42,7 @@ export function ReferencePage() {
 				: DepositBonusesPage;
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-			<Suspense fallback={<LoadingState message="Загружаем материалы…" />}>
+			<Suspense fallback={<LoadingState message={t("Загружаем материалы…")} />}>
 				<Page
 					key={`${pathname}-${calculator}`}
 					management={false}
@@ -52,7 +53,7 @@ export function ReferencePage() {
 								href={managementHref}
 							>
 								<Settings2 size={16} />
-								Управлять
+								{t("Управлять")}
 							</a>
 						) : undefined
 					}
