@@ -80,7 +80,7 @@ import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatTransferDialog } from "./ChatTransferDialog";
-import { initialChatTags, needsTagReminder, rememberInitialChatTags } from "./chat-tag-reminder";
+import { needsTagReminder } from "./chat-tag-reminder";
 import { adjacentChatId, dialogOpen, type InboxHotkey, inboxHotkey } from "./inbox-hotkeys";
 import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
 import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
@@ -1693,20 +1693,16 @@ function ConversationPane({
 			if (id != null && readOnly && value.status === "open") onOpenWorking?.(id, conversationTitle);
 		},
 	});
-	const userId = useAuthStore((state) => state.session?.user?.id);
 	// The chat the reminder was shown for; switching chats hides it.
 	const [tagReminderChat, setTagReminderChat] = useState<number | null>(null);
 	const tagReminder = tagReminderChat != null && tagReminderChat === id;
 	const setTagReminder = (show: boolean) => setTagReminderChat(show && id != null ? id : null);
 	const chatLabels = conversation?.labels;
 	const canTagChat = conversation?.access?.write === true && !supervising && !readOnly;
-	useEffect(() => {
-		// Tags already on the chat when this agent first sees it count as the bot's.
-		if (id != null && canTagChat && chatLabels) rememberInitialChatTags(userId, id, chatLabels);
-	}, [id, canTagChat, chatLabels, userId]);
-	const showTagReminder = tagReminder && id != null && needsTagReminder(chatLabels ?? [], initialChatTags(userId, id));
+	// The chatbot's own tags ("chatbot", "bot", …) do not count as the agent's tagging.
+	const showTagReminder = tagReminder && id != null && needsTagReminder(chatLabels ?? []);
 	const resolveChat = (force = false, onResolved?: () => void) => {
-		if (!force && id != null && needsTagReminder(chatLabels ?? [], initialChatTags(userId, id))) {
+		if (!force && id != null && canTagChat && needsTagReminder(chatLabels ?? [])) {
 			setTagReminder(true);
 			return;
 		}
