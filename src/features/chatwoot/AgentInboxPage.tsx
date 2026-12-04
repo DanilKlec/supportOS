@@ -3,8 +3,8 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	Activity,
 	Archive,
-	ArrowLeft,
 	ArrowDownToLine,
+	ArrowLeft,
 	Ban,
 	Bell,
 	CheckCheck,
@@ -12,11 +12,11 @@ import {
 	ContactRound,
 	ExternalLink,
 	FileText,
-	Inbox,
 	Headphones,
+	Inbox,
 	Languages,
-	LoaderCircle,
 	ListChecks,
+	LoaderCircle,
 	LockKeyhole,
 	Maximize2,
 	MessageCircle,
@@ -30,26 +30,26 @@ import {
 	RefreshCw,
 	Send,
 	Settings2,
-	UserRoundPlus,
 	Tag,
+	Ticket as TicketIcon,
 	UserRound,
+	UserRoundPlus,
 	UsersRound,
 	X,
-	Ticket as TicketIcon,
 } from "lucide-react";
-import { Fragment, type CSSProperties, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Bind } from "@/entities/bind";
 import { useBonusToolsData } from "@/features/bonuses/useBonusToolsData";
-import { isMapBindMaterial } from "@/widgets/Workspace/map-bind";
 import { AgentProfileDialog } from "@/features/chatwoot/AgentProfileDialog";
 import { ChatActivityPage, ChatTeamIndicator } from "@/features/chatwoot/ChatActivityPage";
-import { WebsiteDomainsDialog } from "@/features/chatwoot/WebsiteDomainsDialog";
-import { ChatwootWebhookSettingsDialog } from "@/features/chatwoot/ChatwootWebhookSettingsDialog";
-import { hasRecentChatWebhook } from "./chat-alerts";
-import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import { ChatDirectorySettingsDialog } from "@/features/chatwoot/ChatDirectorySettingsDialog";
+import { ChatwootWebhookSettingsDialog } from "@/features/chatwoot/ChatwootWebhookSettingsDialog";
 import { CustomAttributesDialog } from "@/features/chatwoot/CustomAttributesDialog";
+import { WebsiteDomainsDialog } from "@/features/chatwoot/WebsiteDomainsDialog";
+import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
+import { CreateTicketDialog, ticketNote } from "@/features/tickets/CreateTicketDialog";
 import {
+	type ActiveChatFilters,
 	type ChatwootAgent,
 	type ChatwootCoachingNote,
 	type ChatwootConversation,
@@ -59,11 +59,12 @@ import {
 	type ChatwootPriority,
 	type ChatwootStatus,
 	type ChatwootTeam,
-	type ActiveChatFilters,
 	type ConversationSearch,
 	chatwootFileBase64,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { preferUsedBinds, searchBinds } from "@/shared/lib/bind-search";
+import { adjacentTemplateVariable, fillChatBind } from "@/shared/lib/chat-bind-variables";
 import {
 	getBindTitle,
 	getBindTranslation,
@@ -71,38 +72,38 @@ import {
 import { useAuthStore } from "@/store/auth.store";
 import type { LanguageCode } from "@/store/knowledge.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
-import { ChatOperationsPage } from "./ChatOperationsPage";
-import { ActiveChatsTable } from "./ActiveChatsTable";
-import { ChatClockProvider, WaitingTime } from "./ChatClock";
-import { convertChatBindMoney, playerCurrencyFrom } from "./chat-player-currency";
-import { depositTags, projectTagScope, tagsForProject, totalDepositFrom } from "./chat-tags";
-import { ConversationActions, conversationPriorityLabels, conversationStatusLabels } from "./ConversationActions";
-import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
-import { ChatBulkActions } from "./ChatBulkActions";
-import { ChatContactEditor } from "./ChatContactEditor";
-import { ChatTransferDialog } from "./ChatTransferDialog";
-import { CreateTicketDialog, ticketNote } from "@/features/tickets/CreateTicketDialog";
-import { needsTagReminder } from "./chat-tag-reminder";
-import { adjacentChatId, dialogOpen, type InboxHotkey, inboxHotkey } from "./inbox-hotkeys";
-import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
-import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
-import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
-import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
-import { ConversationListToolbar, type ConversationFilters, countConversationFilters, emptyConversationFilters } from "./ConversationListToolbar";
-import { chatWindowsReducer, ConversationWindows, initialChatWindows, MAX_CHAT_WINDOWS } from "./ConversationWindows";
-import { useChatPopover } from "./useChatPopover";
-import { CoachingComposer, type CoachingRecipient, CoachingThreadTabs, ObservationHeader } from "./ChatCoaching";
 import { crmWorkspaceUrl } from "@/widgets/CRM/CRMFrame";
-import { preferUsedBinds, searchBinds } from "@/shared/lib/bind-search";
-import { adjacentTemplateVariable, fillChatBind } from "@/shared/lib/chat-bind-variables";
+import { isMapBindMaterial } from "@/widgets/Workspace/map-bind";
+import { ActiveChatsTable } from "./ActiveChatsTable";
+import { ChatAvatar, initials } from "./ChatAvatar";
+import { ChatBulkActions } from "./ChatBulkActions";
+import { ChatClockProvider, WaitingTime } from "./ChatClock";
+import { CoachingComposer, type CoachingRecipient, CoachingThreadTabs, ObservationHeader } from "./ChatCoaching";
+import { ChatContactEditor } from "./ChatContactEditor";
+import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
+import { CoachingBubble, MessageBubble } from "./ChatMessageBubbles";
+import { ChatOperationsPage } from "./ChatOperationsPage";
+import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
+import { TeamWorkspace } from "./ChatTeamWorkspace";
+import { ChatTransferDialog } from "./ChatTransferDialog";
+import { ConversationActions, conversationPriorityLabels, conversationStatusLabels } from "./ConversationActions";
+import { type ConversationFilters, ConversationListToolbar, countConversationFilters, emptyConversationFilters } from "./ConversationListToolbar";
+import { ConversationWindows, chatWindowsReducer, initialChatWindows, MAX_CHAT_WINDOWS } from "./ConversationWindows";
+import { hasRecentChatWebhook } from "./chat-alerts";
+import { dateLabel, timestampMs } from "./chat-dates";
+import { chatDraftsKey, readChatDrafts, type SavedChatDraft, writeChatDrafts } from "./chat-drafts";
+import { convertChatBindMoney, playerCurrencyFrom } from "./chat-player-currency";
+import { needsTagReminder } from "./chat-tag-reminder";
+import { depositTags, projectTagScope, tagsForProject, totalDepositFrom } from "./chat-tags";
+import { canChooseVipProfile, IncomingVipChat, matchesChatTeam } from "./IncomingVipChat";
+import { adjacentChatId, dialogOpen, type InboxHotkey, inboxHotkey } from "./inbox-hotkeys";
 import { replyLanguageName, replyLanguages, translateChatReply } from "./reply-translation";
 import { useChatPolling } from "./useChatPolling";
+import { useChatPopover } from "./useChatPopover";
 import { useInboxRealtime } from "./useInboxRealtime";
-import { ChatAvatar, initials } from "./ChatAvatar";
-import { dateLabel, timestampMs } from "./chat-dates";
-import { CoachingBubble, MessageBubble } from "./ChatMessageBubbles";
-import { TeamWorkspace } from "./ChatTeamWorkspace";
+import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
 import "./inbox-workspace.css";
+import { localeTag, t } from "@/shared/i18n";
 
 type Scope = "mine" | "queue" | "history" | "active";
 type WorkspaceSection = "inbox" | "activity" | "team" | "archive" | "contacts" | "supervisor" | "settings";
@@ -168,8 +169,8 @@ function listFrom<T>(result: unknown): T[] {
 	const value = result as { payload?: T[]; data?: { payload?: T[] } };
 	return value.payload ?? value.data?.payload ?? [];
 }
-const chatDay = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-const archiveListDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+const chatDay = new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "long", year: "numeric" });
+const archiveListDate = new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short", year: "numeric" });
 
 function conversationWaitingSince(conversation: ChatwootConversation, last = conversation.last_non_activity_message) {
 	if (conversation.status !== "open" && conversation.status !== "pending") return;
@@ -694,8 +695,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	if (connection.isLoading)
 		return (
 			<div className="flex h-full items-center justify-center text-muted">
-				<LoaderCircle className="mr-2 animate-spin" size={18} /> Подключаемся к
-				Chatwoot…
+				<LoaderCircle className="mr-2 animate-spin" size={18} /> {t("Подключаемся к Chatwoot…")}
 			</div>
 		);
 	if (!connection.data?.configured || connection.isError)
@@ -741,15 +741,15 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 						? presence.error.message
 						: accepting.error instanceof Error
 							? accepting.error.message
-							: "Не удалось проверить статус агента"}
+							: t("Не удалось проверить статус агента")}
 				</div>
 			)}
 			<div className="flex min-h-0 flex-1 flex-col">
-				{activeSection === "inbox" && <nav className="chat-scope-bar" aria-label="Списки диалогов">
+				{activeSection === "inbox" && <nav className="chat-scope-bar" aria-label={t("Списки диалогов")}>
 					<div className="chat-scope-tabs">
-						{([{ id: "mine", title: "Мои", icon: MessageSquareText, count: conversationCounts.data?.mineCount },
-							{ id: "queue", title: "Очередь", icon: Inbox, count: conversationCounts.data?.queueCount },
-							...(canSupervise ? [{ id: "active" as const, title: "Активные", icon: Activity, count: conversationCounts.data?.activeCount }] : [])] as const).map(({ id, title, icon: Icon, count }) => (
+						{([{ id: "mine", title: t("Мои"), icon: MessageSquareText, count: conversationCounts.data?.mineCount },
+							{ id: "queue", title: t("Очередь"), icon: Inbox, count: conversationCounts.data?.queueCount },
+							...(canSupervise ? [{ id: "active" as const, title: t("Активные"), icon: Activity, count: conversationCounts.data?.activeCount }] : [])] as const).map(({ id, title, icon: Icon, count }) => (
 							<button key={id} type="button" aria-pressed={scope === id} data-scope={id} onClick={() => selectScope(id)}
 								onPointerEnter={id === "queue" ? prefetchQueue : undefined} onFocus={id === "queue" ? prefetchQueue : undefined} className="chat-scope-tab">
 								<Icon size={15} className="chat-scope-icon" aria-hidden="true" />
@@ -758,9 +758,9 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 						))}
 					</div>
 					<ChatTeamIndicator team={teamStatus.data} active={conversationCounts.data?.activeCount} onOpen={() => selectSection("team")} />
-					<span className="chat-connection" data-live={realtimeConnected} role="status" title={realtimeConnected ? "Обновляется онлайн" : "Автообновление"}>
+					<span className="chat-connection" data-live={realtimeConnected} role="status" title={realtimeConnected ? t("Обновляется онлайн") : t("Автообновление")}>
 						<i aria-hidden="true" />
-						<span>{realtimeConnected ? "Обновляется онлайн" : "Автообновление"}</span>
+						<span>{realtimeConnected ? t("Обновляется онлайн") : t("Автообновление")}</span>
 					</span>
 				</nav>}
 				{(activeSection === "activity" || activeSection === "team") && <div className="chat-scope-bar">
@@ -799,16 +799,16 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 					/>
 				) : <>
 				{queueOpen && scope !== "active" && (
-					<aside aria-label={displayedScope === "history" ? "Архив диалогов" : "Список диалогов"} style={{ "--chat-list-width": `${listWidth}px` } as CSSProperties} className="chat-list flex w-full min-w-0 shrink-0 flex-col border-r border-border md:w-[var(--chat-list-width)] md:min-w-[260px] md:max-w-[min(520px,45%)]">
+					<aside aria-label={displayedScope === "history" ? t("Архив диалогов") : t("Список диалогов")} style={{ "--chat-list-width": `${listWidth}px` } as CSSProperties} className="chat-list flex w-full min-w-0 shrink-0 flex-col border-r border-border md:w-[var(--chat-list-width)] md:min-w-[260px] md:max-w-[min(520px,45%)]">
 						{(archiving ? archiveId !== null : chatWindows.panes.length > 0) && <button type="button" className="chat-window-list-back md:hidden" onClick={() => { setAddingChat(false); setQueueOpen(false); }}>
-							<PanelLeftClose size={14} /> {archiving ? "К открытому диалогу" : "К открытым чатам"}
+							<PanelLeftClose size={14} /> {archiving ? t("К открытому диалогу") : t("К открытым чатам")}
 						</button>}
 						<div className="chat-list-heading">
 							<div className="chat-list-heading-icon" aria-hidden="true">
 								{listScope === "history" ? <Archive size={17} /> : listScope === "queue" ? <Inbox size={17} /> : <MessagesSquare size={17} />}
 							</div>
-							<h2>{listScope === "mine" ? "Мои диалоги" : listScope === "queue" ? "Ожидают назначения" : "Архив диалогов"}</h2>
-							{conversations.isSuccess && <span title="На этой странице" className="chat-scope-count">{rows.length}</span>}
+							<h2>{listScope === "mine" ? t("Мои диалоги") : listScope === "queue" ? t("Ожидают назначения") : t("Архив диалогов")}</h2>
+							{conversations.isSuccess && <span title={t("На этой странице")} className="chat-scope-count">{rows.length}</span>}
 						</div>
 						<ConversationListToolbar key={listScope} userId={user?.id} scope={listScope} filters={filters} update={updateListFilters}
 							project={inboxId}
@@ -816,22 +816,22 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							historyStatus={historyStatus} onHistoryStatus={(value) => { setHistoryStatus(value); setActivePage(1); }}
 						/>
 						{archiving && conversations.data?.searchTruncated && <p role="status" className="border-b border-border px-3 py-2 text-xs text-muted">
-							Показана часть совпадений. Уточните текст поиска или укажите полный email либо номер диалога.
+							{t("Показана часть совпадений. Уточните текст поиска или укажите полный email либо номер диалога.")}
 						</p>}
 						{addingChat && <div className="chat-window-choose">
-							<p role="status">Выберите чат для нового окна <span className="whitespace-nowrap">({chatWindows.panes.length + 1} из {MAX_CHAT_WINDOWS})</span></p>
-							<button type="button" className="shrink-0 rounded-md px-2 py-1.5 text-xs hover:bg-surface-elevated" onClick={() => setAddingChat(false)}>Отмена</button>
+							<p role="status">{t("Выберите чат для нового окна")} <span className="whitespace-nowrap">({chatWindows.panes.length + 1} {t("из")} {MAX_CHAT_WINDOWS})</span></p>
+							<button type="button" className="shrink-0 rounded-md px-2 py-1.5 text-xs hover:bg-surface-elevated" onClick={() => setAddingChat(false)}>{t("Отмена")}</button>
 						</div>}
 						{selectedChats && !addingChat ? <ChatBulkActions key={bulkKey} available={rows.map((row) => row.id)} selected={selectedChats}
 							agents={agents} onSelect={updateSelectedChats} onClose={() => setBulkSelection(null)} onChanged={reload} onBusy={setBulkBusy} />
 							: canSelectChats && rows.length > 1 && !addingChat && (
 								<button type="button" disabled={bulkBusy} onClick={() => setBulkSelection({ key: bulkKey, ids: new Set() })} className="chat-batch-trigger">
-									<ListChecks size={14} aria-hidden="true" /> Выбрать несколько
+									<ListChecks size={14} aria-hidden="true" /> {t("Выбрать несколько")}
 								</button>
 							)}
 						{takeConversation.isError && (
 							<div role="alert" className="border-b border-red-500/20 bg-red-500/5 px-3 py-2 text-[11px] chat-text-danger">
-								{takeConversation.error instanceof Error ? takeConversation.error.message : "Не удалось взять чат"}
+								{takeConversation.error instanceof Error ? takeConversation.error.message : t("Не удалось взять чат")}
 							</div>
 						)}
 						<div className="chat-list-results supportos-scroll min-h-0 flex-1 overflow-y-auto">
@@ -841,23 +841,23 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 										className="mx-auto mb-2 animate-spin"
 										size={18}
 									/>
-									Загружаем диалоги
+									{t("Загружаем диалоги")}
 								</div>
 							) : conversations.isError && rows.length === 0 ? (
 								<div role="alert" className="space-y-3 p-5 text-center text-sm chat-text-danger">
 									<p>
 									{conversations.error instanceof Error
 										? conversations.error.message
-										: "Не удалось загрузить диалоги"}
+										: t("Не удалось загрузить диалоги")}
 									</p>
-									<button type="button" onClick={() => void conversations.refetch()} className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-surface-elevated">Повторить</button>
+									<button type="button" onClick={() => void conversations.refetch()} className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-surface-elevated">{t("Повторить")}</button>
 								</div>
 							) : rows.length === 0 ? (
 								<div className="chat-list-empty">
 									<Inbox size={22} aria-hidden="true" className="chat-empty-icon" />
-									<p className="text-sm font-medium">{search.trim() || countConversationFilters(filters) ? "Диалогов не найдено" : listScope === "queue" ? "Очередь пуста" : listScope === "history" ? (historyStatus === "snoozed" ? "Нет отложенных диалогов" : "Нет завершённых диалогов") : "У вас нет открытых диалогов"}</p>
-									{(search.trim() || countConversationFilters(filters) > 0) && <button type="button" onClick={() => updateListFilters(emptyConversationFilters)} className="rounded-md px-2 py-1.5 text-xs text-accent hover:bg-surface-elevated">Очистить поиск и фильтры</button>}
-									{listScope === "mine" && !search.trim() && countConversationFilters(filters) === 0 && <button type="button" onClick={() => selectScope("queue")} className="rounded-md px-2 py-1.5 text-xs text-accent hover:bg-surface-elevated">Посмотреть очередь</button>}
+									<p className="text-sm font-medium">{search.trim() || countConversationFilters(filters) ? t("Диалогов не найдено") : listScope === "queue" ? t("Очередь пуста") : listScope === "history" ? (historyStatus === "snoozed" ? t("Нет отложенных диалогов") : t("Нет завершённых диалогов")) : t("У вас нет открытых диалогов")}</p>
+									{(search.trim() || countConversationFilters(filters) > 0) && <button type="button" onClick={() => updateListFilters(emptyConversationFilters)} className="rounded-md px-2 py-1.5 text-xs text-accent hover:bg-surface-elevated">{t("Очистить поиск и фильтры")}</button>}
+									{listScope === "mine" && !search.trim() && countConversationFilters(filters) === 0 && <button type="button" onClick={() => selectScope("queue")} className="rounded-md px-2 py-1.5 text-xs text-accent hover:bg-surface-elevated">{t("Посмотреть очередь")}</button>}
 								</div>
 							) : (
 								rows.map((item) => (
@@ -888,20 +888,20 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 						</div>
 						{(activePage > 1 || conversations.data?.hasMore === true) && (
 							<footer className="flex shrink-0 items-center justify-between border-t border-border px-3 py-2 text-[10px] text-muted">
-								<span>Страница {activePage} · {rows.length} диалогов</span>
+								<span>{t("Страница")} {activePage} · {rows.length} {t("диалогов")}</span>
 								<div className="flex items-center gap-1.5">
-									<button type="button" disabled={activePage <= 1 || conversations.isFetching} onClick={() => setActivePage((page) => Math.max(1, page - 1))} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">Назад</button>
-									<button type="button" disabled={conversations.data?.hasMore !== true || conversations.isFetching} onClick={() => setActivePage((page) => page + 1)} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">Дальше</button>
+									<button type="button" disabled={activePage <= 1 || conversations.isFetching} onClick={() => setActivePage((page) => Math.max(1, page - 1))} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">{t("Назад")}</button>
+									<button type="button" disabled={conversations.data?.hasMore !== true || conversations.isFetching} onClick={() => setActivePage((page) => page + 1)} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">{t("Дальше")}</button>
 								</div>
 							</footer>
 						)}
 					</aside>
 				)}
-				{queueOpen && scope !== "active" && <div className="chat-pane-divider hidden md:block"><ResizeHandle label="Изменить ширину списка" value={listWidth} min={260} max={520} onResize={resizeList} /></div>}
+				{queueOpen && scope !== "active" && <div className="chat-pane-divider hidden md:block"><ResizeHandle label={t("Изменить ширину списка")} value={listWidth} min={260} max={520} onResize={resizeList} /></div>}
 				<main className={`relative min-h-0 min-w-0 flex-1 flex-col ${queueOpen && scope !== "active" ? "hidden md:flex" : "flex"}`}>
 					{archiving ? (
 						<ConversationPane key={archiveId} id={archiveId} readOnly
-							listControl={archiveId !== null ? <button type="button" className="chat-window-control md:hidden" title="К списку архива" aria-label="К списку архива" onClick={openEmptyPane}><ArrowLeft size={16} /></button> : undefined}
+							listControl={archiveId !== null ? <button type="button" className="chat-window-control md:hidden" title={t("К списку архива")} aria-label={t("К списку архива")} onClick={openEmptyPane}><ArrowLeft size={16} /></button> : undefined}
 							canManageAllChats={canManageAllChats}
 							realtimeConnected={realtimeConnected} coachingRealtimeConnected={coachingRealtimeConnected}
 							agents={agents} teams={directory.data?.teams ?? []} inboxes={inboxes} labels={labels}
@@ -925,7 +925,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 								resolveError={resolveConversation.variables !== supervisionId ? resolveConversation.error?.message : undefined}
 							/>
 							{supervisionId !== null && (
-								<aside aria-label={previewing ? "Просмотр диалога" : "Наблюдение за диалогом"} className="chat-observation-panel absolute inset-0 z-30 flex min-h-0 min-w-0 flex-col border-l border-border bg-surface shadow-xl xl:static xl:w-[45%] xl:min-w-[460px] xl:shrink-0 xl:shadow-none">
+								<aside aria-label={previewing ? t("Просмотр диалога") : t("Наблюдение за диалогом")} className="chat-observation-panel absolute inset-0 z-30 flex min-h-0 min-w-0 flex-col border-l border-border bg-surface shadow-xl xl:static xl:w-[45%] xl:min-w-[460px] xl:shrink-0 xl:shadow-none">
 									<ObservationHeader key={`${supervisionId}-${previewing}`} preview={previewing} watching={!previewing && watched.has(supervisionId)} watchPending={changeWatch.isPending}
 										onStop={() => changeWatch.mutate({ id: supervisionId, enabled: false })}
 										onClose={closeObservation} />
@@ -1046,7 +1046,7 @@ function ResizeHandle({ label, value, min, max, onResize, fromEnd = false, horiz
 			aria-valuemax={max}
 			aria-valuenow={Math.round(value)}
 			tabIndex={0}
-			title={horizontal ? "Перетащите вверх или вниз. Двойной щелчок возвращает автоматическую высоту." : undefined}
+			title={horizontal ? t("Перетащите вверх или вниз. Двойной щелчок возвращает автоматическую высоту.") : undefined}
 			onKeyDown={(event) => {
 				if (event.key === "Enter" && onReset) {
 					event.preventDefault();
@@ -1101,17 +1101,17 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 }) {
 	const profile = useChatPopover<HTMLElement>(profileOpen, onToggleProfile);
 	const items: Array<{ id: WorkspaceSection; label: string; icon: typeof MessagesSquare }> = [
-		{ id: "inbox", label: "Диалоги", icon: MessagesSquare },
-		{ id: "activity", label: "Активность", icon: Activity },
-		{ id: "team", label: "Команда", icon: UsersRound },
-		{ id: "archive", label: "Архив", icon: Archive },
+		{ id: "inbox", label: t("Диалоги"), icon: MessagesSquare },
+		{ id: "activity", label: t("Активность"), icon: Activity },
+		{ id: "team", label: t("Команда"), icon: UsersRound },
+		{ id: "archive", label: t("Архив"), icon: Archive },
 	];
-	if (canBrowseContacts) items.push({ id: "contacts", label: "Контакты", icon: ContactRound });
-	if (canSupervise) items.push({ id: "supervisor", label: "Руководитель", icon: Headphones });
-	if (canOpenChatSettings) items.push({ id: "settings", label: "Настройки чатов", icon: Settings2 });
+	if (canBrowseContacts) items.push({ id: "contacts", label: t("Контакты"), icon: ContactRound });
+	if (canSupervise) items.push({ id: "supervisor", label: t("Руководитель"), icon: Headphones });
+	if (canOpenChatSettings) items.push({ id: "settings", label: t("Настройки чатов"), icon: Settings2 });
 	return (
 		<aside ref={profile} data-compact={collapsed} className="chat-rail relative z-40 flex shrink-0 flex-col items-center border-r border-border py-2 transition-[width] duration-200 md:py-3">
-			<nav aria-label="Рабочие разделы чатов" className="flex w-full flex-col gap-1 px-1.5 md:px-2">
+			<nav aria-label={t("Рабочие разделы чатов")} className="flex w-full flex-col gap-1 px-1.5 md:px-2">
 				{items.map(({ id, label, icon: Icon }) => (
 					<button key={id} type="button" title={label} aria-label={label} aria-current={activeSection === id ? "page" : undefined} onClick={() => { if (profileOpen) onToggleProfile(); onSelect(id); }} className={`flex h-10 w-full items-center gap-2.5 rounded-lg text-left text-xs font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground ${collapsed ? "justify-center" : "px-2.5"}`}>
 						<Icon size={16} className="shrink-0" />
@@ -1120,33 +1120,33 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 				))}
 			</nav>
 			<div className="mt-auto w-full">
-			<button type="button" aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"} title={collapsed ? "Развернуть меню" : "Свернуть меню"} onClick={onToggleCollapsed} className="chat-rail-toggle mb-1 ml-auto mr-2 grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-elevated">
+			<button type="button" aria-label={collapsed ? t("Развернуть меню") : t("Свернуть меню")} title={collapsed ? t("Развернуть меню") : t("Свернуть меню")} onClick={onToggleCollapsed} className="chat-rail-toggle mb-1 ml-auto mr-2 grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-elevated">
 				{collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
 			</button>
 			<div className={`chat-rail-footer flex w-full items-center gap-2 border-t border-border px-2 pt-2 ${collapsed ? "justify-center" : ""}`}>
-				<button type="button" title="Профиль агента" aria-label="Профиль агента" aria-expanded={profileOpen} onClick={onToggleProfile} className="relative grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-xs font-semibold hover:border-accent/60">
+				<button type="button" title={t("Профиль агента")} aria-label={t("Профиль агента")} aria-expanded={profileOpen} onClick={onToggleProfile} className="relative grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-xs font-semibold hover:border-accent/60">
 					<ChatAvatar name={profileAgent?.available_name || profileAgent?.name || userEmail} src={profileAgent?.thumbnail} />
 					<span className={`absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-surface ${accepting ? "bg-emerald-400" : "bg-muted"}`} />
 				</button>
-				{!collapsed && <button type="button" onClick={onToggleProfile} className="chat-rail-copy min-w-0 flex-1 text-left"><span className="block truncate text-xs font-medium">{profileAgent?.available_name || profileAgent?.name || userEmail.split("@")[0] || "Агент"}</span><span className="block truncate text-[11px] text-muted">{handoffPending ? "Передача чатов…" : acceptingPending ? "Загружаем статус…" : accepting ? "Принимаю чаты" : "Приём выключен"}</span></button>}
+				{!collapsed && <button type="button" onClick={onToggleProfile} className="chat-rail-copy min-w-0 flex-1 text-left"><span className="block truncate text-xs font-medium">{profileAgent?.available_name || profileAgent?.name || userEmail.split("@")[0] || t("Агент")}</span><span className="block truncate text-[11px] text-muted">{handoffPending ? t("Передача чатов…") : acceptingPending ? t("Загружаем статус…") : accepting ? t("Принимаю чаты") : t("Приём выключен")}</span></button>}
 			</div>
 			</div>
 			{profileOpen && (
 				<div className="chat-rail-profile supportos-scroll absolute bottom-2 left-[calc(100%+8px)] z-50 w-64 overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-xl">
 					<div className="border-b border-border px-3 py-2.5">
-						<div className="text-xs font-semibold">Настройки агента</div>
-						<div className="mt-1 truncate text-[11px] text-muted">{userEmail || "Аккаунт SupportOS"}</div>
-						{accessRole && <div className="mt-1 text-[10px] font-medium text-accent">Роль SupportOS · {({ support: "Support", shift: "Shift", qc: "QC", admin: "Admin", creator: "Creator" })[accessRole]}</div>}
+						<div className="text-xs font-semibold">{t("Настройки агента")}</div>
+						<div className="mt-1 truncate text-[11px] text-muted">{userEmail || t("Аккаунт SupportOS")}</div>
+						{accessRole && <div className="mt-1 text-[10px] font-medium text-accent">{t("Роль SupportOS ·")} {({ support: "Support", shift: "Shift", qc: "QC", admin: "Admin", creator: "Creator" })[accessRole]}</div>}
 					</div>
-					<button type="button" role="switch" aria-label="Приём чатов" aria-checked={accepting} disabled={acceptingPending || handoffPending} onClick={onAccept} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left hover:bg-surface-elevated disabled:opacity-50">
-						<span><span className="block text-xs font-medium">Приём чатов</span><span className="mt-0.5 block text-[10px] text-muted">{handoffPending ? "Передаём активные чаты после обрыва связи" : accepting ? "Вы в очереди распределения" : "Новые диалоги не назначаются"}</span></span>
+					<button type="button" role="switch" aria-label={t("Приём чатов")} aria-checked={accepting} disabled={acceptingPending || handoffPending} onClick={onAccept} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left hover:bg-surface-elevated disabled:opacity-50">
+						<span><span className="block text-xs font-medium">{t("Приём чатов")}</span><span className="mt-0.5 block text-[10px] text-muted">{handoffPending ? t("Передаём активные чаты после обрыва связи") : accepting ? t("Вы в очереди распределения") : t("Новые диалоги не назначаются")}</span></span>
 						<span className={`h-5 w-9 rounded-full p-0.5 transition ${accepting ? "bg-emerald-500" : "bg-surface-elevated"}`}><span className={`block size-4 rounded-full bg-white transition ${accepting ? "translate-x-4" : ""}`} /></span>
 					</button>
 					<button type="button" onClick={() => window.dispatchEvent(new Event(openNotificationCenterEvent))} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated">
-						<Bell size={15} aria-hidden="true" /> Уведомления
+						<Bell size={15} aria-hidden="true" /> {t("Уведомления")}
 					</button>
-					<button type="button" onClick={onEditProfile} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated"><UserRound size={15} /> {hasVipProfiles ? "VIP-профили" : "Имя и фото в чате"}</button>
-					<Link to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-3 text-xs text-muted hover:bg-surface-elevated hover:text-foreground"><Settings2 size={15} /> Личные настройки SupportOS</Link>
+					<button type="button" onClick={onEditProfile} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated"><UserRound size={15} /> {hasVipProfiles ? t("VIP-профили") : t("Имя и фото в чате")}</button>
+					<Link to="/settings" className="flex items-center gap-2.5 rounded-lg px-3 py-3 text-xs text-muted hover:bg-surface-elevated hover:text-foreground"><Settings2 size={15} /> {t("Личные настройки SupportOS")}</Link>
 				</div>
 			)}
 		</aside>
@@ -1182,10 +1182,10 @@ function ConversationRow({
 }) {
 	const sender = conversation.meta?.sender;
 	const last = conversation.last_non_activity_message;
-	const name = sender?.name || sender?.email || `Диалог #${conversation.id}`;
+	const name = sender?.name || sender?.email || t("Диалог #{id}", { id: conversation.id });
 	const loginValue = sender?.custom_attributes?.player_login ?? sender?.custom_attributes?.login ?? conversation.custom_attributes?.player_login ?? conversation.custom_attributes?.login ?? sender?.identifier;
 	const login = (typeof loginValue === "string" || typeof loginValue === "number") && String(loginValue).trim() !== name ? String(loginValue).trim() : "";
-	const source = conversation.meta?.inbox?.name ?? project?.name ?? (conversation.inbox_id ? `Источник #${conversation.inbox_id}` : "Входящие");
+	const source = conversation.meta?.inbox?.name ?? project?.name ?? (conversation.inbox_id ? t("Источник #{inbox_id}", { inbox_id: conversation.inbox_id }) : t("Входящие"));
 	const tags = tagsForProject(conversation.labels ?? [], projectTagScope(project, source));
 	const receivedAt = conversation.created_at ?? last?.created_at;
 	const timestamp = archived ? conversation.updated_at || last?.created_at || receivedAt : receivedAt ?? conversation.updated_at;
@@ -1193,35 +1193,35 @@ function ConversationRow({
 	const waitingSince = archived ? undefined : conversationWaitingSince(conversation);
 	return (
 		<div data-active={active} data-opened={opened} data-checked={checked} className="chat-list-row">
-			{onCheck && <input type="checkbox" checked={checked} disabled={checkBusy} aria-label={`Выбрать диалог #${conversation.id}`}
+			{onCheck && <input type="checkbox" checked={checked} disabled={checkBusy} aria-label={t("Выбрать диалог #{id}", { id: conversation.id })}
 				className="chat-batch-check" onChange={(event) => onCheck(event.target.checked)} />}
 			<button type="button" aria-pressed={active} onClick={onClick} className="chat-list-item">
 				<span className="chat-avatar" data-tone={conversation.id % 4} aria-hidden="true">{initials(name)}</span>
 				<span className="chat-list-main">
 					<span className="chat-list-line">
 						<span className="chat-list-project truncate" title={source}>{source}</span>
-						{Number.isFinite(displayTime) && displayTime > 0 && <time className="chat-list-time" title={`${archived ? "Обновлён" : "Поступил"} ${new Date(displayTime).toLocaleString("ru-RU")}`}>{archived ? archiveListDate.format(displayTime) : dateLabel(timestamp)}</time>}
+						{Number.isFinite(displayTime) && displayTime > 0 && <time className="chat-list-time" title={`${archived ? t("Обновлён") : t("Поступил")} ${new Date(displayTime).toLocaleString(localeTag())}`}>{archived ? archiveListDate.format(displayTime) : dateLabel(timestamp)}</time>}
 					</span>
 					<span className="chat-list-line">
 						<span className="chat-list-player truncate" title={name}>{name}</span>
 						{waitingSince ? <WaitingTime timestamp={waitingSince} firstReply={firstReplyPending(conversation, waitingSince)} className="chat-list-time chat-text-warning" /> : <span className="chat-list-number">#{conversation.id}</span>}
 					</span>
-					{login && <span className="chat-list-meta truncate" title={`Логин игрока ${login}`}>Логин · {login}</span>}
+					{login && <span className="chat-list-meta truncate" title={t("Логин игрока {login}", { login })}>{t("Логин ·")} {login}</span>}
 					{archived && sender?.email && sender.email !== name && <span className="chat-list-meta truncate" title={sender.email}>{sender.email}</span>}
 					{archived && <span className="chat-list-meta truncate">
 						{conversationStatusLabels[conversation.status]}
 						{conversation.meta?.assignee?.name ? ` · ${conversation.meta.assignee.name}` : ""}
 					</span>}
-					<span className="chat-list-preview truncate">{last?.content?.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ") || "Новое обращение"}</span>
+					<span className="chat-list-preview truncate">{last?.content?.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ") || t("Новое обращение")}</span>
 					{tags.length > 0 && <span className="chat-list-tags">
 						{tags.slice(0, 2).map((tag) => <span className="chat-context-tag truncate" title={tag} key={tag}>{tag}</span>)}
 						{tags.length > 2 && <span className="shrink-0 text-muted" title={tags.slice(2).join(", ")}>+{tags.length - 2}</span>}
 					</span>}
 				</span>
 			</button>
-			{onTake && <button type="button" onClick={onTake} disabled={takeDisabled} title="Взять в работу"
-				aria-label={`Взять в работу диалог #${conversation.id}`} className="chat-list-take">
-				<ArrowDownToLine size={13} aria-hidden="true" /> {taking ? "Берём…" : "Взять"}
+			{onTake && <button type="button" onClick={onTake} disabled={takeDisabled} title={t("Взять в работу")}
+				aria-label={t("Взять в работу диалог #{id}", { id: conversation.id })} className="chat-list-take">
+				<ArrowDownToLine size={13} aria-hidden="true" /> {taking ? t("Берём…") : t("Взять")}
 			</button>}
 		</div>
 	);
@@ -1613,7 +1613,7 @@ function ConversationPane({
 			}
 			setHasOlderMessages(page.length >= 20 && unseen.length > 0);
 		} catch (error) {
-			setOlderMessagesError(error instanceof Error ? error.message : "Не удалось загрузить историю");
+			setOlderMessagesError(error instanceof Error ? error.message : t("Не удалось загрузить историю"));
 		} finally {
 			olderMessagesRequest.current = false;
 			setLoadingOlderMessages(false);
@@ -1637,7 +1637,7 @@ function ConversationPane({
 		mutationFn: async (message: { id: number; mode: ComposerMode; draft: MessageDraft; replyLanguage: string; nativeTranslation: boolean; vipAgentId?: number }) => {
 			const isNote = message.mode === "note";
 			if (supervising || (isNote ? !canNote : !canWrite))
-				throw new Error("Отправка в этом режиме недоступна");
+				throw new Error(t("Отправка в этом режиме недоступна"));
 			const original = message.draft.text.trim();
 			const [content, attachments] = await Promise.all([
 				message.replyLanguage !== "off" && !message.nativeTranslation && original && conversation
@@ -1677,11 +1677,11 @@ function ConversationPane({
 		const next = [...selectedFiles, ...Array.from(files)];
 		const totalSize = next.reduce((sum, file) => sum + file.size, 0);
 		if (next.length > 5) {
-			setAttachmentError("Можно прикрепить не более 5 файлов");
+			setAttachmentError(t("Можно прикрепить не более 5 файлов"));
 			return;
 		}
 		if (totalSize > 2_800_000) {
-			setAttachmentError("Общий размер вложений не должен превышать 2,8 МБ");
+			setAttachmentError(t("Общий размер вложений не должен превышать 2,8 МБ"));
 			return;
 		}
 		updateDraft({ files: next });
@@ -1883,13 +1883,13 @@ function ConversationPane({
 				<div className="chat-empty-icon">
 					<MessageSquareText size={23} />
 				</div>
-				<h2 className="mt-4 text-sm font-semibold">{readOnly ? "Выберите диалог в архиве" : "Выберите диалог"}</h2>
+				<h2 className="mt-4 text-sm font-semibold">{readOnly ? t("Выберите диалог в архиве") : t("Выберите диалог")}</h2>
 				<button
 					type="button"
 					onClick={onChoose}
 					className="mt-4 inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-elevated"
 				>
-					<Plus size={14} /> Показать список диалогов
+					<Plus size={14} /> {t("Показать список диалогов")}
 				</button>
 			</div>
 		);
@@ -1897,9 +1897,9 @@ function ConversationPane({
 		<div className="relative grid flex-1 place-items-center p-6 text-center text-sm text-muted">
 			{listControl && <div className="absolute top-2 left-2">{listControl}</div>}
 			{addControl && <div className="absolute top-2 right-12">{addControl}</div>}
-			{!docked && <button type="button" className="chat-window-control absolute top-2 right-2" aria-label="Закрыть диалог" onClick={onClose}><X size={15} /></button>}
-			<div><p role={query.isError ? "alert" : "status"}>{query.error?.message ?? (query.isLoading ? "Загружаем диалог…" : "Диалог недоступен")}</p>
-				{query.isError && <button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs">Повторить</button>}
+			{!docked && <button type="button" className="chat-window-control absolute top-2 right-2" aria-label={t("Закрыть диалог")} onClick={onClose}><X size={15} /></button>}
+			<div><p role={query.isError ? "alert" : "status"}>{query.error?.message ?? (query.isLoading ? t("Загружаем диалог…") : t("Диалог недоступен"))}</p>
+				{query.isError && <button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs">{t("Повторить")}</button>}
 			</div>
 		</div>
 	);
@@ -1990,7 +1990,7 @@ function ConversationPane({
 						</div>
 						<div className="min-w-0">
 							<h2 ref={viewTitle} tabIndex={readOnly && !docked ? -1 : undefined} className="truncate text-sm font-semibold" title={sender?.name}>
-								{sender?.name || sender?.email || `Диалог #${id}`}
+								{sender?.name || sender?.email || t("Диалог #{id}", { id })}
 							</h2>
 							<p className="flex min-w-0 flex-wrap items-center gap-x-2 text-[11px] text-muted">
 								<span className="min-w-0 truncate">
@@ -2000,7 +2000,7 @@ function ConversationPane({
 								{waitingSince ? <WaitingTime timestamp={waitingSince} firstReply={firstReplyPending(conversation, waitingSince)} className="shrink-0 whitespace-nowrap chat-text-warning" /> : null}
 							</p>
 							{(supervising || readOnly || inactive) && <p className="truncate text-[11px] text-muted" title={conversation.meta?.assignee?.name}>
-								{conversation.meta?.assignee?.name ? `Агент · ${conversation.meta.assignee.name}` : coachRecipient ? "Назначенный агент" : "Агент не назначен"}
+								{conversation.meta?.assignee?.name ? t("Агент · {name}", { name: conversation.meta.assignee.name }) : coachRecipient ? t("Назначенный агент") : t("Агент не назначен")}
 							</p>}
 						</div>
 					</div>
@@ -2010,62 +2010,62 @@ function ConversationPane({
 							ref={playerToggle}
 							type="button"
 							onClick={() => toggleContext("player")}
-							title="Карточка игрока"
-							aria-label="Карточка игрока"
+							title={t("Карточка игрока")}
+							aria-label={t("Карточка игрока")}
 							aria-expanded={showCustomer && contextVisible}
 							className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated"
 						>
 							<UserRound size={14} />
 						</button>
-						{canWrite && <button ref={actionsToggle} type="button" aria-label="Действия с диалогом" title="Действия с диалогом" aria-expanded={contextTab === "actions" && contextVisible}
+						{canWrite && <button ref={actionsToggle} type="button" aria-label={t("Действия с диалогом")} title={t("Действия с диалогом")} aria-expanded={contextTab === "actions" && contextVisible}
 							onClick={() => toggleContext("actions")} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated">
 							<Settings2 size={15} />
 						</button>}
-						<button type="button" aria-label="Создать тикет" title="Создать тикет для команды (Alt+K)" aria-haspopup="dialog"
+						<button type="button" aria-label={t("Создать тикет")} title={t("Создать тикет для команды (Alt+K)")} aria-haspopup="dialog"
 							onClick={() => setTicketOpen(true)} className={statusAction}>
 							<TicketIcon size={14} aria-hidden="true" />
-							<span>Тикет</span>
+							<span>{t("Тикет")}</span>
 						</button>
-						{canTransfer && <button type="button" aria-label="Передать чат" title="Передать чат" aria-haspopup="dialog"
+						{canTransfer && <button type="button" aria-label={t("Передать чат")} title={t("Передать чат")} aria-haspopup="dialog"
 							onClick={() => setTransferOpen(true)} className={statusAction}>
 							<UserRoundPlus size={14} aria-hidden="true" />
-							<span>Передать</span>
+							<span>{t("Передать")}</span>
 						</button>}
 						{canResolve && <button
 							type="button"
-							title="Завершить диалог"
-							aria-label="Завершить диалог"
+							title={t("Завершить диалог")}
+							aria-label={t("Завершить диалог")}
 							disabled={resolveObserved?.pending ?? status.isPending}
 							onClick={resolveObserved?.resolve ?? (() => resolveChat())}
 							className={statusAction}
 						>
 							<CheckCheck size={14} aria-hidden="true" />
-							<span>Завершить</span>
+							<span>{t("Завершить")}</span>
 						</button>}
 						{canChangeStatus && inactive && <button
 							type="button"
-							title="Открыть снова"
-							aria-label="Открыть снова"
+							title={t("Открыть снова")}
+							aria-label={t("Открыть снова")}
 							disabled={status.isPending}
 							onClick={() => status.mutate({ status: "open" })}
 							className={statusAction}
 						>
 							<RefreshCw size={14} aria-hidden="true" />
-							<span>Открыть снова</span>
+							<span>{t("Открыть снова")}</span>
 						</button>}
 						{canChangeStatus && !inactive && onOpenWorking && <button type="button" className={statusAction}
-							aria-label="Перейти к работе с диалогом" title="Перейти к работе с диалогом"
+							aria-label={t("Перейти к работе с диалогом")} title={t("Перейти к работе с диалогом")}
 							onClick={() => onOpenWorking(id, conversationTitle)}>
-							<MessageSquareText size={14} aria-hidden="true" /><span>К диалогу</span>
+							<MessageSquareText size={14} aria-hidden="true" /><span>{t("К диалогу")}</span>
 						</button>}
 						{onExpand && <button type="button" className="chat-window-control"
-							aria-label={expanded ? "Вернуть сетку чатов" : "Развернуть чат"} title={expanded ? "Вернуть сетку чатов" : "Развернуть чат"} onClick={onExpand}>
+							aria-label={expanded ? t("Вернуть сетку чатов") : t("Развернуть чат")} title={expanded ? t("Вернуть сетку чатов") : t("Развернуть чат")} onClick={onExpand}>
 							{expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
 						</button>}
 						{!docked && <button
 							type="button"
-							title="Закрыть окно чата"
-							aria-label="Закрыть диалог"
+							title={t("Закрыть окно чата")}
+							aria-label={t("Закрыть диалог")}
 							onClick={onClose}
 							className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-elevated"
 						>
@@ -2073,23 +2073,23 @@ function ConversationPane({
 						</button>}
 					</div>
 				</header>
-				{(conversation.priority || tags.length > 0 || canWrite) && <section className="chat-thread-meta flex min-h-8 shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-3 py-1.5" aria-label="Метки диалога">
-					{conversation.priority && <span className="rounded-md border border-border px-2 py-1 text-[11px] text-muted">Приоритет · {conversationPriorityLabels[conversation.priority]}</span>}
+				{(conversation.priority || tags.length > 0 || canWrite) && <section className="chat-thread-meta flex min-h-8 shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-3 py-1.5" aria-label={t("Метки диалога")}>
+					{conversation.priority && <span className="rounded-md border border-border px-2 py-1 text-[11px] text-muted">{t("Приоритет ·")} {conversationPriorityLabels[conversation.priority]}</span>}
 					{tags.map((tag) => <span key={tag} className="chat-context-tag break-all">{tag}</span>)}
 					{canWrite && <button type="button" onClick={() => {
 						setContextOpener("actions");
 						closeBinds();
 						setTagPickerRequest((request) => request + 1);
 						setContextTab("actions");
-					}} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-surface-elevated"><Tag size={12} /> Теги диалога</button>}
+					}} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-surface-elevated"><Tag size={12} /> {t("Теги диалога")}</button>}
 				</section>}
 				{showTagReminder && !resolveObserved && conversation.status !== "resolved" && (
 					<div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs">
 						<Tag size={13} aria-hidden="true" className="chat-text-warning" />
 						<span className="min-w-0 flex-1">
 							{(conversation.labels ?? []).length
-								? "Проставьте теги перед закрытием: сейчас на чате только теги бота."
-								: "Проставьте теги перед закрытием: у чата нет тегов."}
+								? t("Проставьте теги перед закрытием: сейчас на чате только теги бота.")
+								: t("Проставьте теги перед закрытием: у чата нет тегов.")}
 						</span>
 						<button type="button" onClick={() => {
 							setTagReminder(false);
@@ -2097,8 +2097,8 @@ function ConversationPane({
 							closeBinds();
 							setTagPickerRequest((request) => request + 1);
 							setContextTab("actions");
-						}} className="rounded-md border border-border px-2 py-1 font-medium hover:bg-surface-elevated">Поставить теги</button>
-						<button type="button" disabled={status.isPending} onClick={() => resolveChat(true)} className="rounded-md px-2 py-1 text-muted hover:bg-surface-elevated">Завершить без тегов</button>
+						}} className="rounded-md border border-border px-2 py-1 font-medium hover:bg-surface-elevated">{t("Поставить теги")}</button>
+						<button type="button" disabled={status.isPending} onClick={() => resolveChat(true)} className="rounded-md px-2 py-1 text-muted hover:bg-surface-elevated">{t("Завершить без тегов")}</button>
 					</div>
 				)}
 				{editError && contextTab !== "actions" && (
@@ -2109,15 +2109,15 @@ function ConversationPane({
 				{showCoachingTabs && <CoachingThreadTabs count={coachingNotes?.length ?? 0} privateOnly={privateOnly} onChange={changeThreadView} />}
 				{latestMessagesQuery.isError && messages.length > 0 && !privateOnly && (
 					<p role="status" className="flex flex-wrap items-center justify-between gap-1 border-b border-border px-3 py-1.5 text-xs text-muted">
-						Не удалось обновить сообщения
-						<button type="button" className="font-medium text-accent" onClick={() => void latestMessagesQuery.refetch()}>Повторить</button>
+						{t("Не удалось обновить сообщения")}
+						<button type="button" className="font-medium text-accent" onClick={() => void latestMessagesQuery.refetch()}>{t("Повторить")}</button>
 					</p>
 				)}
 				<div className="relative min-h-0 flex-1">
 				<div
 					ref={messageViewport}
 					role="log"
-					aria-label={privateOnly ? "Подсказки в диалоге" : "Переписка"}
+					aria-label={privateOnly ? t("Подсказки в диалоге") : t("Переписка")}
 					aria-relevant="additions"
 					onScroll={(event) => {
 						const viewport = event.currentTarget;
@@ -2136,7 +2136,7 @@ function ConversationPane({
 								className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-muted shadow-sm hover:text-foreground disabled:opacity-60"
 							>
 								{loadingOlderMessages ? <LoaderCircle size={12} className="animate-spin" /> : null}
-								{loadingOlderMessages ? "Загружаем историю…" : "Загрузить более ранние сообщения"}
+								{loadingOlderMessages ? t("Загружаем историю…") : t("Загрузить более ранние сообщения")}
 							</button>
 						</div>
 					)}
@@ -2148,18 +2148,18 @@ function ConversationPane({
 					{(privateOnly ? coaching.isLoading : latestMessagesQuery.isLoading && !visibleTimeline.length) ? (
 						<div className="flex h-full items-center justify-center text-sm text-muted">
 							<LoaderCircle className="mr-2 animate-spin" size={16} />
-							{privateOnly ? "Загружаем подсказки…" : "Загружаем переписку…"}
+							{privateOnly ? t("Загружаем подсказки…") : t("Загружаем переписку…")}
 						</div>
 					) : (privateOnly ? coaching.isError : latestMessagesQuery.isError) && !visibleTimeline.length ? (
 						<div role="alert" className="m-auto space-y-2 rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-center text-sm chat-text-danger">
-							<p>{privateOnly ? "Не удалось загрузить подсказки" : "Не удалось загрузить переписку"}</p>
+							<p>{privateOnly ? t("Не удалось загрузить подсказки") : t("Не удалось загрузить переписку")}</p>
 							<button type="button" onClick={() => void (privateOnly ? coaching.refetch() : latestMessagesQuery.refetch())}
-								className="rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-elevated">Повторить</button>
+								className="rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-elevated">{t("Повторить")}</button>
 						</div>
 					) : visibleTimeline.length === 0 ? (
 						<div className="m-auto flex flex-col items-center gap-2 px-3 text-center text-sm text-muted">
 							{privateOnly ? <LockKeyhole size={19} className="chat-text-hint" /> : <MessageSquareText size={19} />}
-							{privateOnly ? "Подсказок пока нет" : "Сообщений пока нет"}
+							{privateOnly ? t("Подсказок пока нет") : t("Сообщений пока нет")}
 						</div>
 					) : (
 						<div className="mt-auto flex w-full shrink-0 flex-col gap-3 px-1 sm:px-3">
@@ -2181,7 +2181,7 @@ function ConversationPane({
 					followMessages.current = true;
 					setShowLatest(false);
 				}} className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-2 text-xs text-foreground shadow-sm hover:bg-surface-elevated">
-					<ChevronDown size={14} /> К последним сообщениям
+					<ChevronDown size={14} /> {t("К последним сообщениям")}
 				</button>}
 				</div>
 				{supervising ? (
@@ -2193,24 +2193,24 @@ function ConversationPane({
 				) : privateOnly ? (
 					<footer className="chat-thread-composer shrink-0 border-t border-border p-2.5">
 						<button type="button" className="chat-observation-action" onClick={() => changeThreadView(false)}>
-							<MessageSquareText size={14} /> Вернуться к переписке
+							<MessageSquareText size={14} /> {t("Вернуться к переписке")}
 						</button>
 					</footer>
 				) : (canWrite || canNote) ? <footer data-note={sendAsNote} data-collapsed={!editorExpanded} className="chat-thread-composer relative shrink-0 border-t border-border px-2.5 py-2">
-					{editorExpanded && onEditorResize && <ResizeHandle label="Изменить высоту поля сообщения" controls={editorId}
+					{editorExpanded && onEditorResize && <ResizeHandle label={t("Изменить высоту поля сообщения")} controls={editorId}
 						value={displayedEditorHeight} min={minEditorHeight} max={editorLimit} horizontal fromEnd
 						onResize={onEditorResize} onReset={() => onEditorResize(null)} />}
 					<div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
 							<fieldset className="chat-operator-composer flex w-fit max-w-full min-w-0 flex-wrap items-center gap-0.5 rounded-lg border border-border p-0.5">
-								<legend className="sr-only">Кому отправить сообщение</legend>
+								<legend className="sr-only">{t("Кому отправить сообщение")}</legend>
 								{canWrite && <button type="button" disabled={send.isPending} aria-pressed={!sendAsNote} onClick={() => changeComposer("reply")}
-									className="rounded-md px-2 py-1 text-[11px] font-medium text-muted hover:text-foreground">Ответ игроку</button>}
-								{canNote && <button type="button" disabled={send.isPending} aria-label="Заметка команде" aria-pressed={sendAsNote} data-private={sendAsNote} onClick={() => changeComposer("note")}
+									className="rounded-md px-2 py-1 text-[11px] font-medium text-muted hover:text-foreground">{t("Ответ игроку")}</button>}
+								{canNote && <button type="button" disabled={send.isPending} aria-label={t("Заметка команде")} aria-pressed={sendAsNote} data-private={sendAsNote} onClick={() => changeComposer("note")}
 									className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted hover:text-foreground">
-									<LockKeyhole size={11} /> <span>Заметка<span className="chat-note-caption"> команде</span></span>
+									<LockKeyhole size={11} /> <span>{t("Заметка")}<span className="chat-note-caption"> {t("команде")}</span></span>
 								</button>}
 							</fieldset>
-						<button type="button" aria-label={editorExpanded ? "Свернуть редактор" : "Развернуть редактор"} aria-expanded={editorExpanded} title={editorExpanded ? "Свернуть редактор" : "Развернуть редактор"} onClick={() => { closeBinds(); setEditorExpanded(!editorExpanded); }} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-elevated">
+						<button type="button" aria-label={editorExpanded ? t("Свернуть редактор") : t("Развернуть редактор")} aria-expanded={editorExpanded} title={editorExpanded ? t("Свернуть редактор") : t("Развернуть редактор")} onClick={() => { closeBinds(); setEditorExpanded(!editorExpanded); }} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-elevated">
 							<ChevronDown size={16} className={editorExpanded ? "" : "rotate-180"} />
 						</button>
 					</div>
@@ -2223,8 +2223,8 @@ function ConversationPane({
 								<div key={`${file.name}-${file.lastModified}-${index}`} className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs">
 									<FileText size={13} className="shrink-0 text-accent" />
 									<span className="max-w-56 truncate">{file.name}</span>
-									<span className="shrink-0 text-muted">{(file.size / 1024).toFixed(0)} КБ</span>
-									<button type="button" aria-label={`Удалить файл ${file.name}`} onClick={() => { updateDraft({ files: selectedFiles.filter((_, fileIndex) => fileIndex !== index) }); setAttachmentError(""); }} className="text-muted hover:text-foreground"><X size={13} /></button>
+									<span className="shrink-0 text-muted">{(file.size / 1024).toFixed(0)} {t("КБ")}</span>
+									<button type="button" aria-label={t("Удалить файл {name}", { name: file.name })} onClick={() => { updateDraft({ files: selectedFiles.filter((_, fileIndex) => fileIndex !== index) }); setAttachmentError(""); }} className="text-muted hover:text-foreground"><X size={13} /></button>
 								</div>
 							))}
 						</div>
@@ -2232,7 +2232,7 @@ function ConversationPane({
 					<textarea
 						ref={editor}
 						id={editorId}
-						aria-label={sendAsNote ? "Заметка команде" : "Ответ игроку"}
+						aria-label={sendAsNote ? t("Заметка команде") : t("Ответ игроку")}
 						aria-controls={slash ? bindOptionsId : undefined}
 						aria-activedescendant={slash && selectedBind ? `${bindOptionsId}-${selectedBindIndex}` : undefined}
 						value={text}
@@ -2241,8 +2241,8 @@ function ConversationPane({
 						onPointerDown={() => { if (slash) setSlash(null); }}
 						placeholder={
 							sendAsNote
-								? "Заметка видна только команде…"
-								: "Напишите ответ игроку или введите /"
+								? t("Заметка видна только команде…")
+								: t("Напишите ответ игроку или введите /")
 						}
 						rows={1}
 						style={{ minHeight: minEditorHeight, height: editorHeight === null ? undefined : displayedEditorHeight, maxHeight: editorHeight === null ? Math.min(editorLimit, tiled ? 68 : 144) : editorLimit }}
@@ -2251,29 +2251,29 @@ function ConversationPane({
 					/>
 					<div className="mt-2 flex flex-wrap items-center justify-between gap-2">
 						<div className="flex flex-wrap items-center gap-1.5">
-							<button type="button" title="Прикрепить файл" aria-label="Прикрепить файл" onClick={() => fileInput.current?.click()} disabled={send.isPending || selectedFiles.length >= 5} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated hover:text-foreground disabled:opacity-50"><Paperclip size={14} /></button>
+							<button type="button" title={t("Прикрепить файл")} aria-label={t("Прикрепить файл")} onClick={() => fileInput.current?.click()} disabled={send.isPending || selectedFiles.length >= 5} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated hover:text-foreground disabled:opacity-50"><Paperclip size={14} /></button>
 							{!sendAsNote && needsVipChoice && <button type="button" aria-haspopup="dialog"
 								onClick={() => setDismissedIdentityChat(undefined)}
 								className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2 text-xs hover:bg-surface-elevated">
-								<UserRound size={14} aria-hidden="true" /> Выбрать профиль
+								<UserRound size={14} aria-hidden="true" /> {t("Выбрать профиль")}
 							</button>}
 							{!sendAsNote && chatIdentity.data?.identity && <span className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
 								<UserRound size={14} aria-hidden="true" />
-								<span className="max-w-44 truncate">{chatIdentity.data.identity.name ?? vipIdentity?.name ?? (selectedVipId == null ? "Основной профиль" : "VIP-профиль недоступен")}</span>
+								<span className="max-w-44 truncate">{chatIdentity.data.identity.name ?? vipIdentity?.name ?? (selectedVipId == null ? t("Основной профиль") : t("VIP-профиль недоступен"))}</span>
 							</span>}
-							{!sendAsNote && checkIdentity && chatIdentity.isError && <button type="button" onClick={() => void chatIdentity.refetch()} className="text-xs text-danger">Повторить загрузку профиля</button>}
+							{!sendAsNote && checkIdentity && chatIdentity.isError && <button type="button" onClick={() => void chatIdentity.refetch()} className="text-xs text-danger">{t("Повторить загрузку профиля")}</button>}
 							{!sendAsNote && (canTranslate || canUseNativeTranslation) && <label className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted">
 								<Languages size={14} className="shrink-0" aria-hidden="true" />
-								<select aria-label="Язык ответа" value={replyLanguage} disabled={send.isPending}
+								<select aria-label={t("Язык ответа")} value={replyLanguage} disabled={send.isPending}
 									onChange={(event) => {
 										const selected = event.target.value;
 										if (id != null) onOperatorDraft?.(id, (current) => ({ ...current, replyLanguage: selected }));
 										if (send.isError) send.reset();
 									}}
 									className="min-w-0 max-w-40 bg-surface text-foreground">
-									<option value="auto">Авто · язык игрока</option>
-									<option value="off">Без перевода</option>
-									{canTranslate && <optgroup label="Выбрать язык">
+									<option value="auto">{t("Авто · язык игрока")}</option>
+									<option value="off">{t("Без перевода")}</option>
+									{canTranslate && <optgroup label={t("Выбрать язык")}>
 											{replyLanguages.map((code) => <option key={code} value={code}>{replyLanguageName(code)}</option>)}
 									</optgroup>}
 								</select>
@@ -2282,21 +2282,21 @@ function ConversationPane({
 								<button
 									type="button"
 									onClick={() => { setSlash(null); setBindSearch(""); setShowBinds(!showBinds); }}
-									aria-label="Быстрый бинд"
-									title="Быстрый бинд"
+									aria-label={t("Быстрый бинд")}
+									title={t("Быстрый бинд")}
 									aria-expanded={bindPickerOpen}
 									className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-[11px] font-medium text-muted hover:text-foreground"
 								>
-									<MessageSquareText size={12} /> <span className="chat-binds-caption">Быстрый бинд</span>
+									<MessageSquareText size={12} /> <span className="chat-binds-caption">{t("Быстрый бинд")}</span>
 								</button>
 								{bindPickerOpen && (
 									<div className="chat-popover absolute bottom-full left-2.5 z-30 mb-1 w-[360px] rounded-xl border border-border bg-surface p-2 shadow-xl">
 										{showBinds ? <input
 											value={bindSearch}
 											onChange={(event) => setBindSearch(event.target.value)}
-											placeholder="Найти бинд…"
+											placeholder={t("Найти бинд…")}
 											className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs outline-none focus:border-accent"
-										/> : <p className="px-2 py-1 text-xs font-medium">Быстрые бинды</p>}
+										/> : <p className="px-2 py-1 text-xs font-medium">{t("Быстрые бинды")}</p>}
 										<div className="my-2 flex gap-1">
 											{languages.map((item) => (
 												<button
@@ -2310,7 +2310,7 @@ function ConversationPane({
 											))}
 										</div>
 										{/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the label is only set together with role="listbox" in slash mode. */}
-										<div id={bindOptionsId} role={slash ? "listbox" : undefined} aria-label={slash ? "Быстрые бинды" : undefined} className="max-h-52 overflow-y-auto">
+										<div id={bindOptionsId} role={slash ? "listbox" : undefined} aria-label={slash ? t("Быстрые бинды") : undefined} className="max-h-52 overflow-y-auto">
 											{filteredBinds.length ? (
 												filteredBinds.map((bind, index) => (
 													// biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-selected is only set together with role="option" in slash mode.
@@ -2333,7 +2333,7 @@ function ConversationPane({
 												))
 											) : (
 												<p className="p-3 text-xs text-muted">
-													Бинды не найдены
+													{t("Бинды не найдены")}
 												</p>
 											)}
 										</div>
@@ -2343,18 +2343,18 @@ function ConversationPane({
 						</div>
 						<div className="ml-auto flex items-center gap-2">
 							<span className="chat-send-hint hidden text-[10px] text-muted sm:block">
-								Enter · Shift+Enter — перенос
+								{t("Enter · Shift+Enter — перенос")}
 							</span>
 							<button
 								type="button"
-								aria-label={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
-								title={sendAsNote ? "Отправить заметку команде" : "Отправить игроку"}
+								aria-label={sendAsNote ? t("Отправить заметку команде") : t("Отправить игроку")}
+								title={sendAsNote ? t("Отправить заметку команде") : t("Отправить игроку")}
 								disabled={Boolean(slash) || (!text.trim() && !selectedFiles.length) || send.isPending || (!sendAsNote && vipReplyBlocked)}
 								onClick={submitMessage}
 								className="inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground disabled:opacity-50"
 							>
 								<Send size={13} />
-								<span className="chat-send-caption">{send.isPending ? (send.variables.replyLanguage !== "off" && send.variables.draft.text.trim() ? "Переводим и отправляем…" : "Отправляем…") : sendAsNote ? "Отправить команде" : "Отправить игроку"}</span>
+								<span className="chat-send-caption">{send.isPending ? (send.variables.replyLanguage !== "off" && send.variables.draft.text.trim() ? t("Переводим и отправляем…") : t("Отправляем…")) : sendAsNote ? t("Отправить команде") : t("Отправить игроку")}</span>
 							</button>
 						</div>
 					</div>
@@ -2364,25 +2364,25 @@ function ConversationPane({
 						<p role="alert" className="mt-1 text-xs chat-text-danger">
 							{send.error instanceof Error
 								? send.error.message
-								: "Не удалось отправить"}
+								: t("Не удалось отправить")}
 						</p>
 					)}
 				</footer> : readOnly || inactive ? null : <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted">
-					<span>{canTake ? "Возьмите диалог, чтобы ответить игроку." : "Диалог доступен для просмотра."}</span>
-					{canTake && <button type="button" disabled={takeDisabled || take.isPending} onClick={() => { if (onTake) onTake(id); else take.mutate(); }} className="rounded-md bg-accent px-3 py-2 font-medium text-accent-foreground disabled:opacity-50">Взять в работу</button>}
+					<span>{canTake ? t("Возьмите диалог, чтобы ответить игроку.") : t("Диалог доступен для просмотра.")}</span>
+					{canTake && <button type="button" disabled={takeDisabled || take.isPending} onClick={() => { if (onTake) onTake(id); else take.mutate(); }} className="rounded-md bg-accent px-3 py-2 font-medium text-accent-foreground disabled:opacity-50">{t("Взять в работу")}</button>}
 				</footer>}
 			</div>
 			{visible && contextVisible && (
 				<>
-				<div className="chat-pane-divider chat-thread-customer-resize"><ResizeHandle label="Изменить ширину карточки клиента" value={customerWidth} min={200} max={420} fromEnd onResize={setCustomerWidth} /></div>
-				<aside aria-label={showCustomer ? "Карточка игрока" : "Действия с диалогом"} onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) closeCustomer(); }} style={{ "--chat-context-width": `${customerWidth}px` } as CSSProperties} className="chat-thread-customer supportos-scroll absolute inset-y-0 right-0 z-30 max-w-full shrink-0 overflow-y-auto border-l border-border bg-surface p-3 shadow-xl">
+				<div className="chat-pane-divider chat-thread-customer-resize"><ResizeHandle label={t("Изменить ширину карточки клиента")} value={customerWidth} min={200} max={420} fromEnd onResize={setCustomerWidth} /></div>
+				<aside aria-label={showCustomer ? t("Карточка игрока") : t("Действия с диалогом")} onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) closeCustomer(); }} style={{ "--chat-context-width": `${customerWidth}px` } as CSSProperties} className="chat-thread-customer supportos-scroll absolute inset-y-0 right-0 z-30 max-w-full shrink-0 overflow-y-auto border-l border-border bg-surface p-3 shadow-xl">
 					<div className="sticky top-0 z-10 -mx-3 -mt-3 mb-3 space-y-1.5 border-b border-border bg-surface px-3 py-2">
 					<div className="flex items-center justify-between gap-2">
-						<h3 className="text-sm font-semibold">{showCustomer ? "Карточка игрока" : "Действия с диалогом"}</h3>
+						<h3 className="text-sm font-semibold">{showCustomer ? t("Карточка игрока") : t("Действия с диалогом")}</h3>
 						<button
 							ref={customerClose}
 							type="button"
-							aria-label={showCustomer ? "Закрыть карточку игрока" : "Закрыть действия с диалогом"}
+							aria-label={showCustomer ? t("Закрыть карточку игрока") : t("Закрыть действия с диалогом")}
 							onClick={closeCustomer}
 							className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-elevated hover:text-foreground"
 						>
@@ -2390,9 +2390,9 @@ function ConversationPane({
 						</button>
 					</div>
 					{canWrite && <fieldset className="chat-menu-tabs grid min-w-0 grid-cols-2">
-						<legend className="sr-only">Контекст диалога</legend>
-						<button type="button" aria-pressed={showCustomer} onClick={() => setContextTab("player")}>Игрок</button>
-						<button type="button" aria-pressed={!showCustomer} onClick={() => setContextTab("actions")}>Диалог</button>
+						<legend className="sr-only">{t("Контекст диалога")}</legend>
+						<button type="button" aria-pressed={showCustomer} onClick={() => setContextTab("player")}>{t("Игрок")}</button>
+						<button type="button" aria-pressed={!showCustomer} onClick={() => setContextTab("actions")}>{t("Диалог")}</button>
 					</fieldset>}
 					</div>
 					{!showCustomer && canWrite ? <>
@@ -2406,43 +2406,43 @@ function ConversationPane({
 							{initials(currentContact?.name ?? undefined)}
 						</div>
 						<div className="mt-2 w-full truncate text-sm font-semibold">
-							{currentContact?.name || "Без имени"}
+							{currentContact?.name || t("Без имени")}
 						</div>
 						<div className="w-full truncate text-[11px] text-muted">
-							{currentContact?.email || "Email не указан"}
+							{currentContact?.email || t("Email не указан")}
 						</div>
 					</div>
 					<div className="space-y-3 text-xs">
 						{canWrite && id != null && contact.data && <ChatContactEditor key={contact.data.id} contact={contact.data} conversationId={id} />}
-						<Info label="Логин игрока" value={playerLogin} />
-						<Info label="Общая сумма депозитов" value={totalDeposit} />
-						<Info label="Теги депозитов" value={playerDepositTags.join(" · ")} />
-						{currentContact?.identifier !== playerLogin && <Info label="Идентификатор игрока" value={currentContact?.identifier} />}
-						<Info label="Телефон" value={currentContact?.phone_number} />
-						<Info label="ID контакта" value={String(contactId ?? "")} />
+						<Info label={t("Логин игрока")} value={playerLogin} />
+						<Info label={t("Общая сумма депозитов")} value={totalDeposit} />
+						<Info label={t("Теги депозитов")} value={playerDepositTags.join(" · ")} />
+						{currentContact?.identifier !== playerLogin && <Info label={t("Идентификатор игрока")} value={currentContact?.identifier} />}
+						<Info label={t("Телефон")} value={currentContact?.phone_number} />
+						<Info label={t("ID контакта")} value={String(contactId ?? "")} />
 						<section className="space-y-2 rounded-lg border border-border p-2.5">
-							<h4 className="font-semibold">Источник обращения</h4>
-							<Info label="Проект" value={project ?? (conversation?.inbox_id ? `Источник #${conversation.inbox_id}` : "Не определён")} />
-							<Info label={visitor?.page ? "Страница входа" : "Сайт проекта"} value={visitor?.page ?? source?.website_url} />
-							<Info label="IP" value={visitor?.ip ?? "Не передан"} />
-							<Info label="Локация" value={[visitor?.city, visitor?.country].filter(Boolean).join(", ")} />
-							<Info label="Устройство" value={[visitor?.device, visitor?.platform, visitor?.browser].filter(Boolean).join(" · ")} />
+							<h4 className="font-semibold">{t("Источник обращения")}</h4>
+							<Info label={t("Проект")} value={project ?? (conversation?.inbox_id ? t("Источник #{inbox_id}", { inbox_id: conversation.inbox_id }) : t("Не определён"))} />
+							<Info label={visitor?.page ? t("Страница входа") : t("Сайт проекта")} value={visitor?.page ?? source?.website_url} />
+							<Info label="IP" value={visitor?.ip ?? t("Не передан")} />
+							<Info label={t("Локация")} value={[visitor?.city, visitor?.country].filter(Boolean).join(", ")} />
+							<Info label={t("Устройство")} value={[visitor?.device, visitor?.platform, visitor?.browser].filter(Boolean).join(" · ")} />
 						</section>
-						{crmUrl && <a href={crmUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-lg border border-border px-2 py-2 font-medium hover:bg-surface-elevated"><ExternalLink size={13} /> Открыть CRM проекта</a>}
+						{crmUrl && <a href={crmUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-lg border border-border px-2 py-2 font-medium hover:bg-surface-elevated"><ExternalLink size={13} /> {t("Открыть CRM проекта")}</a>}
 						<section className="space-y-1.5 rounded-lg border border-border p-2.5">
-							<h4 className="font-semibold">Предыдущие диалоги</h4>
-							{history.isPending && contactId && <p className="text-muted">Загрузка…</p>}
-							{history.isError && <p className="text-muted">История недоступна</p>}
-							{history.data?.payload.length === 0 && <p className="text-muted">Нет доступных диалогов</p>}
+							<h4 className="font-semibold">{t("Предыдущие диалоги")}</h4>
+							{history.isPending && contactId && <p className="text-muted">{t("Загрузка…")}</p>}
+							{history.isError && <p className="text-muted">{t("История недоступна")}</p>}
+							{history.data?.payload.length === 0 && <p className="text-muted">{t("Нет доступных диалогов")}</p>}
 							{history.data?.payload.map((chat) => (
 								<button key={chat.id} type="button" onClick={() => onOpenRelated(chat.id)} className="flex w-full justify-between gap-2 rounded px-1.5 py-1 text-left hover:bg-surface-elevated">
-									<span className="min-w-0 truncate">#{chat.id} · {inboxes.find((box) => box.id === chat.inbox_id)?.name ?? "Проект"}</span>
-									<span className="shrink-0 text-muted">{chat.status === "resolved" ? "Завершён" : chat.status === "snoozed" ? "Отложен" : chat.status === "pending" ? "Ожидает" : "Открыт"}</span>
+									<span className="min-w-0 truncate">#{chat.id} · {inboxes.find((box) => box.id === chat.inbox_id)?.name ?? t("Проект")}</span>
+									<span className="shrink-0 text-muted">{chat.status === "resolved" ? t("Завершён") : chat.status === "snoozed" ? t("Отложен") : chat.status === "pending" ? t("Ожидает") : t("Открыт")}</span>
 								</button>
 							))}
 						</section>
 						<Info
-							label="Ответственный"
+							label={t("Ответственный")}
 							value={conversation?.meta?.assignee?.name}
 						/>
 						<CustomFieldsEditor
@@ -2462,15 +2462,15 @@ function ConversationPane({
 						>
 							<Ban size={13} />
 							{currentContact?.blocked
-								? "Разблокировать игрока"
-								: "Заблокировать игрока"}
+								? t("Разблокировать игрока")
+								: t("Заблокировать игрока")}
 						</button>
 						{confirmBlock && (
 							<div className="mt-2 rounded-lg border border-border bg-background p-2">
 								<p className="text-[10px] text-muted">
 									{currentContact?.blocked
-										? "Снять блокировку с игрока?"
-										: "Заблокировать игрока в Chatwoot?"}
+										? t("Снять блокировку с игрока?")
+										: t("Заблокировать игрока в Chatwoot?")}
 								</p>
 								<div className="mt-2 flex gap-1">
 									<button
@@ -2478,14 +2478,14 @@ function ConversationPane({
 										onClick={() => setConfirmBlock(false)}
 										className="flex-1 rounded border border-border px-2 py-1 text-[10px]"
 									>
-										Отмена
+										{t("Отмена")}
 									</button>
 									<button
 										type="button"
 										onClick={() => block.mutate(!currentContact?.blocked)}
 										className="flex-1 rounded bg-red-500/15 px-2 py-1 text-[10px] chat-text-danger"
 									>
-										Подтвердить
+										{t("Подтвердить")}
 									</button>
 								</div>
 							</div>
@@ -2519,11 +2519,11 @@ function CustomFieldsEditor({ conversationId, contactId, conversationValues, con
 	if (!conversationFields.isLoading && !contactFields.isLoading && chats.length === 0 && contacts.length === 0) return null;
 	return (
 		<div className="space-y-3 border-t border-border pt-3">
-			<h4 className="text-[11px] font-semibold">Пользовательские поля</h4>
-			{conversationFields.isError || contactFields.isError ? <p className="text-[10px] chat-text-danger">Не удалось загрузить поля Chatwoot</p> : null}
-			{conversationFields.isLoading || contactFields.isLoading ? <p className="text-[10px] text-muted">Загружаем поля…</p> : null}
-			{chats.length > 0 && <div className="space-y-2"><p className="text-[10px] uppercase tracking-wide text-muted">Диалог</p>{chats.map((field) => <CustomFieldValue key={field.id} definition={field} value={conversationValues[field.attribute_key]} subjectId={conversationId} conversationId={conversationId} canEdit={canEdit} />)}</div>}
-			{contacts.length > 0 && <div className="space-y-2"><p className="text-[10px] uppercase tracking-wide text-muted">Игрок</p>{contacts.map((field) => <CustomFieldValue key={field.id} definition={field} value={contactValues[field.attribute_key]} subjectId={contactId} conversationId={conversationId} contactId={contactId} canEdit={canEdit} />)}</div>}
+			<h4 className="text-[11px] font-semibold">{t("Пользовательские поля")}</h4>
+			{conversationFields.isError || contactFields.isError ? <p className="text-[10px] chat-text-danger">{t("Не удалось загрузить поля Chatwoot")}</p> : null}
+			{conversationFields.isLoading || contactFields.isLoading ? <p className="text-[10px] text-muted">{t("Загружаем поля…")}</p> : null}
+			{chats.length > 0 && <div className="space-y-2"><p className="text-[10px] uppercase tracking-wide text-muted">{t("Диалог")}</p>{chats.map((field) => <CustomFieldValue key={field.id} definition={field} value={conversationValues[field.attribute_key]} subjectId={conversationId} conversationId={conversationId} canEdit={canEdit} />)}</div>}
+			{contacts.length > 0 && <div className="space-y-2"><p className="text-[10px] uppercase tracking-wide text-muted">{t("Игрок")}</p>{contacts.map((field) => <CustomFieldValue key={field.id} definition={field} value={contactValues[field.attribute_key]} subjectId={contactId} conversationId={conversationId} contactId={contactId} canEdit={canEdit} />)}</div>}
 		</div>
 	);
 }
@@ -2541,12 +2541,12 @@ function CustomFieldValue({ definition, value, subjectId, conversationId, contac
 	useEffect(() => setDraft(value == null ? "" : String(value)), [value]);
 	const save = useMutation({
 		mutationFn: () => {
-			if (!subjectId) throw new Error("Не найден контакт или диалог");
+			if (!subjectId) throw new Error(t("Не найден контакт или диалог"));
 			let normalized: string | number | boolean | null = draft.trim() || null;
 			if (definition.attribute_display_type === 7) normalized = draft === "true";
 			else if ([1, 2, 3].includes(definition.attribute_display_type) && normalized != null) {
 				const number = Number(normalized);
-				if (!Number.isFinite(number)) throw new Error("Введите корректное число");
+				if (!Number.isFinite(number)) throw new Error(t("Введите корректное число"));
 				normalized = number;
 			}
 			return chatwootService.setCustomAttributeValues({
@@ -2568,10 +2568,10 @@ function CustomFieldValue({ definition, value, subjectId, conversationId, contac
 		<div className="min-w-0">
 			<label htmlFor={fieldId} className="mb-1 block truncate text-[10px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
 			<div className="flex min-w-0 items-center gap-1.5">
-				{type === 7 ? <select id={fieldId} disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">Нет</option><option value="true">Да</option></select> : type === 6 ? <select id={fieldId} disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">Не выбрано</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input id={fieldId} disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Не заполнено" className={className} />}
-				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[10px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : "Сохранить"}</button>}
+				{type === 7 ? <select id={fieldId} disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">{t("Нет")}</option><option value="true">{t("Да")}</option></select> : type === 6 ? <select id={fieldId} disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">{t("Не выбрано")}</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input id={fieldId} disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t("Не заполнено")} className={className} />}
+				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[10px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : t("Сохранить")}</button>}
 			</div>
-			{save.isError && <p role="alert" className="mt-1 text-[10px] chat-text-danger">{save.error instanceof Error ? save.error.message : "Не удалось сохранить"}</p>}
+			{save.isError && <p role="alert" className="mt-1 text-[10px] chat-text-danger">{save.error instanceof Error ? save.error.message : t("Не удалось сохранить")}</p>}
 		</div>
 	);
 }
@@ -2598,9 +2598,9 @@ function SetupCard({
 				<div className="grid size-11 place-items-center rounded-xl border border-border bg-background text-accent">
 					<MessageCircle size={20} />
 				</div>
-				<h1 className="mt-4 text-lg font-semibold">Подключение Chatwoot</h1>
+				<h1 className="mt-4 text-lg font-semibold">{t("Подключение Chatwoot")}</h1>
 				<p className="mt-1 text-sm leading-relaxed text-muted">
-					Добавьте серверные переменные окружения в локальный `.env` и в Vercel.
+					{t("Добавьте серверные переменные окружения в локальный `.env` и в Vercel.")}
 				</p>
 				<div className="my-4 space-y-2 rounded-xl border border-border bg-background p-3 font-mono text-xs">
 					<div>CHATWOOT_BASE_URL=https://…</div>
@@ -2608,8 +2608,7 @@ function SetupCard({
 					<div>CHATWOOT_ACCESS_TOKEN=…</div>
 				</div>
 				<p className="text-xs leading-relaxed text-muted">
-					Токен используется только сервером SupportOS. Для личного назначения
-					почта агента Chatwoot должна совпадать с почтой SupportOS.
+					{t("Токен используется только сервером SupportOS. Для личного назначения почта агента Chatwoot должна совпадать с почтой SupportOS.")}
 				</p>
 				{error && (
 					<p role="alert" className="mt-3 text-xs chat-text-danger">
@@ -2621,7 +2620,7 @@ function SetupCard({
 					onClick={onRetry}
 					className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-surface-elevated"
 				>
-					<RefreshCw size={14} /> Проверить подключение
+					<RefreshCw size={14} /> {t("Проверить подключение")}
 				</button>
 			</div>
 		</div>

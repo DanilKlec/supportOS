@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "@/shared/i18n";
 import { bonusStatus, type Freshness, localDate } from "./bonus-freshness";
 export function BonusFreshness({
 	bonus,
@@ -28,11 +29,25 @@ export function BonusFreshness({
 			</span>
 			<div className="mt-2 space-y-1 text-muted">
 				{bonus.validUntil && (
-					<p>Действует по {bonus.validUntil} включительно</p>
+					<p>
+						{t("Действует по")} {bonus.validUntil} {t("включительно")}
+					</p>
 				)}
-				{bonus.reviewDue && <p>Проверить: {bonus.reviewDue}</p>}
-				{bonus.checkedAt && <p>Проверено: {bonus.checkedAt.slice(0, 10)}</p>}
-				{bonus.responsible && <p>Ответственный: {bonus.responsible}</p>}
+				{bonus.reviewDue && (
+					<p>
+						{t("Проверить:")} {bonus.reviewDue}
+					</p>
+				)}
+				{bonus.checkedAt && (
+					<p>
+						{t("Проверено:")} {bonus.checkedAt.slice(0, 10)}
+					</p>
+				)}
+				{bonus.responsible && (
+					<p>
+						{t("Ответственный:")} {bonus.responsible}
+					</p>
+				)}
 			</div>
 			{canEdit && (
 				<button
@@ -45,7 +60,7 @@ export function BonusFreshness({
 					}}
 					className="mt-2 underline underline-offset-4"
 				>
-					Настроить актуальность
+					{t("Настроить актуальность")}
 				</button>
 			)}
 			{open && canEdit && (
@@ -58,9 +73,9 @@ export function BonusFreshness({
 					}}
 				>
 					<label className="ui-field ">
-						Действует по
+						{t("Действует по")}
 						<input
-							aria-label="Действует по"
+							aria-label={t("Действует по")}
 							type="date"
 							value={until}
 							onChange={(e) => setUntil(e.target.value)}
@@ -68,9 +83,9 @@ export function BonusFreshness({
 						/>
 					</label>
 					<label className="ui-field ">
-						Следующая проверка
+						{t("Следующая проверка")}
 						<input
-							aria-label="Следующая проверка"
+							aria-label={t("Следующая проверка")}
 							type="date"
 							value={due}
 							onChange={(e) => setDue(e.target.value)}
@@ -78,9 +93,9 @@ export function BonusFreshness({
 						/>
 					</label>
 					<label className="ui-field ">
-						Ответственный
+						{t("Ответственный")}
 						<input
-							aria-label="Ответственный"
+							aria-label={t("Ответственный")}
 							maxLength={120}
 							value={responsible}
 							onChange={(e) => setResponsible(e.target.value)}
@@ -92,7 +107,7 @@ export function BonusFreshness({
 							type="submit"
 							className="rounded-lg border border-border p-2"
 						>
-							Применить
+							{t("Применить")}
 						</button>
 						<button
 							type="button"
@@ -107,11 +122,11 @@ export function BonusFreshness({
 							}}
 							className="rounded-lg bg-accent p-2 text-accent-foreground"
 						>
-							Условия проверены
+							{t("Условия проверены")}
 						</button>
 					</div>
 					<p className="text-muted">
-						После применения сохраните изменения справочника.
+						{t("После применения сохраните изменения справочника.")}
 					</p>
 				</form>
 			)}

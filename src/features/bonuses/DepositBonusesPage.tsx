@@ -25,6 +25,7 @@ import {
 import { bonusCurrencyRegistryService } from "@/services/bonus-currency-registry.service";
 import { useProjectCatalog } from "@/services/project-catalog.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { pluralRu } from "@/shared/lib/plural";
 import { useBonusStore } from "@/store/bonus.store";
@@ -194,7 +195,7 @@ export function DepositBonusesPage({
 		const project = addProject(newProjectName);
 
 		if (!project) {
-			showToast("Укажите название проекта");
+			showToast(t("Укажите название проекта"));
 			return;
 		}
 
@@ -219,8 +220,8 @@ export function DepositBonusesPage({
 		}
 		showToast(
 			newProjectCurrencyGroup
-				? "Проект добавлен в группу валют"
-				: "Проект добавлен в черновик",
+				? t("Проект добавлен в группу валют")
+				: t("Проект добавлен в черновик"),
 		);
 	};
 
@@ -229,7 +230,7 @@ export function DepositBonusesPage({
 		if (!activeProject) return;
 
 		renameProject(activeProject.id, renameValue);
-		showToast("Название изменено. Сохраните справочник.");
+		showToast(t("Название изменено. Сохраните справочник."));
 	};
 
 	const updateActiveProjectCurrencyGroup = (tableName: string) => {
@@ -250,8 +251,8 @@ export function DepositBonusesPage({
 
 		showToast(
 			tableName
-				? "Группа валют выбрана"
-				: "Включён автоматический выбор группы валют",
+				? t("Группа валют выбрана")
+				: t("Включён автоматический выбор группы валют"),
 		);
 	};
 
@@ -271,11 +272,11 @@ export function DepositBonusesPage({
 		setFormError("");
 
 		if (!activeProject) {
-			setFormError("Сначала создайте проект");
+			setFormError(t("Сначала создайте проект"));
 			return;
 		}
 		if (editingBonusId && !editingBonus) {
-			setFormError("Бонус больше недоступен. Обновите проект.");
+			setFormError(t("Бонус больше недоступен. Обновите проект."));
 			return;
 		}
 
@@ -284,12 +285,12 @@ export function DepositBonusesPage({
 		const content = pickPrimaryDraftContent(bonusDraft, selectedLanguage);
 
 		if (!name) {
-			setFormError("Укажите название бонуса");
+			setFormError(t("Укажите название бонуса"));
 			return;
 		}
 
 		if (translations.length === 0) {
-			setFormError("Заполните условия хотя бы на одном языке");
+			setFormError(t("Заполните условия хотя бы на одном языке"));
 			return;
 		}
 
@@ -314,7 +315,7 @@ export function DepositBonusesPage({
 				minDepositAmount: amount,
 				minDepositCurrency: currency,
 			});
-			showToast("Правки применены. Сохраните справочник.");
+			showToast(t("Правки применены. Сохраните справочник."));
 		} else {
 			addBonus(activeProject.id, {
 				name,
@@ -323,7 +324,7 @@ export function DepositBonusesPage({
 				minDepositAmount: amount,
 				minDepositCurrency: currency,
 			});
-			showToast("Бонус добавлен в черновик справочника");
+			showToast(t("Бонус добавлен в черновик справочника"));
 		}
 
 		resetBonusForm();
@@ -352,7 +353,9 @@ export function DepositBonusesPage({
 			}),
 		);
 
-		showToast(copied ? "Условия бонуса скопированы" : "Не удалось скопировать");
+		showToast(
+			copied ? t("Условия бонуса скопированы") : t("Не удалось скопировать"),
+		);
 	};
 
 	const copyPackage = async (project: BonusProject) => {
@@ -366,7 +369,9 @@ export function DepositBonusesPage({
 			}),
 		);
 
-		showToast(copied ? "Пакет условий скопирован" : "Не удалось скопировать");
+		showToast(
+			copied ? t("Пакет условий скопирован") : t("Не удалось скопировать"),
+		);
 	};
 
 	const confirmDeleteProject = () => {
@@ -375,7 +380,7 @@ export function DepositBonusesPage({
 
 		removeProject(deleteProjectTarget.id);
 		setDeleteProjectId(undefined);
-		showToast("Проект удалён из черновика");
+		showToast(t("Проект удалён из черновика"));
 	};
 
 	const confirmDeleteBonus = () => {
@@ -385,7 +390,7 @@ export function DepositBonusesPage({
 		removeBonus(activeProject.id, deleteBonusTarget.id);
 		if (selectedBonusId === deleteBonusTarget.id) setSelectedBonusId(undefined);
 		setDeleteBonusId(undefined);
-		showToast("Бонус удалён из черновика");
+		showToast(t("Бонус удалён из черновика"));
 	};
 
 	const navigation = useMaterialNavigation(
@@ -432,7 +437,7 @@ export function DepositBonusesPage({
 					actions: canEdit
 						? [
 								{
-									label: "Редактировать бонус",
+									label: t("Редактировать бонус"),
 									onClick: () =>
 										navigation.guard(() => {
 											setActiveProject(project.id);
@@ -440,7 +445,7 @@ export function DepositBonusesPage({
 										}),
 								},
 								{
-									label: "Удалить бонус",
+									label: t("Удалить бонус"),
 									danger: true,
 									onClick: () =>
 										navigation.guard(() => {
@@ -454,11 +459,11 @@ export function DepositBonusesPage({
 			actions: canEdit
 				? [
 						{
-							label: "Новый бонус",
+							label: t("Новый бонус"),
 							onClick: () => navigation.guard(() => newBonus(project)),
 						},
 						{
-							label: "Настройки проекта",
+							label: t("Настройки проекта"),
 							onClick: () =>
 								navigation.guard(() => {
 									setActiveProject(project.id);
@@ -467,7 +472,7 @@ export function DepositBonusesPage({
 								}),
 						},
 						{
-							label: "Удалить проект",
+							label: t("Удалить проект"),
 							danger: true,
 							onClick: () =>
 								navigation.guard(() => setDeleteProjectId(project.id)),
@@ -503,7 +508,7 @@ export function DepositBonusesPage({
 			);
 		return (
 			<MaterialWorkbench
-				title="Welcome-бонусы"
+				title={t("Welcome-бонусы")}
 				icon={Gift}
 				summary={`${pluralRu(projects.length, "проект", "проекта", "проектов")} · ${pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")}`}
 				nodes={nodes}
@@ -526,7 +531,7 @@ export function DepositBonusesPage({
 						setManagementView("view");
 					})
 				}
-				searchPlaceholder="Поиск проектов или бонусов…"
+				searchPlaceholder={t("Поиск проектов или бонусов…")}
 				actions={
 					<>
 						<button
@@ -542,7 +547,7 @@ export function DepositBonusesPage({
 							}
 						>
 							<Upload size={15} />
-							Импорт
+							{t("Импорт")}
 						</button>
 						<button
 							type="button"
@@ -553,7 +558,7 @@ export function DepositBonusesPage({
 							}
 						>
 							<Plus size={15} />
-							Новый проект
+							{t("Новый проект")}
 						</button>
 						<button
 							type="button"
@@ -562,16 +567,16 @@ export function DepositBonusesPage({
 							onClick={() => navigation.guard(() => newBonus())}
 						>
 							<Plus size={15} />
-							Новый бонус
+							{t("Новый бонус")}
 						</button>
 					</>
 				}
 				banner={publication.banner}
 				breadcrumb={
 					<>
-						<span>Общая база</span>
+						<span>{t("Общая база")}</span>
 						<ChevronRight size={12} />
-						<span>Welcome-бонусы</span>
+						<span>{t("Welcome-бонусы")}</span>
 						{activeProject && (
 							<>
 								<ChevronRight size={12} />
@@ -606,27 +611,27 @@ export function DepositBonusesPage({
 					<div>
 						<div className="qc-material-eyebrow">
 							{managementView === "editor"
-								? "Редактор бонуса"
+								? t("Редактор бонуса")
 								: managementView === "project"
-									? "Настройки проекта"
+									? t("Настройки проекта")
 									: managementView === "create"
-										? "Добавление проекта"
+										? t("Добавление проекта")
 										: managementView === "import"
-											? "Импорт материалов"
-											: "Условия бонусов"}
+											? t("Импорт материалов")
+											: t("Условия бонусов")}
 						</div>
 						<h2>
 							{managementView === "editor"
 								? editingBonusId
-									? "Редактировать бонус"
-									: "Новый бонус"
+									? t("Редактировать бонус")
+									: t("Новый бонус")
 								: managementView === "create"
-									? "Новый проект"
+									? t("Новый проект")
 									: managementView === "import"
-										? "Импорт welcome-бонусов"
+										? t("Импорт welcome-бонусов")
 										: (selectedBonus?.name ??
 											activeProject?.name ??
-											"Проектов пока нет")}
+											t("Проектов пока нет"))}
 						</h2>
 						{activeProject && (
 							<p>
@@ -636,7 +641,7 @@ export function DepositBonusesPage({
 									"бонуса",
 									"бонусов",
 								)}{" "}
-								в проекте
+								{t("в проекте")}
 							</p>
 						)}
 					</div>
@@ -648,7 +653,7 @@ export function DepositBonusesPage({
 								onClick={() => void copyPackage(activeProject)}
 							>
 								<Copy size={15} />
-								Скопировать пакет
+								{t("Скопировать пакет")}
 							</button>
 							{canEdit && (
 								<button
@@ -657,7 +662,7 @@ export function DepositBonusesPage({
 									onClick={() => setManagementView("project")}
 								>
 									<Settings2 size={15} />
-									Настройки проекта
+									{t("Настройки проекта")}
 								</button>
 							)}
 						</div>
@@ -680,7 +685,7 @@ export function DepositBonusesPage({
 						</div>
 						<select
 							className="ui-input"
-							aria-label="Валюта просмотра"
+							aria-label={t("Валюта просмотра")}
 							value={selectedCurrency}
 							onChange={(e) => setSelectedCurrency(e.target.value)}
 						>
@@ -701,7 +706,7 @@ export function DepositBonusesPage({
 							) : (
 								<RefreshCw size={14} />
 							)}
-							Курсы валют
+							{t("Курсы валют")}
 						</button>
 					</div>
 				)}
@@ -760,20 +765,21 @@ export function DepositBonusesPage({
 					</div>
 				) : (
 					<p className="text-sm text-muted">
-						Добавьте проект, чтобы начать заполнять бонусы.
+						{t("Добавьте проект, чтобы начать заполнять бонусы.")}
 					</p>
 				)}
 				{rates && managementView === "view" && (
 					<details className="mt-5 text-xs text-muted">
 						<summary className="cursor-pointer">
-							Валюты и источник расчёта
+							{t("Валюты и источник расчёта")}
 						</summary>
 						<p className="mt-2">
-							{rates.source} · {rates.date} · Базовая валюта: {rates.base}
+							{rates.source} · {rates.date} {t("· Базовая валюта:")}{" "}
+							{rates.base}
 						</p>
 						{activeCurrencyContext && (
 							<p className="mt-2">
-								Группа валют: {activeCurrencyContext.table.name}
+								{t("Группа валют:")} {activeCurrencyContext.table.name}
 							</p>
 						)}
 					</details>
@@ -781,10 +787,12 @@ export function DepositBonusesPage({
 				{navigation.dialog}
 				<ConfirmDialog
 					open={Boolean(deleteProjectTarget)}
-					title="Удалить проект?"
+					title={t("Удалить проект?")}
 					description={
 						deleteProjectTarget
-							? `${deleteProjectTarget.name} и его бонусы будут удалены из черновика.`
+							? t("{name} и его бонусы будут удалены из черновика.", {
+									name: deleteProjectTarget.name,
+								})
 							: ""
 					}
 					onCancel={() => setDeleteProjectId(undefined)}
@@ -792,10 +800,12 @@ export function DepositBonusesPage({
 				/>
 				<ConfirmDialog
 					open={Boolean(deleteBonusTarget)}
-					title="Удалить бонус?"
+					title={t("Удалить бонус?")}
 					description={
 						deleteBonusTarget
-							? `${deleteBonusTarget.name} будет удалён из черновика проекта.`
+							? t("{name} будет удалён из черновика проекта.", {
+									name: deleteBonusTarget.name,
+								})
 							: ""
 					}
 					onCancel={() => setDeleteBonusId(undefined)}
@@ -903,7 +913,7 @@ export function DepositBonusesPage({
 						</div>
 					) : (
 						<div className="rounded-lg border border-border bg-surface px-4 py-12 text-center text-sm text-muted">
-							Добавьте проект, чтобы начать заполнять бонусы
+							{t("Добавьте проект, чтобы начать заполнять бонусы")}
 						</div>
 					)}
 				</div>
@@ -911,10 +921,12 @@ export function DepositBonusesPage({
 
 			<ConfirmDialog
 				open={Boolean(deleteProjectTarget)}
-				title="Удалить проект?"
+				title={t("Удалить проект?")}
 				description={
 					deleteProjectTarget
-						? `${deleteProjectTarget.name} и его бонусы будут удалены из черновика.`
+						? t("{name} и его бонусы будут удалены из черновика.", {
+								name: deleteProjectTarget.name,
+							})
 						: ""
 				}
 				onCancel={() => setDeleteProjectId(undefined)}
@@ -923,10 +935,12 @@ export function DepositBonusesPage({
 
 			<ConfirmDialog
 				open={Boolean(deleteBonusTarget)}
-				title="Удалить бонус?"
+				title={t("Удалить бонус?")}
 				description={
 					deleteBonusTarget
-						? `${deleteBonusTarget.name} будет удалён из черновика проекта.`
+						? t("{name} будет удалён из черновика проекта.", {
+								name: deleteBonusTarget.name,
+							})
 						: ""
 				}
 				onCancel={() => setDeleteBonusId(undefined)}

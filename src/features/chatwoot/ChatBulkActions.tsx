@@ -2,22 +2,23 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ListChecks, X } from "lucide-react";
 import { useState } from "react";
 import {
-	chatwootService,
 	type ChatwootAgent,
 	type ChatwootPriority,
 	type ChatwootStatus,
+	chatwootService,
 } from "@/services/chatwoot.service";
+import { t } from "@/shared/i18n";
 
 const statusOptions = {
-	open: "В работе",
-	pending: "Ожидает",
-	resolved: "Завершён",
+	open: t("В работе"),
+	pending: t("Ожидает"),
+	resolved: t("Завершён"),
 } as const satisfies Partial<Record<ChatwootStatus, string>>;
 const priorityOptions = {
-	low: "Низкий",
-	medium: "Средний",
-	high: "Высокий",
-	urgent: "Срочный",
+	low: t("Низкий"),
+	medium: t("Средний"),
+	high: t("Высокий"),
+	urgent: t("Срочный"),
 } as const satisfies Record<ChatwootPriority, string>;
 type Command =
 	| { kind: "status"; value: keyof typeof statusOptions }
@@ -80,7 +81,7 @@ export function ChatBulkActions({
 								message:
 									error instanceof Error
 										? error.message
-										: "Не удалось обновить диалог",
+										: t("Не удалось обновить диалог"),
 							});
 						}
 					}),
@@ -115,19 +116,21 @@ export function ChatBulkActions({
 		kind === "status"
 			? statusOptions[value as keyof typeof statusOptions]
 			: kind === "priority"
-				? (priorityOptions[value as ChatwootPriority] ?? "Без приоритета")
+				? (priorityOptions[value as ChatwootPriority] ?? t("Без приоритета"))
 				: (agents.find((agent) => String(agent.id) === assignee)?.name ??
-					"Без ответственного");
+					t("Без ответственного"));
 	const ready = picked.length > 0 && command != null;
 	return (
-		<section aria-label="Массовые действия" className="chat-batch-actions">
+		<section aria-label={t("Массовые действия")} className="chat-batch-actions">
 			<div className="flex flex-wrap items-center gap-2">
 				<ListChecks size={15} aria-hidden="true" />
-				<span className="mr-auto font-semibold">Выбрано {picked.length}</span>
+				<span className="mr-auto font-semibold">
+					{t("Выбрано")} {picked.length}
+				</span>
 				<button
 					type="button"
 					className="chat-filter-icon"
-					aria-label="Закрыть массовые действия"
+					aria-label={t("Закрыть массовые действия")}
 					onClick={onClose}
 					disabled={batch.isPending}
 				>
@@ -141,7 +144,7 @@ export function ChatBulkActions({
 						onClick={() => onSelect(available)}
 						disabled={batch.isPending || picked.length === available.length}
 					>
-						Выбрать страницу
+						{t("Выбрать страницу")}
 					</button>
 					{picked.length > 0 && (
 						<button
@@ -149,7 +152,7 @@ export function ChatBulkActions({
 							onClick={() => onSelect([])}
 							disabled={batch.isPending}
 						>
-							Снять выбор
+							{t("Снять выбор")}
 						</button>
 					)}
 				</div>
@@ -157,7 +160,10 @@ export function ChatBulkActions({
 			{confirmation ? (
 				<div className="space-y-2">
 					<p>
-						Применить «{scopeName}» к выбранным диалогам ({picked.length})?
+						{t("Применить «")}
+						{scopeName}
+						{t("» к выбранным диалогам (")}
+						{picked.length})?
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<button
@@ -166,7 +172,7 @@ export function ChatBulkActions({
 							onClick={() => setConfirmation(false)}
 							disabled={batch.isPending}
 						>
-							Отмена
+							{t("Отмена")}
 						</button>
 						<button
 							type="button"
@@ -176,46 +182,46 @@ export function ChatBulkActions({
 								if (command) batch.mutate({ ids: picked, command });
 							}}
 						>
-							{batch.isPending ? "Применяем…" : "Подтвердить"}
+							{batch.isPending ? t("Применяем…") : t("Подтвердить")}
 						</button>
 					</div>
 				</div>
 			) : (
 				<div className="grid gap-1.5">
 					<select
-						aria-label="Массовое действие"
+						aria-label={t("Массовое действие")}
 						value={action}
 						onChange={(event) => {
 							setAction(event.target.value);
 							batch.reset();
 						}}
 					>
-						<option value="">Выберите действие</option>
-						<optgroup label="Статус">
+						<option value="">{t("Выберите действие")}</option>
+						<optgroup label={t("Статус")}>
 							{Object.entries(statusOptions).map(([key, label]) => (
 								<option key={key} value={`status:${key}`}>
 									{label}
 								</option>
 							))}
 						</optgroup>
-						<optgroup label="Приоритет">
+						<optgroup label={t("Приоритет")}>
 							{Object.entries(priorityOptions).map(([key, label]) => (
 								<option key={key} value={`priority:${key}`}>
 									{label}
 								</option>
 							))}
-							<option value="priority:none">Снять приоритет</option>
+							<option value="priority:none">{t("Снять приоритет")}</option>
 						</optgroup>
-						<option value="assign">Назначить агента</option>
+						<option value="assign">{t("Назначить агента")}</option>
 					</select>
 					{kind === "assign" && (
 						<select
-							aria-label="Ответственный для выбранных диалогов"
+							aria-label={t("Ответственный для выбранных диалогов")}
 							value={assignee}
 							onChange={(event) => setAssignee(event.target.value)}
 						>
-							<option value="">Выберите агента</option>
-							<option value="none">Снять назначение</option>
+							<option value="">{t("Выберите агента")}</option>
+							<option value="none">{t("Снять назначение")}</option>
 							{agents.map((agent) => (
 								<option key={agent.id} value={agent.id}>
 									{agent.name}
@@ -229,14 +235,14 @@ export function ChatBulkActions({
 						disabled={!ready}
 						onClick={() => setConfirmation(true)}
 					>
-						Применить к выбранным
+						{t("Применить к выбранным")}
 					</button>
 				</div>
 			)}
 			{batch.data && (
 				<div className="space-y-1">
 					<output className="block">
-						Обновлено {batch.data.succeeded} из{" "}
+						{t("Обновлено")} {batch.data.succeeded} {t("из")}{" "}
 						{batch.data.succeeded + batch.data.failures.length}
 					</output>
 					{batch.data.failures.length > 0 && (

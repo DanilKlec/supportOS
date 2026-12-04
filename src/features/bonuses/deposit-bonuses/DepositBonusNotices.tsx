@@ -1,4 +1,5 @@
 import type { CurrencyRates } from "@/services/currency.service";
+import { t } from "@/shared/i18n";
 
 type CurrencyContext = {
 	source: string;
@@ -30,20 +31,22 @@ export function DepositBonusNotices({
 
 			{rates && (
 				<div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
-					Источник курсов: {rates.source}. Дата: {rates.date}. Базовая валюта:{" "}
-					{rates.base}.
+					{t("Источник курсов:")} {rates.source}
+					{t(". Дата:")} {rates.date}
+					{t(". Базовая валюта:")} {rates.base}.
 				</div>
 			)}
 
 			{activeCurrencyContext && (
 				<div className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted [overflow-wrap:anywhere]">
-					Группа валют:{" "}
+					{t("Группа валют:")}{" "}
 					{activeCurrencyContext.source === "manual"
-						? "Вручную"
-						: "Автоматически"}{" "}
+						? t("Вручную")
+						: t("Автоматически")}{" "}
 					- {activeCurrencyContext.rule?.site ?? projectName} -{" "}
-					{activeCurrencyContext.table.name}. Суммы из текста в EUR копируются в{" "}
-					{selectedCurrency} при наличии подходящей строки.
+					{activeCurrencyContext.table.name}
+					{t(". Суммы из текста в EUR копируются в")} {selectedCurrency}{" "}
+					{t("при наличии подходящей строки.")}
 				</div>
 			)}
 		</>

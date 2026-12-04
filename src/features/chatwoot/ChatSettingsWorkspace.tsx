@@ -6,6 +6,7 @@ import {
 	Tags,
 	TextCursorInput,
 } from "lucide-react";
+import { t } from "@/shared/i18n";
 
 type Props = {
 	onSources?: () => void;
@@ -22,26 +23,26 @@ export function ChatSettingsWorkspace({
 }: Props) {
 	const items = [
 		{
-			title: "Источники чатов",
-			detail: "Сайты, виджеты и доступ операторов к проектам",
+			title: t("Источники чатов"),
+			detail: t("Сайты, виджеты и доступ операторов к проектам"),
 			icon: Globe2,
 			action: onSources,
 		},
 		{
-			title: "Команды и теги",
-			detail: "Группы агентов и метки диалогов",
+			title: t("Команды и теги"),
+			detail: t("Группы агентов и метки диалогов"),
 			icon: Tags,
 			action: onDirectory,
 		},
 		{
-			title: "Поля Chatwoot",
-			detail: "Дополнительные поля контактов и диалогов",
+			title: t("Поля Chatwoot"),
+			detail: t("Дополнительные поля контактов и диалогов"),
 			icon: TextCursorInput,
 			action: onFields,
 		},
 		{
-			title: "Вебхуки",
-			detail: "Подключение событий и проверка синхронизации",
+			title: t("Вебхуки"),
+			detail: t("Подключение событий и проверка синхронизации"),
 			icon: Network,
 			action: onWebhooks,
 		},
@@ -56,7 +57,7 @@ export function ChatSettingsWorkspace({
 					id="chat-settings-heading"
 					className="mb-3 text-lg font-semibold tracking-tight sm:mb-4"
 				>
-					Настройки чатов
+					{t("Настройки чатов")}
 				</h2>
 				<div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
 					{items.map(
@@ -94,7 +95,7 @@ export function ChatSettingsWorkspace({
 						rel="noreferrer"
 						className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-muted hover:bg-surface-elevated hover:text-foreground"
 					>
-						<ExternalLink size={13} /> Открыть тестовый сайт
+						<ExternalLink size={13} /> {t("Открыть тестовый сайт")}
 					</a>
 				)}
 			</div>

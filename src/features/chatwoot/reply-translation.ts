@@ -3,6 +3,7 @@ import type {
 	ChatwootMessage,
 } from "@/services/chatwoot.service";
 import { translatorService } from "@/services/translator.service";
+import { t } from "@/shared/i18n";
 
 const displayNames = new Intl.DisplayNames(["ru"], { type: "language" });
 export const replyLanguageName = (language: string) =>
@@ -116,6 +117,9 @@ export async function translateChatReply(
 		// Keep the original draft available for retry or explicit untranslated delivery.
 	}
 	throw new Error(
-		`Не удалось перевести на ${replyLanguageName(target)}. Повторите отправку или выберите «Без перевода».`,
+		t(
+			"Не удалось перевести на {replyLanguageName}. Повторите отправку или выберите «Без перевода».",
+			{ replyLanguageName: replyLanguageName(target) },
+		),
 	);
 }

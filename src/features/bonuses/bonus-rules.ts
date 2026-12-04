@@ -6,6 +6,7 @@ import {
 	DEFAULT_BONUS_TOOLS_SHEET_URL,
 	normalizeBonusToolsSearch,
 } from "@/services/bonus-tools.service";
+import { t } from "@/shared/i18n";
 
 export type EditableRuleField = Exclude<
 	keyof BonusRule,
@@ -32,40 +33,45 @@ export const RULE_FORM_FIELDS: Array<{
 	placeholder?: string;
 	multiline?: boolean;
 }> = [
-	{ key: "group", label: "Группа", placeholder: "B2C / GZ / CS" },
-	{ key: "site", label: "Проект", placeholder: "Название проекта" },
+	{ key: "group", label: t("Группа"), placeholder: "B2C / GZ / CS" },
+	{ key: "site", label: t("Проект"), placeholder: t("Название проекта") },
 	{
 		key: "welcomeWager",
-		label: "Вейджер приветственного бонуса",
-		placeholder: "35x бонус + 40x фриспины",
+		label: t("Вейджер приветственного бонуса"),
+		placeholder: t("35x бонус + 40x фриспины"),
 	},
 	{
 		key: "welcomeMaxWin",
-		label: "Максимум приветственного бонуса / фриспинов",
-		placeholder: "Максимальный выигрыш / разблокировка фриспинов",
+		label: t("Максимум приветственного бонуса / фриспинов"),
+		placeholder: t("Максимальный выигрыш / разблокировка фриспинов"),
 	},
-	{ key: "noDeposit", label: "Без депозита", placeholder: "50 EUR" },
+	{ key: "noDeposit", label: t("Без депозита"), placeholder: "50 EUR" },
 	{
 		key: "retentionWager",
-		label: "Вейджер удержания",
-		placeholder: "Вейджер для удержания",
+		label: t("Вейджер удержания"),
+		placeholder: t("Вейджер для удержания"),
 	},
 	{
 		key: "retentionMaxWin",
-		label: "Максимум удержания / фриспинов",
-		placeholder: "Максимальный выигрыш / разблокировка фриспинов",
+		label: t("Максимум удержания / фриспинов"),
+		placeholder: t("Максимальный выигрыш / разблокировка фриспинов"),
 	},
 	{
 		key: "events",
-		label: "События",
-		placeholder: "Правила событий",
+		label: t("События"),
+		placeholder: t("Правила событий"),
 		multiline: true,
 	},
-	{ key: "map", label: "Карта", placeholder: "Детали карты", multiline: true },
+	{
+		key: "map",
+		label: t("Карта"),
+		placeholder: t("Детали карты"),
+		multiline: true,
+	},
 	{
 		key: "note",
-		label: "Примечание",
-		placeholder: "Внутреннее примечание",
+		label: t("Примечание"),
+		placeholder: t("Внутреннее примечание"),
 		multiline: true,
 	},
 ];
@@ -231,15 +237,15 @@ export const RULE_COLUMNS: Array<{
 	label: string;
 	convert?: boolean;
 }> = [
-	{ key: "welcomeWager", label: "Вейджер приветственного бонуса" },
+	{ key: "welcomeWager", label: t("Вейджер приветственного бонуса") },
 	{
 		key: "welcomeMaxWin",
-		label: "Максимум приветственного бонуса / фриспинов",
+		label: t("Максимум приветственного бонуса / фриспинов"),
 	},
-	{ key: "noDeposit", label: "Без депозита", convert: true },
-	{ key: "retentionWager", label: "Вейджер удержания" },
-	{ key: "retentionMaxWin", label: "Максимум удержания / фриспинов" },
-	{ key: "events", label: "События" },
-	{ key: "map", label: "Карта" },
-	{ key: "note", label: "Примечание" },
+	{ key: "noDeposit", label: t("Без депозита"), convert: true },
+	{ key: "retentionWager", label: t("Вейджер удержания") },
+	{ key: "retentionMaxWin", label: t("Максимум удержания / фриспинов") },
+	{ key: "events", label: t("События") },
+	{ key: "map", label: t("Карта") },
+	{ key: "note", label: t("Примечание") },
 ];

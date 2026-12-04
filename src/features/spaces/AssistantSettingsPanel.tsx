@@ -4,6 +4,7 @@ import type {
 	AnswerIntent,
 	AnswerTone,
 } from "@/services/answer-assistant.service";
+import { t } from "@/shared/i18n";
 
 export const answerLanguageCodes = [
 	"ru",
@@ -23,20 +24,20 @@ export const answerLanguageCodes = [
 const languageNames = new Intl.DisplayNames(["ru"], { type: "language" });
 
 const intents: Array<[AnswerIntent, string]> = [
-	["general", "Общая"],
-	["deposit", "Депозит"],
-	["withdrawal", "Вывод"],
-	["bonus", "Бонус"],
-	["verification", "Верификация"],
-	["technical", "Техническая проблема"],
-	["sports-betting", "Спортивные ставки"],
+	["general", t("Общая")],
+	["deposit", t("Депозит")],
+	["withdrawal", t("Вывод")],
+	["bonus", t("Бонус")],
+	["verification", t("Верификация")],
+	["technical", t("Техническая проблема")],
+	["sports-betting", t("Спортивные ставки")],
 ];
 
 const tones: Array<[AnswerTone, string]> = [
-	["neutral", "Нейтральный"],
-	["friendly", "Дружелюбный"],
-	["formal", "Формальный"],
-	["concise", "Краткий"],
+	["neutral", t("Нейтральный")],
+	["friendly", t("Дружелюбный")],
+	["formal", t("Формальный")],
+	["concise", t("Краткий")],
 ];
 
 export function AssistantSettingsPanel({
@@ -63,10 +64,10 @@ export function AssistantSettingsPanel({
 	return (
 		<section
 			className="rounded-lg border border-border bg-background p-3"
-			aria-label="Настройки помощника"
+			aria-label={t("Настройки помощника")}
 		>
 			<div className="mb-3 flex items-center justify-between gap-2">
-				<strong className="text-sm">Настройки ответа</strong>
+				<strong className="text-sm">{t("Настройки ответа")}</strong>
 				<Button
 					type="button"
 					size="small"
@@ -74,11 +75,11 @@ export function AssistantSettingsPanel({
 					aria-pressed={aiEnabled}
 					onClick={() => onAIEnabledChange(!aiEnabled)}
 				>
-					AI {aiEnabled ? "включён" : "выключен"}
+					AI {aiEnabled ? t("включён") : t("выключен")}
 				</Button>
 			</div>
 			<div className="grid min-w-0 grid-cols-2 gap-2">
-				<Field label="Язык ответа">
+				<Field label={t("Язык ответа")}>
 					<Select
 						value={language || "auto"}
 						onChange={(event) => onLanguageChange(event.target.value)}
@@ -88,7 +89,7 @@ export function AssistantSettingsPanel({
 							!answerLanguageCodes.includes(language) && (
 								<option value={language}>{language}</option>
 							)}
-						<option value="auto">Как у клиента</option>
+						<option value="auto">{t("Как у клиента")}</option>
 						{answerLanguageCodes.map((value) => (
 							<option key={value} value={value}>
 								{languageNames.of(value)}
@@ -96,7 +97,7 @@ export function AssistantSettingsPanel({
 						))}
 					</Select>
 				</Field>
-				<Field label="Тон">
+				<Field label={t("Тон")}>
 					<Select
 						value={tone}
 						onChange={(event) => onToneChange(event.target.value as AnswerTone)}
@@ -108,7 +109,7 @@ export function AssistantSettingsPanel({
 						))}
 					</Select>
 				</Field>
-				<Field label="Тема обращения" className="col-span-2">
+				<Field label={t("Тема обращения")} className="col-span-2">
 					<Select
 						value={intent}
 						onChange={(event) =>
@@ -130,7 +131,7 @@ export function AssistantSettingsPanel({
 						to="/settings"
 						hash="integrations-ai"
 					>
-						Расширенные настройки
+						{t("Расширенные настройки")}
 					</Link>
 				</div>
 			)}

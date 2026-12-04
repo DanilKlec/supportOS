@@ -1,49 +1,50 @@
+import { t } from "@/shared/i18n";
 import type { Permission } from "../../../shared/access.js";
 export const workspaceReferences = [
-	{ to: "/project-emails", hash: "", label: "Почты проектов" },
-	{ to: "/bonuses", hash: "", label: "Депозитные бонусы" },
-	{ to: "/bonuses", hash: "calculator", label: "Калькулятор бонусов" },
+	{ to: "/project-emails", hash: "", label: t("Почты проектов") },
+	{ to: "/bonuses", hash: "", label: t("Депозитные бонусы") },
+	{ to: "/bonuses", hash: "calculator", label: t("Калькулятор бонусов") },
 ] as const;
 
 export const spaces = [
 	{
-		title: "Рабочее пространство",
+		title: t("Рабочее пространство"),
 		items: [
-			{ label: "Главная", to: "/" },
-			{ label: "Бинды", to: "/binds" },
-			{ label: "Чаты", to: "/inbox" },
-			{ label: "Почта", to: "/mail" },
-			{ label: "Тикеты", to: "/tickets" },
-			{ label: "Личный архив", to: "/archive" },
+			{ label: t("Главная"), to: "/" },
+			{ label: t("Бинды"), to: "/binds" },
+			{ label: t("Чаты"), to: "/inbox" },
+			{ label: t("Почта"), to: "/mail" },
+			{ label: t("Тикеты"), to: "/tickets" },
+			{ label: t("Личный архив"), to: "/archive" },
 		],
 	},
 	{
-		title: "Контент",
+		title: t("Контент"),
 		items: [
-			{ label: "Обзор", to: "/qc", hash: "overview" },
-			{ label: "Материалы", to: "/qc", hash: "materials" },
-			{ label: "Почты", to: "/project-emails", hash: "content" },
-			{ label: "Бонусы", to: "/bonuses", hash: "content" },
-			{ label: "Калькулятор", to: "/bonuses", hash: "content-calculator" },
-			{ label: "Предложения", to: "/qc", hash: "proposals" },
-			{ label: "Качество", to: "/health" },
+			{ label: t("Обзор"), to: "/qc", hash: "overview" },
+			{ label: t("Материалы"), to: "/qc", hash: "materials" },
+			{ label: t("Почты"), to: "/project-emails", hash: "content" },
+			{ label: t("Бонусы"), to: "/bonuses", hash: "content" },
+			{ label: t("Калькулятор"), to: "/bonuses", hash: "content-calculator" },
+			{ label: t("Предложения"), to: "/qc", hash: "proposals" },
+			{ label: t("Качество"), to: "/health" },
 		],
 	},
 	{
-		title: "Команда",
+		title: t("Команда"),
 		items: [
-			{ label: "Активность", to: "/team" },
+			{ label: t("Активность"), to: "/team" },
 		],
 	},
 	{
-		title: "Личный кабинет",
+		title: t("Личный кабинет"),
 		items: [
-			{ label: "Профиль", to: "/settings" },
-			{ label: "Оформление", to: "/settings", hash: "appearance" },
-			{ label: "Безопасность", to: "/settings", hash: "security" },
-			{ label: "Устройства", to: "/settings", hash: "sessions" },
+			{ label: t("Профиль"), to: "/settings" },
+			{ label: t("Оформление"), to: "/settings", hash: "appearance" },
+			{ label: t("Безопасность"), to: "/settings", hash: "security" },
+			{ label: t("Устройства"), to: "/settings", hash: "sessions" },
 			{
-				label: "Данные",
+				label: t("Данные"),
 				to: "/settings",
 				hash: "data",
 				permission: "binds.read",

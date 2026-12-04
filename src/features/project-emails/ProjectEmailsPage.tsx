@@ -12,6 +12,7 @@ import {
 } from "@/features/qc/MaterialWorkbench";
 import { useToast } from "@/shared/hooks/useToast";
 import { useViewState } from "@/shared/hooks/useViewState";
+import { localeTag, t } from "@/shared/i18n";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { pluralRu } from "@/shared/lib/plural";
 import { useProjectEmailStore } from "@/store/project-email.store";
@@ -137,19 +138,19 @@ export function ProjectEmailsPage({
 		const projectName = draft.projectName.trim();
 
 		if (!projectName) {
-			setFormError("Укажите название проекта");
+			setFormError(t("Укажите название проекта"));
 			return;
 		}
 
 		for (const row of draft.addresses) {
 			if (!row.type.trim() || !row.email.trim() || !isEmail(row.email)) {
-				setFormError("Проверьте формат почты");
+				setFormError(t("Проверьте формат почты"));
 				return;
 			}
 		}
 
 		if (draft.addresses.length === 0) {
-			setFormError("Укажите хотя бы одну почту");
+			setFormError(t("Укажите хотя бы одну почту"));
 			return;
 		}
 
@@ -161,8 +162,8 @@ export function ProjectEmailsPage({
 		if (management) setQuery("");
 		showToast(
 			editingId
-				? "Изменения применены. Сохраните справочник для публикации."
-				: "Проект добавлен в черновик справочника",
+				? t("Изменения применены. Сохраните справочник для публикации.")
+				: t("Проект добавлен в черновик справочника"),
 		);
 		closePanel();
 	};
@@ -185,7 +186,7 @@ export function ProjectEmailsPage({
 		if (!text.trim()) return;
 
 		const copied = await copyToClipboard(text);
-		showToast(copied ? successMessage : "Не удалось скопировать");
+		showToast(copied ? successMessage : t("Не удалось скопировать"));
 	};
 
 	const confirmDelete = () => {
@@ -197,7 +198,7 @@ export function ProjectEmailsPage({
 			setSelectedId(undefined);
 		}
 		setDeleteId(undefined);
-		showToast("Проект удалён из черновика справочника");
+		showToast(t("Проект удалён из черновика справочника"));
 	};
 
 	if (!publication.ready) return publication.banner;
@@ -213,14 +214,14 @@ export function ProjectEmailsPage({
 				actions: canEdit
 					? [
 							{
-								label: "Редактировать адрес",
+								label: t("Редактировать адрес"),
 								onClick: () => navigation.guard(() => editRecord(record)),
 							},
 							{
 								label:
 									emailAddresses(record).length === 1
-										? "Удалить проект"
-										: "Удалить адрес",
+										? t("Удалить проект")
+										: t("Удалить адрес"),
 								danger: true,
 								onClick: () =>
 									navigation.guard(() =>
@@ -235,11 +236,11 @@ export function ProjectEmailsPage({
 			actions: canEdit
 				? [
 						{
-							label: "Редактировать проект",
+							label: t("Редактировать проект"),
 							onClick: () => navigation.guard(() => editRecord(record)),
 						},
 						{
-							label: "Добавить адрес",
+							label: t("Добавить адрес"),
 							onClick: () =>
 								navigation.guard(() => {
 									editRecord(record);
@@ -258,7 +259,7 @@ export function ProjectEmailsPage({
 								}),
 						},
 						{
-							label: "Удалить проект",
+							label: t("Удалить проект"),
 							danger: true,
 							onClick: () => navigation.guard(() => setDeleteId(record.id)),
 						},
@@ -278,7 +279,7 @@ export function ProjectEmailsPage({
 			});
 		return (
 			<MaterialWorkbench
-				title="Почты проектов"
+				title={t("Почты проектов")}
 				icon={Mail}
 				summary={`${pluralRu(records.length, "проект", "проекта", "проектов")} · ${pluralRu(
 					records.reduce((sum, r) => sum + emailAddresses(r).length, 0),
@@ -307,7 +308,7 @@ export function ProjectEmailsPage({
 						setQuery(value);
 					})
 				}
-				searchPlaceholder="Поиск проекта или почты…"
+				searchPlaceholder={t("Поиск проекта или почты…")}
 				actions={
 					<>
 						<button
@@ -322,7 +323,7 @@ export function ProjectEmailsPage({
 							}
 						>
 							<Upload size={15} />
-							Импорт
+							{t("Импорт")}
 						</button>
 						<button
 							type="button"
@@ -331,16 +332,16 @@ export function ProjectEmailsPage({
 							onClick={() => navigation.guard(openCreate)}
 						>
 							<Plus size={15} />
-							Добавить проект
+							{t("Добавить проект")}
 						</button>
 					</>
 				}
 				banner={publication.banner}
 				breadcrumb={
 					<>
-						<span>Общая база</span>
+						<span>{t("Общая база")}</span>
 						<ChevronRight size={12} />
-						<span>Почты</span>
+						<span>{t("Почты")}</span>
 						{selectedRecord && (
 							<>
 								<ChevronRight size={12} />
@@ -385,7 +386,7 @@ export function ProjectEmailsPage({
 						<div className="qc-material-heading">
 							<div>
 								<div className="qc-material-eyebrow">
-									{address ? "Адрес проекта" : "Почты проекта"}
+									{address ? t("Адрес проекта") : t("Почты проекта")}
 								</div>
 								<h2>{address?.type ?? selectedRecord.projectName}</h2>
 								<p>
@@ -395,8 +396,10 @@ export function ProjectEmailsPage({
 										"адреса",
 										"адресов",
 									)}{" "}
-									· Обновлено{" "}
-									{new Date(selectedRecord.updatedAt).toLocaleDateString("ru")}
+									{t("· Обновлено")}{" "}
+									{new Date(selectedRecord.updatedAt).toLocaleDateString(
+										localeTag(),
+									)}
 								</p>
 							</div>
 							<div className="ui-actions flex gap-2">
@@ -406,22 +409,22 @@ export function ProjectEmailsPage({
 									onClick={() =>
 										void copyText(
 											projectEmailText(selectedRecord),
-											"Почты проекта скопированы",
+											t("Почты проекта скопированы"),
 										)
 									}
 								>
 									<Copy size={15} />
-									Копировать всё
+									{t("Копировать всё")}
 								</button>
 								{canEdit && (
 									<button
 										type="button"
 										className="ui-button ui-button--primary"
-										aria-label="Редактировать почты проекта"
+										aria-label={t("Редактировать почты проекта")}
 										onClick={() => editRecord(selectedRecord)}
 									>
 										<Pencil size={15} />
-										Редактировать
+										{t("Редактировать")}
 									</button>
 								)}
 							</div>
@@ -434,13 +437,13 @@ export function ProjectEmailsPage({
 										<button
 											type="button"
 											className="ui-button ui-button--secondary border border-border"
-											aria-label={`Копировать ${row.type}`}
+											aria-label={t("Копировать {type}", { type: row.type })}
 											onClick={() =>
-												void copyText(row.email, "Почта скопирована")
+												void copyText(row.email, t("Почта скопирована"))
 											}
 										>
 											<Copy size={14} />
-											Копировать
+											{t("Копировать")}
 										</button>
 									</header>
 									<div className="qc-material-email-address">{row.email}</div>
@@ -451,20 +454,22 @@ export function ProjectEmailsPage({
 					</>
 				) : (
 					<EmptyState
-						title={query ? "Ничего не найдено" : "Справочник почт пуст"}
-						description="Добавьте проект или импортируйте справочник."
+						title={query ? t("Ничего не найдено") : t("Справочник почт пуст")}
+						description={t("Добавьте проект или импортируйте справочник.")}
 					/>
 				)}
 				<div className="mt-4 text-xs text-muted">
-					{filteredRecords.length} из {records.length} проектов
+					{filteredRecords.length} {t("из")} {records.length} {t("проектов")}
 				</div>
 				{navigation.dialog}
 				<DeleteConfirmDialog
 					open={Boolean(deleteTarget)}
-					title="Удалить почты проекта?"
+					title={t("Удалить почты проекта?")}
 					description={
 						deleteTarget
-							? `${deleteTarget.projectName} будет удалён из черновика справочника.`
+							? t("{projectName} будет удалён из черновика справочника.", {
+									projectName: deleteTarget.projectName,
+								})
 							: ""
 					}
 					onCancel={() => setDeleteId(undefined)}
@@ -472,7 +477,7 @@ export function ProjectEmailsPage({
 				/>
 				<DeleteConfirmDialog
 					open={Boolean(deleteAddress)}
-					title="Удалить адрес?"
+					title={t("Удалить адрес?")}
 					description={
 						deleteAddress
 							? `${deleteAddress.address.type}: ${deleteAddress.address.email}`
@@ -485,7 +490,7 @@ export function ProjectEmailsPage({
 							(r) => r.id === deleteAddress.record.id,
 						);
 						if (record && emailAddresses(record).length <= 1) {
-							showToast("Это последний адрес. Удалите проект целиком.");
+							showToast(t("Это последний адрес. Удалите проект целиком."));
 							setDeleteAddress(null);
 							return;
 						}
@@ -501,7 +506,7 @@ export function ProjectEmailsPage({
 							]);
 						setSelectedAddressId(undefined);
 						setDeleteAddress(null);
-						showToast("Адрес удалён из черновика справочника");
+						showToast(t("Адрес удалён из черновика справочника"));
 					}}
 				/>
 			</MaterialWorkbench>
@@ -515,10 +520,10 @@ export function ProjectEmailsPage({
 					<div className="min-w-0">
 						<div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted">
 							<Mail size={14} />
-							Справочник
+							{t("Справочник")}
 						</div>
 						<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-							Почты проектов
+							{t("Почты проектов")}
 						</h1>
 					</div>
 
@@ -531,7 +536,7 @@ export function ProjectEmailsPage({
 							className="ui-button ui-button--primary inline-flex items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground transition hover:bg-accent/90"
 						>
 							<Plus size={16} />
-							Добавить проект
+							{t("Добавить проект")}
 						</button>
 						<button
 							type="button"
@@ -545,7 +550,7 @@ export function ProjectEmailsPage({
 							className="ui-button ui-button--secondary inline-flex items-center justify-center gap-2 border border-border bg-surface font-medium text-muted transition hover:bg-surface-elevated hover:text-foreground"
 						>
 							<Upload size={16} />
-							Импорт
+							{t("Импорт")}
 						</button>
 						{headerAction}
 					</div>
@@ -615,12 +620,16 @@ export function ProjectEmailsPage({
 						) : (
 							<EmptyState
 								title={
-									records.length ? "Ничего не найдено" : "Справочник почт пуст"
+									records.length
+										? t("Ничего не найдено")
+										: t("Справочник почт пуст")
 								}
 								description={
 									records.length
-										? "Попробуйте другое название или почту."
-										: "После публикации в общей базе здесь появятся почты проектов."
+										? t("Попробуйте другое название или почту.")
+										: t(
+												"После публикации в общей базе здесь появятся почты проектов.",
+											)
 								}
 							/>
 						)}
@@ -630,10 +639,12 @@ export function ProjectEmailsPage({
 
 			<DeleteConfirmDialog
 				open={Boolean(deleteTarget)}
-				title="Удалить почты проекта?"
+				title={t("Удалить почты проекта?")}
 				description={
 					deleteTarget
-						? `${deleteTarget.projectName} будет удалён из черновика справочника.`
+						? t("{projectName} будет удалён из черновика справочника.", {
+								projectName: deleteTarget.projectName,
+							})
 						: ""
 				}
 				onCancel={() => setDeleteId(undefined)}

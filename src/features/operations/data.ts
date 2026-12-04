@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { sharedBindsService } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can, canTrain } from "../../../shared/access.js";
 export async function readOperation<T>(
@@ -9,7 +10,7 @@ export async function readOperation<T>(
 ): Promise<T> {
 	const response = await authenticatedFetch(path, { signal });
 	const result = await response.json();
-	if (!response.ok) throw new Error(result.error ?? "Источник недоступен");
+	if (!response.ok) throw new Error(result.error ?? t("Источник недоступен"));
 	return result;
 }
 export interface Account {

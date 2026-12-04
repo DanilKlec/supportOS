@@ -1,5 +1,6 @@
 import { Bookmark, Check, Plus, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { t } from "@/shared/i18n";
 import { useChatPopover } from "./useChatPopover";
 
 type SavedView<Value> = { id: string; name: string; filters: Value };
@@ -61,7 +62,7 @@ export function ChatSavedViews<Value>({
 			setError("");
 			return true;
 		} catch {
-			setError("Браузер не смог сохранить список");
+			setError(t("Браузер не смог сохранить список"));
 			return false;
 		}
 	};
@@ -70,13 +71,13 @@ export function ChatSavedViews<Value>({
 		const current = read();
 		if (!title) return;
 		if (current.length >= viewLimit) {
-			setError("Удалите один из сохранённых списков, чтобы добавить новый");
+			setError(t("Удалите один из сохранённых списков, чтобы добавить новый"));
 			return;
 		}
 		if (
 			current.some((view) => view.name.toLowerCase() === title.toLowerCase())
 		) {
-			setError("Список с таким названием уже есть");
+			setError(t("Список с таким названием уже есть"));
 			return;
 		}
 		if (
@@ -104,7 +105,7 @@ export function ChatSavedViews<Value>({
 					}
 				}}
 			>
-				<Bookmark size={13} aria-hidden="true" /> Сохранённые списки
+				<Bookmark size={13} aria-hidden="true" /> {t("Сохранённые списки")}
 				{items.length > 0 && (
 					<span className="chat-scope-count">{items.length}</span>
 				)}
@@ -112,7 +113,7 @@ export function ChatSavedViews<Value>({
 			{open && (
 				<section
 					id={id}
-					aria-label="Сохранённые списки"
+					aria-label={t("Сохранённые списки")}
 					className="chat-saved-menu"
 				>
 					{items.length > 0 ? (
@@ -134,7 +135,9 @@ export function ChatSavedViews<Value>({
 									<button
 										type="button"
 										className="chat-filter-icon"
-										aria-label={`Удалить список «${view.name}»`}
+										aria-label={t("Удалить список «{name}»", {
+											name: view.name,
+										})}
 										onClick={() =>
 											store(read().filter((item) => item.id !== view.id))
 										}
@@ -146,7 +149,7 @@ export function ChatSavedViews<Value>({
 						</ul>
 					) : (
 						<p className="px-2 py-1 text-xs text-muted">
-							Пока нет сохранённых списков
+							{t("Пока нет сохранённых списков")}
 						</p>
 					)}
 					{editing ? (
@@ -160,8 +163,8 @@ export function ChatSavedViews<Value>({
 							<input
 								id={`${id}-name`}
 								type="text"
-								aria-label="Название списка"
-								placeholder="Название списка"
+								aria-label={t("Название списка")}
+								placeholder={t("Название списка")}
 								required
 								maxLength={48}
 								value={name}
@@ -172,7 +175,7 @@ export function ChatSavedViews<Value>({
 							/>
 							<button
 								type="submit"
-								aria-label="Сохранить список"
+								aria-label={t("Сохранить список")}
 								className="chat-filter-icon"
 								disabled={!name.trim()}
 							>
@@ -189,7 +192,8 @@ export function ChatSavedViews<Value>({
 								setEditing(true);
 							}}
 						>
-							<Plus size={14} aria-hidden="true" /> Сохранить текущие фильтры
+							<Plus size={14} aria-hidden="true" />{" "}
+							{t("Сохранить текущие фильтры")}
 						</button>
 					)}
 					{error && (

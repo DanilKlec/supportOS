@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { t } from "@/shared/i18n";
 import {
 	type BonusDraft,
 	getDraftContent,
@@ -28,9 +29,9 @@ export function TranslationEditor({
 				)
 			}
 			className="ui-input min-h-28 w-full resize-y border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-			placeholder={`Текст бонуса / готовый ответ (${getLanguageLabel(
-				selectedLanguage,
-			)})`}
+			placeholder={t("Текст бонуса / готовый ответ ({getLanguageLabel})", {
+				getLanguageLabel: getLanguageLabel(selectedLanguage),
+			})}
 		/>
 	);
 }

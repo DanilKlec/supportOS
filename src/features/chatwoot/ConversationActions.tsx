@@ -7,22 +7,23 @@ import type {
 	ChatwootStatus,
 	ChatwootTeam,
 } from "@/services/chatwoot.service";
-import { useChatPopover } from "./useChatPopover";
+import { t } from "@/shared/i18n";
 import { normalizeSearchValue, scoreTextSearch } from "@/shared/lib/bind-search";
 import { useAuthStore } from "@/store/auth.store";
+import { useChatPopover } from "./useChatPopover";
 
 export const conversationStatusLabels: Record<string, string> = {
-	open: "В работе",
-	pending: "Ожидает",
-	snoozed: "Отложен",
-	resolved: "Завершён",
+	open: t("В работе"),
+	pending: t("Ожидает"),
+	snoozed: t("Отложен"),
+	resolved: t("Завершён"),
 };
 
 export const conversationPriorityLabels: Record<ChatwootPriority, string> = {
-	low: "Низкий",
-	medium: "Средний",
-	high: "Высокий",
-	urgent: "Срочный",
+	low: t("Низкий"),
+	medium: t("Средний"),
+	high: t("Высокий"),
+	urgent: t("Срочный"),
 };
 
 type Props = {
@@ -123,14 +124,14 @@ export function ConversationActions({
 				(picker === "agent" ? agentButton : tagButton).current?.focus();
 			}}
 		>
-			<legend className="sr-only">Управление диалогом</legend>
+			<legend className="sr-only">{t("Управление диалогом")}</legend>
 			<section className="space-y-2.5">
-				<h4 className="text-xs font-semibold">Назначение</h4>
+				<h4 className="text-xs font-semibold">{t("Назначение")}</h4>
 				<div ref={agentsPicker} className="space-y-1.5">
 					<button
 						ref={agentButton}
 						type="button"
-						aria-label="Назначить агента"
+						aria-label={t("Назначить агента")}
 						aria-expanded={picker === "agent"}
 						aria-controls={picker === "agent" ? membersId : undefined}
 						aria-disabled={pending.agent}
@@ -141,7 +142,7 @@ export function ConversationActions({
 					>
 						<UserRound size={14} className="shrink-0 text-muted" />
 						<span className="min-w-0 flex-1 truncate">
-							{assignee?.name || assignee?.email || "Без ответственного"}
+							{assignee?.name || assignee?.email || t("Без ответственного")}
 						</span>
 						<ChevronDown size={13} className="shrink-0 text-muted" />
 					</button>
@@ -151,8 +152,8 @@ export function ConversationActions({
 								ref={searchInput}
 								value={search}
 								onChange={(event) => setSearch(event.target.value)}
-								aria-label="Найти агента для назначения"
-								placeholder="Имя или почта агента"
+								aria-label={t("Найти агента для назначения")}
+								placeholder={t("Имя или почта агента")}
 								className={field}
 							/>
 							<div className="supportos-scroll max-h-40 overflow-y-auto py-1">
@@ -162,12 +163,12 @@ export function ConversationActions({
 										className="chat-context-option text-muted"
 										onClick={() => chooseAgent(null)}
 									>
-										Снять назначение
+										{t("Снять назначение")}
 									</button>
 								)}
 								{matchingAgents.length === 0 && (
 									<p className="px-2 py-2 text-xs text-muted">
-										Агенты не найдены
+										{t("Агенты не найдены")}
 									</p>
 								)}
 								{matchingAgents.map((agent) => (
@@ -182,7 +183,7 @@ export function ConversationActions({
 											{agent.name}
 										</span>
 										{agent.id === assignee?.id && (
-											<span className="text-[10px] text-accent">Назначен</span>
+											<span className="text-[10px] text-accent">{t("Назначен")}</span>
 										)}
 									</button>
 								))}
@@ -192,14 +193,14 @@ export function ConversationActions({
 				</div>
 				{teams.length > 0 && (
 					<label className="block space-y-1 text-[11px] font-medium text-muted">
-						<span>Команда диалога</span>
+						<span>{t("Команда диалога")}</span>
 						<select
 							value={conversation.meta?.team?.id ?? ""}
 							disabled={pending.team}
 							onChange={(event) => onTeam(Number(event.target.value) || null)}
 							className={field}
 						>
-							<option value="">Без команды</option>
+							<option value="">{t("Без команды")}</option>
 							{teams.map((team) => (
 								<option key={team.id} value={team.id}>
 									{team.name}
@@ -210,9 +211,9 @@ export function ConversationActions({
 				)}
 			</section>
 			<section className="space-y-2.5 border-t border-border pt-3">
-				<h4 className="text-xs font-semibold">Статус и приоритет</h4>
+				<h4 className="text-xs font-semibold">{t("Статус и приоритет")}</h4>
 				<label className="block space-y-1 text-[11px] font-medium text-muted">
-					<span>Изменить статус</span>
+					<span>{t("Изменить статус")}</span>
 					<select
 						value={conversation.status}
 						disabled={pending.status}
@@ -236,24 +237,24 @@ export function ConversationActions({
 						}}
 						className={field}
 					>
-						<option value="open">В работе</option>
-						<option value="pending">Ожидает</option>
-						<option value="resolved">Завершён</option>
+						<option value="open">{t("В работе")}</option>
+						<option value="pending">{t("Ожидает")}</option>
+						<option value="resolved">{t("Завершён")}</option>
 						{conversation.status === "snoozed" && (
 							<option value="snoozed" disabled>
-								Отложен
+								{t("Отложен")}
 							</option>
 						)}
-						<optgroup label="Отложить">
-							<option value="snooze:30">На 30 минут</option>
-							<option value="snooze:120">На 2 часа</option>
-							<option value="snooze:1440">На сутки</option>
-							<option value="snooze:0">До ответа игрока</option>
+						<optgroup label={t("Отложить")}>
+							<option value="snooze:30">{t("На 30 минут")}</option>
+							<option value="snooze:120">{t("На 2 часа")}</option>
+							<option value="snooze:1440">{t("На сутки")}</option>
+							<option value="snooze:0">{t("До ответа игрока")}</option>
 						</optgroup>
 					</select>
 				</label>
 				<label className="block space-y-1 text-[11px] font-medium text-muted">
-					<span>Приоритет</span>
+					<span>{t("Приоритет")}</span>
 					<select
 						value={conversation.priority ?? ""}
 						disabled={pending.priority}
@@ -264,7 +265,7 @@ export function ConversationActions({
 						}
 						className={field}
 					>
-						<option value="">Без приоритета</option>
+						<option value="">{t("Без приоритета")}</option>
 						{Object.entries(conversationPriorityLabels).map(
 							([value, label]) => (
 								<option key={value} value={value}>
@@ -279,7 +280,7 @@ export function ConversationActions({
 				ref={tagsPicker}
 				className="space-y-2 border-t border-border pt-3"
 			>
-				<h4 className="text-xs font-semibold">Теги</h4>
+				<h4 className="text-xs font-semibold">{t("Теги")}</h4>
 				{visibleTags.length > 0 && (
 					<div className="grid gap-1">
 						{visibleTags.map((tag) => (
@@ -287,7 +288,7 @@ export function ConversationActions({
 								key={tag}
 								type="button"
 								disabled={pending.tags}
-								aria-label={`Убрать тег ${tag}`}
+								aria-label={t("Убрать тег {tag}", { tag })}
 								onClick={() => onTags(tags.filter((item) => item !== tag))}
 								className="chat-context-tag chat-applied-tag hover:bg-accent/20 disabled:opacity-60"
 							>
@@ -308,7 +309,7 @@ export function ConversationActions({
 					}}
 					className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 text-xs text-muted hover:bg-surface-elevated hover:text-foreground"
 				>
-					<Tag size={13} /> Добавить тег
+					<Tag size={13} /> {t("Добавить тег")}
 				</button>
 				{picker === "tag" && (
 					<div id={tagsId} className="chat-context-picker chat-tag-picker">
@@ -316,24 +317,24 @@ export function ConversationActions({
 							ref={searchInput}
 							value={search}
 							onChange={(event) => setSearch(event.target.value)}
-							aria-label="Найти тег"
-							placeholder="Название тега"
+							aria-label={t("Найти тег")}
+							placeholder={t("Название тега")}
 							className={field}
 						/>
 						<div className="supportos-scroll chat-tag-options overflow-y-auto py-1">
 							{matchingTags.length === 0 ? (
 								<p className="px-2 py-2 text-xs text-muted">
 									{query
-										? "Теги не найдены"
+										? t("Теги не найдены")
 										: tags.length
-											? "Все доступные теги уже добавлены"
-											: "Нет доступных тегов"}
+											? t("Все доступные теги уже добавлены")
+											: t("Нет доступных тегов")}
 								</p>
 							) : (
 								matchingTags.map(({ tag, pinned }) => (
 									<div key={tag} className="flex items-center gap-1">
 										<button type="button" onClick={() => chooseTag(tag)} disabled={pending.tags} className="chat-context-option min-w-0 flex-1 text-left">{tag}</button>
-										<button type="button" aria-label={`Закрепление тега ${tag}`} aria-pressed={pinned} title={pinned ? "Открепить тег" : "Закрепить тег"} onClick={() => togglePin(tag)} className={`grid size-9 shrink-0 place-items-center rounded-md hover:bg-surface-elevated ${pinned ? "text-accent" : "text-muted"}`}><Pin size={15} fill={pinned ? "currentColor" : "none"} /></button>
+										<button type="button" aria-label={t("Закрепление тега {tag}", { tag })} aria-pressed={pinned} title={pinned ? t("Открепить тег") : t("Закрепить тег")} onClick={() => togglePin(tag)} className={`grid size-9 shrink-0 place-items-center rounded-md hover:bg-surface-elevated ${pinned ? "text-accent" : "text-muted"}`}><Pin size={15} fill={pinned ? "currentColor" : "none"} /></button>
 									</div>
 								))
 							)}

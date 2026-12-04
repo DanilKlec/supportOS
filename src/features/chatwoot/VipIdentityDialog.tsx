@@ -8,6 +8,7 @@ import {
 	type VipReplyProfile,
 	type VipReplyProfiles,
 } from "@/services/chatwoot.service";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { ChatAvatar } from "./ChatAvatar";
 
@@ -39,7 +40,7 @@ export function VipIdentityDialog({
 	> = [
 		{
 			id: null,
-			name: primaryProfile?.name ?? "Основной профиль",
+			name: primaryProfile?.name ?? t("Основной профиль"),
 			avatar: primaryProfile?.avatar,
 		},
 		...profiles,
@@ -56,7 +57,8 @@ export function VipIdentityDialog({
 	const name = draft ?? profile?.name ?? "";
 	const save = useMutation({
 		mutationFn: async () => {
-			if (selected === undefined) throw new Error("Выберите профиль для чата.");
+			if (selected === undefined)
+				throw new Error(t("Выберите профиль для чата."));
 			if (
 				profile &&
 				typeof profile.id === "number" &&
@@ -114,8 +116,8 @@ export function VipIdentityDialog({
 		<BaseModal
 			title={
 				assigned
-					? `Вам назначен чат #${conversationId}`
-					: `Выберите профиль для чата #${conversationId}`
+					? t("Вам назначен чат #{conversationId}", { conversationId })
+					: t("Выберите профиль для чата #{conversationId}", { conversationId })
 			}
 			size="md"
 			onClose={onClose}
@@ -136,8 +138,14 @@ export function VipIdentityDialog({
 			>
 				{previous?.name || previousId !== undefined ? (
 					<p className="text-sm" role="note">
-						{`В чате #${previous?.conversationId} игрок общался с вами как «${previous?.name ?? options.find(({ id }) => id === previousId)?.name}».`}
-						{previousId === undefined && " Такого профиля сейчас нет в списке."}
+						{t("В чате #{conversationId} игрок общался с вами как «{value}».", {
+							conversationId: previous?.conversationId,
+							value:
+								previous?.name ??
+								options.find(({ id }) => id === previousId)?.name,
+						})}
+						{previousId === undefined &&
+							t(" Такого профиля сейчас нет в списке.")}
 					</p>
 				) : null}
 				<fieldset
@@ -162,7 +170,7 @@ export function VipIdentityDialog({
 					className="grid gap-2 sm:grid-cols-2"
 				>
 					<legend className="pb-2 text-sm text-muted">
-						Выберите имя и фото, которые клиент увидит в этом чате.
+						{t("Выберите имя и фото, которые клиент увидит в этом чате.")}
 					</legend>
 					{options.map((item, index) => (
 						<label
@@ -190,14 +198,14 @@ export function VipIdentityDialog({
 								<span className="break-words">{item.name}</span>
 								{previousId !== undefined && item.id === previousId && (
 									<span className="text-xs text-accent">
-										Игрок знает вас так
+										{t("Игрок знает вас так")}
 									</span>
 								)}
 							</span>
 							{index < 9 && (
 								<span
 									className="ml-auto font-mono text-[10px] text-muted"
-									title={`Клавиша ${index + 1}`}
+									title={t("Клавиша {value}", { value: index + 1 })}
 								>
 									{index + 1}
 								</span>
@@ -207,13 +215,14 @@ export function VipIdentityDialog({
 				</fieldset>
 				{profiles.length === 0 && onEditProfiles && (
 					<p className="text-sm text-muted">
-						Задайте имя и фото в настройках VIP-профилей, чтобы добавить ещё
-						вариант.
+						{t(
+							"Задайте имя и фото в настройках VIP-профилей, чтобы добавить ещё вариант.",
+						)}
 					</p>
 				)}
 				{profile && typeof profile.id === "number" && !profile.locked && (
 					<label htmlFor={`${fieldId}-name`} className="grid gap-1.5 text-sm">
-						VIP-имя для клиентов
+						{t("VIP-имя для клиентов")}
 						<input
 							id={`${fieldId}-name`}
 							value={name}
@@ -242,7 +251,7 @@ export function VipIdentityDialog({
 							onClick={onEditProfiles}
 							disabled={save.isPending}
 						>
-							Настроить VIP-профили
+							{t("Настроить VIP-профили")}
 						</Button>
 					)}
 					<Button
@@ -251,7 +260,7 @@ export function VipIdentityDialog({
 						onClick={onClose}
 						disabled={save.isPending}
 					>
-						Позже
+						{t("Позже")}
 					</Button>
 					<Button
 						type="submit"
@@ -261,7 +270,7 @@ export function VipIdentityDialog({
 						}
 						loading={save.isPending}
 					>
-						Войти в чат
+						{t("Войти в чат")}
 					</Button>
 				</div>
 			</form>

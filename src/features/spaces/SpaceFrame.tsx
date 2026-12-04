@@ -11,6 +11,7 @@ import {
 	ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import { isContentReference, type SpaceItem, spaceFor } from "./navigation";
@@ -28,7 +29,7 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 		pathname === "/qc" ||
 		(["/bonuses", "/bonus-tools", "/project-emails"].includes(pathname) &&
 			!isContentReference(pathname, hash)) ||
-		space.title === "Рабочее пространство"
+		space.title === t("Рабочее пространство")
 	)
 		return <>{children}</>;
 	const items = (space.items as readonly SpaceItem[]).filter((item) =>
@@ -41,7 +42,7 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 				pathname === item.to && item.hash && hash.startsWith(`${item.hash}-`),
 		) ??
 		items.find((item) => pathname === item.to && !item.hash);
-	if (space.title === "Контент") {
+	if (space.title === t("Контент")) {
 		const icons = [
 			ChartNoAxesCombined,
 			BookOpen,
@@ -57,13 +58,13 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 				<aside className="context-sidebar">
 					<Link to="/" className="context-home">
 						<ArrowLeft size={15} />
-						Рабочее пространство
+						{t("Рабочее пространство")}
 					</Link>
 					<div className="context-heading">
 						<strong>Quality Control</strong>
-						<span>Контент и качество</span>
+						<span>{t("Контент и качество")}</span>
 					</div>
-					<nav aria-label="Контент">
+					<nav aria-label={t("Контент")}>
 						{items.map((item) => {
 							const Icon =
 								icons[(space.items as readonly SpaceItem[]).indexOf(item)] ??
@@ -87,7 +88,11 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 				</aside>
 				<div className="context-content">
 					<div className="context-mobile">
-						<SectionNavigation label="Контент" items={items} active={active} />
+						<SectionNavigation
+							label={t("Контент")}
+							items={items}
+							active={active}
+						/>
 					</div>
 					{children}
 				</div>

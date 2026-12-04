@@ -9,6 +9,7 @@ import {
 	type CurrencyRates,
 	currencyService,
 } from "@/services/currency.service";
+import { t } from "@/shared/i18n";
 
 export type CurrencyGroupOption = ReturnType<
 	typeof bonusCurrencyRegistryService.getCurrencyGroupOptions
@@ -225,7 +226,7 @@ export function formatDeposit(
 	rates?: CurrencyRates,
 ) {
 	if (!bonus.minDepositAmount || !bonus.minDepositCurrency) {
-		return "Минимальный депозит не указан";
+		return t("Минимальный депозит не указан");
 	}
 
 	const original = currencyService.format(
@@ -238,13 +239,13 @@ export function formatDeposit(
 		!converted ||
 		bonus.minDepositCurrency.toUpperCase() === selectedCurrency.toUpperCase()
 	) {
-		return `Минимальный депозит: ${original}`;
+		return t("Минимальный депозит: {original}", { original });
 	}
 
-	return `Минимальный депозит: ${original} (~${currencyService.format(
-		converted,
-		selectedCurrency,
-	)})`;
+	return t("Минимальный депозит: {original} (~{format})", {
+		original,
+		format: currencyService.format(converted, selectedCurrency),
+	});
 }
 
 export function getLanguageLabel(language: string) {

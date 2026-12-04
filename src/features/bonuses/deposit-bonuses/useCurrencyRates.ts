@@ -4,6 +4,7 @@ import {
 	currencyService,
 } from "@/services/currency.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 
 /** Loads exchange rates on mount; `loadRates(true)` refreshes them on demand. */
 export function useCurrencyRates() {
@@ -22,13 +23,13 @@ export function useCurrencyRates() {
 
 				setRates(nextRates);
 				if (force) {
-					showToast("Курсы валют обновлены");
+					showToast(t("Курсы валют обновлены"));
 				}
 			} catch (error) {
 				setRatesError(
 					error instanceof Error
 						? error.message
-						: "Не удалось загрузить курсы валют",
+						: t("Не удалось загрузить курсы валют"),
 				);
 			} finally {
 				setRatesLoading(false);

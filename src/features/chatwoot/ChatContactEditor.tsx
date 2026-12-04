@@ -6,11 +6,17 @@ import {
 	type ChatwootContactFields,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { t } from "@/shared/i18n";
 
 const fields = [
-	{ key: "name", label: "Имя", type: "text", maxLength: 160 },
-	{ key: "email", label: "Электронная почта", type: "email", maxLength: 254 },
-	{ key: "phone_number", label: "Телефон", type: "tel", maxLength: 40 },
+	{ key: "name", label: t("Имя"), type: "text", maxLength: 160 },
+	{
+		key: "email",
+		label: t("Электронная почта"),
+		type: "email",
+		maxLength: 254,
+	},
+	{ key: "phone_number", label: t("Телефон"), type: "tel", maxLength: 40 },
 ] as const;
 
 export function ChatContactEditor({
@@ -78,17 +84,17 @@ export function ChatContactEditor({
 						setInitial(contact);
 					}}
 				>
-					<Pencil size={13} aria-hidden="true" /> Редактировать контакт
+					<Pencil size={13} aria-hidden="true" /> {t("Редактировать контакт")}
 				</button>
 				{save.isSuccess && (
-					<output className="text-xs text-accent">Сохранено</output>
+					<output className="text-xs text-accent">{t("Сохранено")}</output>
 				)}
 			</div>
 		);
 	return (
 		<form
 			ref={form}
-			aria-label="Редактирование контакта"
+			aria-label={t("Редактирование контакта")}
 			className="chat-contact-form"
 			onSubmit={submit}
 			onKeyDown={(event) => {
@@ -99,7 +105,7 @@ export function ChatContactEditor({
 			}}
 		>
 			<fieldset className="grid gap-2.5" disabled={save.isPending}>
-				<legend className="sr-only">Поля контакта</legend>
+				<legend className="sr-only">{t("Поля контакта")}</legend>
 				{fields.map(({ key, label, type, maxLength }) => (
 					<label key={key} className="grid gap-1">
 						<span>{label}</span>
@@ -123,10 +129,10 @@ export function ChatContactEditor({
 						className="chat-contact-button"
 						data-primary="true"
 					>
-						{save.isPending ? "Сохранение…" : "Сохранить"}
+						{save.isPending ? t("Сохранение…") : t("Сохранить")}
 					</button>
 					<button type="button" className="chat-contact-button" onClick={close}>
-						Отмена
+						{t("Отмена")}
 					</button>
 				</div>
 			</fieldset>

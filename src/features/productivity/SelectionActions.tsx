@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
 import { can } from "../../../shared/access.js";
@@ -55,11 +56,11 @@ export function SelectionActions() {
 					setSelection(null);
 				}}
 			>
-				Найти
+				{t("Найти")}
 			</button>
 			<button
 				type="button"
-				aria-label="Закрыть действия выделения"
+				aria-label={t("Закрыть действия выделения")}
 				className="min-h-10 px-2"
 				onClick={() => setSelection(null)}
 			>

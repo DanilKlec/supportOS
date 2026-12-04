@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { TranslatorSettingsPage } from "@/features/translator/TranslatorSettingsPage";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useTranslatorStore } from "@/store/translator.store";
 import { can } from "../../../shared/access.js";
@@ -17,7 +18,7 @@ export function IntegrationsPanel() {
 		queryFn: async () => {
 			const r = await authenticatedFetch("/api/ai/status");
 			const d = await r.json();
-			if (!r.ok) throw new Error("Не удалось проверить AI");
+			if (!r.ok) throw new Error(t("Не удалось проверить AI"));
 			return d;
 		},
 	});
@@ -26,7 +27,7 @@ export function IntegrationsPanel() {
 		return (
 			<div className="space-y-4">
 				<Link className="space-tab" to="/admin" hash="integrations-settings">
-					← Все интеграции
+					{t("← Все интеграции")}
 				</Link>
 				{hash === "integrations-ai" ? (
 					<AISettingsPage />
@@ -43,31 +44,32 @@ export function IntegrationsPanel() {
 					<>
 						<p className="text-sm text-muted">
 							{ai.isPending
-								? "Проверяем…"
+								? t("Проверяем…")
 								: ai.error
-									? "Проверка недоступна"
+									? t("Проверка недоступна")
 									: ai.data?.configured
-										? "Настроен"
-										: "Не настроен"}{" "}
+										? t("Настроен")
+										: t("Не настроен")}{" "}
 							{ai.data?.provider}
 						</p>
 						{ai.error && (
 							<button type="button" onClick={() => void ai.refetch()}>
-								Повторить
+								{t("Повторить")}
 							</button>
 						)}
 						<Link className="space-tab" to="/admin" hash="integrations-ai">
-							Настроить AI →
+							{t("Настроить AI →")}
 						</Link>
 					</>
 				) : (
-					<p>Настройки доступны администратору интеграций.</p>
+					<p>{t("Настройки доступны администратору интеграций.")}</p>
 				)}
 			</section>
 			<section className="py-4">
-				<h3>Переводчик</h3>
+				<h3>{t("Переводчик")}</h3>
 				<p className="text-sm text-muted">
-					Провайдер: {provider}. Доступность проверяется при переводе.
+					{t("Провайдер:")} {provider}
+					{t(". Доступность проверяется при переводе.")}
 				</p>
 				{can(user?.access, "technical") && (
 					<Link
@@ -75,20 +77,22 @@ export function IntegrationsPanel() {
 						to="/admin"
 						hash="integrations-translator"
 					>
-						Настроить →
+						{t("Настроить →")}
 					</Link>
 				)}
 			</section>
 			<section className="py-4">
 				<h3>Supabase</h3>
 				<p className="text-sm text-muted">
-					{configured ? "Подключение настроено" : "Подключение не настроено"}
+					{configured
+						? t("Подключение настроено")
+						: t("Подключение не настроено")}
 				</p>
 			</section>
 			<section className="py-4">
-				<h3>API спортивных событий</h3>
+				<h3>{t("API спортивных событий")}</h3>
 				<p className="text-sm text-muted">
-					Доступность проверяется при загрузке событий.
+					{t("Доступность проверяется при загрузке событий.")}
 				</p>
 			</section>
 		</div>

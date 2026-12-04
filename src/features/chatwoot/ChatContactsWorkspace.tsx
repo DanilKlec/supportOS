@@ -12,12 +12,13 @@ import {
 	type ChatwootInbox,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { localeTag, t } from "@/shared/i18n";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatContactTools } from "./ChatContactTools";
 import { ChatSearch } from "./ChatFilters";
 import { conversationStatusLabels } from "./ConversationActions";
 
-const contactDate = new Intl.DateTimeFormat("ru", {
+const contactDate = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "medium",
 	timeStyle: "short",
 });
@@ -91,20 +92,20 @@ export function ChatContactsWorkspace({
 	const list = history.data?.payload ?? [];
 	return (
 		<section
-			aria-label="Контакты"
+			aria-label={t("Контакты")}
 			className="chat-secondary-workspace supportos-scroll min-h-0 min-w-0 flex-1 overflow-auto p-2.5 sm:p-6"
 		>
 			<div className="mx-auto max-w-6xl space-y-4">
 				<header className="flex items-center gap-2.5">
 					<ContactRound size={20} className="text-accent" aria-hidden="true" />
-					<h2 className="text-lg font-semibold">Контакты</h2>
+					<h2 className="text-lg font-semibold">{t("Контакты")}</h2>
 				</header>
 				<div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(250px,340px)]">
 					<div className="chat-contact-panel">
 						<div className="border-b border-border p-2.5 sm:p-3">
 							<ChatSearch
-								label="Поиск контактов"
-								placeholder="Имя, почта, телефон или ID игрока"
+								label={t("Поиск контактов")}
+								placeholder={t("Имя, почта, телефон или ID игрока")}
 								value={input}
 								maxLength={160}
 								onChange={changeSearch}
@@ -117,7 +118,7 @@ export function ChatContactsWorkspace({
 									className="animate-spin"
 									aria-hidden="true"
 								/>{" "}
-								Загружаем контакты
+								{t("Загружаем контакты")}
 							</output>
 						) : contacts.isError && !contacts.data ? (
 							<div className="space-y-2 p-4 text-sm">
@@ -129,14 +130,14 @@ export function ChatContactsWorkspace({
 									className="chat-contact-button"
 									onClick={() => void contacts.refetch()}
 								>
-									Повторить
+									{t("Повторить")}
 								</button>
 							</div>
 						) : rows.length === 0 ? (
 							<p className="p-5 text-center text-sm text-muted">
 								{query
-									? "По этому запросу контакты не найдены"
-									: "На этой странице нет контактов"}
+									? t("По этому запросу контакты не найдены")
+									: t("На этой странице нет контактов")}
 							</p>
 						) : (
 							<ul>
@@ -162,18 +163,18 @@ export function ChatContactsWorkspace({
 											</span>
 											<span className="min-w-0 flex-1">
 												<span className="block truncate text-sm font-semibold">
-													{row.name || "Без имени"}
+													{row.name || t("Без имени")}
 												</span>
 												<span className="block truncate text-xs text-muted">
 													{row.email ||
 														row.phone_number ||
 														row.identifier ||
-														`Контакт #${row.id}`}
+														t("Контакт #{id}", { id: row.id })}
 												</span>
 											</span>
 											{row.blocked && (
 												<span className="hidden text-xs chat-text-danger sm:block">
-													Заблокирован
+													{t("Заблокирован")}
 												</span>
 											)}
 											<ChevronRight
@@ -188,17 +189,19 @@ export function ChatContactsWorkspace({
 						)}
 						{(page > 1 || contacts.data?.hasMore) && (
 							<nav
-								aria-label="Страницы каталога"
+								aria-label={t("Страницы каталога")}
 								className="flex flex-wrap items-center gap-1.5 border-t border-border p-2.5 text-xs"
 							>
-								<span className="mr-auto text-muted">Страница {page}</span>
+								<span className="mr-auto text-muted">
+									{t("Страница")} {page}
+								</span>
 								<button
 									type="button"
 									className="chat-contact-button"
 									disabled={page === 1 || contacts.isFetching}
 									onClick={() => changePage(page - 1)}
 								>
-									Назад
+									{t("Назад")}
 								</button>
 								<button
 									type="button"
@@ -206,14 +209,14 @@ export function ChatContactsWorkspace({
 									disabled={!contacts.data?.hasMore || contacts.isFetching}
 									onClick={() => changePage(page + 1)}
 								>
-									Дальше
+									{t("Дальше")}
 								</button>
 							</nav>
 						)}
 					</div>
 					{selected && (
 						<section
-							aria-label="Сведения о контакте"
+							aria-label={t("Сведения о контакте")}
 							ref={details}
 							tabIndex={-1}
 							className="chat-contact-panel space-y-3 p-3 sm:p-4"
@@ -221,16 +224,17 @@ export function ChatContactsWorkspace({
 							<header className="flex items-start justify-between gap-2">
 								<div className="min-w-0">
 									<h3 className="break-words text-base font-semibold">
-										{selected.name || "Без имени"}
+										{selected.name || t("Без имени")}
 									</h3>
 									<p className="text-xs text-muted">
-										Контакт #{selected.id}
-										{selected.blocked ? " · Заблокирован" : ""}
+										{t("Контакт #")}
+										{selected.id}
+										{selected.blocked ? t(" · Заблокирован") : ""}
 									</p>
 								</div>
 								<button
 									type="button"
-									aria-label="Закрыть контакт"
+									aria-label={t("Закрыть контакт")}
 									className="chat-filter-icon shrink-0"
 									onClick={closeDetails}
 								>
@@ -239,28 +243,31 @@ export function ChatContactsWorkspace({
 							</header>
 							<dl className="grid gap-2 text-xs [overflow-wrap:anywhere]">
 								<div>
-									<dt className="text-muted">Электронная почта</dt>
+									<dt className="text-muted">{t("Электронная почта")}</dt>
 									<dd>{selected.email || "—"}</dd>
 								</div>
 								<div>
-									<dt className="text-muted">Телефон</dt>
+									<dt className="text-muted">{t("Телефон")}</dt>
 									<dd>{selected.phone_number || "—"}</dd>
 								</div>
 								{selected.identifier && (
 									<div>
-										<dt className="text-muted">Идентификатор игрока</dt>
+										<dt className="text-muted">{t("Идентификатор игрока")}</dt>
 										<dd>{selected.identifier}</dd>
 									</div>
 								)}
 								{formatDate(selected.last_activity_at) && (
 									<div>
-										<dt className="text-muted">Последняя активность</dt>
+										<dt className="text-muted">{t("Последняя активность")}</dt>
 										<dd>{formatDate(selected.last_activity_at)}</dd>
 									</div>
 								)}
 							</dl>
 							{selected.label_list?.length ? (
-								<ul aria-label="Теги контакта" className="flex flex-wrap gap-1">
+								<ul
+									aria-label={t("Теги контакта")}
+									className="flex flex-wrap gap-1"
+								>
 									{selected.label_list.map((label) => (
 										<li
 											key={label}
@@ -287,10 +294,12 @@ export function ChatContactsWorkspace({
 								contact={selected}
 							/>
 							<div className="space-y-2 border-t border-border pt-3">
-								<h4 className="text-sm font-semibold">Недавние диалоги</h4>
+								<h4 className="text-sm font-semibold">
+									{t("Недавние диалоги")}
+								</h4>
 								{history.isPending ? (
 									<output className="text-xs text-muted">
-										Загружаем диалоги
+										{t("Загружаем диалоги")}
 									</output>
 								) : history.isError ? (
 									<div className="space-y-1.5 text-xs">
@@ -302,11 +311,11 @@ export function ChatContactsWorkspace({
 											className="chat-contact-button"
 											onClick={() => void history.refetch()}
 										>
-											Повторить
+											{t("Повторить")}
 										</button>
 									</div>
 								) : list.length === 0 ? (
-									<p className="text-xs text-muted">Диалогов пока нет</p>
+									<p className="text-xs text-muted">{t("Диалогов пока нет")}</p>
 								) : (
 									<ul className="space-y-1">
 										{list.map((chat) => (
@@ -327,9 +336,11 @@ export function ChatContactsWorkspace({
 														<span className="block truncate text-xs font-medium">
 															#{chat.id} ·{" "}
 															{chat.inbox_id == null
-																? "Диалог"
+																? t("Диалог")
 																: (projects.get(chat.inbox_id) ??
-																	`Источник #${chat.inbox_id}`)}
+																	t("Источник #{inbox_id}", {
+																		inbox_id: chat.inbox_id,
+																	}))}
 														</span>
 														<span className="block text-[11px] text-muted">
 															{[

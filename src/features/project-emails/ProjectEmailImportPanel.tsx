@@ -3,6 +3,7 @@ import type {
 	ProjectEmailImportMode,
 	ProjectEmailImportPreview,
 } from "@/services/project-email-import.service";
+import { t } from "@/shared/i18n";
 
 export function ProjectEmailImportPanel({
 	committing,
@@ -33,17 +34,17 @@ export function ProjectEmailImportPanel({
 				<div>
 					<div className="flex items-center gap-2 text-sm font-semibold">
 						<FileSpreadsheet size={16} />
-						Импорт из Google-таблицы
+						{t("Импорт из Google-таблицы")}
 					</div>
 					<p className="mt-1 text-xs text-muted">
-						Столбец проекта и столбцы с типами почт.
+						{t("Столбец проекта и столбцы с типами почт.")}
 					</p>
 				</div>
 				<button
 					type="button"
 					onClick={onCancel}
 					className="ui-button ui-button--secondary ui-button--icon inline-flex items-center justify-center border border-border text-muted transition hover:bg-surface-elevated hover:text-foreground"
-					aria-label="Закрыть импорт"
+					aria-label={t("Закрыть импорт")}
 				>
 					<X size={16} />
 				</button>
@@ -54,7 +55,7 @@ export function ProjectEmailImportPanel({
 					value={sheetUrl}
 					onChange={(event) => onSheetUrlChange(event.target.value)}
 					className="ui-input border border-border bg-background outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
-					placeholder="Ссылка на доступную Google-таблицу"
+					placeholder={t("Ссылка на доступную Google-таблицу")}
 				/>
 
 				<select
@@ -64,8 +65,8 @@ export function ProjectEmailImportPanel({
 					}
 					className="ui-input border border-border bg-background outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
 				>
-					<option value="upsert">Добавить и обновить</option>
-					<option value="replace">Заменить справочник</option>
+					<option value="upsert">{t("Добавить и обновить")}</option>
+					<option value="replace">{t("Заменить справочник")}</option>
 				</select>
 
 				<button
@@ -79,7 +80,7 @@ export function ProjectEmailImportPanel({
 					) : (
 						<FileSpreadsheet size={16} />
 					)}
-					Предпросмотр
+					{t("Предпросмотр")}
 				</button>
 			</div>
 
@@ -88,7 +89,7 @@ export function ProjectEmailImportPanel({
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div className="inline-flex items-center gap-2 text-sm">
 							<CheckCircle2 size={16} className="text-accent" />
-							Найдено проектов:
+							{t("Найдено проектов:")}
 							<span className="font-semibold">{preview.records.length}</span>
 						</div>
 
@@ -103,7 +104,7 @@ export function ProjectEmailImportPanel({
 							className="ui-button ui-button--primary inline-flex items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
 						>
 							{committing && <Loader2 size={15} className="animate-spin" />}
-							Применить импорт
+							{t("Применить импорт")}
 						</button>
 					</div>
 

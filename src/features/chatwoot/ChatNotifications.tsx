@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { publishNotifications } from "@/features/notifications/notification-feed";
 import { chatwootService } from "@/services/chatwoot.service";
 import { subscribeToChatwootEvents } from "@/services/chatwoot-realtime";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import {
 	assignedChats,
@@ -110,8 +111,8 @@ export function ChatNotifications({
 				source: "chat",
 				conversationId: alert.conversationId,
 				title: alert.assignment
-					? "Вам назначен диалог"
-					: "Новое сообщение в чате",
+					? t("Вам назначен диалог")
+					: t("Новое сообщение в чате"),
 				stamp: new Date(now).toISOString(),
 			})),
 		);
