@@ -52,7 +52,7 @@ function setup(permissions: string[]) {
 }
 
 it("groups allowed destinations and searches within the page", () => {
-	setup(["work", "binds.read", "tools"]);
+	setup(["work", "chats.use", "mail.use", "tickets.use", "binds.read", "tools"]);
 	const panel = within(
 		screen.getByRole("region", { name: "Разделы и инструменты" }),
 	);
@@ -72,7 +72,7 @@ it("groups allowed destinations and searches within the page", () => {
 });
 
 it("keeps the surrounding page interactive and restores focus on Escape", () => {
-	const trigger = setup(["work", "binds.read", "users.manage"]);
+	const trigger = setup(["work", "chats.use", "binds.read", "users.manage"]);
 	expect(screen.queryByRole("dialog")).toBeNull();
 	const panel = screen.getByRole("region", { name: "Разделы и инструменты" });
 	expect(document.activeElement).toBe(panel);

@@ -35,7 +35,7 @@ export default async function handler(req, res) {
 			const rows = await db(config(), `supportos_team_announcements?select=${columns}&order=created_at.desc,id.desc&limit=100`);
 			return send(200, { notices: rows.map((row) => visibleNotice(row, actor.id)) });
 		}
-		if (!canPublishTeamNotice(actor.access)) return send(403, { error: 'Публиковать объявления могут QC, Admin и Creator.' });
+		if (!canPublishTeamNotice(actor.access)) return send(403, { error: 'Для объявлений нужно право «Объявления команде».' });
 		let input;
 		try { input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body; }
 		catch { return send(400, { error: 'Некорректное объявление.' }); }

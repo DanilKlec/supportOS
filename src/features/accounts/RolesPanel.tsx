@@ -72,7 +72,7 @@ export function RolesPanel({
 							</tr>
 						</thead>
 						<tbody>
-							{["Knowledge", "AI", "Team", "QC", "Administration"].map(
+							{["Work", "Knowledge", "AI", "Team", "QC", "Administration"].map(
 								(group) => (
 									<Fragment key={group}>
 										{permissions

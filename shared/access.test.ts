@@ -7,7 +7,9 @@ it('uses effective database permissions and never infers access from a role labe
  expect(can(undefined,'work')).toBe(false);
  expect(routePermission('/settings/ai/')).toBe('technical');
  expect(routePermission('/bonuses')).toBe('bonuses.read');
- expect(routePermission('/inbox')).toBe('work');
+ expect(routePermission('/inbox')).toBe('chats.use');
+ expect(routePermission('/mail')).toBe('mail.use');
+ expect(routePermission('/tickets')).toBe('tickets.use');
  expect(routePermission('/project-emails')).toBe('projects.read');
 });
 

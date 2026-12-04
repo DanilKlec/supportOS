@@ -155,7 +155,7 @@ function RootComponent() {
 				{accessGranted &&
 					!passwordRecovery &&
 					!session?.mfaRequired &&
-					session?.user.access?.permissions.includes("work") && (
+					session?.user.access?.permissions.includes("chats.use") && (
 						<>
 							<ChatPresenceHeartbeat userId={session.user.id} />
 							<Suspense fallback={null}>

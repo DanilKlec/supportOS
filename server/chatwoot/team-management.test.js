@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import handler, { normalizeStaffChatwoot, provisionStaffChatwoot } from './index.js';
+import { withMigratedPermissions } from '../../shared/role-access.test-helper.js';
 
 const { member } = vi.hoisted(() => ({
 	member: { id: '00000000-0000-4000-8000-000000000001', email: 'agent@example.com', access: { status: 'active', permissions: ['work'], roles: [{ id: 'admin' }] } },
 }));
 vi.mock('../_auth.js', () => ({ requireUser: async () => member }));
+withMigratedPermissions(member.access);
 
 beforeEach(() => {
 	member.access.roles = [{ id: 'admin' }];

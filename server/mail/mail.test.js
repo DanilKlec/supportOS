@@ -8,7 +8,14 @@ import handler from './index.js';
 import callback from './callback.js';
 
 const identities = vi.hoisted(() => ({ actor: undefined, sessions: new Map() }));
-vi.mock('../_auth.js', () => ({ requireUser: async (request) => identities.sessions.get(request.headers?.authorization) ?? identities.actor }));
+vi.mock('../_auth.js', async () => {
+	const { withMigratedPermissions } = await import('../../shared/role-access.test-helper.js');
+	return { requireUser: async (request) => {
+		const identity = identities.sessions.get(request.headers?.authorization) ?? identities.actor;
+		withMigratedPermissions(identity?.access);
+		return identity;
+	} };
+});
 const address = 'queue@gmail.example';
 const mailboxId = '40000000-0000-4000-8000-000000000001';
 const userId = '40000000-0000-4000-8000-000000000002';

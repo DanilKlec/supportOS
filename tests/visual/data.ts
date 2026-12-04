@@ -14,6 +14,9 @@ export const supportPermissions = [
 	"projects.read",
 	"bonuses.read",
 	"tools",
+	"chats.use",
+	"mail.use",
+	"tickets.use",
 ];
 export const permissions: Permission[] = [
 	...supportPermissions.map((id, index) => ({
@@ -24,6 +27,9 @@ export const permissions: Permission[] = [
 			"Чтение проектов",
 			"Чтение бонусов",
 			"Инструменты",
+			"Чаты",
+			"Рабочая почта",
+			"Тикеты",
 		][index],
 		description: "Доступ к рабочим материалам",
 		creator_only: false,
@@ -38,6 +44,12 @@ export const permissions: Permission[] = [
 		"ai.rules",
 		"composer.use",
 		"translator.use",
+		"chats.manage",
+		"chats.quality",
+		"mail.manage",
+		"mail.folders.manage",
+		"tickets.manage",
+		"team.notices",
 	].map((id, index) => ({
 		id,
 		name: [
@@ -50,6 +62,12 @@ export const permissions: Permission[] = [
 			"Правила ответов",
 			"Помощник",
 			"Переводчик",
+			"Управление чатами",
+			"Контроль качества чатов",
+			"Управление почтой",
+			"Папки и ярлыки почты",
+			"Управление тикетами",
+			"Объявления команде",
 		][index],
 		description: "Разрешение команды",
 		creator_only: false,
