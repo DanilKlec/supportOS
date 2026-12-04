@@ -1,0 +1,148 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+	type MailThreadState,
+	type MailThreadStateChange,
+	type MailThreadStatus,
+	mailService,
+} from "@/services/mail.service";
+
+export const mailStatusLabels: Record<MailThreadStatus, string> = {
+	open: "Открыто",
+	pending: "Ждём клиента",
+	closed: "Закрыто",
+};
+
+const freeThread: MailThreadState = { status: "open", assignee: null };
+
+/** Who leads the thread and its queue status, shown above the messages. */
+export function MailThreadOwner({
+	box,
+	threadId,
+	initial,
+	userId,
+}: {
+	box: string;
+	threadId: string;
+	initial?: MailThreadState;
+	userId?: string;
+}) {
+	const client = useQueryClient();
+	const [state, setState] = useState<MailThreadState>(initial ?? freeThread);
+	const [picking, setPicking] = useState(false);
+	const initialStatus = initial?.status;
+	const initialAssignee = initial?.assignee?.id;
+	// The list refetches after every change; follow it when another agent moves the thread.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: compare by value, not by object identity
+	useEffect(() => {
+		if (initial) setState(initial);
+	}, [initialStatus, initialAssignee]);
+	const assignees = useQuery({
+		queryKey: ["mail", "assignees", box],
+		queryFn: ({ signal }) => mailService.assignees(box, signal),
+		enabled: picking,
+		staleTime: 5 * 60_000,
+	});
+	const change = useMutation({
+		mutationFn: (next: Omit<MailThreadStateChange, "id">) =>
+			mailService.threadState(box, { id: threadId, ...next }),
+		onSuccess: ({ state: saved }) => {
+			setState(saved);
+			void client.invalidateQueries({ queryKey: ["mail", "folder", box] });
+		},
+		onError: (error) => {
+			const current = (error as { state?: MailThreadState }).state;
+			if (current) setState(current);
+			void client.invalidateQueries({ queryKey: ["mail", "folder", box] });
+		},
+	});
+	const mine = Boolean(userId) && state.assignee?.id === userId;
+	const expected = state.assignee?.id ?? null;
+	return (
+		<div className="mail-owner" role="group" aria-label="Работа с письмом">
+			<span className="mail-owner-who" data-mine={mine}>
+				<UserRound size={13} aria-hidden="true" />
+				{state.assignee
+					? mine
+						? "Письмо ведёте вы"
+						: `Ведёт: ${state.assignee.name}`
+					: "Без исполнителя"}
+			</span>
+			{!mine && (
+				<button
+					type="button"
+					className="mail-button"
+					disabled={change.isPending}
+					onClick={() => change.mutate({ assignee: "me", expected })}
+				>
+					{state.assignee ? "Забрать себе" : "Взять в работу"}
+				</button>
+			)}
+			{picking ? (
+				<select
+					className="mail-owner-select"
+					// biome-ignore lint/a11y/noAutofocus: the list opens on the agent's own click
+					autoFocus
+					value=""
+					aria-label="Передать письмо"
+					onBlur={() => setPicking(false)}
+					onChange={(event) => {
+						const value = event.target.value;
+						setPicking(false);
+						if (value)
+							change.mutate({
+								assignee: value === "none" ? null : value,
+								expected,
+							});
+					}}
+				>
+					<option value="">
+						{assignees.isPending
+							? "Загружаем сотрудников…"
+							: assignees.error
+								? "Не удалось загрузить список"
+								: "Кому передать"}
+					</option>
+					{assignees.data?.assignees
+						.filter(({ id }) => id !== state.assignee?.id)
+						.map(({ id, name }) => (
+							<option key={id} value={id}>
+								{id === userId ? `${name} (вы)` : name}
+							</option>
+						))}
+					{state.assignee && <option value="none">Снять исполнителя</option>}
+				</select>
+			) : (
+				<button
+					type="button"
+					className="mail-button"
+					disabled={change.isPending}
+					onClick={() => setPicking(true)}
+				>
+					Передать
+				</button>
+			)}
+			<select
+				className="mail-owner-select"
+				value={state.status}
+				disabled={change.isPending}
+				aria-label="Статус письма"
+				onChange={(event) =>
+					change.mutate({ status: event.target.value as MailThreadStatus })
+				}
+			>
+				{(Object.keys(mailStatusLabels) as MailThreadStatus[]).map((status) => (
+					<option key={status} value={status}>
+						{mailStatusLabels[status]}
+					</option>
+				))}
+			</select>
+			{change.error && (
+				<p role="alert" className="mail-error mail-owner-error">
+					{change.error.message}
+				</p>
+			)}
+		</div>
+	);
+}

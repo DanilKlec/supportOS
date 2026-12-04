@@ -647,3 +647,37 @@ test('migrations preserve shared templates and isolate private templates by owne
 		expect(templatesAcl.rows[0]).toEqual({ browser: false, server: true });
 	} finally { await db.close(); }
 }, 15000);
+
+test('thread state: a taken thread answers 409 with its current assignee and a transfer needs mailbox access', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
+	const cfg = googleConfig(testEnv);
+	const other = '40000000-0000-4000-8000-000000000003';
+	const outsider = '40000000-0000-4000-8000-000000000004';
+	const rpcCalls = [];
+	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+		const parsed = new URL(url);
+		if (parsed.pathname.endsWith('/rpc/supportos_mail_update_thread')) {
+			const args = JSON.parse(options.body);
+			rpcCalls.push(args);
+			return Response.json([{ status: 'open', assignee_id: other, conflict: true }]);
+		}
+		if (parsed.pathname.endsWith('/supportos_users')) return Response.json([{ id: other, display_name: 'Айдар', email: 'a@example.test' }]);
+		if (parsed.pathname.endsWith('/supportos_mailbox_members')) {
+			const member = parsed.searchParams.get('user_id')?.slice(3);
+			return Response.json(member === userId ? [{ user_id: userId }] : []);
+		}
+		if (parsed.pathname.endsWith('/supportos_mailboxes'))
+			return Response.json([{ id: mailboxId, address, encrypted_token: seal(cfg, 'token', `gmail:${address}`) }]);
+		throw new Error(`Unexpected request ${parsed.pathname}`);
+	}));
+	const taken = await call('POST', 'thread-state', `&box=${mailboxId}`, { id: 'thread-1', assignee: 'me', expected: null });
+	expect(taken.status).toBe(409);
+	expect(taken.body).toMatchObject({ code: 'assigned', state: { status: 'open', assignee: { id: other, name: 'Айдар' } } });
+	expect(rpcCalls[0]).toMatchObject({ mail_box: mailboxId, thread_id: 'thread-1', actor: userId, new_assignee: userId, check_expected: true, expected_assignee: null });
+	const transfer = await call('POST', 'thread-state', `&box=${mailboxId}`, { id: 'thread-1', assignee: outsider });
+	expect(transfer.status).toBe(409);
+	expect(rpcCalls).toHaveLength(1);
+	expect((await call('POST', 'thread-state', `&box=${mailboxId}`, { id: 'thread-1', status: 'archived' })).status).toBe(400);
+	expect((await call('GET', 'thread-state', `&box=${mailboxId}`)).status).toBe(405);
+});

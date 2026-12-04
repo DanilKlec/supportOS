@@ -36,6 +36,7 @@ import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
+import { mailStatusLabels } from "./MailThreadOwner";
 import {
 	applyLabelChanges,
 	categories,
@@ -792,6 +793,36 @@ export function MailWorkspace() {
 																<span>Отправил: {row.staffSender}</span>
 															</span>
 														)}
+														{row.state &&
+															(row.state.assignee ||
+																row.state.status !== "open") && (
+																<span className="mail-row-state">
+																	{row.state.assignee && (
+																		<span
+																			className="mail-staff-sender"
+																			data-mine={
+																				row.state.assignee.id === userId
+																			}
+																			title={`Ведёт: ${row.state.assignee.name}`}
+																		>
+																			<UserRound size={12} aria-hidden="true" />
+																			<span>
+																				{row.state.assignee.id === userId
+																					? "Моё"
+																					: row.state.assignee.name}
+																			</span>
+																		</span>
+																	)}
+																	{row.state.status !== "open" && (
+																		<span
+																			className="mail-tag"
+																			data-status={row.state.status}
+																		>
+																			{mailStatusLabels[row.state.status]}
+																		</span>
+																	)}
+																</span>
+															)}
 														{applied.length > 0 && (
 															<span className="mail-row-tags">
 																{applied.slice(0, 2).map((label) => (
@@ -850,6 +881,7 @@ export function MailWorkspace() {
 								box={boxId}
 								address={box.address}
 								row={selected}
+								userId={userId}
 								onBack={() => setOpenRow(undefined)}
 								onCompose={(draft) => setComposer({ box, draft })}
 								organizer={
