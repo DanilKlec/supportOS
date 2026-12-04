@@ -5,7 +5,7 @@ export function migratedPermissions(permissions = [], roles = []) {
 	const has = new Set(permissions);
 	const ids = new Set(roles.map((role) => (typeof role === 'string' ? role : role.id)));
 	const out = new Set(permissions);
-	const add = (...list) => list.forEach((id) => out.add(id));
+	const add = (...list) => { for (const id of list) out.add(id); };
 	if (has.has('work')) add('chats.use', 'mail.use', 'tickets.use');
 	if (has.has('users.manage')) add('mail.manage', 'tickets.manage');
 	if (has.has('work') && ids.has('admin')) add('chats.manage', 'chats.quality', 'mail.folders.manage', 'team.notices');
