@@ -21,12 +21,27 @@ export async function authenticatedFetch(
 		`Bearer ${await supabaseService.getAccessToken()}`,
 	);
 	const method = init?.method?.toUpperCase() ?? "GET";
-	return fetch(input, {
-		...init,
-		headers,
-		// Bound reads; never automatically retry or cancel a write on a timer.
-		signal:
-			init?.signal ??
-			(method === "GET" ? AbortSignal.timeout(30000) : undefined),
-	});
+	try {
+		return await fetch(input, {
+			...init,
+			headers,
+			// Bound reads; never automatically retry or cancel a write on a timer.
+			signal:
+				init?.signal ??
+				(method === "GET" ? AbortSignal.timeout(30000) : undefined),
+		});
+	} catch (error) {
+		// Screens show error.message as is: replace the browser's English wording.
+		if (error instanceof DOMException && error.name === "TimeoutError")
+			throw Object.assign(
+				new Error("Сервер не ответил вовремя. Попробуйте ещё раз."),
+				{ cause: error },
+			);
+		if (error instanceof TypeError)
+			throw Object.assign(
+				new Error("Нет соединения с сервером. Проверьте интернет."),
+				{ cause: error },
+			);
+		throw error;
+	}
 }

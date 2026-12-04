@@ -51,9 +51,29 @@
 	flex: 1;
 	min-height: 0;
 }
+/* On a phone the list and the open ticket take turns on the whole screen. */
 @media (max-width: 760px) {
 	.tickets-body {
 		grid-template-columns: 1fr;
+	}
+	.tickets-body[data-selected="true"] .tickets-list,
+	.tickets-body[data-selected="false"] .tickets-pane {
+		display: none;
+	}
+}
+.ticket-back {
+	display: none;
+	align-items: center;
+	gap: 0.3rem;
+	margin-bottom: 0.4rem;
+	color: var(--color-muted);
+	font-size: 0.78rem;
+	font-weight: 600;
+}
+@media (max-width: 760px) {
+	.ticket-back {
+		display: flex;
+		width: fit-content;
 	}
 }
 .tickets-list,
@@ -152,8 +172,17 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
+	max-width: 100%;
 	color: var(--color-muted);
 	font-size: 0.75rem;
+	text-align: left;
+}
+button.ticket-source:hover {
+	color: var(--color-foreground);
+	text-decoration: underline;
+}
+.ticket-empty .ticket-error {
+	margin-bottom: 0.6rem;
 }
 .ticket-facts {
 	display: grid;

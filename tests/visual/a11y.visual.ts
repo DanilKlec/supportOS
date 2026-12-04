@@ -8,6 +8,7 @@ const screens = [
 	"/binds",
 	"/inbox",
 	"/mail",
+	"/tickets",
 	"/admin#users",
 	"/qc",
 	"/project-emails",

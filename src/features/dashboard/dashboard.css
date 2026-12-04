@@ -65,7 +65,9 @@
 
 :where(.dark[data-palette="glass"]) .dashboard-hero {
 	background: var(--glass-sheen), var(--glass-panel);
-	box-shadow: var(--glass-rim), 0 18px 42px rgb(0 0 0 / 34%);
+	box-shadow:
+		var(--glass-rim),
+		0 18px 42px rgb(0 0 0 / 34%);
 }
 
 .dashboard-hero-copy,
@@ -188,6 +190,10 @@
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 10px;
+}
+/* Four cards read as two rows of two, not three and an orphan. */
+.dashboard-cards[data-count="4"] {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .dashboard-card {
 	position: relative;
