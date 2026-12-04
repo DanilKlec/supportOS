@@ -62,15 +62,15 @@ it.each([
 ])("confirms %s for the exact employee and supports cancellation", (button, title, confirm, action) => {
 	const onSave = vi.fn().mockResolvedValue(undefined);
 	render(<UserAccountActions user={user} disabled={false} onSave={onSave} />);
-	fireEvent.click(screen.getByRole("button", { name: button }));
+		fireEvent.click(screen.getByRole("button", { name: button }));
 	expect(screen.getByRole("dialog", { name: title })).toBeTruthy();
 	expect(screen.getByText(user.email, { exact: true })).toBeTruthy();
 	expect(screen.queryByLabelText(/Код.*Authenticator/)).toBeNull();
 	expect(onSave).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
 	expect(screen.queryByRole("dialog")).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: button }));
-	fireEvent.click(screen.getByRole("button", { name: confirm }));
+		fireEvent.click(screen.getByRole("button", { name: button }));
+		fireEvent.click(screen.getByRole("button", { name: confirm }));
 	expect(onSave).toHaveBeenCalledTimes(1);
 	expect(onSave).toHaveBeenCalledWith({
 		action,
