@@ -10,6 +10,7 @@ import { useToast } from "@/shared/hooks/useToast";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { ChatAvatar } from "./ChatAvatar";
 import "./chat-transfer.css";
+import { t } from "@/shared/i18n";
 
 const availabilityRank = (target: ChatTransferTarget) => {
 	if (!target.online) return 3;
@@ -76,7 +77,7 @@ export function ChatTransferDialog({
 			);
 		},
 		onSuccess: (result, { name }) => {
-			showToast(result?.warning ?? `Чат передан · ${name}`);
+			showToast(result?.warning ?? t("Чат передан · {name}", { name }));
 			onTransferred();
 		},
 	});
@@ -117,7 +118,7 @@ export function ChatTransferDialog({
 
 	return (
 		<BaseModal
-			title={`Передать чат #${conversationId}`}
+			title={t("Передать чат #{conversationId}", { conversationId })}
 			size="lg"
 			onClose={onClose}
 			closeDisabled={transfer.isPending}
@@ -126,7 +127,7 @@ export function ChatTransferDialog({
 			<div className="chat-transfer">
 				{roster.isPending && (
 					<output className="chat-transfer-state">
-						Загружаем агентов проекта…
+						{t("Загружаем агентов проекта…")}
 					</output>
 				)}
 				{roster.isError && (
@@ -139,7 +140,7 @@ export function ChatTransferDialog({
 							variant="secondary"
 							onClick={() => void roster.refetch()}
 						>
-							Повторить
+							{t("Повторить")}
 						</Button>
 					</div>
 				)}
@@ -152,27 +153,27 @@ export function ChatTransferDialog({
 									<input
 										type="search"
 										value={search}
-										aria-label="Найти агента"
-										placeholder="Имя, почта или команда"
+										aria-label={t("Найти агента")}
+										placeholder={t("Имя, почта или команда")}
 										onChange={(event) => setSearch(event.target.value)}
 										disabled={transfer.isPending}
 									/>
 								</label>
 								{departments.length > 0 && (
 									<select
-										aria-label="Команда"
+										aria-label={t("Команда")}
 										value={group}
 										disabled={transfer.isPending}
 										onChange={(event) => setGroup(event.target.value)}
 									>
-										<option value="">Все команды</option>
+										<option value="">{t("Все команды")}</option>
 										{departments.map(({ id, name }) => (
 											<option key={id} value={id}>
 												{name}
 											</option>
 										))}
 										{targets.some((agent) => !agent.departments?.length) && (
-											<option value="none">Без команды</option>
+											<option value="none">{t("Без команды")}</option>
 										)}
 									</select>
 								)}
@@ -181,7 +182,7 @@ export function ChatTransferDialog({
 								className="chat-transfer-roster supportos-scroll"
 								disabled={transfer.isPending}
 							>
-								<legend className="sr-only">Агенты проекта</legend>
+								<legend className="sr-only">{t("Агенты проекта")}</legend>
 								{visible.map((agent) => (
 									<TransferAgent
 										key={agent.id}
@@ -195,25 +196,29 @@ export function ChatTransferDialog({
 									/>
 								))}
 								{visible.length === 0 && (
-									<p className="chat-transfer-state">Агенты не найдены.</p>
+									<p className="chat-transfer-state">
+										{t("Агенты не найдены.")}
+									</p>
 								)}
 							</fieldset>
 						</>
 					) : (
 						<div className="chat-transfer-state">
 							<UsersRound size={22} aria-hidden="true" />
-							<p>В проекте нет других агентов для передачи.</p>
+							<p>{t("В проекте нет других агентов для передачи.")}</p>
 						</div>
 					))}
 				{roster.isSuccess && targets.length > 0 && (
 					<label className="chat-transfer-comment">
-						<span>Комментарий для коллеги</span>
+						<span>{t("Комментарий для коллеги")}</span>
 						<textarea
 							rows={2}
 							maxLength={1000}
 							value={comment}
 							disabled={transfer.isPending}
-							placeholder="Что уже сделано и что осталось. Появится в чате как заметка"
+							placeholder={t(
+								"Что уже сделано и что осталось. Появится в чате как заметка",
+							)}
 							onChange={(event) => setComment(event.target.value)}
 						/>
 					</label>
@@ -226,7 +231,7 @@ export function ChatTransferDialog({
 				<div className="modal-actions chat-transfer-actions">
 					{department && (
 						<span className="chat-transfer-destination">
-							Команда <strong>{department.name}</strong>
+							{t("Команда")} <strong>{department.name}</strong>
 						</span>
 					)}
 					<Button
@@ -234,7 +239,7 @@ export function ChatTransferDialog({
 						onClick={onClose}
 						disabled={transfer.isPending}
 					>
-						Отмена
+						{t("Отмена")}
 					</Button>
 					<Button
 						variant="primary"
@@ -250,10 +255,10 @@ export function ChatTransferDialog({
 					>
 						<ArrowRightLeft size={16} aria-hidden="true" />
 						{transfer.isPending
-							? "Передаём…"
+							? t("Передаём…")
 							: recipient
-								? `Передать · ${recipient.name}`
-								: "Передать"}
+								? t("Передать · {name}", { name: recipient.name })
+								: t("Передать")}
 					</Button>
 				</div>
 			</div>
@@ -274,20 +279,23 @@ function TransferAgent({
 }) {
 	const presence =
 		agent.online == null
-			? "Статус неизвестен"
+			? t("Статус неизвестен")
 			: agent.online
-				? "Онлайн"
-				: "Не в сети";
+				? t("Онлайн")
+				: t("Не в сети");
 	const intake =
 		agent.accepting == null
 			? undefined
 			: agent.accepting
-				? "Приём включён"
-				: "Приём выключен";
+				? t("Приём включён")
+				: t("Приём выключен");
 	const workload =
 		agent.activeChats == null
 			? undefined
-			: `${agent.activeChats}/${agent.limit} чатов`;
+			: t("{activeChats}/{limit} чатов", {
+					activeChats: agent.activeChats,
+					limit: agent.limit,
+				});
 	return (
 		<label className="chat-transfer-agent">
 			<input
@@ -315,7 +323,7 @@ function TransferAgent({
 							</span>
 						))
 					) : (
-						<span className="chat-transfer-detail">Без команды</span>
+						<span className="chat-transfer-detail">{t("Без команды")}</span>
 					)}
 				</span>
 				{agent.email && (

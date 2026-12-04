@@ -1,4 +1,5 @@
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 
 export type ChatwootStatus = "open" | "pending" | "resolved" | "snoozed";
 export type ChatwootPriority = "low" | "medium" | "high" | "urgent";
@@ -402,7 +403,7 @@ async function request<T>(
 		init,
 	);
 	const data = await response.json().catch(() => ({}));
-	if (!response.ok) throw new Error(data.error ?? "Ошибка Chatwoot");
+	if (!response.ok) throw new Error(data.error ?? t("Ошибка Chatwoot"));
 	return data as T;
 }
 

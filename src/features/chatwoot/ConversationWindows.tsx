@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { t } from "@/shared/i18n";
 
 export const MAX_CHAT_WINDOWS = 4;
 
@@ -159,8 +160,8 @@ export function ConversationWindows({
 			type="button"
 			className="chat-window-control"
 			onClick={onToggleList}
-			aria-label={listOpen ? "Скрыть список" : "Показать список"}
-			title={listOpen ? "Скрыть список" : "Показать список"}
+			aria-label={listOpen ? t("Скрыть список") : t("Показать список")}
+			title={listOpen ? t("Скрыть список") : t("Показать список")}
 		>
 			{listOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
 		</button>
@@ -169,14 +170,14 @@ export function ConversationWindows({
 		<button
 			type="button"
 			className="chat-window-control chat-window-add"
-			aria-label="Добавить чат"
+			aria-label={t("Добавить чат")}
 			aria-pressed={choosing}
 			disabled={atLimit}
 			onClick={onAdd}
-			title={atLimit ? "Открыто 4 из 4 чатов" : "Открыть ещё один чат"}
+			title={atLimit ? t("Открыто 4 из 4 чатов") : t("Открыть ещё один чат")}
 		>
 			<Plus size={16} aria-hidden="true" />
-			<span>{atLimit ? "4 из 4" : "Добавить чат"}</span>
+			<span>{atLimit ? t("4 из 4") : t("Добавить чат")}</span>
 		</button>
 	);
 	return (
@@ -186,7 +187,7 @@ export function ConversationWindows({
 					{listControl}
 					<nav
 						ref={tabs}
-						aria-label="Открытые чаты"
+						aria-label={t("Открытые чаты")}
 						className="chat-window-tabs supportos-scroll"
 					>
 						{state.panes.map((pane) => (
@@ -199,7 +200,7 @@ export function ConversationWindows({
 								onClick={() => onFocus(pane.id)}
 							>
 								<span className="truncate">
-									{pane.title || `Диалог #${pane.id}`}
+									{pane.title || t("Диалог #{id}", { id: pane.id })}
 								</span>
 								{pane.title && (
 									<span className="shrink-0 text-[10px] opacity-80">
@@ -230,7 +231,7 @@ export function ConversationWindows({
 							return (
 								<section
 									key={id}
-									aria-label={`Чат #${id}`}
+									aria-label={t("Чат #{id}", { id })}
 									hidden={!shown}
 									className="chat-window-cell"
 									data-active={state.activeId === id}

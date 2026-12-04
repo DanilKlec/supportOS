@@ -8,11 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { ChatwootAgent, ChatwootInbox } from "@/services/chatwoot.service";
-import {
-	projectTagScope,
-	searchProjectTags,
-	tagsForProject,
-} from "./chat-tags";
+import { t } from "@/shared/i18n";
 import {
 	ChatFilterPanel,
 	ChatFilterSelect,
@@ -22,6 +18,11 @@ import {
 	type FilterChip,
 } from "./ChatFilters";
 import { ChatSavedViews, readViewFields } from "./ChatSavedViews";
+import {
+	projectTagScope,
+	searchProjectTags,
+	tagsForProject,
+} from "./chat-tags";
 
 export const emptyConversationFilters = {
 	search: "",
@@ -148,41 +149,42 @@ export function ConversationListToolbar({
 	if (filters.inboxId)
 		chips.push({
 			key: "project",
-			label: "Проект",
+			label: t("Проект"),
 			value: projectName ?? `#${filters.inboxId}`,
 			remove: () => update({ inboxId: "" }),
 		});
 	if (filters.label)
 		chips.push({
 			key: "tag",
-			label: "Тег",
+			label: t("Тег"),
 			value: filters.label,
 			remove: () => update({ label: "" }),
 		});
 	if (canFilterByAgent && filters.agentId)
 		chips.push({
 			key: "agent",
-			label: "Агент",
+			label: t("Агент"),
 			value: selectedAgent?.name ?? `#${filters.agentId}`,
 			remove: () => update({ agentId: "" }),
 		});
 	if (scope === "history" && filters.email.trim())
 		chips.push({
 			key: "email",
-			label: "Почта игрока",
+			label: t("Почта игрока"),
 			value: filters.email.trim(),
 			remove: () => update({ email: "" }),
 		});
 	if (filters.from || filters.to) {
 		const range = [
-			filters.from && `с ${shortDate(filters.from)}`,
-			filters.to && `по ${shortDate(filters.to)}`,
+			filters.from &&
+				t("с {shortDate}", { shortDate: shortDate(filters.from) }),
+			filters.to && t("по {shortDate}", { shortDate: shortDate(filters.to) }),
 		]
 			.filter(Boolean)
 			.join(" ");
 		chips.push({
 			key: "range",
-			label: "Период",
+			label: t("Период"),
 			value: range,
 			remove: () => update({ from: "", to: "" }),
 		});
@@ -197,28 +199,30 @@ export function ConversationListToolbar({
 		>
 			{scope === "history" && (
 				<fieldset className="chat-menu-tabs grid min-w-0 grid-cols-2">
-					<legend className="sr-only">Статус в архиве</legend>
+					<legend className="sr-only">{t("Статус в архиве")}</legend>
 					<button
 						type="button"
 						aria-pressed={historyStatus === "resolved"}
 						onClick={() => onHistoryStatus("resolved")}
 					>
-						<Archive size={13} /> Завершённые
+						<Archive size={13} /> {t("Завершённые")}
 					</button>
 					<button
 						type="button"
 						aria-pressed={historyStatus === "snoozed"}
 						onClick={() => onHistoryStatus("snoozed")}
 					>
-						<Clock3 size={13} /> Отложенные
+						<Clock3 size={13} /> {t("Отложенные")}
 					</button>
 				</fieldset>
 			)}
 			<div className="chat-list-searchbar">
 				<ChatSearch
-					label="Поиск диалогов"
+					label={t("Поиск диалогов")}
 					placeholder={
-						scope === "history" ? "Имя, email, текст, №" : "Игрок, текст или №"
+						scope === "history"
+							? t("Имя, email, текст, №")
+							: t("Игрок, текст или №")
 					}
 					value={filters.search}
 					onChange={(search) => update({ search })}
@@ -270,9 +274,11 @@ export function ConversationListToolbar({
 			>
 				<ChatFilterSelect
 					icon={Building2}
-					label="Проект"
+					label={t("Проект")}
 					value={project}
-					empty={inboxes.length ? "Все проекты" : "Нет доступных проектов"}
+					empty={
+						inboxes.length ? t("Все проекты") : t("Нет доступных проектов")
+					}
 					options={inboxes.map((inbox) => ({
 						value: String(inbox.id),
 						label: inbox.name,
@@ -290,20 +296,20 @@ export function ConversationListToolbar({
 				<div className="min-w-0 space-y-1.5">
 					<ChatFilterSelect
 						icon={Tag}
-						label="Тег"
+						label={t("Тег")}
 						value={filters.label}
 						empty={
 							matchingLabels.length || !tagSearch
-								? "Все теги"
-								: "Теги не найдены"
+								? t("Все теги")
+								: t("Теги не найдены")
 						}
 						searchControl={
 							labels.length > 0 && (
 								<button
 									type="button"
 									className="chat-filter-icon"
-									title="Поиск по тегам"
-									aria-label="Поиск по тегам"
+									title={t("Поиск по тегам")}
+									aria-label={t("Поиск по тегам")}
 									aria-expanded={tagSearchOpen}
 									aria-controls={tagSearchOpen ? tagSearchId : undefined}
 									onClick={() => {
@@ -324,8 +330,8 @@ export function ConversationListToolbar({
 					{tagSearch !== null && (
 						<ChatSearch
 							id={tagSearchId}
-							label="Найти тег для фильтра"
-							placeholder="Найти тег…"
+							label={t("Найти тег для фильтра")}
+							placeholder={t("Найти тег…")}
 							value={tagSearch}
 							onChange={setTagSearch}
 						/>
@@ -337,20 +343,20 @@ export function ConversationListToolbar({
 							<div className="chat-archive-agent">
 								<ChatFilterSelect
 									icon={UserRound}
-									label="Агент"
+									label={t("Агент")}
 									value={filters.agentId}
 									empty={
 										agentQuery && !matchingAgents.length
-											? "Агенты не найдены"
-											: "Все агенты"
+											? t("Агенты не найдены")
+											: t("Все агенты")
 									}
 									searchControl={
 										agents.length > 0 && (
 											<button
 												type="button"
 												className="chat-filter-icon"
-												title="Поиск по агентам"
-												aria-label="Поиск по агентам"
+												title={t("Поиск по агентам")}
+												aria-label={t("Поиск по агентам")}
 												aria-expanded={agentSearchOpen}
 												aria-controls={
 													agentSearchOpen ? agentSearchId : undefined
@@ -378,8 +384,8 @@ export function ConversationListToolbar({
 								{agentSearch !== null && (
 									<ChatSearch
 										id={agentSearchId}
-										label="Найти агента в списке"
-										placeholder="Имя или почта агента…"
+										label={t("Найти агента в списке")}
+										placeholder={t("Имя или почта агента…")}
 										value={agentSearch}
 										onChange={setAgentSearch}
 									/>
@@ -387,22 +393,22 @@ export function ConversationListToolbar({
 							</div>
 						)}
 						<label className="chat-filter-field chat-archive-email">
-							<span>Почта игрока</span>
+							<span>{t("Почта игрока")}</span>
 							<input
 								type="text"
 								inputMode="email"
 								autoComplete="off"
 								spellCheck={false}
 								maxLength={254}
-								placeholder="Email или его часть"
+								placeholder={t("Email или его часть")}
 								value={filters.email}
 								onChange={(event) => update({ email: event.target.value })}
 							/>
 						</label>
 						<fieldset className="chat-archive-dates">
-							<legend>Дата создания диалога</legend>
+							<legend>{t("Дата создания диалога")}</legend>
 							<label className="chat-filter-field">
-								<span>С даты</span>
+								<span>{t("С даты")}</span>
 								<input
 									type="date"
 									value={filters.from}
@@ -411,7 +417,7 @@ export function ConversationListToolbar({
 								/>
 							</label>
 							<label className="chat-filter-field">
-								<span>По дату</span>
+								<span>{t("По дату")}</span>
 								<input
 									type="date"
 									value={filters.to}

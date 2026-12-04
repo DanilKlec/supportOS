@@ -8,6 +8,7 @@ import {
 	type VipReplyProfile,
 	type VipReplyProfiles,
 } from "@/services/chatwoot.service";
+import { t } from "@/shared/i18n";
 import { ChatAvatar } from "./ChatAvatar";
 import { vipProfilesKey } from "./VipIdentityDialog";
 
@@ -23,11 +24,11 @@ export function VipProfileLibrary({
 
 	return (
 		<section
-			aria-label="Профили для чатов"
+			aria-label={t("Профили для чатов")}
 			className="grid gap-3 border-t border-border px-5 py-4"
 		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="text-sm font-semibold">Профили для чатов</h3>
+				<h3 className="text-sm font-semibold">{t("Профили для чатов")}</h3>
 				{canCreate && teams.length > 0 && (
 					<Button
 						type="button"
@@ -36,14 +37,16 @@ export function VipProfileLibrary({
 						disabled={editing != null}
 						onClick={() => setEditing("new")}
 					>
-						Создать профиль
+						{t("Создать профиль")}
 					</Button>
 				)}
 			</div>
 			{!canCreate && teams.length > 0 && (
 				<p className="text-xs text-muted">
 					{data.creationError ??
-						"Создание профилей недоступно до подключения серверной интеграции Chatwoot."}
+						t(
+							"Создание профилей недоступно до подключения серверной интеграции Chatwoot.",
+						)}
 				</p>
 			)}
 			{editing === "new" && (
@@ -55,7 +58,7 @@ export function VipProfileLibrary({
 			)}
 			{profiles.length === 0 && editing !== "new" && canCreate && (
 				<p className="text-xs text-muted">
-					Добавьте имя и фото, которые клиенты будут видеть в чате.
+					{t("Добавьте имя и фото, которые клиенты будут видеть в чате.")}
 				</p>
 			)}
 			<ul className="grid gap-2">
@@ -72,10 +75,10 @@ export function VipProfileLibrary({
 								<ChatAvatar src={item.avatar} name={item.name} />
 							</span>
 							<strong className="min-w-0 flex-1 break-words text-sm">
-								{item.ready === false ? "Свободный VIP-профиль" : item.name}
+								{item.ready === false ? t("Свободный VIP-профиль") : item.name}
 							</strong>
 							{item.locked ? (
-								<span className="text-xs text-muted">Закреплён</span>
+								<span className="text-xs text-muted">{t("Закреплён")}</span>
 							) : (
 								<Button
 									type="button"
@@ -84,7 +87,9 @@ export function VipProfileLibrary({
 									disabled={editing != null}
 									onClick={() => setEditing(item.id)}
 								>
-									{item.ready === false ? "Задать имя и фото" : "Настроить"}
+									{item.ready === false
+										? t("Задать имя и фото")
+										: t("Настроить")}
 								</Button>
 							)}
 						</div>
@@ -181,7 +186,7 @@ function VipProfileForm({
 		>
 			{!profile && teams.length > 1 && (
 				<label className="grid gap-1 text-xs" htmlFor={`${formId}-team`}>
-					VIP-команда
+					{t("VIP-команда")}
 					<select
 						id={`${formId}-team`}
 						className="ui-input w-full"
@@ -198,7 +203,7 @@ function VipProfileForm({
 				</label>
 			)}
 			<label className="grid gap-1 text-xs" htmlFor={`${formId}-name`}>
-				Имя для клиентов
+				{t("Имя для клиентов")}
 				<input
 					id={`${formId}-name`}
 					className="ui-input w-full"
@@ -210,7 +215,7 @@ function VipProfileForm({
 				/>
 			</label>
 			<label className="grid gap-1 text-xs" htmlFor={`${formId}-photo`}>
-				Фото профиля
+				{t("Фото профиля")}
 				<input
 					id={`${formId}-photo`}
 					type="file"
@@ -219,7 +224,9 @@ function VipProfileForm({
 					onChange={(event) => {
 						const next = event.target.files?.[0];
 						const oversized = Boolean(next && next.size > 2 * 1024 * 1024);
-						setFileError(oversized ? "Фото должно быть не больше 2 МБ." : "");
+						setFileError(
+							oversized ? t("Фото должно быть не больше 2 МБ.") : "",
+						);
 						setFile(oversized ? undefined : next);
 					}}
 				/>
@@ -228,7 +235,7 @@ function VipProfileForm({
 				<img
 					src={preview}
 					className="size-12 rounded-full object-cover"
-					alt="Предпросмотр фото"
+					alt={t("Предпросмотр фото")}
 				/>
 			)}
 			{(fileError || save.error) && (
@@ -244,7 +251,7 @@ function VipProfileForm({
 					onClick={onClose}
 					disabled={save.isPending}
 				>
-					Отмена
+					{t("Отмена")}
 				</Button>
 				<Button
 					type="submit"
@@ -253,7 +260,7 @@ function VipProfileForm({
 					disabled={!canSave}
 					loading={save.isPending}
 				>
-					{profile ? "Сохранить" : "Создать"}
+					{profile ? t("Сохранить") : t("Создать")}
 				</Button>
 			</div>
 		</form>

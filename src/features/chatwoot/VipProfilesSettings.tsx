@@ -5,6 +5,7 @@ import {
 	type ChatwootAgent,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { t } from "@/shared/i18n";
 
 export function VipProfilesSettings({
 	teamId,
@@ -69,7 +70,7 @@ export function VipProfilesSettings({
 	return (
 		<div className="space-y-4">
 			<div className="flex items-center justify-between gap-2">
-				<h3 className="text-sm font-semibold">Имена для VIP-ответов</h3>
+				<h3 className="text-sm font-semibold">{t("Имена для VIP-ответов")}</h3>
 				<Button
 					type="button"
 					size="small"
@@ -77,12 +78,13 @@ export function VipProfilesSettings({
 					onClick={onClose}
 					disabled={busy}
 				>
-					Назад
+					{t("Назад")}
 				</Button>
 			</div>
 			<p className="text-xs text-muted">
-				Здесь можно привязать уже существующий профиль Chatwoot. Новые профили
-				сотрудники VIP создают в своём меню агента.
+				{t(
+					"Здесь можно привязать уже существующий профиль Chatwoot. Новые профили сотрудники VIP создают в своём меню агента.",
+				)}
 			</p>
 			{error && (
 				<p role="alert" className="text-xs chat-text-danger">
@@ -90,14 +92,17 @@ export function VipProfilesSettings({
 				</p>
 			)}
 			{settings.isPending && (
-				<output className="text-xs text-muted">Загружаем профили…</output>
+				<output className="text-xs text-muted">
+					{t("Загружаем профили…")}
+				</output>
 			)}
 			{settings.data && (
 				<>
 					{!settings.data.platformConfigured && (
 						<p className="text-xs text-muted">
-							Для новых подключений администратор настраивает общий Platform App
-							Chatwoot.
+							{t(
+								"Для новых подключений администратор настраивает общий Platform App Chatwoot.",
+							)}
 						</p>
 					)}
 					{settings.data.profiles.length > 0 && (
@@ -122,7 +127,7 @@ export function VipProfilesSettings({
 												disable.mutate(vip_agent_id);
 											}}
 										>
-											Отключить
+											{t("Отключить")}
 										</Button>
 									</li>
 								),
@@ -144,7 +149,7 @@ export function VipProfilesSettings({
 								htmlFor={`${formId}-operator`}
 								className="grid gap-1 text-xs"
 							>
-								Сотрудник
+								{t("Сотрудник")}
 								<select
 									id={`${formId}-operator`}
 									className={field}
@@ -158,7 +163,7 @@ export function VipProfilesSettings({
 										save.reset();
 									}}
 								>
-									<option value="">Выберите сотрудника</option>
+									<option value="">{t("Выберите сотрудника")}</option>
 									{members.map(({ id, name }) => (
 										<option key={id} value={id}>
 											{name}
@@ -167,7 +172,7 @@ export function VipProfilesSettings({
 								</select>
 							</label>
 							<label htmlFor={`${formId}-alias`} className="grid gap-1 text-xs">
-								Отдельный VIP-профиль
+								{t("Отдельный VIP-профиль")}
 								<select
 									id={`${formId}-alias`}
 									className={field}
@@ -178,7 +183,7 @@ export function VipProfilesSettings({
 										save.reset();
 									}}
 								>
-									<option value="">Выберите профиль</option>
+									<option value="">{t("Выберите профиль")}</option>
 									{members
 										.filter(
 											({ id, role }) =>
@@ -199,7 +204,7 @@ export function VipProfilesSettings({
 							loading={save.isPending}
 							disabled={!canSave}
 						>
-							Связать профили
+							{t("Связать профили")}
 						</Button>
 					</form>
 				</>

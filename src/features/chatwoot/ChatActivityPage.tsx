@@ -11,11 +11,12 @@ import {
 	type ChatTeamStatus,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { localeTag, t } from "@/shared/i18n";
 
 const metrics = [
-	{ key: "online", title: "Посетители онлайн", Icon: UsersRound },
-	{ key: "active", title: "Текущие диалоги", Icon: Activity },
-	{ key: "queue", title: "В очереди", Icon: Inbox },
+	{ key: "online", title: t("Посетители онлайн"), Icon: UsersRound },
+	{ key: "active", title: t("Текущие диалоги"), Icon: Activity },
+	{ key: "queue", title: t("В очереди"), Icon: Inbox },
 ] as const;
 
 export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
@@ -32,16 +33,16 @@ export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
 	);
 	return (
 		<section
-			aria-label="Активность на сайтах"
+			aria-label={t("Активность на сайтах")}
 			className="chat-secondary-workspace supportos-scroll min-h-0 min-w-0 flex-1 overflow-auto p-3 sm:p-6"
 		>
 			<div className="mx-auto max-w-5xl space-y-4">
 				<div className="flex flex-wrap items-end justify-between gap-2">
-					<h2 className="text-lg font-semibold">Активность на сайтах</h2>
+					<h2 className="text-lg font-semibold">{t("Активность на сайтах")}</h2>
 					{activity.data && (
 						<span className="text-xs text-muted">
-							Данные на{" "}
-							{new Date(activity.data.updatedAt).toLocaleTimeString("ru-RU")}
+							{t("Данные на")}{" "}
+							{new Date(activity.data.updatedAt).toLocaleTimeString(localeTag())}
 						</span>
 					)}
 				</div>
@@ -53,7 +54,7 @@ export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
 							value: activity.data?.[key],
 						})),
 						{
-							title: "Принимают чаты",
+							title: t("Принимают чаты"),
 							Icon: Headphones,
 							value: team?.accepting,
 						},
@@ -76,7 +77,7 @@ export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
 						<thead className="border-b border-border text-muted">
 							<tr>
 								<th className="px-4 py-3 font-medium" scope="col">
-									Сайт
+									{t("Сайт")}
 								</th>
 								{metrics.map(({ key, title }) => (
 									<th
@@ -122,17 +123,17 @@ export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
 								<tr>
 									<td colSpan={4} className="px-4 py-8 text-center text-muted">
 										{activity.isPending ? (
-											"Загружаем активность…"
+											t("Загружаем активность…")
 										) : activity.isError ? (
 											<button
 												type="button"
 												className="text-accent underline"
 												onClick={() => void activity.refetch()}
 											>
-												Не удалось загрузить. Повторить
+												{t("Не удалось загрузить. Повторить")}
 											</button>
 										) : (
-											"Нет доступных источников с виджетом"
+											t("Нет доступных источников с виджетом")
 										)}
 									</td>
 								</tr>
@@ -141,7 +142,7 @@ export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
 					</table>
 				</div>
 				<p className="text-xs text-muted">
-					Онлайн учитываются посетители с подключённым виджетом Chatwoot.
+					{t("Онлайн учитываются посетители с подключённым виджетом Chatwoot.")}
 				</p>
 			</div>
 		</section>
@@ -163,7 +164,7 @@ export function ChatTeamIndicator({
 			<button
 				type="button"
 				aria-expanded={open}
-				aria-label={`Операторы онлайн ${team?.online ?? "—"}, принимают чаты ${team?.accepting ?? "—"}, активные чаты ${active ?? "—"}, подключённые боты ${team?.bots ?? "—"}`}
+				aria-label={t("Операторы онлайн {value}, принимают чаты {value2}, активные чаты {value3}, подключённые боты {value4}", { value: team?.online ?? "—", value2: team?.accepting ?? "—", value3: active ?? "—", value4: team?.bots ?? "—" })}
 				onClick={() => setOpen((value) => !value)}
 				onKeyDown={(event) => {
 					if (event.key === "Escape") setOpen(false);
@@ -171,13 +172,13 @@ export function ChatTeamIndicator({
 				className="flex h-8 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-xs hover:bg-surface-elevated"
 			>
 				<UsersRound size={14} className="text-accent" aria-hidden="true" />
-				<span className="hidden sm:inline">Онлайн</span>
+				<span className="hidden sm:inline">{t("Онлайн")}</span>
 				<strong className="tabular-nums">{team?.online ?? "—"}</strong>
 				<span className="mx-0.5 h-3 w-px bg-border" aria-hidden="true" />
 				<Activity size={14} className="text-muted" aria-hidden="true" />
 				<strong className="tabular-nums">{active ?? "—"}</strong>
-				<span className="hidden xl:inline">активных</span>
-				<span className="hidden items-center gap-1.5 border-l border-border pl-2 lg:inline-flex" title="Принимают чаты">
+				<span className="hidden xl:inline">{t("активных")}</span>
+				<span className="hidden items-center gap-1.5 border-l border-border pl-2 lg:inline-flex" title={t("Принимают чаты")}>
 					<Headphones size={14} className="text-muted" aria-hidden="true" />
 					<strong className="tabular-nums">{team?.accepting ?? "—"}</strong>
 				</span>
@@ -185,18 +186,18 @@ export function ChatTeamIndicator({
 			{open && (
 				<div className="chat-team-popover absolute right-0 top-full mt-2 w-56 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-xl">
 					<div className="flex justify-between gap-2">
-						<span>Агенты в сети</span>
+						<span>{t("Агенты в сети")}</span>
 						<strong>{team?.online ?? "—"}</strong>
 					</div>
 					<div className="flex justify-between gap-2">
-						<span>Принимают чаты</span>
+						<span>{t("Принимают чаты")}</span>
 						<strong>{team?.accepting ?? "—"}</strong>
 					</div>
 					<div className="flex justify-between gap-2">
-						<span>Активные чаты</span><strong>{active ?? "—"}</strong>
+						<span>{t("Активные чаты")}</span><strong>{active ?? "—"}</strong>
 					</div>
 					<div className="flex justify-between gap-2">
-						<span>Подключённые боты</span>
+						<span>{t("Подключённые боты")}</span>
 						<strong>{team?.bots ?? "—"}</strong>
 					</div>
 					<button
@@ -207,7 +208,7 @@ export function ChatTeamIndicator({
 						}}
 						className="mt-1 w-full rounded-md border border-border px-2 py-1.5 font-medium hover:bg-surface-elevated"
 					>
-						Открыть команду
+						{t("Открыть команду")}
 					</button>
 				</div>
 			)}

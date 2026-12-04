@@ -1,25 +1,23 @@
-import { useChatPolling } from "./useChatPolling";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowDown,
-	ArrowUp,
 	ArrowDownUp,
+	ArrowUp,
 	Building2,
 	CheckCheck,
 	Columns3,
-	Flag,
-	Inbox,
 	Eye,
 	EyeOff,
+	Flag,
+	Inbox,
 	LoaderCircle,
 	RefreshCw,
 	Tag,
 	UserRound,
 	UsersRound,
 } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import {
-	chatwootService,
 	type ActiveChatFilters,
 	type ActiveChatMode,
 	type ActiveChatRow,
@@ -28,9 +26,10 @@ import {
 	type ChatwootConversationCounts,
 	type ChatwootInbox,
 	type ChatwootTeam,
+	chatwootService,
 } from "@/services/chatwoot.service";
+import { localeTag, t } from "@/shared/i18n";
 import { useChatClock, WaitingTime } from "./ChatClock";
-import { projectTagScope, searchProjectTags, tagsForProject } from "./chat-tags";
 import {
 	ChatFilterPanel,
 	ChatFilterSelect,
@@ -38,8 +37,10 @@ import {
 	ChatFilterToggle,
 	ChatSearch,
 } from "./ChatFilters";
-import { useChatPopover } from "./useChatPopover";
 import { ChatSavedViews, readViewFields } from "./ChatSavedViews";
+import { projectTagScope, searchProjectTags, tagsForProject } from "./chat-tags";
+import { useChatPolling } from "./useChatPolling";
+import { useChatPopover } from "./useChatPopover";
 
 const filtersDefault: ActiveChatFilters = {
 	mode: "all",
@@ -53,16 +54,16 @@ const filtersDefault: ActiveChatFilters = {
 	search: "",
 };
 const tabs: { id: ActiveChatMode; title: string }[] = [
-	{ id: "all", title: "Все активные" },
-	{ id: "open", title: "Открытые" },
-	{ id: "pending", title: "Ожидают" },
-	{ id: "watching", title: "Наблюдаемые" },
+	{ id: "all", title: t("Все активные") },
+	{ id: "open", title: t("Открытые") },
+	{ id: "pending", title: t("Ожидают") },
+	{ id: "watching", title: t("Наблюдаемые") },
 ];
 const priorities = {
-	low: "Низкий",
-	medium: "Средний",
-	high: "Высокий",
-	urgent: "Срочный",
+	low: t("Низкий"),
+	medium: t("Средний"),
+	high: t("Высокий"),
+	urgent: t("Срочный"),
 };
 const viewFields = [
 	"mode",
@@ -100,7 +101,7 @@ function decodeActiveView(input: unknown): ActiveView | null {
 		sort: fields.sort as ActiveChatSort,
 	};
 }
-const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+const dateFormat = new Intl.DateTimeFormat(localeTag(), {
 	day: "2-digit",
 	month: "short",
 	hour: "2-digit",
@@ -114,12 +115,12 @@ function ActiveChatDuration({ timestamp }: { timestamp?: number }) {
 	const now = useChatClock();
 	if (!timestamp) return "—";
 	const minutes = Math.floor(Math.max(0, now - timestamp) / 60000);
-	if (!minutes) return "< 1 мин";
-	if (minutes < 60) return `${minutes} мин`;
+	if (!minutes) return t("< 1 мин");
+	if (minutes < 60) return t("{minutes} мин", { minutes });
 	const hours = Math.floor(minutes / 60);
 	return hours < 24
-		? `${hours} ч ${minutes % 60} мин`
-		: `${Math.floor(hours / 24)} д ${hours % 24} ч`;
+		? t("{hours} ч {value} мин", { hours, value: minutes % 60 })
+		: t("{floor} д {value} ч", { floor: Math.floor(hours / 24), value: hours % 24 });
 }
 
 function location(row: ActiveChatRow) {
@@ -131,31 +132,31 @@ function location(row: ActiveChatRow) {
 
 function activity(row: ActiveChatRow) {
 	if (row.status === "resolved")
-		return { label: "Завершён", color: "bg-zinc-500" };
+		return { label: t("Завершён"), color: "bg-zinc-500" };
 	if (row.status === "snoozed")
-		return { label: "Отложен", color: "bg-violet-400" };
-	if (!row.agent) return { label: "Без агента", color: "bg-amber-400" };
+		return { label: t("Отложен"), color: "bg-violet-400" };
+	if (!row.agent) return { label: t("Без агента"), color: "bg-amber-400" };
 	if (row.status === "pending")
-		return { label: "Ожидает", color: "bg-amber-400" };
-	return { label: "Открыт", color: "bg-emerald-400" };
+		return { label: t("Ожидает"), color: "bg-amber-400" };
+	return { label: t("Открыт"), color: "bg-emerald-400" };
 }
 
 const optionalColumns = [
-	{ key: "location", title: "Локация" },
-	{ key: "device", title: "Устройство" },
-	{ key: "referrer", title: "Откуда пришёл" },
-	{ key: "lastPage", title: "Последняя страница" },
-	{ key: "visits", title: "Визиты" },
-	{ key: "tags", title: "Теги" },
+	{ key: "location", title: t("Локация") },
+	{ key: "device", title: t("Устройство") },
+	{ key: "referrer", title: t("Откуда пришёл") },
+	{ key: "lastPage", title: t("Последняя страница") },
+	{ key: "visits", title: t("Визиты") },
+	{ key: "tags", title: t("Теги") },
 ] as const;
 type Extra = (typeof optionalColumns)[number]["key"];
 const primaryColumns = [
-	["player", "Игрок"],
+	["player", t("Игрок")],
 	["email", "Email"],
-	["actions", "Действие"],
-	["status", "Статус"],
-	["agent", "Агент"],
-	["project", "Проект"],
+	["actions", t("Действие")],
+	["status", t("Статус")],
+	["agent", t("Агент")],
+	["project", t("Проект")],
 ] as const;
 
 export function ActiveChatsTable({
@@ -267,9 +268,9 @@ export function ActiveChatsTable({
 	const filterFields = [
 		{
 			key: "inbox",
-			label: "Проект",
+			label: t("Проект"),
 			icon: Building2,
-			empty: "Все проекты",
+			empty: t("Все проекты"),
 			options: inboxes.map(({ id, name }) => ({
 				value: String(id),
 				label: name,
@@ -277,9 +278,9 @@ export function ActiveChatsTable({
 		},
 		{
 			key: "agent",
-			label: "Агент",
+			label: t("Агент"),
 			icon: UserRound,
-			empty: "Все агенты",
+			empty: t("Все агенты"),
 			options: agents.map(({ id, name }) => ({
 				value: String(id),
 				label: name,
@@ -287,9 +288,9 @@ export function ActiveChatsTable({
 		},
 		{
 			key: "team",
-			label: "Команда",
+			label: t("Команда"),
 			icon: UsersRound,
-			empty: "Все команды",
+			empty: t("Все команды"),
 			options: teams.map(({ id, name }) => ({
 				value: String(id),
 				label: name,
@@ -297,16 +298,16 @@ export function ActiveChatsTable({
 		},
 		{
 			key: "label",
-			label: "Тег",
+			label: t("Тег"),
 			icon: Tag,
-			empty: "Все теги",
+			empty: t("Все теги"),
 			options: matchingTags.map((label) => ({ value: label, label })),
 		},
 		{
 			key: "priority",
-			label: "Приоритет",
+			label: t("Приоритет"),
 			icon: Flag,
-			empty: "Все приоритеты",
+			empty: t("Все приоритеты"),
 			options: Object.entries(priorities).map(([value, label]) => ({
 				value,
 				label,
@@ -378,7 +379,7 @@ export function ActiveChatsTable({
 	);
 	return (
 		<section
-			aria-label="Активные чаты команды"
+			aria-label={t("Активные чаты команды")}
 			data-observing={selectedId !== null}
 			className="chat-active flex min-h-0 min-w-0 flex-1 flex-col bg-background"
 		>
@@ -395,14 +396,14 @@ export function ActiveChatsTable({
 						{tab.id === "all" ? (
 							<>
 								<span className="chat-active-all-wide">{tab.title}</span>
-								<span className="chat-active-all-compact">Все</span>
+								<span className="chat-active-all-compact">{t("Все")}</span>
 							</>
 						) : (
 							tab.title
 						)}
 						<span
 							className="chat-scope-count"
-							title={tab.id === "watching" ? "Под вашим наблюдением" : "По всем проектам"}
+							title={tab.id === "watching" ? t("Под вашим наблюдением") : t("По всем проектам")}
 						>
 							{tabCounts[tab.id] ?? "—"}
 						</span>
@@ -412,8 +413,8 @@ export function ActiveChatsTable({
 			<div className="chat-active-tools relative z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-border p-2 sm:p-3">
 				<div className="chat-active-search">
 					<ChatSearch
-						label="Поиск игрока, почты или номера"
-						placeholder="Игрок, email или №"
+						label={t("Поиск игрока, почты или номера")}
+						placeholder={t("Игрок, email или №")}
 						value={search}
 						maxLength={120}
 						onChange={setSearch}
@@ -428,21 +429,21 @@ export function ActiveChatsTable({
 				<div className="chat-active-sort">
 					<ArrowDownUp size={13} aria-hidden="true" />
 					<span className="chat-active-sort-caption" aria-hidden="true">
-						Порядок
+						{t("Порядок")}
 					</span>
 					<select
-						aria-label="Сортировка активных чатов"
+						aria-label={t("Сортировка активных чатов")}
 						value={filters.sort}
 						onChange={(event) =>
 							update("sort", event.target.value as ActiveChatSort)
 						}
 					>
-						<option value="last_activity_at_desc">Недавняя активность</option>
-						<option value="last_activity_at_asc">Давняя активность</option>
-						<option value="created_at_asc">Старые диалоги</option>
-						<option value="created_at_desc">Новые диалоги</option>
-						<option value="waiting_since_asc">Дольше ждут ответа</option>
-						<option value="priority_desc">По приоритету</option>
+						<option value="last_activity_at_desc">{t("Недавняя активность")}</option>
+						<option value="last_activity_at_asc">{t("Давняя активность")}</option>
+						<option value="created_at_asc">{t("Старые диалоги")}</option>
+						<option value="created_at_desc">{t("Новые диалоги")}</option>
+						<option value="waiting_since_asc">{t("Дольше ждут ответа")}</option>
+						<option value="priority_desc">{t("По приоритету")}</option>
 					</select>
 				</div>
 				<div className="chat-active-tool-actions ml-auto flex items-center gap-1.5">
@@ -453,7 +454,7 @@ export function ActiveChatsTable({
 							onClick={() => setColumnsOpen(!columnsOpen)}
 							className={action}
 						>
-							<Columns3 size={14} /> Колонки
+							<Columns3 size={14} /> {t("Колонки")}
 						</button>
 						{columnsOpen && (
 							<div className="absolute right-0 top-9 z-30 min-w-44 space-y-1 rounded-xl border border-border bg-surface p-2 shadow-xl">
@@ -475,7 +476,7 @@ export function ActiveChatsTable({
 					</div>
 					<button
 						type="button"
-						aria-label="Обновить активные чаты"
+						aria-label={t("Обновить активные чаты")}
 						disabled={query.isFetching}
 						onClick={() => {
 							void query.refetch();
@@ -527,7 +528,7 @@ export function ActiveChatsTable({
 							empty={item.empty}
 							onChange={(value) => update(item.key, value)}
 						/>
-						{item.key === "label" && labels.length > 0 && <ChatSearch label="Найти тег для фильтра" placeholder="Найти тег…" value={tagSearch} onChange={setTagSearch} />}
+						{item.key === "label" && labels.length > 0 && <ChatSearch label={t("Найти тег для фильтра")} placeholder={t("Найти тег…")} value={tagSearch} onChange={setTagSearch} />}
 						</div>
 					))}
 				</ChatFilterPanel>
@@ -542,12 +543,12 @@ export function ActiveChatsTable({
 			)}
 			{query.data?.searchTruncated && (
 				<p className="shrink-0 border-b border-border px-3 py-1.5 text-xs text-muted">
-					Найдено много совпадений. Уточните имя или email.
+					{t("Найдено много совпадений. Уточните имя или email.")}
 				</p>
 			)}
 			<div className="chat-active-scroll supportos-scroll min-h-0 flex-1 overflow-auto">
 				<table
-					aria-label="Список активных диалогов"
+					aria-label={t("Список активных диалогов")}
 					className="w-full min-w-[880px] border-separate border-spacing-0 text-left text-xs"
 				>
 					<thead className="sticky top-0 z-10 bg-surface text-[11px] font-medium text-muted">
@@ -574,7 +575,7 @@ export function ActiveChatsTable({
 								}
 								className="border-b border-border px-3 py-2 font-medium"
 							>
-								{header("В чате", "created_at_desc", "created_at_asc")}
+								{header(t("В чате"), "created_at_desc", "created_at_asc")}
 							</th>
 							<th
 								scope="col"
@@ -589,7 +590,7 @@ export function ActiveChatsTable({
 								className="border-b border-border px-3 py-2 font-medium"
 							>
 								{header(
-									"Активность",
+									t("Активность"),
 									"last_activity_at_asc",
 									"last_activity_at_desc",
 								)}
@@ -617,7 +618,7 @@ export function ActiveChatsTable({
 										size={15}
 										className="mr-2 inline animate-spin"
 									/>
-									Загружаем чаты…
+									{t("Загружаем чаты…")}
 								</td>
 							</tr>
 						) : query.isError && !rows.length ? (
@@ -633,7 +634,7 @@ export function ActiveChatsTable({
 											className={action}
 											onClick={() => void query.refetch()}
 										>
-											Повторить
+											{t("Повторить")}
 										</button>
 									</div>
 								</td>
@@ -652,10 +653,10 @@ export function ActiveChatsTable({
 										/>
 										<p>
 											{filters.mode === "watching"
-												? "Нет наблюдаемых диалогов по выбранным условиям"
+												? t("Нет наблюдаемых диалогов по выбранным условиям")
 												: filterCount || search.trim()
-													? "Чатов по выбранным условиям не найдено"
-													: "В этом списке пока нет чатов"}
+													? t("Чатов по выбранным условиям не найдено")
+													: t("В этом списке пока нет чатов")}
 										</p>
 										{(filterCount > 0 || search.trim()) && (
 											<button
@@ -666,7 +667,7 @@ export function ActiveChatsTable({
 													setSearch("");
 												}}
 											>
-												Очистить поиск и фильтры
+												{t("Очистить поиск и фильтры")}
 											</button>
 										)}
 									</div>
@@ -675,7 +676,7 @@ export function ActiveChatsTable({
 						) : (
 							rows.map((row) => {
 								const state = activity(row);
-								const player = row.player || `Диалог #${row.id}`;
+								const player = row.player || t("Диалог #{id}", { id: row.id });
 								const source = projects.get(row.inboxId ?? 0);
 								const project = row.project ?? source?.name ?? "—";
 								const tags = tagsForProject(row.tags, projectTagScope(source, project));
@@ -689,7 +690,7 @@ export function ActiveChatsTable({
 									>
 										<td data-field="player" className="px-3 py-2">
 											<button type="button" className="flex max-w-full items-center gap-2 rounded-md text-left hover:text-accent"
-												title="Просмотреть диалог" aria-label={`Просмотреть диалог #${row.id} · ${player}`} onClick={() => onPreview(row.id)}>
+												title={t("Просмотреть диалог")} aria-label={t("Просмотреть диалог #{id} · {player}", { id: row.id, player })} onClick={() => onPreview(row.id)}>
 												<span
 													className="chat-avatar chat-avatar-small"
 													data-tone={row.id % 4}
@@ -717,7 +718,7 @@ export function ActiveChatsTable({
 											<button
 												type="button"
 												aria-label={
-													alreadyWatched ? "Открыть наблюдение" : "Наблюдать"
+													alreadyWatched ? t("Открыть наблюдение") : t("Наблюдать")
 												}
 												disabled={!alreadyWatched && changingId !== undefined}
 												className={`${action} chat-watch-action`}
@@ -728,14 +729,14 @@ export function ActiveChatsTable({
 												) : (
 													<Eye size={13} />
 												)}
-												{alreadyWatched ? "Наблюдение" : "Наблюдать"}
+												{alreadyWatched ? t("Наблюдение") : t("Наблюдать")}
 											</button>
 											{alreadyWatched && (
 												<button
 													type="button"
 													disabled={changingId !== undefined}
-													title="Прекратить наблюдение"
-													aria-label={`Прекратить наблюдение за #${row.id}`}
+													title={t("Прекратить наблюдение")}
+													aria-label={t("Прекратить наблюдение за #{id}", { id: row.id })}
 													className={`${action} ml-1 px-1.5`}
 													onClick={() => onStop(row.id)}
 												>
@@ -746,8 +747,8 @@ export function ActiveChatsTable({
 												<button
 													type="button"
 													disabled={resolvingId !== undefined}
-													title="Завершить диалог"
-													aria-label={`Завершить диалог #${row.id}`}
+													title={t("Завершить диалог")}
+													aria-label={t("Завершить диалог #{id}", { id: row.id })}
 													className={`${action} ml-1 px-1.5`}
 													onClick={() => onResolve(row.id)}
 												>
@@ -830,9 +831,9 @@ export function ActiveChatsTable({
 			{(showPagination || query.data?.total != null) && (
 				<footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted">
 					<span>
-						{showPagination && `Страница ${filters.page}`}
+						{showPagination && t("Страница {page}", { page: filters.page })}
 						{showPagination && query.data?.total != null && " · "}
-						{query.data?.total != null && `Найдено ${query.data.total}`}
+						{query.data?.total != null && t("Найдено {total}", { total: query.data.total })}
 					</span>
 					{showPagination && (
 						<div className="flex gap-1.5">
@@ -842,7 +843,7 @@ export function ActiveChatsTable({
 								disabled={filters.page <= 1 || query.isFetching}
 								onClick={() => update("page", filters.page - 1)}
 							>
-								Назад
+								{t("Назад")}
 							</button>
 							<button
 								type="button"
@@ -850,7 +851,7 @@ export function ActiveChatsTable({
 								disabled={!query.data?.hasMore || query.isFetching}
 								onClick={() => update("page", filters.page + 1)}
 							>
-								Дальше
+								{t("Дальше")}
 							</button>
 						</div>
 					)}

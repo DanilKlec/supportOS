@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { InboxModal } from "./InboxModal";
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -23,6 +22,8 @@ import {
 	type ChatwootWebsiteInbox,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { t } from "@/shared/i18n";
+import { InboxModal } from "./InboxModal";
 
 type SourceForm = {
 	id?: number;
@@ -258,10 +259,10 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 						</span>
 						<div className="min-w-0">
 							<h2 id="source-dialog-title" className="text-sm font-semibold">
-								Источники чатов
+								{t("Источники чатов")}
 							</h2>
 							<p className="mt-0.5 text-[11px] text-muted">
-								Сайты, настройки виджета и доступ операторов
+								{t("Сайты, настройки виджета и доступ операторов")}
 							</p>
 						</div>
 					</div>
@@ -275,13 +276,13 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 								}}
 								className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs text-muted hover:bg-surface-elevated"
 							>
-								<ArrowLeft size={13} /> <span className="sr-only sm:not-sr-only">Назад</span>
+								<ArrowLeft size={13} /> <span className="sr-only sm:not-sr-only">{t("Назад")}</span>
 							</button>
 						)}
 						<button
 							type="button"
 							onClick={onClose}
-							aria-label="Закрыть"
+							aria-label={t("Закрыть")}
 							className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-elevated"
 						>
 							<X size={16} />
@@ -298,29 +299,29 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 									className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
 								/>
 								<input
-									aria-label="Поиск по названию или домену"
+									aria-label={t("Поиск по названию или домену")}
 									value={search}
 									onChange={(event) => setSearch(event.target.value)}
-									placeholder="Поиск по названию или домену"
+									placeholder={t("Поиск по названию или домену")}
 									className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-xs outline-none focus:border-accent"
 								/>
 							</div>
 							<span className="text-xs text-muted">
-								Источников: {inboxes.length}
+								{t("Источников:")} {inboxes.length}
 							</span>
 							<button
 								type="button"
 								onClick={openNew}
 								className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground hover:brightness-110"
 							>
-								<Plus size={14} /> Добавить сайт
+								<Plus size={14} /> {t("Добавить сайт")}
 							</button>
 						</div>
 						<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto px-3 sm:px-5">
 							{query.isLoading || directory.isLoading ? (
 								<div className="flex min-h-56 items-center justify-center text-xs text-muted">
 									<LoaderCircle size={15} className="mr-2 animate-spin" />{" "}
-									Загружаем источники
+									{t("Загружаем источники")}
 								</div>
 							) : query.isError || directory.isError ? (
 								<div
@@ -331,7 +332,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										? query.error.message
 										: directory.error instanceof Error
 											? directory.error.message
-											: "Не удалось загрузить источники"}
+											: t("Не удалось загрузить источники")}
 									<button
 										type="button"
 										onClick={() => {
@@ -340,7 +341,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										}}
 										className="inline-flex items-center gap-1 underline"
 									>
-										<RefreshCw size={12} /> Повторить
+										<RefreshCw size={12} /> {t("Повторить")}
 									</button>
 								</div>
 							) : filteredInboxes.length === 0 ? (
@@ -350,12 +351,11 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 									</div>
 									<p className="mt-3 text-sm font-medium">
 										{inboxes.length
-											? "Источников не найдено"
-											: "Здесь пока нет источников"}
+											? t("Источников не найдено")
+											: t("Здесь пока нет источников")}
 									</p>
 									<p className="mt-1 max-w-sm text-xs leading-relaxed text-muted">
-										Добавьте сайт, настройте виджет и назначьте операторов. Всё
-										можно будет изменить позже.
+										{t("Добавьте сайт, настройте виджет и назначьте операторов. Всё можно будет изменить позже.")}
 									</p>
 									{!inboxes.length && (
 										<button
@@ -363,7 +363,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											onClick={openNew}
 											className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground"
 										>
-											<Plus size={14} /> Добавить сайт
+											<Plus size={14} /> {t("Добавить сайт")}
 										</button>
 									)}
 								</div>
@@ -382,17 +382,17 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 													{inbox.name}
 												</div>
 												<div className="mt-1 truncate text-xs text-muted">
-													Сайт · {inbox.website_url || "домен не указан"}
+													{t("Сайт ·")} {inbox.website_url || t("домен не указан")}
 												</div>
 												<div className="mt-1 text-[10px] text-muted">
-													{splitDomains(inbox.allowed_domains).length ? `Разрешено доменов: ${splitDomains(inbox.allowed_domains).length}` : "Доступен для всех доменов"}
+													{splitDomains(inbox.allowed_domains).length ? t("Разрешено доменов: {length}", { length: splitDomains(inbox.allowed_domains).length }) : t("Доступен для всех доменов")}
 												</div>
 											</div>
 											{inbox.website_token && (
 												<button
 													type="button"
 													onClick={() => void copyWidgetCode(inbox)}
-													title="Скопировать код виджета"
+													title={t("Скопировать код виджета")}
 													className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[10px] text-muted hover:bg-surface-elevated hover:text-foreground"
 												>
 													{copiedSourceId === inbox.id ? (
@@ -400,13 +400,13 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 													) : (
 														<Copy size={13} />
 													)}
-													<span className="sr-only sm:not-sr-only">{copiedSourceId === inbox.id ? "Скопировано" : "Код виджета"}</span>
+													<span className="sr-only sm:not-sr-only">{copiedSourceId === inbox.id ? t("Скопировано") : t("Код виджета")}</span>
 												</button>
 											)}
 											<button
 												type="button"
 												onClick={() => openEdit(inbox)}
-												title="Настроить источник"
+												title={t("Настроить источник")}
 												className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 											>
 												<Settings2 size={15} />
@@ -415,7 +415,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												type="button"
 												disabled={remove.isPending}
 												onClick={() => { remove.reset(); setManualCode(""); setDeleteTarget(inbox); }}
-												title="Удалить источник"
+												title={t("Удалить источник")}
 												className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-muted hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
 											>
 												<Trash2 size={15} />
@@ -426,19 +426,19 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 							)}
 							{manualCode && (
 								<div className="my-3 space-y-2 rounded-xl border border-border p-3">
-									<label className="block text-xs font-medium">Скопируйте код виджета вручную
+									<label className="block text-xs font-medium">{t("Скопируйте код виджета вручную")}
 										<textarea ref={codeField} readOnly value={manualCode} rows={4} onFocus={(event) => event.currentTarget.select()} className="mt-2 w-full rounded-lg border border-border bg-background p-2 font-mono text-xs" />
 									</label>
-									<button type="button" onClick={() => setManualCode("")} className="rounded-md border border-border px-2 py-1.5 text-xs">Скрыть код</button>
+									<button type="button" onClick={() => setManualCode("")} className="rounded-md border border-border px-2 py-1.5 text-xs">{t("Скрыть код")}</button>
 								</div>
 							)}
 							{deleteTarget && (
 								<div className="my-3 space-y-2 rounded-xl border border-red-500/35 bg-red-500/5 p-3">
-									<p ref={confirmation} tabIndex={-1} className="text-sm font-medium">Удалить источник «{deleteTarget.name}»?</p>
-									<p className="text-xs text-muted">Его диалоги и настройки виджета будут удалены в Chatwoot.</p>
+									<p ref={confirmation} tabIndex={-1} className="text-sm font-medium">{t("Удалить источник «")}{deleteTarget.name}»?</p>
+									<p className="text-xs text-muted">{t("Его диалоги и настройки виджета будут удалены в Chatwoot.")}</p>
 									<div className="flex flex-wrap gap-2">
-										<button type="button" disabled={remove.isPending} onClick={() => { remove.reset(); setDeleteTarget(null); }} className="rounded-md border border-border px-2.5 py-2 text-xs">Отмена</button>
-										<button type="button" disabled={remove.isPending} onClick={() => remove.mutate(deleteTarget.id)} className="rounded-md border border-red-500/35 px-2.5 py-2 text-xs font-medium chat-text-danger disabled:opacity-50">{remove.isPending ? "Удаляем…" : "Удалить источник"}</button>
+										<button type="button" disabled={remove.isPending} onClick={() => { remove.reset(); setDeleteTarget(null); }} className="rounded-md border border-border px-2.5 py-2 text-xs">{t("Отмена")}</button>
+										<button type="button" disabled={remove.isPending} onClick={() => remove.mutate(deleteTarget.id)} className="rounded-md border border-red-500/35 px-2.5 py-2 text-xs font-medium chat-text-danger disabled:opacity-50">{remove.isPending ? t("Удаляем…") : t("Удалить источник")}</button>
 									</div>
 								</div>
 							)}
@@ -446,7 +446,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 								<p role="alert" className="mb-4 text-xs chat-text-danger">
 									{remove.error instanceof Error
 										? remove.error.message
-										: "Не удалось удалить источник"}
+										: t("Не удалось удалить источник")}
 								</p>
 							)}
 						</div>
@@ -456,7 +456,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 								onClick={onClose}
 								className="h-8 rounded-lg border border-border px-3 text-xs hover:bg-surface-elevated"
 							>
-								Готово
+								{t("Готово")}
 							</button>
 						</footer>
 					</>
@@ -464,8 +464,8 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 					<>
 						<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 							<aside className="flex shrink-0 gap-3 border-b border-border bg-background/40 px-5 py-3 md:w-56 md:flex-col md:gap-4 md:border-b-0 md:border-r md:py-6">
-								<Step label="Настройка сайта" icon={Settings2} active />
-								<Step label="Операторы" icon={UsersRound} />
+								<Step label={t("Настройка сайта")} icon={Settings2} active />
+								<Step label={t("Операторы")} icon={UsersRound} />
 							</aside>
 							<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
 								<div className="mx-auto max-w-2xl">
@@ -474,25 +474,25 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											<Globe2 size={18} />
 										</div>
 										<div>
-											<h3 className="text-base font-semibold">Сайт</h3>
+											<h3 className="text-base font-semibold">{t("Сайт")}</h3>
 											<p className="mt-1 text-xs leading-relaxed text-muted">
-												Укажите адрес сайта и настройте виджет.
+												{t("Укажите адрес сайта и настройте виджет.")}
 											</p>
 										</div>
 									</div>
-									<Field label="Название сайта">
+									<Field label={t("Название сайта")}>
 										<input
-											aria-label="Название сайта"
+											aria-label={t("Название сайта")}
 											value={form.name}
 											onChange={(event) => set("name", event.target.value)}
-											placeholder="Например, Основной сайт"
+											placeholder={t("Например, Основной сайт")}
 											maxLength={120}
 											className={inputClass}
 										/>
 									</Field>
-									<Field label="Адрес сайта">
+									<Field label={t("Адрес сайта")}>
 										<input
-											aria-label="Адрес сайта"
+											aria-label={t("Адрес сайта")}
 											value={form.websiteUrl}
 											onChange={(event) =>
 												set("websiteUrl", event.target.value)
@@ -502,20 +502,18 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											className={inputClass}
 										/>
 										<p className="mt-1.5 text-[10px] text-muted">
-											Основной адрес, который будет показан в настройках
-											источника.
+											{t("Основной адрес, который будет показан в настройках источника.")}
 										</p>
 									</Field>
-									<Field label="Разрешённые домены">
+									<Field label={t("Разрешённые домены")}>
 										<p className="mb-2 text-[10px] text-muted">
-											Укажите домены, на которых разрешено открывать виджет.
-											Можно добавлять поддомены через <code>*.example.com</code>
+											{t("Укажите домены, на которых разрешено открывать виджет. Можно добавлять поддомены через")} <code>*.example.com</code>
 											.
 										</p>
 										<div className="flex gap-2">
 											<input
 												value={domainInput}
-												aria-label="Домен для добавления"
+												aria-label={t("Домен для добавления")}
 												onChange={(event) => setDomainInput(event.target.value)}
 												onKeyDown={(event) => {
 													if (event.key === "Enter") {
@@ -532,7 +530,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												disabled={!domainInput.trim()}
 												className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs disabled:opacity-40"
 											>
-												<Plus size={13} /> Добавить
+												<Plus size={13} /> {t("Добавить")}
 											</button>
 										</div>
 										{testHost && !form.allowedDomains.includes(testHost) && (
@@ -546,7 +544,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												}
 												className="mt-2 text-[10px] text-accent hover:underline"
 											>
-												Разрешить текущий домен ({testHost})
+												{t("Разрешить текущий домен (")}{testHost})
 											</button>
 										)}
 										{form.allowedDomains.length > 0 && (
@@ -559,7 +557,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 														{domain}
 														<button
 															type="button"
-															aria-label={`Удалить домен ${domain}`}
+															aria-label={t("Удалить домен {domain}", { domain })}
 															onClick={() =>
 																set(
 																	"allowedDomains",
@@ -578,10 +576,10 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										)}
 									</Field>
 									<div className="grid gap-4 sm:grid-cols-[150px_minmax(0,1fr)]">
-										<Field label="Цвет виджета">
+										<Field label={t("Цвет виджета")}>
 											<div className="flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-2.5">
 												<input
-													aria-label="Цвет виджета"
+													aria-label={t("Цвет виджета")}
 													type="color"
 													value={form.widgetColor}
 													onChange={(event) =>
@@ -594,49 +592,49 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												</span>
 											</div>
 										</Field>
-										<Field label="Заголовок виджета">
+										<Field label={t("Заголовок виджета")}>
 											<input
 												value={form.welcomeTitle}
-												aria-label="Заголовок виджета"
+												aria-label={t("Заголовок виджета")}
 												onChange={(event) =>
 													set("welcomeTitle", event.target.value)
 												}
-												placeholder="Привет!"
+												placeholder={t("Привет!")}
 												maxLength={100}
 												className={inputClass}
 											/>
 										</Field>
 									</div>
 									<div className="grid gap-4 sm:grid-cols-2">
-										<Field label="Положение пузырька">
+										<Field label={t("Положение пузырька")}>
 							<select
 								value={form.widgetPosition}
 								onChange={(event) => set("widgetPosition", event.target.value as SourceForm["widgetPosition"])}
 								className={inputClass}
 							>
-								<option value="right">Справа</option>
-								<option value="left">Слева</option>
+								<option value="right">{t("Справа")}</option>
+								<option value="left">{t("Слева")}</option>
 											</select>
 										</Field>
-										<Field label="Вариант пузырька">
+										<Field label={t("Вариант пузырька")}>
 							<select
 								value={form.widgetType}
 								onChange={(event) => set("widgetType", event.target.value as SourceForm["widgetType"])}
 								className={inputClass}
 							>
-								<option value="standard">Стандартный</option>
-								<option value="expanded_bubble">Расширенный</option>
+								<option value="standard">{t("Стандартный")}</option>
+								<option value="expanded_bubble">{t("Расширенный")}</option>
 											</select>
 										</Field>
 									</div>
 									<div className="grid gap-4 sm:grid-cols-2">
-										<Field label="Язык интерфейса виджета">
+										<Field label={t("Язык интерфейса виджета")}>
 							<select
 								value={form.widgetLocale}
 								onChange={(event) => set("widgetLocale", event.target.value)}
 								className={inputClass}
 							>
-								<option value="ru">Русский</option>
+								<option value="ru">{t("Русский")}</option>
 								<option value="en">English</option>
 								<option value="de">Deutsch</option>
 								<option value="pt">Português</option>
@@ -644,27 +642,27 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											</select>
 										</Field>
 						{form.widgetType === "expanded_bubble" && (
-							<Field label="Подпись пузырька">
+							<Field label={t("Подпись пузырька")}>
 								<input
 									value={form.launcherTitle}
 									onChange={(event) => set("launcherTitle", event.target.value)}
-									placeholder="Например, Напишите нам"
+									placeholder={t("Например, Напишите нам")}
 									maxLength={80}
 									className={inputClass}
 								/>
 							</Field>
 						)}
 									</div>
-									<Field label="Текст под заголовком">
+									<Field label={t("Текст под заголовком")}>
 										<textarea
-											aria-label="Текст под заголовком"
+											aria-label={t("Текст под заголовком")}
 											value={form.welcomeTagline}
 											onChange={(event) =>
 												set("welcomeTagline", event.target.value)
 											}
 											maxLength={255}
 											rows={2}
-											placeholder="Напишите нам — мы поможем"
+											placeholder={t("Напишите нам — мы поможем")}
 											className={`${inputClass} min-h-20 resize-y py-2.5`}
 										/>
 									</Field>
@@ -672,10 +670,10 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										<label className="flex cursor-pointer items-center justify-between gap-3">
 											<span>
 												<span className="block text-xs font-medium">
-													Приветственное сообщение
+													{t("Приветственное сообщение")}
 												</span>
 												<span className="mt-1 block text-[10px] text-muted">
-													Автоматически отправлять приветствие в новом диалоге
+													{t("Автоматически отправлять приветствие в новом диалоге")}
 												</span>
 											</span>
 											<input
@@ -695,14 +693,14 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												}
 												maxLength={5000}
 												rows={3}
-												placeholder="Здравствуйте! Чем мы можем помочь?"
+												placeholder={t("Здравствуйте! Чем мы можем помочь?")}
 												className={`${inputClass} mt-3 min-h-20 resize-y py-2.5`}
 											/>
 										)}
 									</div>
 									<div className="mt-5 rounded-xl border border-border bg-background/70 p-3">
 										<div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
-											Предпросмотр
+											{t("Предпросмотр")}
 										</div>
 										<div className="ml-auto max-w-[260px] overflow-hidden rounded-xl border border-border bg-surface shadow-lg">
 											<div
@@ -720,7 +718,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												<div className="w-fit rounded-lg bg-surface-elevated px-2.5 py-2 text-[10px] text-muted">
 													{form.greetingEnabled && form.greetingMessage
 														? form.greetingMessage
-														: "Напишите сообщение…"}
+														: t("Напишите сообщение…")}
 												</div>
 											</div>
 										</div>
@@ -730,7 +728,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 						</div>
 						<footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-5 py-3">
 							<span className="text-[10px] text-muted">
-								Шаг 1 из 2 · Настройка сайта
+								{t("Шаг 1 из 2 · Настройка сайта")}
 							</span>
 							<button
 								type="button"
@@ -741,7 +739,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 								}}
 								className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-xs font-semibold text-accent-foreground disabled:opacity-40"
 							>
-								Операторы <ArrowRight size={14} />
+								{t("Операторы")} <ArrowRight size={14} />
 							</button>
 						</footer>
 					</>
@@ -749,23 +747,21 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 					<>
 						<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 							<aside className="flex shrink-0 gap-3 border-b border-border bg-background/40 px-5 py-3 md:w-56 md:flex-col md:gap-4 md:border-b-0 md:border-r md:py-6">
-								<Step label="Настройка сайта" icon={Settings2} done />
-								<Step label="Операторы" icon={UsersRound} active />
+								<Step label={t("Настройка сайта")} icon={Settings2} done />
+								<Step label={t("Операторы")} icon={UsersRound} active />
 							</aside>
 							<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
 								<div className="mx-auto max-w-2xl">
 									<div className="mb-5">
-										<h3 className="text-base font-semibold">Операторы</h3>
+										<h3 className="text-base font-semibold">{t("Операторы")}</h3>
 										<p className="mt-1 text-xs leading-relaxed text-muted">
-											Назначьте сотрудников, которые будут работать с чатами
-											этого источника. Они получат доступ к его диалогам в
-											Chatwoot.
+											{t("Назначьте сотрудников, которые будут работать с чатами этого источника. Они получат доступ к его диалогам в Chatwoot.")}
 										</p>
 									</div>
 									<fieldset className="mb-4 rounded-xl border border-border px-3 pb-3">
-										<legend className="px-1 text-xs font-medium">Команды источника</legend>
-										<p className="mb-2 text-xs text-muted">Участники команды получат доступ к источнику. Изменения состава в SupportOS применяются автоматически.</p>
-										{teams.length === 0 && <p className="text-xs text-muted">Создайте команду в разделе «Команда».</p>}
+										<legend className="px-1 text-xs font-medium">{t("Команды источника")}</legend>
+										<p className="mb-2 text-xs text-muted">{t("Участники команды получат доступ к источнику. Изменения состава в SupportOS применяются автоматически.")}</p>
+										{teams.length === 0 && <p className="text-xs text-muted">{t("Создайте команду в разделе «Команда».")}</p>}
 										<div className="grid gap-1.5 sm:grid-cols-2">
 											{teams.map((team) => <label key={team.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-xs">
 												<input type="checkbox" className="shrink-0 accent-accent" checked={form.operatorTeamIds.includes(team.id)}
@@ -780,7 +776,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										<div className="flex items-center gap-2">
 											<UsersRound size={15} className="text-accent" />
 											<span className="text-xs font-medium">
-												Назначены отдельно: {form.operatorIds.length}
+												{t("Назначены отдельно:")} {form.operatorIds.length}
 											</span>
 										</div>
 										<div className="relative w-56">
@@ -791,7 +787,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											<input
 												value={agentSearch}
 												onChange={(event) => setAgentSearch(event.target.value)}
-												placeholder="Найти сотрудника"
+												placeholder={t("Найти сотрудника")}
 												className="h-8 w-full rounded-lg border border-border bg-surface pl-8 pr-2 text-[11px] outline-none focus:border-accent"
 											/>
 										</div>
@@ -799,7 +795,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 									{members.isLoading || directory.isLoading ? (
 										<div className="flex min-h-40 items-center justify-center text-xs text-muted">
 											<LoaderCircle size={15} className="mr-2 animate-spin" />{" "}
-											Загружаем операторов
+											{t("Загружаем операторов")}
 										</div>
 									) : members.isError || directory.isError ? (
 										<div
@@ -810,7 +806,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												? members.error.message
 												: directory.error instanceof Error
 													? directory.error.message
-													: "Не удалось загрузить операторов"}
+													: t("Не удалось загрузить операторов")}
 										</div>
 									) : (
 										<div className="divide-y divide-border rounded-xl border border-border bg-background">
@@ -836,7 +832,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 															{agent.name}
 														</span>
 														<span className="mt-0.5 block truncate text-[10px] text-muted">
-															{agent.email || "Почта не указана"}
+															{agent.email || t("Почта не указана")}
 														</span>
 													</span>
 													<span
@@ -848,32 +844,31 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											))}
 											{filteredAgents.length === 0 && (
 												<div className="p-8 text-center text-xs text-muted">
-													Сотрудники не найдены
+													{t("Сотрудники не найдены")}
 												</div>
 											)}
 										</div>
 									)}
 								{form.operatorIds.length === 0 && form.operatorTeamIds.length === 0 && !members.isLoading && (
 										<p className="mt-3 text-[11px] chat-text-warning">
-											Выберите хотя бы одного оператора, чтобы сохранить
-											источник.
+											{t("Выберите хотя бы одного оператора, чтобы сохранить источник.")}
 										</p>
 									)}
 									<div className="mt-5 rounded-xl border border-border bg-background/70 p-3 text-[10px] leading-relaxed text-muted">
 										<span className="font-medium text-foreground">
-											{form.name || "Новый источник"}
+											{form.name || t("Новый источник")}
 										</span>{" "}
 										· {form.websiteUrl} ·{" "}
 										{form.allowedDomains.length
 											? form.allowedDomains.join(", ")
-											: "без ограничения доменов"}
+											: t("без ограничения доменов")}
 									</div>
 								</div>
 							</div>
 						</div>
 						<footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-5 py-3">
 							<span className="text-[10px] text-muted">
-								Шаг 2 из 2 · Доступ к диалогам
+								{t("Шаг 2 из 2 · Доступ к диалогам")}
 							</span>
 							<div className="flex items-center gap-2">
 								{save.isError && (
@@ -883,7 +878,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 									>
 										{save.error instanceof Error
 											? save.error.message
-											: "Не удалось сохранить источник"}
+											: t("Не удалось сохранить источник")}
 									</span>
 								)}
 								<button
@@ -903,10 +898,10 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										<Check size={14} />
 									)}
 									{save.isPending
-										? "Сохраняем…"
+										? t("Сохраняем…")
 										: editing
-											? "Сохранить источник"
-											: "Создать источник"}
+											? t("Сохранить источник")
+											: t("Создать источник")}
 								</button>
 							</div>
 						</footer>
