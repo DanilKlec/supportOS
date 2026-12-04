@@ -18,17 +18,15 @@ import {
 	ticketTypes,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
-import { t } from "@/shared/i18n";
+import { t, tv } from "@/shared/i18n";
 
 const input = "ui-input w-full";
 
 /** Private note left in the chat or letter so colleagues see the ticket. */
 export function ticketNote(ticket: Ticket, typeName: string) {
 	return [
-		t("Создан тикет {ticketNumber} · {typeName}", {
-			ticketNumber: ticketNumber(ticket.number),
-			typeName,
-		}),
+		// The note is read by the whole team in the chat, so it stays in Russian.
+		`Создан тикет ${ticketNumber(ticket.number)} · ${typeName}`,
 		ticket.title,
 	].join("\n");
 }
@@ -93,7 +91,7 @@ export function CreateTicketDialog({
 			showToast(
 				t("Создан тикет {ticketNumber} · {name}", {
 					ticketNumber: ticketNumber(ticket.number),
-					name: type.name,
+					name: tv(type.name),
 				}),
 			);
 			void client.invalidateQueries({ queryKey: ["tickets"] });
@@ -126,7 +124,7 @@ export function CreateTicketDialog({
 						>
 							{ticketTypes.map(({ id, name }) => (
 								<option key={id} value={id}>
-									{name}
+									{tv(name)}
 								</option>
 							))}
 						</select>
@@ -141,7 +139,7 @@ export function CreateTicketDialog({
 						>
 							{Object.entries(ticketPriorities).map(([id, label]) => (
 								<option key={id} value={id}>
-									{label}
+									{tv(label)}
 								</option>
 							))}
 						</select>
@@ -172,7 +170,7 @@ export function CreateTicketDialog({
 					/>
 				</Field>
 				{type.fields.map((field) => (
-					<Field key={`${type.id}-${field.id}`} label={field.label}>
+					<Field key={`${type.id}-${field.id}`} label={tv(field.label)}>
 						{field.kind === "select" ? (
 							<select
 								className={input}
@@ -185,7 +183,7 @@ export function CreateTicketDialog({
 								<option value="">{t("Не выбрано")}</option>
 								{field.options?.map((option) => (
 									<option key={option} value={option}>
-										{option}
+										{tv(option)}
 									</option>
 								))}
 							</select>

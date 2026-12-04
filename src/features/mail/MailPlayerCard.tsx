@@ -11,7 +11,7 @@ import { useState } from "react";
 import { depositTags, totalDepositFrom } from "@/features/chatwoot/chat-tags";
 import { mailService } from "@/services/mail.service";
 import { ticketsService } from "@/services/tickets.service";
-import { t } from "@/shared/i18n";
+import { t, tv } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import { ticketNumber, ticketStatuses } from "../../../shared/ticket-types.js";
@@ -159,7 +159,7 @@ export function MailPlayerCard({
 										}
 									>
 										{ticketNumber(ticket.number)} ·{" "}
-										{ticketStatuses[ticket.status]}
+										{tv(ticketStatuses[ticket.status])}
 										{ticket.title ? ` · ${ticket.title}` : ""}
 									</button>
 								</li>

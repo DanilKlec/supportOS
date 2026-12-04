@@ -28,7 +28,7 @@ import {
 	ticketType,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
-import { localeTag, t } from "@/shared/i18n";
+import { localeTag, t, tv } from "@/shared/i18n";
 
 type Scope = "team" | "assigned" | "mine";
 const dateFormat = new Intl.DateTimeFormat(localeTag(), {
@@ -48,13 +48,13 @@ function eventText(event: TicketEvent, meta: TicketMeta | undefined) {
 	if (event.kind === "comment") return event.body;
 	if (event.kind === "status")
 		return t("статус: {value} → {value2}", {
-			value: ticketStatuses[from as TicketStatus] ?? from ?? "—",
-			value2: ticketStatuses[to as TicketStatus] ?? to,
+			value: tv(ticketStatuses[from as TicketStatus]) ?? from ?? "—",
+			value2: tv(ticketStatuses[to as TicketStatus]) ?? to,
 		});
 	if (event.kind === "priority")
 		return t("приоритет: {value} → {value2}", {
-			value: ticketPriorities[from as TicketPriority] ?? from,
-			value2: ticketPriorities[to as TicketPriority] ?? to,
+			value: tv(ticketPriorities[from as TicketPriority]) ?? from,
+			value2: tv(ticketPriorities[to as TicketPriority]) ?? to,
 		});
 	if (event.kind === "assignee")
 		return to ? t("назначил(а) исполнителя") : t("снял(а) исполнителя");
@@ -178,10 +178,10 @@ function TicketDetail({
 				<h2>{ticket.title}</h2>
 				<div className="ticket-chips">
 					<span className="ticket-chip" data-status={ticket.status}>
-						{ticketStatuses[ticket.status]}
+						{tv(ticketStatuses[ticket.status])}
 					</span>
 					<span className="ticket-chip" data-priority={ticket.priority}>
-						{ticketPriorities[ticket.priority]}
+						{tv(ticketPriorities[ticket.priority])}
 					</span>
 					<TicketSourceLine ticket={ticket} />
 				</div>
@@ -215,8 +215,8 @@ function TicketDetail({
 					(field) =>
 						ticket.fields[field.id] && (
 							<div key={field.id} className="contents">
-								<dt>{field.label}</dt>
-								<dd>{ticket.fields[field.id]}</dd>
+								<dt>{tv(field.label)}</dt>
+								<dd>{tv(ticket.fields[field.id])}</dd>
 							</div>
 						),
 				)}
@@ -275,7 +275,7 @@ function TicketDetail({
 					>
 						{Object.entries(ticketStatuses).map(([value, label]) => (
 							<option key={value} value={value}>
-								{label}
+								{tv(label)}
 							</option>
 						))}
 					</select>
@@ -290,7 +290,7 @@ function TicketDetail({
 					>
 						{Object.entries(ticketPriorities).map(([value, label]) => (
 							<option key={value} value={value}>
-								{label}
+								{tv(label)}
 							</option>
 						))}
 					</select>
@@ -587,21 +587,21 @@ export function TicketsPage() {
 										<span className="ticket-row-top">
 											<span>
 												{ticketNumber(ticket.number)} ·{" "}
-												{ticketType(ticket.type)?.name ?? ticket.type}
+												{tv(ticketType(ticket.type)?.name) ?? ticket.type}
 											</span>
 											<time>{when(ticket.createdAt)}</time>
 										</span>
 										<span className="ticket-row-title">{ticket.title}</span>
 										<span className="ticket-chips">
 											<span className="ticket-chip" data-status={ticket.status}>
-												{ticketStatuses[ticket.status]}
+												{tv(ticketStatuses[ticket.status])}
 											</span>
 											{ticket.priority !== "normal" && (
 												<span
 													className="ticket-chip"
 													data-priority={ticket.priority}
 												>
-													{ticketPriorities[ticket.priority]}
+													{tv(ticketPriorities[ticket.priority])}
 												</span>
 											)}
 											<span className="ticket-muted">
