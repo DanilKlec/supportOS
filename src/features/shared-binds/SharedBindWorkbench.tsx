@@ -36,6 +36,7 @@ import {
 } from "@/services/shared-library.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { pluralRu } from "@/shared/lib/plural";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
@@ -419,7 +420,11 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			{!hasLoaded ? (
 				!problem && <LoadingState message="Загружаем материалы команды…" />
 			) : trashOpen ? (
-				<div className="library-trash-list" role="group" aria-label="Корзина общих биндов">
+				<div
+					className="library-trash-list"
+					role="group"
+					aria-label="Корзина общих биндов"
+				>
 					{!archived.length && (
 						<EmptyState
 							title="Корзина пуста"
@@ -733,8 +738,13 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 										</span>
 										<h1>{selected?.name ?? "Библиотека команды"}</h1>
 										<p>
-											{selected ? bindCount(selected) : sources.length}{" "}
-											материалов · изменения видны всем сотрудникам
+											{pluralRu(
+												selected ? bindCount(selected) : sources.length,
+												"материал",
+												"материала",
+												"материалов",
+											)}{" "}
+											· изменения видны всем сотрудникам
 										</p>
 									</div>
 									{allowed && selected && selected.id !== "__unplaced" && (
