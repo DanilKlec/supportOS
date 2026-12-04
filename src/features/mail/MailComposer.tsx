@@ -5,6 +5,7 @@ import {
 	Clock3,
 	FileText,
 	Mail,
+	MessageSquareText,
 	Paperclip,
 	Plus,
 	Send,
@@ -25,6 +26,7 @@ import {
 } from "@/services/mail.service";
 import { adjacentTemplateVariable } from "@/shared/lib/chat-bind-variables";
 import { mailHtmlLimit, mailTextHtml } from "../../../shared/mail-layout.js";
+import { MailBindPicker } from "./MailBindPicker";
 import { MailHtmlPreview } from "./MailHtmlPreview";
 import { MailTemplates } from "./MailTemplates";
 import {
@@ -92,6 +94,13 @@ export function MailComposer({
 	const [error, setError] = useState("");
 	const [confirmClose, setConfirmClose] = useState(false);
 	const [showTemplates, setShowTemplates] = useState(false);
+	const [showBinds, setShowBinds] = useState(false);
+	const [bindError, setBindError] = useState<string>();
+	const openBinds = () => {
+		templateCursor.current = messageInput.current?.selectionStart;
+		setBindError(undefined);
+		setShowBinds(true);
+	};
 	const [bodyView, setBodyView] = useState<"preview" | "html" | "text">(
 		"preview",
 	);
@@ -168,7 +177,9 @@ export function MailComposer({
 		event.preventDefault();
 		if (!mutation.isPending) mutation.mutate("send");
 	};
-	const insertTemplate = (source: MailTemplate) => {
+	const insertTemplate = (
+		source: Pick<MailTemplate, "subject" | "body" | "html">,
+	) => {
 		// The client's name and address come from the only recipient; the rest stays to type over.
 		const filled = fillMailTemplate(source, mailRecipientContext(fields.to));
 		const template = { ...source, ...filled };
@@ -232,6 +243,19 @@ export function MailComposer({
 						<p>{box.address}</p>
 					</div>
 					<div className="mail-composer-tools">
+						{!showTemplates && (
+							<button
+								type="button"
+								className="mail-button"
+								aria-expanded={showBinds}
+								title="Бинды (Ctrl + /)"
+								disabled={mutation.isPending}
+								onClick={() => (showBinds ? setShowBinds(false) : openBinds())}
+							>
+								<MessageSquareText size={15} aria-hidden="true" />
+								Бинды
+							</button>
+						)}
 						<button
 							type="button"
 							className="mail-button"
@@ -274,6 +298,17 @@ export function MailComposer({
 						className="mail-compose-fields"
 						onSubmit={send}
 						onKeyDown={(event) => {
+							if (
+								(event.ctrlKey || event.metaKey) &&
+								!event.altKey &&
+								!event.shiftKey &&
+								event.code === "Slash"
+							) {
+								// Ctrl/⌘+/ opens binds, as in chats.
+								event.preventDefault();
+								openBinds();
+								return;
+							}
 							if (event.key === "Escape") {
 								close();
 								return;
@@ -317,6 +352,20 @@ export function MailComposer({
 								event.preventDefault();
 						}}
 					>
+						{showBinds && (
+							<MailBindPicker
+								onClose={() => {
+									setShowBinds(false);
+									messageInput.current?.focus({ preventScroll: true });
+								}}
+								onInsert={(content) => {
+									const error = insertTemplate({ subject: "", body: content, html: null });
+									setBindError(error);
+									if (!error) setShowBinds(false);
+								}}
+							/>
+						)}
+						{bindError && <p className="mail-error" role="alert">{bindError}</p>}
 						<fieldset className="contents" disabled={mutation.isPending}>
 							<legend className="sr-only">Письмо</legend>
 							<div className="mail-recipient-line">

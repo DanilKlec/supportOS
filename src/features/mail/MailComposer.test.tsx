@@ -15,6 +15,7 @@ vi.mock("@/services/mail.service", () => ({
 }));
 vi.mock("./MailTemplates", () => ({ MailTemplates: () => null }));
 
+import { useKnowledgeStore } from "@/store/knowledge.store";
 import { emptyMailDraft, MailComposer } from "./MailComposer";
 
 afterEach(() => {
@@ -79,4 +80,27 @@ it("moves between unfilled template variables with Tab", () => {
 		"{код}",
 	);
 	expect(fireEvent.keyDown(body, { key: "Tab" })).toBe(true);
+});
+
+it("inserts a chat bind into the letter with Ctrl+/", () => {
+	const bind = (id: string, title: string, content: string) =>
+		({ id, slug: id, tags: [], translations: [{ language: "ru", title, content }] }) as never;
+	useKnowledgeStore.setState({
+		binds: [
+			bind("closure", "Закрытие аккаунта", "Ваш запрос на закрытие передан VIP-команде."),
+			bind("deposit", "Депозит", "Проверяем ваш депозит."),
+		],
+	});
+	renderComposer();
+	const body = screen.getByRole("textbox", { name: "Сообщение" }) as HTMLTextAreaElement;
+	fireEvent.change(body, { target: { value: "Здравствуйте!" } });
+	body.setSelectionRange(13, 13);
+	fireEvent.keyDown(body, { key: "/", code: "Slash", ctrlKey: true });
+	const search = screen.getByRole("textbox", { name: "Найти бинд" });
+	fireEvent.change(search, { target: { value: "закрыт" } });
+	expect(screen.queryByText("Депозит")).toBeNull();
+	fireEvent.keyDown(search, { key: "Enter" });
+	expect(body.value).toBe("Здравствуйте!\n\nВаш запрос на закрытие передан VIP-команде.");
+	expect(screen.queryByRole("dialog", { name: "Бинды" })).toBeNull();
+	expect(useKnowledgeStore.getState().recent[0]).toBe("closure");
 });
