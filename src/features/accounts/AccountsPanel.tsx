@@ -13,6 +13,7 @@ import {
 	can,
 	isAIPermission,
 } from "../../../shared/access.js";
+import { chatCapabilities } from "../../../shared/chatwoot-access.js";
 import { AdminOverview } from "./AdminOverview";
 import { AuditPanel } from "./AuditPanel";
 import { accessApi } from "./access-api";
@@ -452,16 +453,7 @@ export function AccountsPanel({
 								key="create"
 								roles={assignable}
 								busy={busy}
-								canConfigureChatwoot={
-									can(access, "work") &&
-									Boolean(
-										access?.roles.some(
-											(role) =>
-												role.id === "admin" ||
-												(role.id === "creator" && can(access, "technical")),
-										),
-									)
-								}
+								canConfigureChatwoot={chatCapabilities(access).manageProjects}
 								onSave={mutate}
 								onCancel={() => setCreate(false)}
 							/>

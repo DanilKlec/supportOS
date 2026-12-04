@@ -2,6 +2,7 @@ import { api, itemList, validChatId, validId, chatwootRequest, listPayload } fro
 import { archiveEmailSearch, archiveSearch, conversationFilters, scopeConversationQuery } from "./conversation-search.js";
 import { createHash, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
+import { can } from '../../shared/access.js';
 import { chatCapabilities, chatConversationAccess } from '../../shared/chatwoot-access.js';
 import { activeOverview, changeSupervision, coachingNotes, sendCoachingNote, supervisedIds } from './supervision.js';
 import { requireUser } from '../_auth.js';
@@ -1103,6 +1104,7 @@ export default async function handler(req, res) {
 			await recordPresence(serverConfig(), user.id);
 			return json(res, 200, { ok: true });
 		}
+		if (action !== 'health' && !can(user.access, 'chats.use')) throw chatwootError('Нет доступа к чатам.', 403);
 		const capabilities = chatCapabilities(user.access);
 		const monitorAction = ['agent-capacity', 'chat-operations', 'chat-supervisor', 'active-overview', 'supervision'].includes(action) || action === 'conversations' && requestedScope === 'active';
 		const projectAction = ['website-inboxes', 'website-domains', 'website-source', 'website-inbox-members', 'chat-label', 'chat-team', 'invite-agent', 'chatwoot-capacity', 'vip-profiles'].includes(action)
@@ -1233,7 +1235,7 @@ export default async function handler(req, res) {
 			if (!operatorEmail || !aliasEmail || aliases.has(operatorAgentId) || ![operatorAgentId, vipAgentId].every((id) => members.includes(id)))
 				throw chatwootError('Оператор и отдельный профиль агента должны состоять в этой команде VIP.', 409);
 			const [[staff], [aliasStaff]] = await Promise.all([staffWithChatEmail(env, operatorEmail), staffWithChatEmail(env, aliasEmail)]);
-			if (staff?.status !== 'active' || aliasStaff || !(await loadAccess(staff.id, env)).permissions.includes('work'))
+			if (staff?.status !== 'active' || aliasStaff || !(await loadAccess(staff.id, env)).permissions.includes('chats.use'))
 				throw chatwootError('Укажите активного сотрудника SupportOS и отдельный профиль, который не связан с учётной записью SupportOS.', 409);
 			if (token) {
 				await ownChatwootProfile({ ...cfg, token }, aliasEmail, vipAgentId).catch((error) => {
@@ -1893,7 +1895,7 @@ export default async function handler(req, res) {
 				return json(res, 400, { error: 'Укажите рабочую почту и имя до 100 символов' });
 			const params = new URLSearchParams({ select: 'id,display_name', status: 'eq.active', email: `eq.${email}`, limit: '1' });
 			const member = (await db(env, `supportos_users?${params}`))?.[0];
-			if (!member || !(await loadAccess(member.id, env)).permissions.includes('work'))
+			if (!member || !(await loadAccess(member.id, env)).permissions.includes('chats.use'))
 				return json(res, 404, { error: 'Сначала активируйте пользователя SupportOS с доступом к чатам' });
 			const { alreadyLinked } = await ensureChatwootAgent(cfg, email, name || member.display_name || email.split('@')[0]);
 			return json(res, 200, { alreadyLinked });

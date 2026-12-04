@@ -194,7 +194,7 @@ export default async function handler(req,res) {
    const invitation=await pendingInvitation(env,actor,body.id);
    if(!invitation.pending||invitation.access.status!=='active')throw fail('Повторная отправка доступна для активных сотрудников, которые ещё не подтвердили почту',409);
    if(invitation.user.app_metadata?.supportos_chatwoot_pending) requireChatwootInstance(req,env);
-   if(invitation.user.app_metadata?.supportos_chatwoot_pending&&!invitation.access.permissions.includes('work')) throw fail('Для подключения Chatwoot сотруднику нужен доступ к чатам',409);
+   if(invitation.user.app_metadata?.supportos_chatwoot_pending&&!invitation.access.permissions.includes('chats.use')) throw fail('Для подключения Chatwoot сотруднику нужен доступ к чатам',409);
    return send(200,await sendStaffInvitation(env,actor,invitation.user,invitation.access.display_name??'',redirectTo));
   }
   if(body.action==='create'){
@@ -211,7 +211,7 @@ export default async function handler(req,res) {
    if(body.roles.some(id=>{const role=data.roles.find(r=>r.id===id);return !role||(!owner&&(id==='creator'||role.permissions.some(p=>!actor.access.permissions.includes(p))));}))throw fail('Нельзя назначить эти роли',403);
    if(setup) {
     if(!chatCapabilities(actor.access).manageProjects)throw fail('Настройка Chatwoot доступна администраторам чатов',403);
-    if(!data.roles.some(role=>body.roles.includes(role.id)&&role.permissions.includes('work')))throw fail('Выберите роль с доступом к чатам');
+    if(!data.roles.some(role=>body.roles.includes(role.id)&&role.permissions.includes('chats.use')))throw fail('Выберите роль с доступом к чатам');
     if(!chatwootConfig(env))throw fail('Подключите Chatwoot перед созданием агента',503);
     requireChatwootInstance(req,env);
     setup.instance=chatwootInstance(env);

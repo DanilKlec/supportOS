@@ -1,11 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import handler from './index.js';
+import { withMigratedPermissions } from '../../shared/role-access.test-helper.js';
 
 const { user } = vi.hoisted(() => ({
 	user: { id: '00000000-0000-4000-8000-000000000001', email: 'vip@example.test',
 		access: { status: 'active', permissions: ['work'], roles: [{ id: 'support' }] } },
 }));
 vi.mock('../_auth.js', () => ({ requireUser: async () => user }));
+withMigratedPermissions(user.access);
 
 afterEach(() => {
 	vi.unstubAllEnvs();

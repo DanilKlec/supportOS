@@ -74,7 +74,7 @@ function fieldsInput(type, raw) {
 }
 
 async function context(env, user) {
-	const admin = can(user.access, 'users.manage');
+	const admin = can(user.access, 'tickets.manage');
 	const rows = await db(env, `supportos_ticket_team_members?select=team_id&user_id=eq.${user.id}`);
 	return { admin, teams: new Set((rows ?? []).map((row) => row.team_id)) };
 }
@@ -107,7 +107,7 @@ export default async function handler(req, res) {
 		const url = new URL(req.url ?? '/', 'http://localhost');
 		const action = url.searchParams.get('action') ?? 'meta';
 		if (req.method !== (postActions.has(action) ? 'POST' : 'GET')) return send(405, { error: 'Метод не поддерживается.' });
-		const user = await requireUser(req, { permission: 'work' });
+		const user = await requireUser(req, { permission: 'tickets.use' });
 		const env = config();
 		const ctx = await context(env, user);
 		const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});

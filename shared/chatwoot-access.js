@@ -1,14 +1,16 @@
 import { can } from './access.js';
 
 export function chatCapabilities(access) {
-	const work = can(access, 'work');
+	// Decisions come from permissions; role ids only pick the display label,
+	// so a custom role with the same permissions works the same way.
+	const work = can(access, 'chats.use');
 	const roles = new Set(access?.roles?.map((role) => role.id));
-	const creator = work && roles.has('creator') && can(access, 'technical');
-	const admin = work && (roles.has('admin') || creator);
-	const qc = work && roles.has('qc');
+	const creator = work && can(access, 'technical');
+	const admin = work && (can(access, 'chats.manage') || creator);
+	const qc = work && can(access, 'chats.quality');
 	const supervise = work && (admin || can(access, 'monitor.read'));
 	return {
-		role: creator ? 'creator' : admin ? 'admin' : qc ? 'qc' : roles.has('shift') ? 'shift' : 'support',
+		role: creator && roles.has('creator') ? 'creator' : admin ? 'admin' : qc ? 'qc' : roles.has('shift') ? 'shift' : 'support',
 		supervise,
 		manageRouting: supervise && (admin || qc),
 		manageProjects: admin,

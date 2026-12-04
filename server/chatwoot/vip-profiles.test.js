@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import handler from "./index.js";
+import { withMigratedPermissions } from "../../shared/role-access.test-helper.js";
 
 const { actor } = vi.hoisted(() => ({
 	actor: {
@@ -10,6 +11,7 @@ const { actor } = vi.hoisted(() => ({
 }));
 vi.mock("../_auth.js", () => ({ requireUser: async () => actor }));
 vi.mock("../_rbac.js", () => ({ loadAccess: async () => actor.access }));
+withMigratedPermissions(actor.access);
 
 const alias = { id: 93, role: "agent", email: "vip-alias@example.test", name: "VIP Profile", available_name: "Алиса" };
 const operator = { id: 12, role: "agent", email: actor.email, name: "Operator" };

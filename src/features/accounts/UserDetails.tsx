@@ -358,7 +358,8 @@ export function CreateUser({
 		invite &&
 		canConfigureChatwoot &&
 		roles.some(
-			(role) => selected.includes(role.id) && role.permissions.includes("work"),
+			(role) =>
+				selected.includes(role.id) && role.permissions.includes("chats.use"),
 		);
 	const linkChatwoot = canLink && configureChatwoot;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: directoryAttempt is the retry counter: bumping it reloads the directory.

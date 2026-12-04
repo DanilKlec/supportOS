@@ -369,10 +369,10 @@ export default async function handler(req, res) {
 		const url = new URL(req.url ?? '/', 'http://localhost');
 		const action = url.searchParams.get('action') ?? 'list';
 		if (req.method !== (postActions.has(action) ? 'POST' : 'GET')) return send(405, { error: 'Метод не поддерживается.' });
-		const user = await requireUser(req);
-		const admin = can(user.access, 'users.manage');
-		const canManageFolders = user.access?.roles?.some(role => role.id === 'admin' || role.id === 'creator') === true;
-		if (folderManagement.has(action) && !canManageFolders) throw mailError('Для управления папками нужна роль Admin или Creator.', 403);
+		const user = await requireUser(req, { permission: 'mail.use' });
+		const admin = can(user.access, 'mail.manage');
+		const canManageFolders = can(user.access, 'mail.folders.manage');
+		if (folderManagement.has(action) && !canManageFolders) throw mailError('Для управления папками нужно право «Папки и ярлыки почты».', 403);
 		if (adminOnly.has(action) && !admin) throw mailError('Подключение и выдача доступа доступны администратору.', 403);
 		const cfg = googleConfig();
 		if (!cfg) {

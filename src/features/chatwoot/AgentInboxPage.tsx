@@ -317,7 +317,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const editAgentProfile = () => { setProfileOpen(false); setAgentProfileOpen(true); };
 	const accessToken = useAuthStore((s) => s.session?.accessToken);
 	const canWork = useAuthStore(
-		(s) => s.session?.user.access?.permissions.includes("work") === true,
+		(s) => s.session?.user.access?.permissions.includes("chats.use") === true,
 	);
 	const canTranslate = can(user?.access, "translator.use");
 	const binds = useKnowledgeStore((s) => s.binds);

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import handler from "./index.js";
+import { migratedPermissions } from "../../shared/role-access.test-helper.js";
 
 const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn() }));
 vi.mock("../_auth.js", () => ({ requireUser }));
@@ -28,7 +29,7 @@ function signIn(role) {
 		id: userId,
 		access: {
 			status: "active",
-			permissions: ["work"],
+			permissions: migratedPermissions(["work"], [role]),
 			roles: [{ id: role }],
 			display_name: stored.author_name,
 		},

@@ -3,6 +3,7 @@ import { t } from "@/shared/i18n";
 import type { Permission } from "./account-types";
 
 export const permissionGroupLabels: Record<string, string> = {
+	Work: t("Чаты, почта и тикеты"),
 	Knowledge: t("Материалы"),
 	AI: t("Искусственный интеллект"),
 	Team: t("Команда"),
@@ -11,6 +12,8 @@ export const permissionGroupLabels: Record<string, string> = {
 };
 
 export const permissionGroup = (id: string) => {
+	if (/^(chats|mail|tickets)\./.test(id) || id === "team.notices")
+		return "Work";
 	if (id === "tools") return aiInterfaceEnabled() ? "AI" : "Knowledge";
 	if (id.startsWith("ai.") || id === "translator.use" || id === "composer.use")
 		return "AI";
