@@ -89,6 +89,8 @@ export function MailThreadOwner({
 				<button
 					type="button"
 					className="mail-button"
+					data-mail-hotkey="take"
+					title="Alt + A"
 					disabled={change.isPending}
 					onClick={() => change.mutate({ assignee: "me", expected })}
 				>
@@ -133,6 +135,8 @@ export function MailThreadOwner({
 				<button
 					type="button"
 					className="mail-button"
+					data-mail-hotkey="transfer"
+					title="Передать коллеге (Alt + T)"
 					disabled={change.isPending}
 					onClick={() => setPicking(true)}
 				>
@@ -158,7 +162,8 @@ export function MailThreadOwner({
 				<button
 					type="button"
 					className="mail-button"
-					title="Создать тикет для команды"
+					data-mail-hotkey="ticket"
+					title="Создать тикет для команды (Alt + K)"
 					onClick={() => setTicketOpen(true)}
 				>
 					<TicketIcon size={13} aria-hidden="true" /> Тикет

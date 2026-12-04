@@ -36,6 +36,7 @@ import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailQueue } from "./MailQueue";
+import { mailHotkey, runMailHotkey } from "./mail-hotkeys";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
 import { mailStatusLabels } from "./MailThreadOwner";
@@ -356,6 +357,16 @@ export function MailWorkspace() {
 				},
 			}),
 	});
+	const workspaceRef = useRef<HTMLElement>(null);
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			const action = mailHotkey(event);
+			const root = workspaceRef.current;
+			if (action && root && runMailHotkey(root, action)) event.preventDefault();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
 	useEffect(() => {
 		if (!stats.data) return;
 		const arrivals: string[] = [];
@@ -408,6 +419,7 @@ export function MailWorkspace() {
 			: threadAction.error) ?? openDraft.error;
 	return (
 		<section
+			ref={workspaceRef}
 			className="mail-workspace"
 			aria-label="Почтовые ящики"
 			data-thread={active}
@@ -550,6 +562,8 @@ export function MailWorkspace() {
 									type="button"
 									className="mail-button mail-compose-trigger"
 									data-primary="true"
+									data-mail-hotkey="compose"
+									title="Alt + N"
 									onClick={() => setComposer({ box, draft: emptyMailDraft })}
 								>
 									<Pencil size={15} /> Написать
