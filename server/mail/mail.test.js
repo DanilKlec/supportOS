@@ -743,12 +743,17 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 	// Within 10 seconds every agent gets the same page without asking Gmail again.
 	await call('GET', 'queue', '&filter=all');
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
+	// A Gmail push for a mailbox skips that wait for it.
+	boxes[0].pushed_at = new Date(Date.now() + 1).toISOString();
+	await new Promise((resolve) => setTimeout(resolve, 5));
+	await call('GET', 'queue', '&filter=all');
+	expect(listed).toEqual({ 'token-1': 2, 'token-2': 1 });
 	const later = Date.now() + 16_000;
 	vi.spyOn(Date, 'now').mockReturnValue(later);
 	await call('GET', 'queue', '&filter=all');
-	expect(listed).toEqual({ 'token-1': 1, 'token-2': 2 });
-	// Only the thread whose historyId changed is read again.
-	expect(read).toEqual(['b-new']);
+	expect(listed).toEqual({ 'token-1': 2, 'token-2': 2 });
+	// Only threads whose historyId changed are read again.
+	expect(read.filter((id) => id.startsWith('b'))).toEqual(['b-new']);
 	expect((await call('GET', 'queue', '&filter=bogus')).status).toBe(400);
 	expect((await call('GET', 'queue', '&boxes=not-a-box')).status).toBe(400);
 });

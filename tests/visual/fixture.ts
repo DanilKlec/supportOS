@@ -215,6 +215,8 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				return json({ cursor: 0, events: [] });
 			if (path === "/api/tickets" && action === "player")
 				return json({ tickets: [] });
+			if (path === "/api/mail" && action === "changes")
+				return json({ push: false, at: null });
 			if (path === "/api/mail" && action === "player")
 				return json({ chats: true, contact: null });
 			if (path === "/api/ai/status")

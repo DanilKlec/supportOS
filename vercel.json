@@ -7,6 +7,7 @@
     { "source": "/api/chatwoot/webhook", "destination": "/api/chatwoot?action=webhook" },
     { "source": "/api/mail", "destination": "/api/chatwoot?surface=mail" },
     { "source": "/api/mail/callback", "destination": "/api/chatwoot?surface=mail-callback" },
+    { "source": "/api/mail/push", "destination": "/api/chatwoot?surface=mail-push" },
     { "source": "/api/tickets", "destination": "/api/chatwoot?surface=tickets" },
     { "source": "/((?!api(?:/|$)|assets(?:/|$)|.*\\.).*)", "destination": "/index.html" }
   ],

@@ -36,6 +36,7 @@ import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailQueue } from "./MailQueue";
+import { useMailPushRefresh } from "./useMailPushRefresh";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
 import { mailStatusLabels } from "./MailThreadOwner";
@@ -88,6 +89,7 @@ export function MailWorkspace() {
 		refetchOnWindowFocus: true,
 	});
 	const mailboxes = list.data?.mailboxes ?? [];
+	useMailPushRefresh(userId, mailboxes.length > 0);
 	const projects = useMailProjects(
 		mailboxes,
 		list.data?.departments,

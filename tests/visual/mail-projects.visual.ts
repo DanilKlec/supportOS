@@ -43,6 +43,7 @@ test("group accessible mailboxes into shared departments", async ({ context, isM
 				for (const box of mailboxes) if (box.department_id === id) box.department_id = null;
 				return route.fulfill({ json: { ok: true } });
 			}
+			case "changes": return route.fulfill({ json: { push: false, at: null } });
 			case "stats":
 				await waitingForStats;
 				return route.fulfill({ json: { stats: mailboxes.map(({ id }, index) => ({

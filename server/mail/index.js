@@ -7,11 +7,15 @@ import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
 import { chatContact, threadAddresses } from './player.js';
 import { changeMailDepartment, mailDepartments } from './departments.js';
+import { ensureWatch, pushConfig } from './push.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
 const decoratedMailboxFields = `${mailboxFields},icon`;
+// Server-only columns: the sealed token and the Gmail push (watch) state.
+const privateMailboxFields = `${mailboxFields},encrypted_token,watch_expires_at,watch_topic,pushed_at`;
+const pushedAt = (box) => Date.parse(box?.pushed_at ?? '') || 0;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const idPattern = /^[a-z0-9_-]{1,1600}$/i;
 const pageSize = 16;
@@ -77,7 +81,7 @@ async function collect(items, worker, concurrency = 6) {
 }
 
 async function accessMailboxes(env, actor, admin, withToken = false) {
-	const select = withToken ? `${mailboxFields},encrypted_token` : decoratedMailboxFields;
+	const select = withToken ? privateMailboxFields : decoratedMailboxFields;
 	if (admin) return db(env, `supportos_mailboxes?select=${select}&order=address`);
 	const ids = await accessibleMailboxIds(env, actor);
 	if (!ids.length) return [];
@@ -89,7 +93,7 @@ async function accessMailbox(env, actor, admin, mailboxId) {
 	if (!admin) {
 		if (!await hasMailboxAccess(env, mailboxId, actor)) throw mailError('К этому ящику нет доступа.', 403);
 	}
-	const [mailbox] = await db(env, `supportos_mailboxes?select=${mailboxFields},encrypted_token&id=eq.${mailboxId}&limit=1`);
+	const [mailbox] = await db(env, `supportos_mailboxes?select=${privateMailboxFields}&id=eq.${mailboxId}&limit=1`);
 	if (!mailbox) throw mailError('Почтовый ящик не найден.', 404);
 	return mailbox;
 }
@@ -220,9 +224,10 @@ function folderPage(env, cfg, box, url) {
 	}
 	const { pages } = mailbox;
 	const cached = pages.get(label);
-	if (cached?.expires > Date.now()) return cached.promise;
+	// Gmail pushed a change after this page was read: read it again now.
+	if (cached?.expires > Date.now() && !(pushedAt(box) > cached.started)) return cached.promise;
 	if (!cached && pages.size >= 6) pages.delete(pages.keys().next().value);
-	const entry = { expires: Infinity };
+	const entry = { expires: Infinity, started: Date.now() };
 	entry.promise = load().then((result) => {
 		entry.expires = Date.now() + 8_000;
 		return result;
@@ -241,14 +246,15 @@ const queueDepth = 60;
 async function queueRows(env, cfg, box) {
 	const recent = queuePages.get(box.id);
 	// Many agents poll the same mailboxes: one probe per mailbox every 10 seconds is enough for all of them.
-	if (recent?.version === box.encrypted_token && Date.now() - recent.probedAt < 10_000) return recent.rows;
+	const pushed = pushedAt(box);
+	if (recent?.version === box.encrypted_token && Date.now() - recent.probedAt < 10_000 && !(pushed > recent.probedAt)) return recent.rows;
 	const token = await mailboxAccessToken(env, cfg, box);
 	const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
 	const probe = await g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id)');
 	const latest = probe.messages?.[0]?.id ?? '';
 	const cached = queuePages.get(box.id);
 	const sameVersion = cached?.version === box.encrypted_token;
-	if (sameVersion && cached.latest === latest && Date.now() - cached.at < 45_000) {
+	if (sameVersion && cached.latest === latest && Date.now() - cached.at < 45_000 && !(pushed > cached.at)) {
 		cached.probedAt = Date.now();
 		return cached.rows;
 	}
@@ -315,8 +321,8 @@ async function readSnapshot(env, cfg, mailbox, previous) {
 function unreadSnapshot(env, cfg, mailbox) {
 	const cached = statsCache.get(mailbox.id);
 	const sameMailbox = cached?.version === mailbox.encrypted_token;
-	if (sameMailbox && cached.expires > Date.now()) return cached.promise;
-	const entry = { version: mailbox.encrypted_token, expires: Infinity, previous: sameMailbox ? cached.previous : undefined };
+	if (sameMailbox && cached.expires > Date.now() && !(pushedAt(mailbox) > cached.started)) return cached.promise;
+	const entry = { version: mailbox.encrypted_token, started: Date.now(), expires: Infinity, previous: sameMailbox ? cached.previous : undefined };
 	entry.promise = withSnapshotSlot(async () => {
 		try {
 			entry.previous = await readSnapshot(env, cfg, mailbox, entry.previous);
@@ -431,7 +437,25 @@ export default async function handler(req, res) {
 		}
 		if (action === 'stats') {
 			const mailboxes = await accessMailboxes(env, user.id, admin, true);
-			return send(200, { stats: await Promise.all(mailboxes.map((mailbox) => unreadSnapshot(env, cfg, mailbox))) });
+			// Counters poll every open SupportOS tab, so this is where Gmail push watches are kept alive.
+			const [stats] = await Promise.all([
+				Promise.all(mailboxes.map((mailbox) => unreadSnapshot(env, cfg, mailbox))),
+				collect(mailboxes, (mailbox) => ensureWatch(env, cfg, mailbox), 4),
+			]);
+			return send(200, { stats });
+		}
+		if (action === 'changes') {
+			// Cheap poll for the browser: the time of the newest Gmail push among the agent's mailboxes.
+			const push = Boolean(pushConfig());
+			if (!push) return send(200, { push, at: null });
+			let filter = '';
+			if (!admin) {
+				const ids = await accessibleMailboxIds(env, user.id);
+				if (!ids.length) return send(200, { push, at: null });
+				filter = `&id=in.(${ids.join(',')})`;
+			}
+			const [row] = await db(env, `supportos_mailboxes?select=pushed_at${filter}&pushed_at=not.is.null&order=pushed_at.desc&limit=1`) ?? [];
+			return send(200, { push, at: row?.pushed_at ?? null });
 		}
 		if (action === 'queue') {
 			const filter = url.searchParams.get('filter') ?? 'attention';
