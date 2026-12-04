@@ -8,6 +8,7 @@ import {
 	type CriticalRequest,
 	criticalRequest,
 } from "@/services/critical-confirmation.service";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -69,11 +70,11 @@ export function CriticalConfirmationModal({
 				return;
 			}
 			if (!result.token)
-				throw new Error("Не удалось получить одноразовое подтверждение");
+				throw new Error(t("Не удалось получить одноразовое подтверждение"));
 			setProof({ id: result.id, token: result.token });
 		} catch (e) {
 			if (alive.current)
-				setError(e instanceof Error ? e.message : "Ошибка подтверждения");
+				setError(e instanceof Error ? e.message : t("Ошибка подтверждения"));
 		} finally {
 			if (alive.current) setBusy(false);
 		}
@@ -85,7 +86,9 @@ export function CriticalConfirmationModal({
 			if (proof) await criticalRequest({ operation: "cancel", id: proof.id });
 			onClose();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Не удалось отменить запрос");
+			setError(
+				e instanceof Error ? e.message : t("Не удалось отменить запрос"),
+			);
 		} finally {
 			if (alive.current) setBusy(false);
 		}
@@ -105,7 +108,7 @@ export function CriticalConfirmationModal({
 			await onExecute(proof);
 		} catch (e) {
 			if (alive.current)
-				setError(e instanceof Error ? e.message : "Ошибка выполнения");
+				setError(e instanceof Error ? e.message : t("Ошибка выполнения"));
 		} finally {
 			if (alive.current) setBusy(false);
 		}
@@ -113,7 +116,7 @@ export function CriticalConfirmationModal({
 	const status = locallyExpired ? "expired" : state.data?.status;
 	return (
 		<BaseModal
-			title="Подтверждение действия"
+			title={t("Подтверждение действия")}
 			onClose={() => void close()}
 			closeDisabled={busy}
 		>
@@ -121,22 +124,24 @@ export function CriticalConfirmationModal({
 				<p className="mb-3 font-semibold break-words">{request.summary}</p>
 			)}
 			<p className="text-sm text-muted">
-				Подтвердите именно это действие кодом Google Authenticator.
-				Подтверждение действует 5 минут и используется один раз в текущей
-				сессии.
+				{t(
+					"Подтвердите именно это действие кодом Google Authenticator. Подтверждение действует 5 минут и используется один раз в текущей сессии.",
+				)}
 			</p>
 			{!proof && <AuthenticatorForm onVerified={start} />}
 			{proof && (
 				<output className="block mt-3 text-sm">
 					{attempted || status === "consumed" || status === "completed"
-						? "Выполнение уже запрошено. Для повторной попытки создайте новое подтверждение."
+						? t(
+								"Выполнение уже запрошено. Для повторной попытки создайте новое подтверждение.",
+							)
 						: status === "approved"
-							? "Код подтверждён. Можно выполнить действие."
+							? t("Код подтверждён. Можно выполнить действие.")
 							: status === "rejected"
-								? "Действие отклонено."
+								? t("Действие отклонено.")
 								: status === "expired"
-									? "Срок подтверждения истёк."
-									: "Проверяем подтверждение…"}
+									? t("Срок подтверждения истёк.")
+									: t("Проверяем подтверждение…")}
 				</output>
 			)}
 			{(error || state.error) && (
@@ -151,7 +156,7 @@ export function CriticalConfirmationModal({
 						disabled={status !== "approved" || attempted || state.isError}
 						onClick={() => void execute()}
 					>
-						Выполнить действие
+						{t("Выполнить действие")}
 					</Button>
 				)}
 				<Button
@@ -159,7 +164,7 @@ export function CriticalConfirmationModal({
 					disabled={busy}
 					onClick={() => void close()}
 				>
-					Отмена
+					{t("Отмена")}
 				</Button>
 			</div>
 		</BaseModal>

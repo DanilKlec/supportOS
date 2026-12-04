@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BindProposals } from "@/features/shared-binds/BindProposals";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { sharedBindsService } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 export interface OverviewUser {
@@ -23,7 +24,7 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 	const data: unknown = await r.json();
 	if (!r.ok)
 		throw new Error(
-			(data as { error?: string }).error ?? "Не удалось получить данные",
+			(data as { error?: string }).error ?? t("Не удалось получить данные"),
 		);
 	return data as T;
 }
@@ -82,9 +83,9 @@ export function AdminOverview({
 		<div className="space-y-5">
 			<div className="flex items-center justify-between gap-3">
 				<div>
-					<h2 className="text-xl font-semibold">Обзор администратора</h2>
+					<h2 className="text-xl font-semibold">{t("Обзор администратора")}</h2>
 					<p className="mt-1 text-xs text-muted">
-						Доступы, проверка контента и состояние сервисов
+						{t("Доступы, проверка контента и состояние сервисов")}
 					</p>
 				</div>
 				<button
@@ -96,23 +97,23 @@ export function AdminOverview({
 						if (can(access, "tools")) void ai.refetch();
 					}}
 				>
-					Обновить обзор
+					{t("Обновить обзор")}
 				</button>
 			</div>
 			<div className="grid gap-3 sm:grid-cols-3">
 				{[
 					{
-						title: "Пользователей",
+						title: t("Пользователей"),
 						value: accounts.error
-							? "Недоступно"
+							? t("Недоступно")
 							: (accounts.data?.total ?? "…"),
 					},
 					{
 						title: incomplete
-							? "Без доступа среди загруженных"
-							: "Ожидают доступа",
+							? t("Без доступа среди загруженных")
+							: t("Ожидают доступа"),
 						value: accounts.error
-							? "Недоступно"
+							? t("Недоступно")
 							: accounts.data
 								? pending.length
 								: "…",
@@ -120,9 +121,9 @@ export function AdminOverview({
 					...(can(access, "knowledge.write")
 						? [
 								{
-									title: "Предложений на проверку",
+									title: t("Предложений на проверку"),
 									value: proposals.error
-										? "Недоступно"
+										? t("Недоступно")
 										: (proposals.data?.length ?? "…"),
 								},
 							]
@@ -138,7 +139,7 @@ export function AdminOverview({
 				))}
 			</div>
 			<section className="rounded-2xl border border-border p-4">
-				<h3 className="mb-3 font-semibold">Нужно выдать доступ</h3>
+				<h3 className="mb-3 font-semibold">{t("Нужно выдать доступ")}</h3>
 				{accounts.error && (
 					<p role="alert" className="text-sm text-red-400">
 						{accounts.error.message}
@@ -146,14 +147,17 @@ export function AdminOverview({
 				)}
 				{incomplete && (
 					<p className="mb-3 text-xs text-amber-400">
-						Загружено {accounts.data?.users.length} из {accounts.data?.total}.
-						Полный список доступен во вкладке пользователей.
+						{t("Загружено")} {accounts.data?.users.length} {t("из")}{" "}
+						{accounts.data?.total}
+						{t(". Полный список доступен во вкладке пользователей.")}
 					</p>
 				)}
-				{accounts.isPending && <p className="text-sm text-muted">Загрузка…</p>}
+				{accounts.isPending && (
+					<p className="text-sm text-muted">{t("Загрузка…")}</p>
+				)}
 				{!accounts.error && accounts.data && !pending.length && (
 					<p className="text-sm text-muted">
-						В загруженном списке нет аккаунтов, ожидающих доступа.
+						{t("В загруженном списке нет аккаунтов, ожидающих доступа.")}
 					</p>
 				)}
 				<div className="max-h-72 divide-y divide-border overflow-auto">
@@ -171,7 +175,7 @@ export function AdminOverview({
 								onClick={() => onUser(u)}
 								className="ui-button ui-button--secondary shrink-0 border border-border"
 							>
-								Настроить доступ
+								{t("Настроить доступ")}
 							</button>
 						</div>
 					))}
@@ -181,26 +185,26 @@ export function AdminOverview({
 					onClick={onAudit}
 					className="mt-3 text-xs underline underline-offset-4"
 				>
-					Журнал изменений ролей и доступов
+					{t("Журнал изменений ролей и доступов")}
 				</button>
 			</section>
 			<section className="rounded-2xl border border-border p-4">
-				<h3 className="mb-3 font-semibold">Интеграции</h3>
+				<h3 className="mb-3 font-semibold">{t("Интеграции")}</h3>
 				<div className="grid gap-3 sm:grid-cols-2">
 					{can(access, "tools") && (
 						<div className="rounded-xl bg-background p-4">
-							<h4 className="text-sm">ИИ</h4>
+							<h4 className="text-sm">{t("ИИ")}</h4>
 							<p className="mt-2 text-xs text-muted">
 								{ai.error
 									? ai.error.message
 									: ai.isPending
-										? "Проверка…"
+										? t("Проверка…")
 										: ai.data?.configured
-											? "Ключ настроен · " + ai.data.provider
-											: "Ключ не настроен"}
+											? t("Ключ настроен · ") + ai.data.provider
+											: t("Ключ не настроен")}
 							</p>
 							<p className="mt-2 text-xs text-muted">
-								Проверка конфигурации, без тестового запроса к модели.
+								{t("Проверка конфигурации, без тестового запроса к модели.")}
 							</p>
 						</div>
 					)}

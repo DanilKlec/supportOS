@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { sharedBindsService } from "@/services/shared-binds.service";
+import { localeTag, t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import { BindDiff } from "./BindDiff";
@@ -50,7 +51,9 @@ export function BindProposals({
 	return (
 		<section className="rounded-2xl border border-border bg-surface p-4">
 			<h2 className="text-sm font-semibold">
-				{review ? "Предложения в основную ветку" : "Мои предложения команде"}{" "}
+				{review
+					? t("Предложения в основную ветку")
+					: t("Мои предложения команде")}{" "}
 				<span className="text-muted">
 					{proposals.data
 						? proposals.data.filter(
@@ -67,7 +70,7 @@ export function BindProposals({
 				</p>
 			)}
 			{proposals.isPending && (
-				<p className="mt-3 text-sm text-muted">Загрузка предложений…</p>
+				<p className="mt-3 text-sm text-muted">{t("Загрузка предложений…")}</p>
 			)}
 			{proposals.data?.filter(
 				(p) =>
@@ -75,7 +78,7 @@ export function BindProposals({
 					(!proposalId || p.id === proposalId),
 			).length === 0 && (
 				<p className="mt-2 text-xs text-muted">
-					Нет предложений, ожидающих проверки.
+					{t("Нет предложений, ожидающих проверки.")}
 				</p>
 			)}
 			{proposals.data
@@ -96,7 +99,7 @@ export function BindProposals({
 								{p.translations[0]?.title}{" "}
 								<span className="text-xs text-muted">
 									· {p.author} ·{" "}
-									{new Date(p.created_at).toLocaleDateString("ru")}
+									{new Date(p.created_at).toLocaleDateString(localeTag())}
 								</span>
 							</summary>
 							<div className="mt-3">
@@ -110,7 +113,7 @@ export function BindProposals({
 									/>
 								) : (
 									<p className="text-sm text-muted">
-										Общая версия недоступна для сравнения.
+										{t("Общая версия недоступна для сравнения.")}
 									</p>
 								)}
 							</div>
@@ -123,7 +126,7 @@ export function BindProposals({
 											onClick={() => void resolve("accept", p.id)}
 											className="ui-button ui-button--primary bg-accent text-accent-foreground"
 										>
-											Принять изменение
+											{t("Принять изменение")}
 										</button>
 										<button
 											disabled={!!busy}
@@ -131,7 +134,7 @@ export function BindProposals({
 											onClick={() => void resolve("reject", p.id)}
 											className="ui-button ui-button--secondary border border-border"
 										>
-											Отклонить
+											{t("Отклонить")}
 										</button>
 									</>
 								)}
@@ -142,7 +145,7 @@ export function BindProposals({
 										onClick={() => void resolve("withdraw", p.id)}
 										className="ui-button ui-button--secondary border border-border"
 									>
-										Отозвать предложение
+										{t("Отозвать предложение")}
 									</button>
 								)}
 							</div>

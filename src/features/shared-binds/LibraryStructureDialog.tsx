@@ -5,6 +5,7 @@ import type {
 	LibraryStructure,
 	StructureChange,
 } from "@/services/shared-library.service";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { descendants, folderPath, nodeLocation } from "./library-tree";
 export type StructureDialogState = {
@@ -76,20 +77,22 @@ export function LibraryStructureDialog({
 	);
 	const title =
 		kind === "delete"
-			? `Удалить ${entity === "category" ? "раздел" : "папку"}?`
+			? t("Удалить {value}?", {
+					value: entity === "category" ? t("раздел") : t("папку"),
+				})
 			: kind === "move"
 				? node?.type === "folder"
-					? "Переместить папку"
-					: "Переместить бинд"
+					? t("Переместить папку")
+					: t("Переместить бинд")
 				: kind === "category"
-					? "Новый раздел"
+					? t("Новый раздел")
 					: kind === "folder"
-						? "Новая папка"
+						? t("Новая папка")
 						: entity === "category"
-							? "Настройки раздела"
-							: "Настройки папки";
+							? t("Настройки раздела")
+							: t("Настройки папки");
 	const path = [
-		"Общая база",
+		t("Общая база"),
 		structure.categories.find((c) => c.id === category)?.name,
 		...folderPath(parent || undefined, structure),
 	]
@@ -129,7 +132,9 @@ export function LibraryStructureDialog({
 						onClose();
 					} catch (cause) {
 						setError(
-							cause instanceof Error ? cause.message : "Не удалось сохранить",
+							cause instanceof Error
+								? cause.message
+								: t("Не удалось сохранить"),
 						);
 					} finally {
 						setBusy(false);
@@ -139,11 +144,13 @@ export function LibraryStructureDialog({
 				{kind === "delete" ? (
 					<>
 						<p className="library-dialog-note">
-							Удалить «{node?.name}» из структуры общей базы?
+							{t("Удалить «")}
+							{node?.name}
+							{t("» из структуры общей базы?")}
 						</p>
 						{entity === "category" ? (
 							destinations.length > 0 ? (
-								<Field label="Куда перенести содержимое">
+								<Field label={t("Куда перенести содержимое")}>
 									<Select
 										value={destination}
 										onChange={(e) => setDestination(e.target.value)}
@@ -159,13 +166,14 @@ export function LibraryStructureDialog({
 								</Field>
 							) : (
 								<p className="library-dialog-note">
-									Последний раздел можно удалить, если он пуст. Чтобы сохранить
-									его содержимое, сначала создайте новый раздел.
+									{t(
+										"Последний раздел можно удалить, если он пуст. Чтобы сохранить его содержимое, сначала создайте новый раздел.",
+									)}
 								</p>
 							)
 						) : (
 							<div className="library-location-preview">
-								<span>Куда переместится содержимое</span>
+								<span>{t("Куда переместится содержимое")}</span>
 								<p>
 									{[
 										structure.categories.find((c) => c.id === category)?.name,
@@ -177,15 +185,19 @@ export function LibraryStructureDialog({
 							</div>
 						)}
 						<p className="library-preserve-note">
-							Бинды, вложенные папки, переводы и личные версии сотрудников
-							сохранятся. Из структуры исчезнет только{" "}
-							{entity === "category" ? "выбранный раздел" : "выбранная папка"}.
+							{t(
+								"Бинды, вложенные папки, переводы и личные версии сотрудников сохранятся. Из структуры исчезнет только",
+							)}{" "}
+							{entity === "category"
+								? t("выбранный раздел")
+								: t("выбранная папка")}
+							.
 						</p>
 					</>
 				) : (
 					<>
 						{!movingBind && (
-							<Field label="Название">
+							<Field label={t("Название")}>
 								<Input
 									required
 									autoFocus
@@ -198,7 +210,7 @@ export function LibraryStructureDialog({
 						)}
 						{entity === "folder" && (
 							<>
-								<Field label="Раздел">
+								<Field label={t("Раздел")}>
 									<Select
 										value={category}
 										disabled={busy || Boolean(existing)}
@@ -215,14 +227,16 @@ export function LibraryStructureDialog({
 									</Select>
 								</Field>
 								<Field
-									label={movingBind ? "Папка назначения" : "Родительская папка"}
+									label={
+										movingBind ? t("Папка назначения") : t("Родительская папка")
+									}
 								>
 									<Select
 										value={parent}
 										onChange={(e) => setParent(e.target.value)}
 										disabled={busy}
 									>
-										<option value="">Корень раздела</option>
+										<option value="">{t("Корень раздела")}</option>
 										{options.map((f) => (
 											<option key={f.id} value={f.id}>
 												{folderPath(f.id, structure).join(" / ")}
@@ -234,7 +248,7 @@ export function LibraryStructureDialog({
 						)}
 						{!movingBind && (
 							<fieldset className="ui-field">
-								<legend className="mb-3 text-sm">Цвет</legend>
+								<legend className="mb-3 text-sm">{t("Цвет")}</legend>
 								<div className="library-color-options">
 									{[
 										"",
@@ -247,26 +261,28 @@ export function LibraryStructureDialog({
 										<button
 											key={c}
 											type="button"
-											aria-label={c || "Наследовать цвет"}
+											aria-label={c || t("Наследовать цвет")}
 											aria-pressed={color === c}
 											style={c ? { background: c } : undefined}
 											onClick={() => setColor(c)}
 											disabled={busy}
 										>
-											{!c ? "Авто" : ""}
+											{!c ? t("Авто") : ""}
 										</button>
 									))}
 								</div>
 							</fieldset>
 						)}
 						<div className="library-location-preview">
-							<span>Расположение в дереве</span>
+							<span>{t("Расположение в дереве")}</span>
 							<p>
 								{entity === "category"
-									? `Общая база / ${name || "Новый раздел"}`
+									? t("Общая база / {value}", {
+											value: name || t("Новый раздел"),
+										})
 									: path}
 								{!movingBind && entity === "folder"
-									? ` / ${name || "Новая папка"}`
+									? ` / ${name || t("Новая папка")}`
 									: ""}
 							</p>
 						</div>
@@ -279,7 +295,7 @@ export function LibraryStructureDialog({
 				)}
 				<div className="ui-actions justify-end">
 					<Button variant="secondary" disabled={busy} onClick={onClose}>
-						Отмена
+						{t("Отмена")}
 					</Button>
 					<Button
 						type="submit"
@@ -287,12 +303,12 @@ export function LibraryStructureDialog({
 						loading={busy}
 					>
 						{kind === "delete"
-							? "Удалить"
+							? t("Удалить")
 							: kind === "move"
-								? "Переместить"
+								? t("Переместить")
 								: existing
-									? "Сохранить"
-									: "Создать"}
+									? t("Сохранить")
+									: t("Создать")}
 					</Button>
 				</div>
 			</form>

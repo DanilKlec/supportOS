@@ -1,11 +1,12 @@
+import { t } from "@/shared/i18n";
 import type { Permission } from "./account-types";
 
 export const permissionGroupLabels: Record<string, string> = {
-	Knowledge: "Материалы",
-	AI: "Искусственный интеллект",
-	Team: "Команда",
+	Knowledge: t("Материалы"),
+	AI: t("Искусственный интеллект"),
+	Team: t("Команда"),
 	QC: "QC",
-	Administration: "Администрирование",
+	Administration: t("Администрирование"),
 };
 
 export const permissionGroup = (id: string) => {
@@ -41,8 +42,10 @@ export function PermissionsEditor({
 	return (
 		<fieldset disabled={disabled} className="space-y-4">
 			<legend className="mb-3 text-sm font-semibold">
-				Разрешения{" "}
-				<span className="text-muted">· {selected.length} включено</span>
+				{t("Разрешения")}{" "}
+				<span className="text-muted">
+					· {selected.length} {t("включено")}
+				</span>
 			</legend>
 			{Object.entries(
 				permissions.reduce<Record<string, Permission[]>>((groups, p) => {

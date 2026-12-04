@@ -5,6 +5,7 @@ import type {
 	CriticalProof,
 	CriticalRequest,
 } from "@/services/critical-confirmation.service";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
@@ -103,7 +104,7 @@ export function AccountsPanel({
 				}
 			} catch (e) {
 				if (!abort.signal.aborted)
-					setError(e instanceof Error ? e.message : "Ошибка");
+					setError(e instanceof Error ? e.message : t("Ошибка"));
 			} finally {
 				if (!abort.signal.aborted) setBusy(false);
 			}
@@ -163,13 +164,18 @@ export function AccountsPanel({
 				change.action === "user.update" &&
 				change.payload?.status !== userEdit?.status
 			)
-				diff.push(`Доступ: ${userEdit?.status} → ${change.payload?.status}`);
-			if (change.action === "role.delete") diff.push("Удалить роль");
+				diff.push(
+					t("Доступ: {status} → {status2}", {
+						status: userEdit?.status,
+						status2: change.payload?.status,
+					}),
+				);
+			if (change.action === "role.delete") diff.push(t("Удалить роль"));
 			if (!diff.length)
 				diff.push(
 					change.action === "user.update"
-						? "Сохранить изменения профиля"
-						: "Сохранить параметры роли",
+						? t("Сохранить изменения профиля")
+						: t("Сохранить параметры роли"),
 				);
 			if (diff.length) {
 				setConfirmation({ body, diff });
@@ -193,17 +199,19 @@ export function AccountsPanel({
 			);
 			setNotice(
 				result.invited
-					? `Приглашение отправлено на почту.${result.warning ? ` ${result.warning}` : ""}`
+					? t("Приглашение отправлено на почту.{value}", {
+							value: result.warning ? ` ${result.warning}` : "",
+						})
 					: (result.warning ??
 							(change.action === "user.delete"
-								? "Аккаунт удалён"
+								? t("Аккаунт удалён")
 								: change.action === "user.password"
-									? "Пароль изменён. Сессии сотрудника завершены."
+									? t("Пароль изменён. Сессии сотрудника завершены.")
 									: change.action === "user.mfa.reset"
-										? "2FA отключена. Сессии сотрудника завершены."
+										? t("2FA отключена. Сессии сотрудника завершены.")
 										: change.action === "user.sessions.revoke"
-											? "Все сессии сотрудника завершены."
-											: "Изменения сохранены")),
+											? t("Все сессии сотрудника завершены.")
+											: t("Изменения сохранены"))),
 			);
 			setCreate(false);
 			setUserEdit(null);
@@ -223,9 +231,9 @@ export function AccountsPanel({
 						action: change.action === "create" ? "user.create" : change.action,
 						summary:
 							change.action === "user.delete"
-								? `Удалить аккаунт ${userEdit?.email}`
+								? t("Удалить аккаунт {email}", { email: userEdit?.email })
 								: change.action === "user.password"
-									? `Изменить пароль: ${userEdit?.email}`
+									? t("Изменить пароль: {email}", { email: userEdit?.email })
 									: undefined,
 						payload: (change.action === "create"
 							? body
@@ -234,7 +242,7 @@ export function AccountsPanel({
 				});
 				return;
 			}
-			setError(e instanceof Error ? e.message : "Ошибка");
+			setError(e instanceof Error ? e.message : t("Ошибка"));
 			if (proof) throw e;
 		} finally {
 			setBusy(false);
@@ -261,7 +269,7 @@ export function AccountsPanel({
 			setAudit((rows) => [...rows, ...data.rows]);
 			setMoreAudit(data.hasMore);
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Ошибка");
+			setError(e instanceof Error ? e.message : t("Ошибка"));
 		} finally {
 			setBusy(false);
 		}
@@ -278,7 +286,9 @@ export function AccountsPanel({
 			)}
 			{historyUser && usersAllowed && (
 				<BaseModal
-					title={`История входов · ${historyUser.display_name || historyUser.email}`}
+					title={t("История входов · {value}", {
+						value: historyUser.display_name || historyUser.email,
+					})}
 					placement="right"
 					onClose={() => setHistoryUser(null)}
 				>
@@ -291,7 +301,7 @@ export function AccountsPanel({
 			)}
 			{confirmation && (
 				<BaseModal
-					title="Подтвердить изменения прав"
+					title={t("Подтвердить изменения прав")}
 					onClose={() => setConfirmation(null)}
 				>
 					<ul className="space-y-2">
@@ -307,27 +317,29 @@ export function AccountsPanel({
 								void mutate(body, true);
 							}}
 						>
-							Подтвердить изменения
+							{t("Подтвердить изменения")}
 						</Button>
-						<Button onClick={() => setConfirmation(null)}>Отмена</Button>
+						<Button onClick={() => setConfirmation(null)}>{t("Отмена")}</Button>
 					</div>
 				</BaseModal>
 			)}
 			{!standalone && (
-				<h2 className="text-xl font-semibold">Пользователи, роли и доступы</h2>
+				<h2 className="text-xl font-semibold">
+					{t("Пользователи, роли и доступы")}
+				</h2>
 			)}
 			{!embedded && (
 				<Tabs
 					className="items-center"
-					ariaLabel="Управление доступами"
+					ariaLabel={t("Управление доступами")}
 					value={tab}
 					items={[
 						...(!standalone && usersAllowed
-							? [{ value: "overview", label: "Обзор" }]
+							? [{ value: "overview", label: t("Обзор") }]
 							: []),
-						{ value: "users", label: "Пользователи" },
-						{ value: "roles", label: "Роли и разрешения" },
-						{ value: "audit", label: "Журнал изменений" },
+						{ value: "users", label: t("Пользователи") },
+						{ value: "roles", label: t("Роли и разрешения") },
+						{ value: "audit", label: t("Журнал изменений") },
 					]
 						.filter((item) =>
 							item.value === "roles" ? rolesAllowed : usersAllowed,
@@ -343,10 +355,10 @@ export function AccountsPanel({
 			)}
 			{tab !== "overview" && tab !== "users" && (
 				<Button disabled={busy} onClick={refresh}>
-					Обновить
+					{t("Обновить")}
 				</Button>
 			)}
-			{busy && <output>Загрузка…</output>}
+			{busy && <output>{t("Загрузка…")}</output>}
 			{error && !create && (!userEdit || embedded) && (
 				<p role="alert" className="text-red-400">
 					{error}
@@ -417,7 +429,7 @@ export function AccountsPanel({
 				>
 					{create && (
 						<BaseModal
-							title="Новый сотрудник"
+							title={t("Новый сотрудник")}
 							size="lg"
 							className="employee-dialog"
 							onClose={() => setCreate(false)}

@@ -1,12 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { KnowledgeFolder } from "@/entities/knowledge";
 import { supabaseService } from "@/services/supabase.service";
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
 import {
 	publishBindChanges,
 	publishBindTransfer,
 } from "./knowledge/bind-transfers";
-
 import { databaseKnowledgeService } from "./knowledge/knowledge-api";
 import {
 	getKnowledgeSnapshot,
@@ -36,13 +36,13 @@ class KnowledgeService extends KnowledgeMutations {
 			.getState()
 			.binds.find((bind) => bind.id === id);
 		if (!actor || existing?.ownerId !== actor)
-			throw new Error("Можно изменять только свой личный архив");
+			throw new Error(t("Можно изменять только свой личный архив"));
 		const saved = await databaseKnowledgeService.setPersonalBindArchived(
 			id,
 			archived,
 		);
 		if (supabaseService.getSession()?.user.id !== actor)
-			throw new Error("Аккаунт изменился");
+			throw new Error(t("Аккаунт изменился"));
 		const state = useKnowledgeStore.getState();
 		// Remove stale viewer copies before rebuilding tabs and the personal tree.
 		useKnowledgeStore.setState({
@@ -53,7 +53,7 @@ class KnowledgeService extends KnowledgeMutations {
 		});
 		await publishBindChanges(actor, { binds: [saved], replacements: {} });
 		if (supabaseService.getSession()?.user.id !== actor)
-			throw new Error("Аккаунт изменился");
+			throw new Error(t("Аккаунт изменился"));
 		if (!archived) {
 			this.revealLocation(saved.categoryId, saved.folderId);
 			useKnowledgeStore.getState().openBind(id);
@@ -67,11 +67,11 @@ class KnowledgeService extends KnowledgeMutations {
 		beforeId?: string,
 	) {
 		const actor = supabaseService.getSession()?.user.id;
-		if (!actor) throw new Error("Войдите с личным аккаунтом");
+		if (!actor) throw new Error(t("Войдите с личным аккаунтом"));
 		const store = useKnowledgeStore.getState();
 		const unique = [...new Set(ids)];
 		if (!unique.length || unique.length > 100)
-			throw new Error("Выберите от 1 до 100 биндов");
+			throw new Error(t("Выберите от 1 до 100 биндов"));
 		const sources = unique.map((id) => {
 			const local = store.binds.find((b) => b.id === id);
 			// Common locations can change through polling without hydrating local edits.
@@ -81,7 +81,7 @@ class KnowledgeService extends KnowledgeMutations {
 						local)
 					: local;
 			if (!bind || bind.archived)
-				throw new Error("Бинд больше недоступен. Обновите дерево");
+				throw new Error(t("Бинд больше недоступен. Обновите дерево"));
 			return { id, categoryId: bind.categoryId, folderId: bind.folderId };
 		});
 		const result = await databaseKnowledgeService.transferBinds({
@@ -90,7 +90,7 @@ class KnowledgeService extends KnowledgeMutations {
 			beforeId,
 		});
 		if (supabaseService.getSession()?.user.id !== actor)
-			throw new Error("Аккаунт изменился");
+			throw new Error(t("Аккаунт изменился"));
 		const state = useKnowledgeStore.getState();
 		const saved = new Map(result.binds.map((b) => [b.id, b]));
 		const remap = (id: string) => result.replacements[id] ?? id;
@@ -119,12 +119,12 @@ class KnowledgeService extends KnowledgeMutations {
 	}
 	async loadBindHistory(id: string) {
 		const accountId = supabaseService.getSession()?.user.id;
-		if (!accountId) throw new Error("Войдите с личным аккаунтом");
+		if (!accountId) throw new Error(t("Войдите с личным аккаунтом"));
 		const history = await databaseKnowledgeService.loadBindHistory(id);
 		if (supabaseService.getSession()?.user.id !== accountId)
-			throw new Error("Аккаунт изменился");
+			throw new Error(t("Аккаунт изменился"));
 		if (!Array.isArray(history))
-			throw new Error("Сервер не подтвердил загрузку истории");
+			throw new Error(t("Сервер не подтвердил загрузку истории"));
 		return history;
 	}
 

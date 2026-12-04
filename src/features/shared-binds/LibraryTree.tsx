@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { KnowledgeTreeNode } from "@/entities/knowledge";
+import { t } from "@/shared/i18n";
 import { bindCount, flattenLibrary, nodeKey } from "./library-tree";
 export type LibraryNodeAction =
 	| "folder"
@@ -222,7 +223,7 @@ export function LibraryTree({
 								type="button"
 								tabIndex={-1}
 								className="library-tree-toggle"
-								aria-label={`${open ? "Свернуть" : "Раскрыть"} ${node.name}`}
+								aria-label={`${open ? t("Свернуть") : t("Раскрыть")} ${node.name}`}
 								onClick={() => onExpand(node.id)}
 							>
 								{open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -252,17 +253,17 @@ export function LibraryTree({
 										role="img"
 										aria-label={
 											node.type === "bind"
-												? "Личный материал"
+												? t("Личный материал")
 												: node.type === "folder"
-													? "Личная папка"
-													: "Личный раздел"
+													? t("Личная папка")
+													: t("Личный раздел")
 										}
 										title={
 											node.type === "bind"
-												? "Личный материал"
+												? t("Личный материал")
 												: node.type === "folder"
-													? "Личная папка"
-													: "Личный раздел"
+													? t("Личная папка")
+													: t("Личный раздел")
 										}
 									>
 										<UserRound size={12} />
@@ -276,32 +277,34 @@ export function LibraryTree({
 									<span
 										className="library-node-drag"
 										draggable
-										title={`Перетащить: ${node.name}`}
+										title={t("Перетащить: {name}", { name: node.name })}
 									>
 										<GripVertical size={13} />
 									</span>
 								)}
 								<details className="library-node-menu">
-									<summary aria-label={`Действия: ${node.name}`}>
+									<summary
+										aria-label={t("Действия: {name}", { name: node.name })}
+									>
 										<MoreHorizontal size={15} />
 									</summary>
 									<div className="library-node-menu-popup">
 										{(node.type !== "bind"
 											? [
-													["folder", "Новая вложенная папка"],
-													["bind", "Новый бинд здесь"],
-													["edit", "Переименовать и настроить"],
+													["folder", t("Новая вложенная папка")],
+													["bind", t("Новый бинд здесь")],
+													["edit", t("Переименовать и настроить")],
 													...(node.type === "folder"
-														? [["move", "Переместить папку"]]
+														? [["move", t("Переместить папку")]]
 														: []),
-													["up", "Выше"],
-													["down", "Ниже"],
-													["delete", "Удалить папку"],
+													["up", t("Выше")],
+													["down", t("Ниже")],
+													["delete", t("Удалить папку")],
 												]
 											: [
-													["edit", "Редактировать бинд"],
-													["move", "Переместить бинд"],
-													["delete", "Удалить бинд"],
+													["edit", t("Редактировать бинд")],
+													["move", t("Переместить бинд")],
+													["delete", t("Удалить бинд")],
 												]
 										).map(([action, label]) => (
 											<button
@@ -315,7 +318,7 @@ export function LibraryTree({
 												}}
 											>
 												{action === "delete" && node.type === "category"
-													? "Удалить раздел"
+													? t("Удалить раздел")
 													: label}
 											</button>
 										))}
@@ -333,7 +336,7 @@ export function LibraryTree({
 									className="library-tree-empty"
 									style={{ paddingLeft: 32 + level * 16 }}
 								>
-									Пока пусто
+									{t("Пока пусто")}
 								</li>
 							)}
 						</ul>
@@ -347,7 +350,7 @@ export function LibraryTree({
 			className="library-tree"
 			// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ul with role="tree" is the WAI-ARIA tree pattern.
 			role="tree"
-			aria-label="Дерево общей базы"
+			aria-label={t("Дерево общей базы")}
 			ref={root}
 		>
 			{items(nodes)}

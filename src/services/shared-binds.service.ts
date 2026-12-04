@@ -1,8 +1,9 @@
 import type { Bind, BindTranslation } from "@/entities/bind";
+import { t as tr } from "@/shared/i18n";
 import { can } from "../../shared/access.js";
 import { authenticatedFetch } from "./authenticated-fetch";
-import { supabaseService } from "./supabase.service";
 import type { LibraryStructure } from "./shared-library.service";
+import { supabaseService } from "./supabase.service";
 
 interface BindRow {
 	id: string;
@@ -119,7 +120,7 @@ async function api<T = unknown>(
 	if (!response.ok)
 		throw Object.assign(
 			new Error(
-				(data as { error?: string }).error ?? "Ошибка сохранения биндов",
+				(data as { error?: string }).error ?? tr("Ошибка сохранения биндов"),
 			),
 			{ status: response.status },
 		);
@@ -141,9 +142,9 @@ export type EmployeeLibrary = LibraryStructure & { binds: Bind[] };
 export const sharedBindsService = {
 	async archive(original: Bind, archived: boolean): Promise<Bind> {
 		if (!can(supabaseService.getSession()?.user.access, "knowledge.write"))
-			throw new Error("Нет права изменять общие бинды");
+			throw new Error(tr("Нет права изменять общие бинды"));
 		if (original.ownerId !== null)
-			throw new Error("Личный бинд здесь недоступен");
+			throw new Error(tr("Личный бинд здесь недоступен"));
 		const saved = await api<BindRow | null>("", {
 			action: "shared-archive",
 			id: original.id,
@@ -156,7 +157,7 @@ export const sharedBindsService = {
 			saved.owner_id !== null ||
 			saved.archived !== archived
 		)
-			throw new Error("Сервер не подтвердил изменение бинда");
+			throw new Error(tr("Сервер не подтвердил изменение бинда"));
 		return fromBindRow(saved);
 	},
 	async proposalResults(): Promise<ProposalResult[]> {
@@ -218,7 +219,9 @@ export const sharedBindsService = {
 			!Array.isArray(data.folders) ||
 			!Array.isArray(data.binds)
 		)
-			throw new Error("Сервер не подтвердил загрузку библиотеки сотрудника");
+			throw new Error(
+				tr("Сервер не подтвердил загрузку библиотеки сотрудника"),
+			);
 		return data;
 	},
 	async personal(userId: string): Promise<Bind[]> {
@@ -262,7 +265,7 @@ export const sharedBindsService = {
 	},
 	async list(): Promise<Bind[]> {
 		if (!can(supabaseService.getSession()?.user.access, "binds.read"))
-			throw new Error("Нет доступа к общей базе");
+			throw new Error(tr("Нет доступа к общей базе"));
 		const account = supabaseService.getSession()?.user.id;
 		const result: Bind[] = [];
 		// Explicit API paging avoids truncating the shared library at the DB row limit.
@@ -272,7 +275,7 @@ export const sharedBindsService = {
 			);
 			const rows = data.rows;
 			if (account !== supabaseService.getSession()?.user.id)
-				throw new Error("Аккаунт изменился");
+				throw new Error(tr("Аккаунт изменился"));
 			result.push(...rows.map(fromBindRow));
 			if (rows.length < 500) return result;
 		}
@@ -286,9 +289,9 @@ export const sharedBindsService = {
 		color?: string | null;
 	}): Promise<Bind> {
 		if (!can(supabaseService.getSession()?.user.access, "knowledge.write"))
-			throw new Error("Нет права редактировать общие бинды");
+			throw new Error(tr("Нет права редактировать общие бинды"));
 		if (input.original?.ownerId)
-			throw new Error("Личный бинд нельзя изменить через общую базу");
+			throw new Error(tr("Личный бинд нельзя изменить через общую базу"));
 		const timestamp = new Date().toISOString();
 		const translations = input.translations
 			.filter((t) => t.title.trim() || t.content.trim())
@@ -302,11 +305,11 @@ export const sharedBindsService = {
 			!translations.length ||
 			translations.some((t) => !t.title || !t.content)
 		)
-			throw new Error("Заполните название и текст каждого перевода");
+			throw new Error(tr("Заполните название и текст каждого перевода"));
 		if (
 			new Set(translations.map((t) => t.language)).size !== translations.length
 		)
-			throw new Error("Языки переводов не должны повторяться");
+			throw new Error(tr("Языки переводов не должны повторяться"));
 		const original = input.original;
 		const saved = await api<BindRow | null>("", {
 			action: "shared-save",
@@ -320,7 +323,9 @@ export const sharedBindsService = {
 		});
 		if (!saved)
 			throw new Error(
-				"Сервер не подтвердил сохранение. Обновите список перед повторной попыткой.",
+				tr(
+					"Сервер не подтвердил сохранение. Обновите список перед повторной попыткой.",
+				),
 			);
 		return fromBindRow(saved);
 	},

@@ -1,11 +1,12 @@
+import { t as tr } from "@/shared/i18n";
 export const materialTabs = [
-	{ id: "binds", label: "Бинды" },
-	{ id: "emails", label: "Почты" },
-	{ id: "bonuses", label: "Welcome-бонусы" },
+	{ id: "binds", label: tr("Бинды") },
+	{ id: "emails", label: tr("Почты") },
+	{ id: "bonuses", label: tr("Welcome-бонусы") },
 ];
 export const problemTabs = [
-	{ id: "duplicates", label: "Дубли" },
-	{ id: "languages", label: "Переводы" },
+	{ id: "duplicates", label: tr("Дубли") },
+	{ id: "languages", label: tr("Переводы") },
 ];
 export function qcDestination(hash: string) {
 	const [id, query = ""] = hash.replace(/^#/, "").split("?");

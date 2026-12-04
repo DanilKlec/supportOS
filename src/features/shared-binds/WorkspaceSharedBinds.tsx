@@ -14,6 +14,7 @@ import {
 } from "@/services/shared-binds.service";
 import { useBindHotkeys } from "@/shared/hooks/useBindHotkeys";
 import { useToast } from "@/shared/hooks/useToast";
+import { localeTag, t as tr } from "@/shared/i18n";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useKnowledgeStore } from "@/store";
@@ -86,7 +87,7 @@ export function WorkspaceTree({
 	);
 	const nodes = filterNodes(tree);
 	return (
-		<section aria-label="Материалы" className="workspace-tree-section">
+		<section aria-label={tr("Материалы")} className="workspace-tree-section">
 			{(common.error || personal.error) && (
 				<p role="alert" className="p-2 text-xs text-red-400">
 					{(common.error ?? personal.error)?.message}
@@ -94,7 +95,7 @@ export function WorkspaceTree({
 			)}
 			{common.isPending && (
 				<output aria-busy="true" className="workspace-tree-skeleton">
-					<span className="sr-only">Загружаем бинды…</span>
+					<span className="sr-only">{tr("Загружаем бинды…")}</span>
 					{[72, 56, 84, 64, 48].map((width) => (
 						<span
 							key={width}
@@ -106,7 +107,7 @@ export function WorkspaceTree({
 			)}
 			<Tree
 				nodes={nodes}
-				label="Дерево материалов"
+				label={tr("Дерево материалов")}
 				forceExpanded={forceExpanded}
 				selectedBindIds={selectedBindIds}
 				onToggleBindSelection={onToggleBindSelection}
@@ -115,7 +116,7 @@ export function WorkspaceTree({
 			/>
 			{!nodes.length && !common.isPending && !common.error && (
 				<p className="workspace-tree-empty">
-					{forceExpanded ? "Ничего не найдено" : "Пока нет материалов"}
+					{forceExpanded ? tr("Ничего не найдено") : tr("Пока нет материалов")}
 				</p>
 			)}
 		</section>
@@ -204,7 +205,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 		item?.translations[0];
 	const copyContent = () =>
 		copyToClipboard(translation?.content ?? "").then((ok) =>
-			showToast(ok ? "Ответ скопирован" : "Не удалось скопировать"),
+			showToast(ok ? tr("Ответ скопирован") : tr("Не удалось скопировать")),
 		);
 	const libraryAction = (fn: () => unknown) => {
 		try {
@@ -213,7 +214,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 			showToast(
 				error instanceof Error
 					? error.message
-					: "Не удалось выполнить действие",
+					: tr("Не удалось выполнить действие"),
 			);
 		}
 	};
@@ -246,7 +247,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 			useKnowledgeStore.getState().setLanguage(next as LanguageCode),
 	});
 	if (common.isPending || personal.isPending || branches.isPending)
-		return <p className="p-6 text-muted">Открываем ветки бинда…</p>;
+		return <p className="p-6 text-muted">{tr("Открываем ветки бинда…")}</p>;
 	if (common.error || personal.error || branches.error)
 		return (
 			<div className="p-6">
@@ -262,12 +263,12 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 					}}
 					className="mt-3 text-sm underline"
 				>
-					Повторить
+					{tr("Повторить")}
 				</button>
 			</div>
 		);
 	if (!base || !selected || !item)
-		return <p className="p-6 text-muted">Бинд больше недоступен.</p>;
+		return <p className="p-6 text-muted">{tr("Бинд больше недоступен.")}</p>;
 	const incoming =
 		branches.data?.incoming.filter((s) => s.sourceId === id) ?? [];
 	const outgoing =
@@ -285,23 +286,26 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="min-w-0 basis-full sm:flex-1">
 						<div className="mb-2 flex items-center gap-2 text-[10px] uppercase tracking-widest text-muted">
-							<span>Версия ответа</span>
+							<span>{tr("Версия ответа")}</span>
 							<output className="normal-case tracking-normal">
-								{busy ? "· Сохраняем…" : ""}
+								{busy ? tr("· Сохраняем…") : ""}
 							</output>
 						</div>
-						<fieldset aria-label="Ветка бинда" className="bind-version-switch">
+						<fieldset
+							aria-label={tr("Ветка бинда")}
+							className="bind-version-switch"
+						>
 							{[
-								{ id: "main", label: "Общая", hint: "Для команды" },
+								{ id: "main", label: tr("Общая"), hint: tr("Для команды") },
 								{
 									id: "mine",
-									label: "Моя",
-									hint: own ? "Личная версия" : "Из общей",
+									label: tr("Моя"),
+									hint: own ? tr("Личная версия") : tr("Из общей"),
 								},
 								...incoming.map((s) => ({
 									id: s.id,
 									label: s.sender,
-									hint: "От коллеги",
+									hint: tr("От коллеги"),
 								})),
 							].map((v) => (
 								<button
@@ -329,7 +333,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 									onClick={() => setDeclineId(selected.branch)}
 									className="min-h-10 px-3 text-left text-sm text-red-400"
 								>
-									Отказаться от версии
+									{tr("Отказаться от версии")}
 								</button>
 							)}
 							<button
@@ -338,7 +342,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								onClick={() => setLinkOpen(true)}
 								className="ui-button ui-button--secondary border border-border"
 							>
-								Связь версий
+								{tr("Связь версий")}
 							</button>
 							<button
 								type="button"
@@ -346,7 +350,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								onClick={() => setCompare((v) => !v)}
 								className="ui-button ui-button--secondary border border-border"
 							>
-								Сравнить
+								{tr("Сравнить")}
 							</button>
 							<button
 								type="button"
@@ -354,7 +358,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								onClick={() => setHistoryOpen((v) => !v)}
 								className="ui-button ui-button--secondary border border-border"
 							>
-								История
+								{tr("История")}
 							</button>
 							{savedOwn && (
 								<div className="ui-actions items-center flex flex-wrap gap-2">
@@ -370,12 +374,12 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 												await client.invalidateQueries({
 													queryKey: ["bind-proposals"],
 												});
-												showToast("Предложение отправлено на проверку");
+												showToast(tr("Предложение отправлено на проверку"));
 											})
 										}
 										className="ui-button ui-button--secondary border border-border"
 									>
-										Предложить мою версию команде
+										{tr("Предложить мою версию команде")}
 									</button>
 									<button
 										type="button"
@@ -383,7 +387,9 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 										onClick={() => {
 											if (
 												window.confirm(
-													"Удалить свою ветку этого бинда? Доступ коллег к ней тоже будет отозван.",
+													tr(
+														"Удалить свою ветку этого бинда? Доступ коллег к ней тоже будет отозван.",
+													),
 												)
 											)
 												void action(async () => {
@@ -410,7 +416,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 										className="ui-button ui-button--ghost flex items-center gap-2 text-muted"
 									>
 										<RotateCcw size={13} />
-										Сбросить мою ветку
+										{tr("Сбросить мою ветку")}
 									</button>
 								</div>
 							)}
@@ -424,7 +430,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 							}}
 							className="ui-button ui-button--secondary border border-border disabled:opacity-40"
 						>
-							Поделиться
+							{tr("Поделиться")}
 						</button>
 					</div>
 				</div>
@@ -438,7 +444,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 						<p className="mb-2 text-xs text-muted">
 							{selected.label}
 							{incoming.some((s) => s.id === selected.branch)
-								? " · доступ только для чтения"
+								? tr(" · доступ только для чтения")
 								: ""}
 						</p>
 						<h1 className="text-2xl font-semibold">{translation?.title}</h1>
@@ -453,18 +459,18 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 						>
 							<Pencil size={15} />
 							{incoming.some((s) => s.id === selected.branch)
-								? "Скопировать в мою ветку"
-								: "Изменить для себя"}
+								? tr("Скопировать в мою ветку")
+								: tr("Изменить для себя")}
 						</button>
 						<button
 							type="button"
 							onClick={() => void copyContent()}
-							title="Копировать (Ctrl+C / ⌘C или C)"
+							title={tr("Копировать (Ctrl+C / ⌘C или C)")}
 							aria-keyshortcuts="Control+C Meta+C C"
 							className="ui-button ui-button--primary flex items-center gap-2 bg-accent text-accent-foreground"
 						>
 							<Copy size={16} />
-							Копировать
+							{tr("Копировать")}
 						</button>
 					</div>
 				</div>
@@ -489,14 +495,15 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 					new Date(own.sourceHash ?? "").getTime() !==
 						new Date(base.updatedAt).getTime() && (
 						<p className="text-xs text-amber-400">
-							Основная ветка обновилась. Сравните изменения перед
-							редактированием своей.
+							{tr(
+								"Основная ветка обновилась. Сравните изменения перед редактированием своей.",
+							)}
 						</p>
 					)}
 				{translation?.agentInstructions && (
 					<section className="bind-instructions">
-						<p className="section-eyebrow">Инструкция</p>
-						<h2>Что должен знать агент</h2>
+						<p className="section-eyebrow">{tr("Инструкция")}</p>
+						<h2>{tr("Что должен знать агент")}</h2>
 						<p className="whitespace-pre-wrap">
 							{translation.agentInstructions}
 						</p>
@@ -504,7 +511,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 				)}
 				<article className="bind-answer rounded-2xl border border-border bg-surface p-6 leading-7 whitespace-pre-wrap break-words">
 					<div className="bind-answer-heading">
-						<span>Готовый ответ</span>
+						<span>{tr("Готовый ответ")}</span>
 					</div>
 					<ReactMarkdown
 						remarkPlugins={[remarkGfm]}
@@ -523,25 +530,25 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 					<section className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
 						<div className="rounded-xl border border-border bg-surface p-4">
 							<h2 className="mb-3 text-sm font-semibold">
-								Основная · {translation?.language}
+								{tr("Основная ·")} {translation?.language}
 							</h2>
 							<p className="whitespace-pre-wrap break-words text-sm leading-6">
-								{originalText?.content ?? "Нет перевода на этом языке"}
+								{originalText?.content ?? tr("Нет перевода на этом языке")}
 							</p>
 							<p className="mt-3 text-xs text-muted">
-								Теги: {base.tags.join(", ") || "нет"}
+								{tr("Теги:")} {base.tags.join(", ") || tr("нет")}
 							</p>
 						</div>
 						<div className="rounded-xl border border-border bg-surface p-4">
 							<h2 className="mb-3 text-sm font-semibold">
-								{selected.branch === "main" ? "Моя" : selected.label} ·{" "}
+								{selected.branch === "main" ? tr("Моя") : selected.label} ·{" "}
 								{translation?.language}
 							</h2>
 							<p className="whitespace-pre-wrap break-words text-sm leading-6">
-								{comparisonText?.content ?? "Нет перевода на этом языке"}
+								{comparisonText?.content ?? tr("Нет перевода на этом языке")}
 							</p>
 							<p className="mt-3 text-xs text-muted">
-								Теги: {comparison.tags.join(", ") || "нет"}
+								{tr("Теги:")} {comparison.tags.join(", ") || tr("нет")}
 							</p>
 						</div>
 					</section>
@@ -549,10 +556,10 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 				{historyOpen && (
 					<section className="rounded-2xl border border-border bg-surface p-4">
 						<h2 className="mb-3 text-sm font-semibold">
-							История основной и моей веток · последние 50 версий
+							{tr("История основной и моей веток · последние 50 версий")}
 						</h2>
 						{history.isPending && (
-							<p className="text-xs text-muted">Загрузка…</p>
+							<p className="text-xs text-muted">{tr("Загрузка…")}</p>
 						)}
 						{history.error && (
 							<p role="alert" className="text-red-400">
@@ -565,9 +572,9 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								className="border-t border-border py-3"
 							>
 								<summary className="cursor-pointer text-xs">
-									{revision.owner_id ? "Моя" : "Основная"} ·{" "}
-									{new Date(revision.created_at).toLocaleString("ru")}{" "}
-									{revision.operation === "DELETE" ? "· удаление" : ""}
+									{revision.owner_id ? tr("Моя") : tr("Основная")} ·{" "}
+									{new Date(revision.created_at).toLocaleString(localeTag())}{" "}
+									{revision.operation === "DELETE" ? tr("· удаление") : ""}
 								</summary>
 								{revision.snapshot.translations.map((t) => (
 									<p
@@ -585,7 +592,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 									onClick={() => setEditor(revision.snapshot)}
 									className="ui-button ui-button--secondary mt-3 border border-border"
 								>
-									Взять за основу моей версии
+									{tr("Взять за основу моей версии")}
 								</button>
 							</details>
 						))}
@@ -594,7 +601,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 
 				<details className="rounded-xl border border-border p-3">
 					<summary className="cursor-pointer text-xs text-muted">
-						Предложения команды
+						{tr("Предложения команды")}
 					</summary>
 					<div className="mt-3">
 						<BindProposals sourceId={id} />
@@ -639,12 +646,12 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 				)}
 				{declineId && (
 					<BaseModal
-						title="Отказаться от версии?"
+						title={tr("Отказаться от версии?")}
 						closeDisabled={busy}
 						onClose={() => setDeclineId(undefined)}
 					>
 						<p className="mb-4 text-sm">
-							После отказа вы вернётесь к своей или общей версии бинда.
+							{tr("После отказа вы вернётесь к своей или общей версии бинда.")}
 						</p>
 						{error && <p role="alert">{error}</p>}
 						<div className="ui-actions items-center flex gap-3">
@@ -676,14 +683,14 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 											},
 										);
 										setDeclineId(undefined);
-										showToast("Вы отказались от полученной версии");
+										showToast(tr("Вы отказались от полученной версии"));
 										await client.invalidateQueries({
 											queryKey: ["bind-branches"],
 										});
 									})
 								}
 							>
-								Отказаться
+								{tr("Отказаться")}
 							</button>
 							<button
 								type="button"
@@ -691,21 +698,21 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								className="min-h-10 px-3"
 								onClick={() => setDeclineId(undefined)}
 							>
-								Отмена
+								{tr("Отмена")}
 							</button>
 						</div>
 					</BaseModal>
 				)}
 				{shareOpen && (
 					<BaseModal
-						title="Поделиться версией"
+						title={tr("Поделиться версией")}
 						closeDisabled={busy}
 						onClose={() => setShareOpen(false)}
 					>
 						<p className="mb-4 text-sm leading-6 text-muted">
-							Сотрудник сможет читать вашу ветку и видеть её обновления. Для
-							редактирования он создаст свою копию. Отзыв доступа не удаляет уже
-							сделанные копии.
+							{tr(
+								"Сотрудник сможет читать вашу ветку и видеть её обновления. Для редактирования он создаст свою копию. Отзыв доступа не удаляет уже сделанные копии.",
+							)}
 						</p>
 						<form
 							onSubmit={(e) => {
@@ -740,7 +747,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 									await client.invalidateQueries({
 										queryKey: ["bind-branches"],
 									});
-									showToast("Доступ к ветке предоставлен");
+									showToast(tr("Доступ к ветке предоставлен"));
 								});
 							}}
 							className="ui-actions items-center flex flex-wrap gap-2"
@@ -763,7 +770,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								}
 								className="ui-button ui-button--primary bg-accent text-accent-foreground"
 							>
-								Предоставить доступ
+								{tr("Предоставить доступ")}
 							</button>
 						</form>
 						{error && (
@@ -772,10 +779,10 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 							</p>
 						)}
 						<h3 className="mb-2 mt-5 text-xs font-semibold text-muted">
-							У кого есть доступ
+							{tr("У кого есть доступ")}
 						</h3>
 						{!outgoing.length && (
-							<p className="text-sm text-muted">Пока только у вас.</p>
+							<p className="text-sm text-muted">{tr("Пока только у вас.")}</p>
 						)}
 						{outgoing.map((s) => (
 							<div
@@ -801,7 +808,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 									}
 									className="text-xs text-red-400"
 								>
-									Отозвать доступ
+									{tr("Отозвать доступ")}
 								</button>
 							</div>
 						))}

@@ -1,9 +1,9 @@
 import type { Bind, BindTranslation } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { supabaseService } from "@/services/supabase.service";
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
 import { can } from "../../../shared/access.js";
-
 import { databaseKnowledgeService } from "./knowledge-api";
 import { clone, type KnowledgeDatabase, now } from "./knowledge-import-export";
 import {
@@ -175,7 +175,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Бинд не найден");
+			throw new Error(t("Бинд не найден"));
 		}
 
 		if (this.shouldCreatePersonalOverride(existing)) {
@@ -282,7 +282,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Бинд не найден");
+			throw new Error(t("Бинд не найден"));
 		}
 
 		const duplicate = this.createBind({
@@ -323,7 +323,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Бинд не найден");
+			throw new Error(t("Бинд не найден"));
 		}
 
 		const updated = this.updateBind(id, {
@@ -353,7 +353,7 @@ export abstract class KnowledgeMutations {
 		const target = store.binds.find((bind) => bind.id === targetId);
 
 		if (!source || !target) {
-			throw new Error("Бинд не найден");
+			throw new Error(t("Бинд не найден"));
 		}
 
 		const siblingBinds = store.binds
@@ -414,7 +414,7 @@ export abstract class KnowledgeMutations {
 		const existing = store.binds.find((bind) => bind.id === id);
 
 		if (!existing) {
-			throw new Error("Бинд не найден");
+			throw new Error(t("Бинд не найден"));
 		}
 
 		const targetFolderId = destination.folderId ?? "";
@@ -978,7 +978,7 @@ export abstract class KnowledgeMutations {
 			throw new Error("Folder not found");
 		}
 		if (!this.canManageStructure(folder.ownerId))
-			throw new Error("Нет права перемещать общую папку");
+			throw new Error(t("Нет права перемещать общую папку"));
 
 		const targetParentId = destination.parentId ?? "";
 		const targetParent = targetParentId
@@ -1008,7 +1008,7 @@ export abstract class KnowledgeMutations {
 			)
 		)
 			throw new Error(
-				"Папка содержит общие материалы: перемещайте их через личные версии",
+				t("Папка содержит общие материалы: перемещайте их через личные версии"),
 			);
 
 		if (targetParentId && movedFolderIds.has(targetParentId)) {
@@ -1180,7 +1180,7 @@ export abstract class KnowledgeMutations {
 		const session = supabaseService.getSession();
 
 		if (can(session?.user.access, "knowledge.write")) return null;
-		if (!session) throw new Error("Войдите с личным аккаунтом");
+		if (!session) throw new Error(t("Войдите с личным аккаунтом"));
 
 		return session.user.id;
 	}

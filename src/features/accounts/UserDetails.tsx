@@ -10,6 +10,7 @@ import { accessApi } from "./access-api";
 import type { Audit, ManagedRole, Permission, User } from "./account-types";
 import { UserAccountActions } from "./UserAccountActions";
 import "./employee-dialog.css";
+import { localeTag, t } from "@/shared/i18n";
 
 export function UserDetails({
 	user,
@@ -33,15 +34,21 @@ export function UserDetails({
 	const ownId = useAuthStore((state) => state.session?.user.id);
 	const protection =
 		user.id === ownId
-			? "Управляйте своим паролем, 2FA и сессиями в личном кабинете. Админские действия над собственным аккаунтом недоступны."
+			? t(
+					"Управляйте своим паролем, 2FA и сессиями в личном кабинете. Админские действия над собственным аккаунтом недоступны.",
+				)
 			: user.roles.includes("creator")
-				? "Аккаунт Creator защищён от админских действий других пользователей."
+				? t(
+						"Аккаунт Creator защищён от админских действий других пользователей.",
+					)
 				: editDisabled && !busy
-					? "Для изменения этого аккаунта нужны права не ниже прав сотрудника."
+					? t(
+							"Для изменения этого аккаунта нужны права не ниже прав сотрудника.",
+						)
 					: "";
 	return (
 		<BaseModal
-			title="Профиль и доступы сотрудника"
+			title={t("Профиль и доступы сотрудника")}
 			size="xl"
 			className="employee-dialog"
 			onClose={onCancel}
@@ -106,29 +113,29 @@ function InvitationStatus({
 	if (!status?.pending) return null;
 	return (
 		<section className="employee-card mb-4">
-			<h3>Приглашение в SupportOS</h3>
+			<h3>{t("Приглашение в SupportOS")}</h3>
 			<p className="employee-hint">
 				{status.sentAt
-					? "Сотрудник ещё не подтвердил почту."
-					: "Отправка приглашения ожидает завершения."}
+					? t("Сотрудник ещё не подтвердил почту.")
+					: t("Отправка приглашения ожидает завершения.")}
 			</p>
 			{status.canResend && (
 				<Button type="button" onClick={() => setConfirm(true)}>
-					Повторить приглашение
+					{t("Повторить приглашение")}
 				</Button>
 			)}
 			{confirm && (
 				<BaseModal
-					title="Отправить приглашение повторно?"
+					title={t("Отправить приглашение повторно?")}
 					size="sm"
 					onClose={() => setConfirm(false)}
 				>
 					<p className="break-all text-sm">
-						Новая ссылка будет отправлена на {user.email}.
+						{t("Новая ссылка будет отправлена на")} {user.email}.
 					</p>
 					<div className="ui-actions mt-5 justify-end gap-2">
 						<Button variant="secondary" onClick={() => setConfirm(false)}>
-							Отмена
+							{t("Отмена")}
 						</Button>
 						<Button
 							variant="primary"
@@ -141,7 +148,7 @@ function InvitationStatus({
 								});
 							}}
 						>
-							Отправить письмо
+							{t("Отправить письмо")}
 						</Button>
 					</div>
 				</BaseModal>
@@ -199,27 +206,27 @@ function UserDetailsContent({
 					{(user.display_name || user.email).slice(0, 2).toUpperCase()}
 				</div>
 				<div>
-					<h3>{user.display_name || "Новый сотрудник"}</h3>
+					<h3>{user.display_name || t("Новый сотрудник")}</h3>
 					<p>{user.email}</p>
 				</div>
 				<span className={`employee-status employee-status--${user.status}`}>
 					{user.status === "active"
-						? "Активен"
+						? t("Активен")
 						: user.status === "disabled"
-							? "Отключён"
-							: "Ожидает доступа"}
+							? t("Отключён")
+							: t("Ожидает доступа")}
 				</span>
 			</div>
 			<Tabs
-				ariaLabel="Карточка сотрудника"
+				ariaLabel={t("Карточка сотрудника")}
 				value={tab}
 				onValueChange={setTab}
 				items={[
-					{ value: "profile", label: "Профиль, роли и доступ" },
-					{ value: "security", label: "Безопасность" },
-					{ value: "activity", label: "Активность" },
+					{ value: "profile", label: t("Профиль, роли и доступ") },
+					{ value: "security", label: t("Безопасность") },
+					{ value: "activity", label: t("Активность") },
 					...(can(access, "binds.manage")
-						? [{ value: "binds", label: "Личные бинды" }]
+						? [{ value: "binds", label: t("Личные бинды") }]
 						: []),
 				]}
 			/>
@@ -242,18 +249,18 @@ function UserDetailsContent({
 							</details>
 						))
 					) : (
-						<p>Личных биндов нет.</p>
+						<p>{t("Личных биндов нет.")}</p>
 					)}
 				</div>
 			)}
-			{loading && <p>Загрузка…</p>}
+			{loading && <p>{t("Загрузка…")}</p>}
 			{error && <p role="alert">{error}</p>}
 			{tab === "activity" && !loading && (
 				<div>
-					{!rows.length && <p>Изменений доступа пока нет.</p>}
+					{!rows.length && <p>{t("Изменений доступа пока нет.")}</p>}
 					{rows.map((row) => (
 						<p key={row.id} className="border-b border-border py-2 text-sm">
-							{new Date(row.created_at).toLocaleString("ru")} ·{" "}
+							{new Date(row.created_at).toLocaleString(localeTag())} ·{" "}
 							{row.actor_label} · {row.action}
 						</p>
 					))}
@@ -276,9 +283,9 @@ function RolesChoice({
 	return (
 		<fieldset disabled={disabled} className="role-choice-grid min-w-0">
 			<legend className="mb-3 text-sm font-semibold">
-				Роли сотрудника{" "}
+				{t("Роли сотрудника")}{" "}
 				<span className="ml-2 text-xs font-normal text-muted">
-					Выбрано: {selected.length}
+					{t("Выбрано:")} {selected.length}
 				</span>
 			</legend>
 			{roles.map((r) => (
@@ -302,14 +309,14 @@ function RolesChoice({
 						</span>
 						<span className="font-semibold">{r.name}</span>
 						<span className="access-role-state" aria-hidden="true">
-							{selected.includes(r.id) ? "Выбрана" : "Добавить"}
+							{selected.includes(r.id) ? t("Выбрана") : t("Добавить")}
 						</span>
 					</span>
 					<span className="mt-3 block text-xs leading-5 text-muted">
-						{r.description || "Набор разрешений сотрудника"}
+						{r.description || t("Набор разрешений сотрудника")}
 					</span>
 					<span className="mt-3 block text-[11px] text-muted">
-						Разрешений: {r.permissions.length}
+						{t("Разрешений:")} {r.permissions.length}
 					</span>
 				</label>
 			))}
@@ -369,7 +376,7 @@ export function CreateUser({
 					setDirectoryError(
 						error instanceof Error
 							? error.message
-							: "Не удалось загрузить проекты и группы",
+							: t("Не удалось загрузить проекты и группы"),
 					);
 			});
 		return () => {
@@ -407,7 +414,7 @@ export function CreateUser({
 						</label>
 					))
 				) : (
-					<p className="text-xs text-muted">Список пуст</p>
+					<p className="text-xs text-muted">{t("Список пуст")}</p>
 				)}
 			</div>
 		</fieldset>
@@ -420,11 +427,11 @@ export function CreateUser({
 				setConfirmCreate(true);
 			}}
 		>
-			<h3 className="font-semibold">Новый личный аккаунт</h3>
+			<h3 className="font-semibold">{t("Новый личный аккаунт")}</h3>
 			<div className="employee-fields">
 				<Input
-					aria-label="Имя нового сотрудника"
-					placeholder="Имя"
+					aria-label={t("Имя нового сотрудника")}
+					placeholder={t("Имя")}
 					maxLength={120}
 					value={name}
 					onChange={(e) => setName(e.target.value)}
@@ -432,7 +439,7 @@ export function CreateUser({
 				/>
 				<Input
 					type="email"
-					aria-label="Почта нового аккаунта"
+					aria-label={t("Почта нового аккаунта")}
 					placeholder="Email"
 					required
 					value={email}
@@ -440,22 +447,22 @@ export function CreateUser({
 					disabled={busy}
 				/>
 				<label className="employee-field">
-					<span>Способ входа</span>
+					<span>{t("Способ входа")}</span>
 					<Select
 						disabled={busy}
 						value={invite ? "invite" : "password"}
 						onChange={(e) => setInvite(e.target.value === "invite")}
 					>
-						<option value="invite">Приглашение на почту</option>
-						<option value="password">Пароль вручную</option>
+						<option value="invite">{t("Приглашение на почту")}</option>
+						<option value="password">{t("Пароль вручную")}</option>
 					</Select>
 				</label>
 				{!invite && (
 					<Input
 						type="password"
 						autoComplete="new-password"
-						aria-label="Пароль нового аккаунта"
-						placeholder="Пароль от 12 символов"
+						aria-label={t("Пароль нового аккаунта")}
+						placeholder={t("Пароль от 12 символов")}
 						required
 						minLength={12}
 						maxLength={128}
@@ -480,23 +487,23 @@ export function CreateUser({
 							checked={configureChatwoot}
 							onChange={(e) => setConfigureChatwoot(e.target.checked)}
 						/>
-						Настроить агента Chatwoot
+						{t("Настроить агента Chatwoot")}
 					</label>
 					{linkChatwoot && (
 						<>
 							<div className="grid gap-3 sm:grid-cols-2">
 								<label className="employee-field">
-									<span>Имя агента в чате</span>
+									<span>{t("Имя агента в чате")}</span>
 									<Input
 										value={agentName}
 										onChange={(e) => setAgentName(e.target.value)}
-										placeholder={name || "Имя сотрудника"}
+										placeholder={name || t("Имя сотрудника")}
 										disabled={busy}
 										maxLength={100}
 									/>
 								</label>
 								<label className="employee-field">
-									<span>Лимит активных чатов</span>
+									<span>{t("Лимит активных чатов")}</span>
 									<Input
 										type="number"
 										required
@@ -515,7 +522,7 @@ export function CreateUser({
 										type="button"
 										onClick={() => setDirectoryAttempt((value) => value + 1)}
 									>
-										Повторить
+										{t("Повторить")}
 									</Button>
 								</div>
 							) : directory ? (
@@ -524,18 +531,18 @@ export function CreateUser({
 										directory.inboxes,
 										inboxIds,
 										setInboxIds,
-										"Проекты",
+										t("Проекты"),
 									)}
 									{selectMembership(
 										directory.teams,
 										teamIds,
 										setTeamIds,
-										"Группы",
+										t("Группы"),
 									)}
 								</div>
 							) : (
 								<p role="status" className="text-xs text-muted">
-									Загружаем проекты и группы…
+									{t("Загружаем проекты и группы…")}
 								</p>
 							)}
 						</>
@@ -544,8 +551,10 @@ export function CreateUser({
 			)}
 			<p className="text-sm text-muted">
 				{invite
-					? "Сотрудник получит ссылку для подтверждения почты и установки пароля."
-					: "Передайте пароль сотруднику лично."}
+					? t(
+							"Сотрудник получит ссылку для подтверждения почты и установки пароля.",
+						)
+					: t("Передайте пароль сотруднику лично.")}
 			</p>
 			<Button
 				type="submit"
@@ -555,33 +564,34 @@ export function CreateUser({
 					(linkChatwoot && (!directory || Boolean(directoryError)))
 				}
 			>
-				{invite ? "Создать и пригласить" : "Создать аккаунт"}
+				{invite ? t("Создать и пригласить") : t("Создать аккаунт")}
 			</Button>{" "}
 			<Button type="button" disabled={busy} onClick={onCancel}>
-				Отмена
+				{t("Отмена")}
 			</Button>
 			{confirmCreate && (
 				<BaseModal
 					title={
 						invite
-							? "Создать аккаунт и отправить приглашение?"
-							: "Создать аккаунт?"
+							? t("Создать аккаунт и отправить приглашение?")
+							: t("Создать аккаунт?")
 					}
 					size="sm"
 					onClose={() => setConfirmCreate(false)}
 					closeDisabled={busy}
 				>
 					<p className="text-sm leading-7">
-						Вы уверены, что хотите создать аккаунт{" "}
+						{t("Вы уверены, что хотите создать аккаунт")}{" "}
 						<strong className="break-all">{email}</strong>?
 					</p>
 					<p className="mt-3 text-xs leading-6 text-muted">
-						Роли:{" "}
+						{t("Роли:")}{" "}
 						{roles
 							.filter((role) => selected.includes(role.id))
 							.map((role) => role.name)
 							.join(", ")}
-						{linkChatwoot && `. Агент Chatwoot · лимит ${chatLimit}`}
+						{linkChatwoot &&
+							t(". Агент Chatwoot · лимит {chatLimit}", { chatLimit })}
 					</p>
 					<div className="ui-actions justify-end gap-2 mt-5">
 						<Button
@@ -589,7 +599,7 @@ export function CreateUser({
 							disabled={busy}
 							onClick={() => setConfirmCreate(false)}
 						>
-							Отмена
+							{t("Отмена")}
 						</Button>
 						<Button
 							variant="primary"
@@ -620,7 +630,7 @@ export function CreateUser({
 								});
 							}}
 						>
-							{invite ? "Отправить приглашение" : "Да, создать аккаунт"}
+							{invite ? t("Отправить приглашение") : t("Да, создать аккаунт")}
 						</Button>
 					</div>
 				</BaseModal>
@@ -674,21 +684,21 @@ function EditUser({
 		>
 			{user.status === "pending" && (
 				<p className="text-sm text-muted">
-					Новая заявка. Выберите роли и подтвердите регистрацию. До
-					подтверждения доступ закрыт. Для отклонения выберите статус
-					«Отключён».
+					{t(
+						"Новая заявка. Выберите роли и подтвердите регистрацию. До подтверждения доступ закрыт. Для отклонения выберите статус «Отключён».",
+					)}
 				</p>
 			)}
 			<div className="employee-card">
 				<div className="employee-section-heading">
-					<h3>Личные данные</h3>
-					<p>Имя в команде и состояние аккаунта.</p>
+					<h3>{t("Личные данные")}</h3>
+					<p>{t("Имя в команде и состояние аккаунта.")}</p>
 				</div>
 				<div className="employee-fields">
 					<label className="employee-field">
-						<span>Имя сотрудника</span>
+						<span>{t("Имя сотрудника")}</span>
 						<Input
-							aria-label="Имя сотрудника"
+							aria-label={t("Имя сотрудника")}
 							value={name}
 							maxLength={120}
 							onChange={(e) => setName(e.target.value)}
@@ -696,16 +706,16 @@ function EditUser({
 						/>
 					</label>
 					<label className="employee-field">
-						<span>Статус аккаунта</span>
+						<span>{t("Статус аккаунта")}</span>
 						<Select
-							aria-label="Статус аккаунта"
+							aria-label={t("Статус аккаунта")}
 							value={status}
 							onChange={(e) => setStatus(e.target.value)}
 							disabled={busy}
 						>
-							<option value="active">Активен</option>
-							<option value="disabled">Отключён</option>
-							<option value="pending">Ожидает доступа</option>
+							<option value="active">{t("Активен")}</option>
+							<option value="disabled">{t("Отключён")}</option>
+							<option value="pending">{t("Ожидает доступа")}</option>
 						</Select>
 					</label>
 				</div>
@@ -719,15 +729,15 @@ function EditUser({
 				/>
 				<details className="employee-permissions">
 					<summary>
-						Доступ после сохранения ·{" "}
-						{status === "active" ? effective.length : 0} разрешений
+						{t("Доступ после сохранения ·")}{" "}
+						{status === "active" ? effective.length : 0} {t("разрешений")}
 					</summary>
 					<p>
 						{status !== "active"
-							? "закрыт"
+							? t("закрыт")
 							: effective
 									.map((id) => permissions.find((p) => p.id === id)?.name ?? id)
-									.join(", ") || "нет разрешений"}
+									.join(", ") || t("нет разрешений")}
 						.
 					</p>
 				</details>
@@ -739,11 +749,11 @@ function EditUser({
 					disabled={busy || (status === "active" && !selected.length)}
 				>
 					{user.status === "pending" && status === "active"
-						? "Подтвердить и выдать роли"
-						: "Сохранить доступ"}
+						? t("Подтвердить и выдать роли")
+						: t("Сохранить доступ")}
 				</Button>
 				<Button type="button" disabled={busy} onClick={onCancel}>
-					Отмена
+					{t("Отмена")}
 				</Button>
 			</div>
 		</form>
