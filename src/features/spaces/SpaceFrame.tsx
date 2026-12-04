@@ -96,10 +96,17 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 	}
 	return (
 		<>
-			<header className="space-header shrink-0 min-w-0 border-b border-border">
-				<p className="section-eyebrow">{space.title}</p>
-				<SectionNavigation label={space.title} items={items} active={active} />
-			</header>
+			{/* A strip with a single tab only repeats the page heading. */}
+			{items.length > 1 && (
+				<header className="space-header shrink-0 min-w-0 border-b border-border">
+					<p className="section-eyebrow">{space.title}</p>
+					<SectionNavigation
+						label={space.title}
+						items={items}
+						active={active}
+					/>
+				</header>
+			)}
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
 		</>
 	);

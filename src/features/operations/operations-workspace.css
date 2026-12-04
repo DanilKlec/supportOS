@@ -371,3 +371,21 @@
 	background: var(--color-accent);
 	color: var(--color-accent-foreground);
 }
+
+/* Right-hand column of a row: keep badges readable instead of squeezing
+   them to a few characters per line next to a long description. */
+.ops-row > .ops-row-side {
+	display: flex;
+	flex: 0 1 auto;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+	max-width: 50%;
+}
+.ops-row-side .ops-badge {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

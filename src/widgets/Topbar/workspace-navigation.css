@@ -565,7 +565,7 @@
 	}
 	.workspace-dock-link {
 		flex: 1;
-		min-width: min(64px, calc((100vw - 30px) / 5));
+		min-width: min(76px, calc((100vw - 36px) / 4));
 		min-height: 44px;
 		flex-direction: column;
 		gap: 3px;

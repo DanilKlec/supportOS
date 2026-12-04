@@ -8,7 +8,7 @@ import {
 	Trash2,
 	Upload,
 } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
 import type {
 	ProjectEmailAddress,
@@ -92,8 +92,10 @@ function toRecord(draft: EmailDraft, existing?: ProjectEmailRecord) {
 
 export function ProjectEmailsPage({
 	management = false,
+	headerAction,
 }: {
 	management?: boolean;
+	headerAction?: ReactNode;
 } = {}) {
 	const { showToast } = useToast();
 	const records = useProjectEmailStore((state) => state.records);
@@ -645,6 +647,7 @@ export function ProjectEmailsPage({
 							<Upload size={16} />
 							Импорт
 						</button>
+						{headerAction}
 					</div>
 				</header>
 

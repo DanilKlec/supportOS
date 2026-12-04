@@ -26,8 +26,7 @@ export function IntegrationsPage() {
 	const showAI =
 		canReadAI &&
 		(ai.isPending || Boolean(ai.error) || Boolean(ai.data?.configured));
-	if (!showAI && !configured && !canManageIntegrations)
-		return null;
+	if (!showAI && !configured && !canManageIntegrations) return null;
 	return (
 		<Panel title="Подключения">
 			{showAI && (
@@ -35,7 +34,7 @@ export function IntegrationsPage() {
 					title="Провайдер AI"
 					detail="Проверка конфигурации, не тестовый запрос к модели."
 				>
-					<div>
+					<div className="ops-row-side">
 						<QueryState query={ai} />
 						{ai.data?.configured && (
 							<Badge>

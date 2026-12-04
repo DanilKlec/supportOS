@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
 	type FormEvent,
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -53,8 +54,10 @@ import {
 
 export function BonusToolsPage({
 	management = false,
+	headerAction,
 }: {
 	management?: boolean;
+	headerAction?: ReactNode;
 } = {}) {
 	const { showToast } = useToast();
 	const projectCatalog = useProjectCatalog();
@@ -363,6 +366,7 @@ export function BonusToolsPage({
 							<Upload size={16} />
 							Источник
 						</button>
+						{headerAction}
 					</div>
 				</div>
 
