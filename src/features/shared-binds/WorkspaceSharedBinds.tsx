@@ -280,7 +280,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 		(t) => t.language === translation?.language,
 	);
 	return (
-		<div className="supportos-scroll min-h-0 flex-1 overflow-auto p-5 sm:p-8">
+		<div className="supportos-scroll min-h-0 flex-1 overflow-auto p-5 sm:px-8 sm:pt-6 sm:pb-8">
 			<div className="mx-auto min-w-0 max-w-5xl space-y-5 [overflow-wrap:anywhere]">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="min-w-0 basis-full sm:flex-1">
