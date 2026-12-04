@@ -832,3 +832,39 @@ test('mailbox access lists group members, leaves out exclusions and lets admins 
 	expect((await call('POST', 'exclude', `&box=${mailboxId}`, { userId: people[0] })).status).toBe(403);
 	expect((await call('POST', 'group-save', '', { name: 'Финансы' })).status).toBe(403);
 });
+
+test('the player card finds the chat contact only for an address on the thread', async () => {
+	for (const [key, value] of Object.entries({ ...testEnv, CHATWOOT_BASE_URL: 'https://chat.example', CHATWOOT_ACCOUNT_ID: '7', CHATWOOT_ACCESS_TOKEN: 'chat-token' }))
+		vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
+	const cfg = googleConfig(testEnv);
+	const searches = [];
+	vi.stubGlobal('fetch', vi.fn(async (url) => {
+		const parsed = new URL(url);
+		if (parsed.pathname.endsWith('/supportos_mailbox_access')) return Response.json([{ user_id: userId }]);
+		if (parsed.pathname.endsWith('/supportos_mailboxes'))
+			return Response.json([{ id: mailboxId, address, auth_status: 'ok', encrypted_token: seal(cfg, 'token', `gmail:${address}`) }]);
+		if (parsed.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'access', expires_in: 3600 });
+		if (parsed.hostname === 'chat.example') {
+			searches.push(parsed.searchParams.get('q'));
+			return Response.json({ payload: [
+				{ id: 3, email: 'other@example.test' },
+				{ id: 9, name: 'Иван', email: 'Player@Example.test', identifier: 'ivan77', label_list: ['deposit 500'], custom_attributes: { total_deposit: 1500, note: { nested: true } } },
+			] });
+		}
+		if (parsed.pathname.includes('/threads/')) return Response.json({ messages: [
+			{ id: 'm1', threadId: 't1', payload: { headers: [{ name: 'From', value: 'Иван <player@example.test>' }, { name: 'To', value: address }] } },
+		] });
+		throw new Error(`Unexpected request ${parsed.href}`);
+	}));
+	const card = await call('GET', 'player', `&box=${mailboxId}&id=t1&email=player%40example.test`);
+	expect(card.status).toBe(200);
+	expect(card.body).toEqual({ chats: true, contact: {
+		id: 9, name: 'Иван', email: 'player@example.test', login: 'ivan77', phone: null, blocked: false,
+		labels: ['deposit 500'], attributes: { total_deposit: '1500' }, lastActivityAt: null,
+	} });
+	expect((await call('GET', 'player', `&box=${mailboxId}&id=t1&email=stranger%40example.test`)).status).toBe(404);
+	expect((await call('GET', 'player', `&box=${mailboxId}&id=t1&email=${encodeURIComponent(address)}`)).status).toBe(404);
+	await call('GET', 'player', `&box=${mailboxId}&id=t1&email=player%40example.test`);
+	expect(searches).toEqual(['player@example.test']);
+});

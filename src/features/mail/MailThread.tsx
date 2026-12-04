@@ -16,6 +16,7 @@ import {
 } from "@/services/mail.service";
 import { emptyMailDraft } from "./MailComposer";
 import { MailHtmlPreview, plainFromMailPreview } from "./MailHtmlPreview";
+import { MailPlayerCard } from "./MailPlayerCard";
 import { MailThreadOwner } from "./MailThreadOwner";
 
 const formatter = new Intl.DateTimeFormat("ru", {
@@ -206,8 +207,10 @@ export function MailThread({
 	toolbar,
 	organizer,
 	userId,
+	onPlayerLetters,
 }: {
 	userId?: string;
+	onPlayerLetters?: (email: string) => void;
 	box: string;
 	address: string;
 	row: MailRow;
@@ -234,6 +237,7 @@ export function MailThread({
 				),
 		).values(),
 	];
+	const counterpart = row.labels.includes("SENT") && row.to ? row.to : row.from;
 	return (
 		<section className="mail-thread" aria-label="Переписка">
 			<header className="mail-thread-header">
@@ -256,10 +260,18 @@ export function MailThread({
 					initial={row.state}
 					userId={userId}
 					ticket={{
-						from: row.labels.includes("SENT") && row.to ? row.to : row.from,
+						from: counterpart,
 						subject: row.subject,
 						address,
 					}}
+				/>
+			)}
+			{!row.draftId && (
+				<MailPlayerCard
+					box={box}
+					threadId={row.threadId}
+					from={counterpart}
+					onLetters={onPlayerLetters}
 				/>
 			)}
 			<div className="mail-messages supportos-scroll">

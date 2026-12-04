@@ -3,6 +3,7 @@ import { Ticket as TicketIcon, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CreateTicketDialog } from "@/features/tickets/CreateTicketDialog";
 import {
+	type MailPlayerCard,
 	type MailThreadState,
 	type MailThreadStateChange,
 	type MailThreadStatus,
@@ -26,6 +27,14 @@ export function mailPlayer(from: string) {
 	};
 }
 
+export const mailPlayerKey = (box: string, threadId: string, email = "") => [
+	"mail",
+	"player",
+	box,
+	threadId,
+	email,
+];
+
 const freeThread: MailThreadState = { status: "open", assignee: null };
 
 /** Who leads the thread and its queue status, shown above the messages. */
@@ -47,6 +56,14 @@ export function MailThreadOwner({
 	const [state, setState] = useState<MailThreadState>(initial ?? freeThread);
 	const [picking, setPicking] = useState(false);
 	const [ticketOpen, setTicketOpen] = useState(false);
+	// The player card may already know the login from chats.
+	const ticketPlayer = (from: string) => {
+		const player = mailPlayer(from);
+		const login = client.getQueryData<MailPlayerCard>(
+			mailPlayerKey(box, threadId, player.email),
+		)?.contact?.login;
+		return login ? { ...player, login } : player;
+	};
 	const initialStatus = initial?.status;
 	const initialAssignee = initial?.assignee?.id;
 	// The list refetches after every change; follow it when another agent moves the thread.
@@ -178,7 +195,7 @@ export function MailThreadOwner({
 						subject: ticket.subject.slice(0, 300),
 						address: ticket.address,
 					}}
-					player={mailPlayer(ticket.from)}
+					player={ticketPlayer(ticket.from)}
 					title={ticket.subject.slice(0, 200)}
 					onClose={() => setTicketOpen(false)}
 				/>

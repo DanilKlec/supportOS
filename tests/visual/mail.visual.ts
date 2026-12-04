@@ -1221,3 +1221,61 @@ test("give a mailbox to a group, exclude one person and see a mailbox that needs
 	await expect(dialog.getByRole("region", { name: "Исключены из доступа" }).getByText("Дина")).toBeVisible();
 	await page.screenshot({ path: info.outputPath("mail-access-groups.png"), animations: "disabled" });
 });
+
+test("see who wrote the letter: chat profile, deposits and open tickets", async ({ context, page }, info) => {
+	const box = { id: "40000000-0000-4000-8000-0000000000c1", address: "vip@example.invalid", provider: "gmail" };
+	const letter = {
+		id: "closure", threadId: "closure", boxId: box.id, date: Date.UTC(2026, 11, 4, 11), labels: ["INBOX"],
+		from: "Иван Петров <player@example.invalid>", to: box.address, cc: "", bcc: "", subject: "Прошу закрыть аккаунт",
+		snippet: "Закройте аккаунт", count: 1, replyTo: null, messageId: null,
+	};
+	const searches: string[] = [];
+	await context.route("**/api/binds?action=workspace", (route) =>
+		route.fulfill({ json: { ...knowledge, branches: { choices: {}, incoming: [], outgoing: [] } } }),
+	);
+	await context.route("**/api/tickets?**", (route) => {
+		const url = new URL(route.request().url());
+		if (url.searchParams.get("action") === "player") {
+			expect(url.searchParams.get("login")).toBe("ivan77");
+			return route.fulfill({ json: { tickets: [
+				{ id: "t-1", number: 12, type: "account_closure", teamId: "vip", status: "in_progress", title: "Закрыть аккаунт", createdAt: "2026-12-04T10:00:00Z" },
+				{ id: "t-2", number: 13, type: "other", teamId: "finance", status: "new", title: null, createdAt: "2026-12-04T10:00:00Z" },
+			] } });
+		}
+		return route.fulfill({ json: { cursor: 0, events: [] } });
+	});
+	await context.route("**/api/mail?**", (route) => {
+		const url = new URL(route.request().url());
+		switch (url.searchParams.get("action")) {
+			case "list": return route.fulfill({ json: { configured: true, admin: false, mailboxes: [box] } });
+			case "folder":
+				searches.push(`${url.searchParams.get("label")}|${url.searchParams.get("q") ?? ""}`);
+				return route.fulfill({ json: { rows: [letter], next: null } });
+			case "thread": return route.fulfill({ json: { messages: [{ ...letter, text: "Закройте аккаунт", html: "", attachments: [] }], before: null } });
+			case "player":
+				expect(url.searchParams.get("email")).toBe("player@example.invalid");
+				return route.fulfill({ json: { chats: true, contact: {
+					id: 9, name: "Иван Петров", email: "player@example.invalid", login: "ivan77", phone: "+7 900 000-00-00", blocked: false,
+					labels: ["deposit 1500"], attributes: { total_deposit: "1500 USD" }, lastActivityAt: null,
+				} } });
+			case "labels": return route.fulfill({ json: { labels: [] } });
+			case "folder-counts": return route.fulfill({ json: { counts: {} } });
+			case "stats": return route.fulfill({ json: { stats: [] } });
+			case "assignees": return route.fulfill({ json: { assignees: [] } });
+			default: return route.fulfill({ json: {} });
+		}
+	});
+	await page.goto("/mail");
+	await page.getByRole("region", { name: "Список писем" }).getByText("Прошу закрыть аккаунт").click();
+	const card = page.getByRole("region", { name: "Карточка игрока" });
+	await expect(card.getByText("Логин ivan77")).toBeVisible();
+	await expect(card.getByText("Депозиты 1500 USD")).toBeVisible();
+	await expect(card.getByText("Открытых тикетов: 2")).toBeVisible();
+	await card.getByRole("button", { name: /Иван Петров/ }).click();
+	await expect(card.getByText("+7 900 000-00-00")).toBeVisible();
+	await expect(card.getByRole("button", { name: /T-12 · В работе · Закрыть аккаунт/ })).toBeEnabled();
+	await expect(card.getByRole("button", { name: /T-13 · Новый/ })).toBeDisabled();
+	await page.screenshot({ path: info.outputPath("mail-player-card.png"), animations: "disabled" });
+	await card.getByRole("button", { name: "Письма игрока" }).click();
+	await expect.poll(() => searches.at(-1)).toBe("ALL|from:player@example.invalid OR to:player@example.invalid");
+});
