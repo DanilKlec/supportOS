@@ -28,6 +28,7 @@ export type RegressionResult = {
 	error?: string;
 };
 
+import { t } from "@/shared/i18n";
 import { evaluateAIAnswer } from "../../../shared/ai-evaluation.js";
 /** Evaluates independent requests; the expected answer never enters the model prompt. */
 export async function runRegression(
@@ -51,8 +52,9 @@ export async function runRegression(
 			!test.content.trim() ||
 			![...test.required, ...test.forbidden].some((term) => term.trim())
 		) {
-			result.error =
-				"Добавьте тестовый запрос и хотя бы одно обязательное или запрещённое понятие.";
+			result.error = t(
+				"Добавьте тестовый запрос и хотя бы одно обязательное или запрещённое понятие.",
+			);
 			onResult(result);
 			continue;
 		}
@@ -71,7 +73,7 @@ export async function runRegression(
 			}
 		} catch (error) {
 			result.error =
-				error instanceof Error ? error.message : "Ошибка генерации";
+				error instanceof Error ? error.message : t("Ошибка генерации");
 		}
 		if (!signal?.aborted) onResult(result);
 	}

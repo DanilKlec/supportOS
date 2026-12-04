@@ -6,6 +6,7 @@ import {
 	type KnowledgeTreeNode,
 } from "@/entities/knowledge";
 import type { LibraryStructure } from "@/services/shared-library.service";
+import { t as tr } from "@/shared/i18n";
 export const nodeKey = (node: Pick<KnowledgeTreeNode, "type" | "id">) =>
 	`${node.type}:${node.id}`;
 export function folderPath(
@@ -74,7 +75,7 @@ export function buildLibraryTree(
 	if (orphaned)
 		categories.push({
 			id: "__unplaced",
-			name: "Материалы без раздела",
+			name: tr("Материалы без раздела"),
 			order: 999999,
 			ownerId: null,
 		});

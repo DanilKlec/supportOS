@@ -92,12 +92,12 @@ class SportsBettingService {
 			const errorData = data as SportsBettingErrorResponse | undefined;
 
 			throw new Error(
-				errorData?.error ?? "Не удалось загрузить актуальные данные ставок",
+				errorData?.error ?? t("Не удалось загрузить актуальные данные ставок"),
 			);
 		}
 
 		if (!data || !("events" in data)) {
-			throw new Error("Данные ставок получены в неожиданном формате");
+			throw new Error(t("Данные ставок получены в неожиданном формате"));
 		}
 
 		return data;
@@ -107,3 +107,4 @@ class SportsBettingService {
 export const sportsBettingService = new SportsBettingService();
 
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";

@@ -1,13 +1,13 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect } from "react";
 import {
 	Copy,
 	FileText,
 	Gift,
 	Languages,
-	Mail,
 	type LucideIcon,
+	Mail,
 } from "lucide-react";
+import { lazy, Suspense, useEffect } from "react";
 import { LoadingState } from "@/components/ui";
 import { OperationsWorkspace } from "@/features/operations/OperationsWorkspace";
 import { qcHashRedirects, qcSections } from "@/features/operations/sections";
@@ -22,6 +22,7 @@ import {
 	ReviewInbox,
 } from "./QualityPages";
 import "./qc-workspace.css";
+import { t as tr } from "@/shared/i18n";
 
 const tabIcons: Record<string, LucideIcon> = {
 	binds: FileText,
@@ -88,7 +89,7 @@ export function QCWorkspace() {
 	);
 	let content: React.ReactNode;
 	if (!active || !canAccessPage(access, "/qc", active))
-		content = <p role="alert">Нет доступа к этому инструменту.</p>;
+		content = <p role="alert">{tr("Нет доступа к этому инструменту.")}</p>;
 	else if (destination.section === "overview")
 		content = <QCOverview onSelect={select} />;
 	else if (destination.section === "inbox")
@@ -116,7 +117,7 @@ export function QCWorkspace() {
 		>
 			{tabs.length > 0 && (
 				<>
-					<nav className="qc-tabs" aria-label="Инструменты раздела">
+					<nav className="qc-tabs" aria-label={tr("Инструменты раздела")}>
 						{tabs.map((t) => {
 							const Icon = tabIcons[t.id];
 							return (
@@ -136,7 +137,7 @@ export function QCWorkspace() {
 						})}
 					</nav>
 					<label className="ui-field qc-tab-select">
-						Инструмент
+						{tr("Инструмент")}
 						<select
 							className="ui-input"
 							value={active}
@@ -152,7 +153,7 @@ export function QCWorkspace() {
 				</>
 			)}
 			<div className={materialWorkbench ? "qc-library-content" : undefined}>
-				<Suspense fallback={<LoadingState message="Загружаем раздел…" />}>
+				<Suspense fallback={<LoadingState message={tr("Загружаем раздел…")} />}>
 					{content}
 				</Suspense>
 			</div>

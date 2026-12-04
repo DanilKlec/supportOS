@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 export function AIFeedback({
 	project,
 	language,
@@ -12,7 +13,7 @@ export function AIFeedback({
 	sourceIds?: string[];
 }) {
 	const [negative, setNegative] = useState(false),
-		[reason, setReason] = useState("Неверная информация"),
+		[reason, setReason] = useState(t("Неверная информация")),
 		[busy, setBusy] = useState(false),
 		[sent, setSent] = useState(false),
 		[error, setError] = useState("");
@@ -34,7 +35,7 @@ export function AIFeedback({
 						: {}),
 				}),
 			});
-			if (!response.ok) throw new Error("Не удалось отправить оценку");
+			if (!response.ok) throw new Error(t("Не удалось отправить оценку"));
 			setSent(true);
 		} catch (e) {
 			setError((e as Error).message);
@@ -45,7 +46,7 @@ export function AIFeedback({
 	if (sent)
 		return (
 			<output className="block text-xs text-muted">
-				Спасибо, оценка отправлена.
+				{t("Спасибо, оценка отправлена.")}
 			</output>
 		);
 	return (
@@ -53,7 +54,7 @@ export function AIFeedback({
 			<div className="ui-actions items-center flex gap-2">
 				<button
 					type="button"
-					aria-label="Полезный ответ AI"
+					aria-label={t("Полезный ответ AI")}
 					disabled={busy}
 					onClick={() => void submit("positive")}
 					className="min-h-10 px-3"
@@ -62,7 +63,7 @@ export function AIFeedback({
 				</button>
 				<button
 					type="button"
-					aria-label="Проблема с ответом AI"
+					aria-label={t("Проблема с ответом AI")}
 					disabled={busy}
 					onClick={() => setNegative(!negative)}
 					className="min-h-10 px-3"
@@ -73,18 +74,18 @@ export function AIFeedback({
 			{negative && (
 				<div className="ui-actions items-center flex flex-wrap gap-2">
 					<select
-						aria-label="Причина оценки AI"
+						aria-label={t("Причина оценки AI")}
 						className="ui-input border border-border bg-background"
 						value={reason}
 						onChange={(e) => setReason(e.target.value)}
 					>
 						{[
-							"Неверная информация",
-							"Не тот язык",
-							"Слишком длинно",
-							"Не учтена policy",
-							"Не найден материал",
-							"Другое",
+							t("Неверная информация"),
+							t("Не тот язык"),
+							t("Слишком длинно"),
+							t("Не учтена policy"),
+							t("Не найден материал"),
+							t("Другое"),
 						].map((r) => (
 							<option key={r}>{r}</option>
 						))}
@@ -95,11 +96,12 @@ export function AIFeedback({
 						className="min-h-10 px-3 text-sm"
 						onClick={() => void submit("negative")}
 					>
-						Отправить
+						{t("Отправить")}
 					</button>
 					<p className="text-xs text-muted">
-						Текст ответа не сохраняется: для QC остаётся только его
-						hash-reference.
+						{t(
+							"Текст ответа не сохраняется: для QC остаётся только его hash-reference.",
+						)}
 					</p>
 				</div>
 			)}

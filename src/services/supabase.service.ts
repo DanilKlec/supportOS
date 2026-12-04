@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/auth-js";
 import { safeAuthRedirect } from "@/app/auth-redirect";
-import { adoptAccountLocale, registerLocaleSaver } from "@/shared/i18n";
+import { adoptAccountLocale, registerLocaleSaver, t } from "@/shared/i18n";
 import { withTimeout } from "@/shared/lib/with-timeout";
 import { type AuthSession, useAuthStore } from "@/store/auth.store";
 import { normalizeRole } from "../../shared/access.js";
@@ -206,7 +206,7 @@ class SupabaseService {
 		return this.getSession();
 	}
 	async signInWithGoogle(redirect = "/") {
-		if (!supabase) throw new Error("Вход ещё не настроен");
+		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		const target = new URL("/login", window.location.origin);
 		target.searchParams.set("redirect", safeAuthRedirect(redirect));
 		const { error } = await supabase.auth.signInWithOAuth({
@@ -220,14 +220,14 @@ class SupabaseService {
 		if (error) throw error;
 	}
 	async resetPassword(email: string) {
-		if (!supabase) throw new Error("Вход ещё не настроен");
+		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
 			redirectTo: `${window.location.origin}/login?recovery=1`,
 		});
 		if (error) throw error;
 	}
 	async linkGoogle() {
-		if (!supabase) throw new Error("Вход ещё не настроен");
+		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		const target = new URL("/login", window.location.origin);
 		target.searchParams.set("redirect", "/settings#security");
 		const { error } = await supabase.auth.linkIdentity({
@@ -241,9 +241,9 @@ class SupabaseService {
 		if (error) throw error;
 	}
 	async updatePassword(password: string, afterSignOut?: string) {
-		if (!supabase) throw new Error("Вход ещё не настроен");
+		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		if (password.length < 12 || password.length > 128)
-			throw new Error("Пароль должен содержать от 12 до 128 символов");
+			throw new Error(t("Пароль должен содержать от 12 до 128 символов"));
 		const { error } = await supabase.auth.updateUser({ password });
 		if (error) throw error;
 		useAuthStore.setState({ afterSignOut });
@@ -259,7 +259,7 @@ class SupabaseService {
 		});
 	}
 	async refreshSessionIdentity() {
-		if (!supabase) throw new Error("Вход ещё не настроен");
+		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		const { data, error } = await supabase.auth.getSession();
 		if (error) throw error;
 		this.accept(data.session);
@@ -281,7 +281,7 @@ class SupabaseService {
 				},
 			);
 			if (!response.ok && response.status !== 401)
-				throw new Error("Не удалось завершить сессию. Повторите попытку.");
+				throw new Error(t("Не удалось завершить сессию. Повторите попытку."));
 		}
 		if (supabase) {
 			const { error } = await supabase.auth.signOut({ scope: "local" });
@@ -352,7 +352,7 @@ class SupabaseService {
 				return;
 			}
 			if (!response.ok)
-				throw new Error(result.error ?? "Не удалось проверить доступ");
+				throw new Error(result.error ?? t("Не удалось проверить доступ"));
 			if (
 				revision !== this.revision ||
 				accessRevision !== this.accessRevision ||
@@ -365,7 +365,7 @@ class SupabaseService {
 				!Array.isArray(access.roles) ||
 				!Array.isArray(access.permissions)
 			)
-				throw new Error("Некорректный ответ сервера доступа");
+				throw new Error(t("Некорректный ответ сервера доступа"));
 			useAuthStore.setState({
 				session: {
 					...current,
@@ -396,7 +396,7 @@ class SupabaseService {
 					error:
 						error instanceof Error
 							? error.message
-							: "Не удалось проверить доступ",
+							: t("Не удалось проверить доступ"),
 				});
 		}
 	}
@@ -451,7 +451,7 @@ class SupabaseService {
 		const account = this.getSession()?.user.id;
 		const token = await this.getAccessToken();
 		if (!account || this.getSession()?.user.id !== account)
-			throw new Error("Аккаунт изменился. Повторите действие.");
+			throw new Error(t("Аккаунт изменился. Повторите действие."));
 		const response = await fetch(
 			`${import.meta.env.VITE_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1${path}`,
 			{

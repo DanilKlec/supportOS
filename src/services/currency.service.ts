@@ -1,3 +1,5 @@
+import { t } from "@/shared/i18n";
+
 const CACHE_KEY = "supportos:currency-rates:v1";
 const CACHE_MAX_AGE = 12 * 60 * 60 * 1000;
 const DEFAULT_BASE = "USD";
@@ -102,7 +104,9 @@ class CurrencyService {
 		if (cached) return cached;
 
 		throw new Error(
-			"Не удалось загрузить курсы валют. Проверьте соединение и попробуйте ещё раз.",
+			t(
+				"Не удалось загрузить курсы валют. Проверьте соединение и попробуйте ещё раз.",
+			),
 		);
 	}
 

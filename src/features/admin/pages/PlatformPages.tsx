@@ -14,6 +14,7 @@ import {
 	Unavailable,
 } from "@/features/operations/OperationsWorkspace";
 import { useProjectCatalog } from "@/services/project-catalog.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can, canAccessPage, canTrain } from "../../../../shared/access.js";
 
@@ -28,11 +29,11 @@ export function IntegrationsPage() {
 		(ai.isPending || Boolean(ai.error) || Boolean(ai.data?.configured));
 	if (!showAI && !configured && !canManageIntegrations) return null;
 	return (
-		<Panel title="Подключения">
+		<Panel title={t("Подключения")}>
 			{showAI && (
 				<Row
-					title="Провайдер AI"
-					detail="Проверка конфигурации, не тестовый запрос к модели."
+					title={t("Провайдер AI")}
+					detail={t("Проверка конфигурации, не тестовый запрос к модели.")}
 				>
 					<div className="ops-row-side">
 						<QueryState query={ai} />
@@ -47,15 +48,17 @@ export function IntegrationsPage() {
 			{configured && (
 				<Row
 					title="Supabase"
-					detail="Наличие клиентской конфигурации не подтверждает доступность базы."
+					detail={t(
+						"Наличие клиентской конфигурации не подтверждает доступность базы.",
+					)}
 				>
-					<Badge>Конфигурация подключена</Badge>
+					<Badge>{t("Конфигурация подключена")}</Badge>
 				</Row>
 			)}
 			{canManageIntegrations && (
-				<Row title="Управление подключениями">
+				<Row title={t("Управление подключениями")}>
 					<Link to="/admin" hash="integrations-settings" className="ui-button">
-						Открыть настройки
+						{t("Открыть настройки")}
 					</Link>
 				</Row>
 			)}
@@ -94,13 +97,13 @@ export function AccessReviewPage({
 	const complete = accounts.data && users.length === accounts.data.total;
 	return (
 		<div className="ops-stack">
-			<Panel title="Рекомендации по доступам">
+			<Panel title={t("Рекомендации по доступам")}>
 				<QueryState query={accounts} />
 				<QueryState query={catalog} />
 				{accounts.data && (
 					<p className="ops-note">
-						Проверено {users.length} из {accounts.data.total} аккаунтов.
-						Рекомендации не меняют доступ автоматически.
+						{t("Проверено")} {users.length} {t("из")} {accounts.data.total}{" "}
+						{t("аккаунтов. Рекомендации не меняют доступ автоматически.")}
 					</p>
 				)}
 				{!accounts.isPending &&
@@ -113,10 +116,12 @@ export function AccessReviewPage({
 							title={u.display_name || u.email}
 							detail={
 								!u.roles.length
-									? "Нет назначенных ролей"
+									? t("Нет назначенных ролей")
 									: u.status === "pending"
-										? "Ожидает выдачи доступа"
-										: "Привилегированный аккаунт — проверьте необходимость прав"
+										? t("Ожидает выдачи доступа")
+										: t(
+												"Привилегированный аккаунт — проверьте необходимость прав",
+											)
 							}
 						>
 							<button
@@ -124,7 +129,7 @@ export function AccessReviewPage({
 								className="ui-button"
 								onClick={() => onUser(u)}
 							>
-								Проверить
+								{t("Проверить")}
 							</button>
 						</Row>
 					))}
@@ -134,7 +139,7 @@ export function AccessReviewPage({
 				catalog.data.roles.some(
 					(r) => !r.is_system && !users.some((u) => u.roles.includes(r.id)),
 				) && (
-					<Panel title="Неиспользуемые пользовательские роли">
+					<Panel title={t("Неиспользуемые пользовательские роли")}>
 						{catalog.data.roles
 							.filter(
 								(r) =>
@@ -142,7 +147,7 @@ export function AccessReviewPage({
 							)
 							.map((r) => (
 								<Row key={r.id} title={r.name}>
-									<Badge>Не назначена</Badge>
+									<Badge>{t("Не назначена")}</Badge>
 								</Row>
 							))}
 					</Panel>
@@ -154,9 +159,9 @@ export function ProjectsPage() {
 	const projects = useProjectCatalog();
 	if (!projects.data?.length) return null;
 	return (
-		<Panel title="Проекты справочника">
+		<Panel title={t("Проекты справочника")}>
 			<p className="ops-note">
-				Единый каталог проектов для почт, бонусов и AI-инструкций.
+				{t("Единый каталог проектов для почт, бонусов и AI-инструкций.")}
 			</p>
 			<QueryState query={projects} />
 			{projects.data.map((p) => (
@@ -177,35 +182,39 @@ export function AIOverviewPage() {
 	return (
 		<div className="ops-stack">
 			{canReadAI && (
-				<Panel title="Среда выполнения AI">
+				<Panel title={t("Среда выполнения AI")}>
 					<>
 						<QueryState query={ai} />
 						{ai.data?.configured && (
 							<Row title={ai.data.provider} detail={ai.data.model}>
-								<Badge>Настроен</Badge>
+								<Badge>{t("Настроен")}</Badge>
 							</Row>
 						)}
 					</>
 				</Panel>
 			)}
 			{canReadQuality && (
-				<Panel title="Сигналы качества">
+				<Panel title={t("Сигналы качества")}>
 					<>
 						<QueryState query={runtime} />
 						{runtime.data && (
 							<>
 								<Row
-									title="Оценки ответов"
-									detail="Последние 100 записей; не доля принятых или отправленных ответов."
+									title={t("Оценки ответов")}
+									detail={t(
+										"Последние 100 записей; не доля принятых или отправленных ответов.",
+									)}
 								>
 									<Badge>
 										{feedback.filter((f) => f.rating === "positive").length}{" "}
-										полезных / {feedback.length} оценок
+										{t("полезных /")} {feedback.length} {t("оценок")}
 									</Badge>
 								</Row>
 								<Row
-									title="Опубликованные записи"
-									detail="Количество записей с опубликованной версией; это не размер векторного индекса."
+									title={t("Опубликованные записи")}
+									detail={t(
+										"Количество записей с опубликованной версией; это не размер векторного индекса.",
+									)}
 								>
 									<Badge>
 										{
@@ -228,10 +237,10 @@ export function ModelsPage() {
 	const access = useAuthStore((s) => s.session?.user.access);
 	if (!can(access, "tools")) return null;
 	return (
-		<Panel title="Модели и маршрутизация задач">
+		<Panel title={t("Модели и маршрутизация задач")}>
 			<QueryState query={ai} />
 			{ai.data?.configured && (
-				<Row title="Основная модель" detail={ai.data.provider}>
+				<Row title={t("Основная модель")} detail={ai.data.provider}>
 					<Badge>{ai.data.model}</Badge>
 				</Row>
 			)}
@@ -262,51 +271,53 @@ export function DashboardPage({
 			{accounts.data && (
 				<div className="ops-metrics">
 					{[
-						["Аккаунты", accounts.data.total],
+						[t("Аккаунты"), accounts.data.total],
 						[
-							"Активные в выборке",
+							t("Активные в выборке"),
 							rows.filter((u) => u.status === "active").length,
 						],
 					].map(([label, value]) => (
 						<div key={label}>
 							<span>{label}</span>
 							<strong>{value}</strong>
-							<small>{`${rows.length} загружено`}</small>
+							<small>{t("{length} загружено", { length: rows.length })}</small>
 						</div>
 					))}
 				</div>
 			)}
 			<div className="ops-two-col">
-				<Panel title="Требует внимания">
+				<Panel title={t("Требует внимания")}>
 					{rows
 						.filter((u) => u.status === "pending" || !u.roles.length)
 						.map((u) => (
 							<Row
 								key={u.id}
 								title={u.display_name || u.email}
-								detail="Требуется проверка доступа"
+								detail={t("Требуется проверка доступа")}
 							>
 								<button
 									className="ui-button"
 									type="button"
 									onClick={() => onUser(u)}
 								>
-									Открыть
+									{t("Открыть")}
 								</button>
 							</Row>
 						))}
 					{accounts.data &&
 						!rows.some((u) => u.status === "pending" || !u.roles.length) && (
-							<Unavailable message="В загруженной выборке нет запросов доступа." />
+							<Unavailable
+								message={t("В загруженной выборке нет запросов доступа.")}
+							/>
 						)}
 					{canAccessPage(user?.access, "/admin", "access") && (
-						<Row title="Проверка привилегий">
+						<Row title={t("Проверка привилегий")}>
 							<button
 								className="ui-button"
 								type="button"
 								onClick={() => onSection("access")}
 							>
-								Роли и доступы
+								{t("Роли и доступы")}
 							</button>
 						</Row>
 					)}

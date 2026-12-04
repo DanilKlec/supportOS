@@ -6,6 +6,7 @@ import {
 	type BindEmployee,
 	sharedBindsService,
 } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { employeeInitials, employeeName } from "./employee-library";
 
@@ -38,13 +39,13 @@ export function EmployeePicker({
 		).values(),
 	];
 	return (
-		<section className="employee-picker" aria-label="Выбор сотрудника">
+		<section className="employee-picker" aria-label={t("Выбор сотрудника")}>
 			<div className="employee-picker-heading">
 				<div>
 					<Users size={20} />
 					<div>
-						<h2>Выберите сотрудника</h2>
-						<p>Откройте его папки, готовые ответы и личные версии.</p>
+						<h2>{t("Выберите сотрудника")}</h2>
+						<p>{t("Откройте его папки, готовые ответы и личные версии.")}</p>
 					</div>
 				</div>
 				<small>{query.data?.pages[0]?.total ?? ""}</small>
@@ -52,15 +53,15 @@ export function EmployeePicker({
 			<div className="library-search employee-search">
 				<Search size={15} />
 				<input
-					aria-label="Поиск сотрудника"
-					placeholder="Имя или корпоративная почта…"
+					aria-label={t("Поиск сотрудника")}
+					placeholder={t("Имя или корпоративная почта…")}
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
 				/>
 				{search && (
 					<button
 						type="button"
-						aria-label="Очистить поиск сотрудников"
+						aria-label={t("Очистить поиск сотрудников")}
 						onClick={() => setSearch("")}
 					>
 						×
@@ -69,13 +70,13 @@ export function EmployeePicker({
 			</div>
 			{query.error && (
 				<ErrorState
-					title="Не удалось загрузить сотрудников."
+					title={t("Не удалось загрузить сотрудников.")}
 					onRetry={() => void query.refetch()}
 					retrying={query.isFetching}
 				/>
 			)}
 			{query.isPending ? (
-				<LoadingState message="Загружаем сотрудников…" />
+				<LoadingState message={t("Загружаем сотрудников…")} />
 			) : (
 				<div className="employee-picker-grid">
 					{employees.map((employee) => (
@@ -83,7 +84,9 @@ export function EmployeePicker({
 							type="button"
 							key={employee.id}
 							className="employee-card"
-							aria-label={`Открыть бинды: ${employeeName(employee)}`}
+							aria-label={t("Открыть бинды: {employeeName}", {
+								employeeName: employeeName(employee),
+							})}
 							aria-pressed={selectedId === employee.id}
 							onClick={() => onSelect(employee)}
 						>
@@ -101,8 +104,8 @@ export function EmployeePicker({
 			)}
 			{!query.isPending && !query.error && employees.length === 0 && (
 				<EmptyState
-					title="Сотрудники не найдены"
-					description="Попробуйте другое имя или почту."
+					title={t("Сотрудники не найдены")}
+					description={t("Попробуйте другое имя или почту.")}
 				/>
 			)}
 			{query.hasNextPage && (
@@ -111,7 +114,7 @@ export function EmployeePicker({
 					loading={query.isFetchingNextPage}
 					onClick={() => void query.fetchNextPage()}
 				>
-					Показать ещё сотрудников
+					{t("Показать ещё сотрудников")}
 				</Button>
 			)}
 		</section>

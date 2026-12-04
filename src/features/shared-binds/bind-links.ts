@@ -1,4 +1,5 @@
 import type { Bind } from "@/entities/bind";
+import { t } from "@/shared/i18n";
 export type BindLinks = Record<string, string | null>;
 // Explicit links survive renamed slugs and temporarily missing records.
 export function reconcileBindLinks(
@@ -58,7 +59,9 @@ export function setBindLink(
 		)
 	)
 		throw new Error(
-			"Этот личный бинд уже связан с другим общим биндом. Сначала разорвите прежнюю связь.",
+			t(
+				"Этот личный бинд уже связан с другим общим биндом. Сначала разорвите прежнюю связь.",
+			),
 		);
 	return { ...links, [source]: local };
 }

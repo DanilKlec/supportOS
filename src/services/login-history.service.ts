@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { authenticatedFetch } from "./authenticated-fetch";
 
 export type LoginEventType =
@@ -21,7 +22,7 @@ export interface LoginHistoryPage {
 	nextCursor: string | null;
 }
 const unavailable = () =>
-	new Error("Не удалось загрузить историю входов. Повторите попытку.");
+	new Error(t("Не удалось загрузить историю входов. Повторите попытку."));
 
 export async function loadLoginHistory(
 	target?: string,
@@ -40,9 +41,9 @@ export async function loadLoginHistory(
 	});
 	if (!response.ok)
 		throw response.status === 401
-			? new Error("Сессия недействительна. Войдите снова.")
+			? new Error(t("Сессия недействительна. Войдите снова."))
 			: response.status === 403
-				? new Error("Нет доступа к истории входов.")
+				? new Error(t("Нет доступа к истории входов."))
 				: unavailable();
 	const data = await response.json().catch(() => {
 		throw unavailable();

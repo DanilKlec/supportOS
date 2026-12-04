@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { t } from "@/shared/i18n";
 import { authenticatedFetch } from "./authenticated-fetch";
 import type { KnowledgeDatabase } from "./knowledge/knowledge-import-export";
 import type { BindBranches } from "./shared-binds.service";
@@ -21,7 +22,7 @@ export async function readBindWorkspace(
 	signal?: AbortSignal,
 ): Promise<BindWorkspace> {
 	if (supabaseService.getSession()?.user.id !== actor)
-		throw new Error("Аккаунт изменился");
+		throw new Error(t("Аккаунт изменился"));
 	const keys = [
 		["shared-binds", actor],
 		["personal-binds", actor, actor],
@@ -41,11 +42,11 @@ export async function readBindWorkspace(
 	const data = await response.json();
 	if (!response.ok)
 		throw Object.assign(
-			new Error(data.error ?? "Не удалось загрузить базу биндов"),
+			new Error(data.error ?? t("Не удалось загрузить базу биндов")),
 			{ status: response.status },
 		);
 	if (supabaseService.getSession()?.user.id !== actor)
-		throw new Error("Аккаунт изменился");
+		throw new Error(t("Аккаунт изменился"));
 	signal?.throwIfAborted();
 	if (
 		!Array.isArray(data.categories) ||
@@ -55,7 +56,7 @@ export async function readBindWorkspace(
 		!Array.isArray(data.branches.incoming) ||
 		!Array.isArray(data.branches.outgoing)
 	)
-		throw new Error("Сервер не подтвердил загрузку базы биндов");
+		throw new Error(t("Сервер не подтвердил загрузку базы биндов"));
 	const workspace = data as BindWorkspace;
 	const values = [
 		workspace.binds.filter((bind) => bind.ownerId === null),

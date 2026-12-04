@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 
 interface ShareRecipientsResponse {
@@ -40,7 +41,7 @@ export function ShareRecipientPicker({
 			if (!response.ok)
 				throw new Error(
 					(data as { error?: string }).error ??
-						"Не удалось загрузить сотрудников",
+						t("Не удалось загрузить сотрудников"),
 				);
 			return data as ShareRecipientsResponse;
 		},
@@ -51,7 +52,7 @@ export function ShareRecipientPicker({
 	return (
 		<div className="w-full space-y-2">
 			<label className="ui-field text-sm">
-				Поиск по имени или email
+				{t("Поиск по имени или email")}
 				<input
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
@@ -59,13 +60,13 @@ export function ShareRecipientPicker({
 				/>
 			</label>
 			{accounts.isFetching && (
-				<output className="block">Загрузка сотрудников…</output>
+				<output className="block">{t("Загрузка сотрудников…")}</output>
 			)}
 			{accounts.error && (
 				<p role="alert">
 					{accounts.error.message}{" "}
 					<button type="button" onClick={() => void accounts.refetch()}>
-						Повторить
+						{t("Повторить")}
 					</button>
 				</p>
 			)}
@@ -87,14 +88,14 @@ export function ShareRecipientPicker({
 								{account.display_name || account.email}
 							</span>
 							<span className="text-xs text-muted">
-								{shared ? "Уже имеет доступ" : account.email}
+								{shared ? t("Уже имеет доступ") : account.email}
 							</span>
 						</button>
 					);
 				})}
 			</div>
 			{users && !users.length && !accounts.isFetching && !accounts.error && (
-				<p className="text-sm text-muted">Сотрудники не найдены.</p>
+				<p className="text-sm text-muted">{t("Сотрудники не найдены.")}</p>
 			)}
 			<div className="ui-actions items-center flex gap-3">
 				<button
@@ -102,15 +103,17 @@ export function ShareRecipientPicker({
 					disabled={page === 1 || accounts.isFetching}
 					onClick={() => setPage(page - 1)}
 				>
-					Назад
+					{t("Назад")}
 				</button>
-				<span>Страница {page}</span>
+				<span>
+					{t("Страница")} {page}
+				</span>
 				<button
 					type="button"
 					disabled={!accounts.data?.hasMore || accounts.isFetching}
 					onClick={() => setPage(page + 1)}
 				>
-					Далее
+					{t("Далее")}
 				</button>
 			</div>
 		</div>

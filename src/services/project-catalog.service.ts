@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 
 export type ProjectCatalogEntry = {
@@ -16,7 +17,7 @@ export async function getProjectCatalog(): Promise<ProjectCatalogEntry[]> {
 	const response = await authenticatedFetch("/api/projects");
 	const body = await response.json();
 	if (!response.ok)
-		throw new Error(body.error ?? "Не удалось загрузить проекты");
+		throw new Error(body.error ?? t("Не удалось загрузить проекты"));
 	return Array.isArray(body.projects) ? body.projects : [];
 }
 

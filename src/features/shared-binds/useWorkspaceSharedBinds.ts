@@ -9,6 +9,7 @@ import {
 	type BindBranches,
 	sharedBindsService,
 } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { EMPTY_BIND_LINKS, useBindLinksStore } from "@/store/bind-links.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
@@ -21,7 +22,7 @@ export function useWorkspaceSharedBinds({ enabled = true, poll = false } = {}) {
 	const workspace = useQuery({
 		queryKey: bindWorkspaceKey(user?.id),
 		queryFn: ({ signal }) => {
-			if (!user) throw new Error("Войдите с личным аккаунтом");
+			if (!user) throw new Error(t("Войдите с личным аккаунтом"));
 			return readBindWorkspace(client, user.id, signal);
 		},
 		enabled: enabled && can(user?.access, "binds.read"),
@@ -96,10 +97,11 @@ export function resolveBranch(
 	);
 	if (received)
 		return { branch: choice, bind: received.bind, label: received.sender };
-	if (choice === "main") return { branch: "main", bind: base, label: "Общая" };
+	if (choice === "main")
+		return { branch: "main", bind: base, label: t("Общая") };
 	return {
 		branch: "mine",
 		bind: own ?? base,
-		label: own ? "Моя" : "Моя · из основной",
+		label: own ? t("Моя") : t("Моя · из основной"),
 	};
 }
