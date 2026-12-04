@@ -5,7 +5,7 @@ import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useTranslatorStore } from "@/store/translator.store";
-import { can } from "../../../shared/access.js";
+import { aiInterfaceEnabled, can } from "../../../shared/access.js";
 import { AISettingsPage } from "./AISettingsPage";
 export function IntegrationsPanel() {
 	const hash = useRouterState({ select: (s) => s.location.hash });
@@ -14,7 +14,7 @@ export function IntegrationsPanel() {
 	const provider = useTranslatorStore((s) => s.provider);
 	const ai = useQuery({
 		queryKey: ["admin-overview-ai", user?.id],
-		enabled: can(user?.access, "technical"),
+		enabled: aiInterfaceEnabled() && can(user?.access, "technical"),
 		queryFn: async () => {
 			const r = await authenticatedFetch("/api/ai/status");
 			const d = await r.json();
@@ -23,7 +23,11 @@ export function IntegrationsPanel() {
 		},
 	});
 	if (!can(user?.access, "technical")) return null;
-	if (hash === "integrations-ai" || hash === "integrations-translator")
+	const showAI = aiInterfaceEnabled();
+	if (
+		showAI &&
+		(hash === "integrations-ai" || hash === "integrations-translator")
+	)
 		return (
 			<div className="space-y-4">
 				<Link className="space-tab" to="/admin" hash="integrations-settings">
@@ -38,49 +42,53 @@ export function IntegrationsPanel() {
 		);
 	return (
 		<div className="divide-y divide-border">
-			<section className="py-4">
-				<h3 className="font-semibold">AI</h3>
-				{can(user?.access, "technical") ? (
-					<>
-						<p className="text-sm text-muted">
-							{ai.isPending
-								? t("Проверяем…")
-								: ai.error
-									? t("Проверка недоступна")
-									: ai.data?.configured
-										? t("Настроен")
-										: t("Не настроен")}{" "}
-							{ai.data?.provider}
-						</p>
-						{ai.error && (
-							<button type="button" onClick={() => void ai.refetch()}>
-								{t("Повторить")}
-							</button>
+			{showAI && (
+				<>
+					<section className="py-4">
+						<h3 className="font-semibold">AI</h3>
+						{can(user?.access, "technical") ? (
+							<>
+								<p className="text-sm text-muted">
+									{ai.isPending
+										? t("Проверяем…")
+										: ai.error
+											? t("Проверка недоступна")
+											: ai.data?.configured
+												? t("Настроен")
+												: t("Не настроен")}{" "}
+									{ai.data?.provider}
+								</p>
+								{ai.error && (
+									<button type="button" onClick={() => void ai.refetch()}>
+										{t("Повторить")}
+									</button>
+								)}
+								<Link className="space-tab" to="/admin" hash="integrations-ai">
+									{t("Настроить AI →")}
+								</Link>
+							</>
+						) : (
+							<p>{t("Настройки доступны администратору интеграций.")}</p>
 						)}
-						<Link className="space-tab" to="/admin" hash="integrations-ai">
-							{t("Настроить AI →")}
-						</Link>
-					</>
-				) : (
-					<p>{t("Настройки доступны администратору интеграций.")}</p>
-				)}
-			</section>
-			<section className="py-4">
-				<h3>{t("Переводчик")}</h3>
-				<p className="text-sm text-muted">
-					{t("Провайдер:")} {provider}
-					{t(". Доступность проверяется при переводе.")}
-				</p>
-				{can(user?.access, "technical") && (
-					<Link
-						className="space-tab"
-						to="/admin"
-						hash="integrations-translator"
-					>
-						{t("Настроить →")}
-					</Link>
-				)}
-			</section>
+					</section>
+					<section className="py-4">
+						<h3>{t("Переводчик")}</h3>
+						<p className="text-sm text-muted">
+							{t("Провайдер:")} {provider}
+							{t(". Доступность проверяется при переводе.")}
+						</p>
+						{can(user?.access, "technical") && (
+							<Link
+								className="space-tab"
+								to="/admin"
+								hash="integrations-translator"
+							>
+								{t("Настроить →")}
+							</Link>
+						)}
+					</section>
+				</>
+			)}
 			<section className="py-4">
 				<h3>Supabase</h3>
 				<p className="text-sm text-muted">

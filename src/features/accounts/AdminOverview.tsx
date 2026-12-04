@@ -4,7 +4,10 @@ import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { sharedBindsService } from "@/services/shared-binds.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
-import { can } from "../../../shared/access.js";
+import { aiInterfaceEnabled, can } from "../../../shared/access.js";
+
+const canReadAI = (access: unknown) =>
+	aiInterfaceEnabled() && can(access, "tools");
 export interface OverviewUser {
 	id: string;
 	email: string;
@@ -67,7 +70,7 @@ export function AdminOverview({
 	});
 	const ai = useQuery({
 		queryKey: ["admin-overview-ai", user?.id],
-		enabled: can(access, "tools"),
+		enabled: canReadAI(access),
 		queryFn: ({ signal }) =>
 			get<{ configured?: boolean; provider?: string }>(
 				"/api/ai/status",
@@ -94,7 +97,7 @@ export function AdminOverview({
 					onClick={() => {
 						void accounts.refetch();
 						if (can(access, "knowledge.write")) void proposals.refetch();
-						if (can(access, "tools")) void ai.refetch();
+						if (canReadAI(access)) void ai.refetch();
 					}}
 				>
 					{t("Обновить обзор")}
@@ -191,7 +194,7 @@ export function AdminOverview({
 			<section className="rounded-2xl border border-border p-4">
 				<h3 className="mb-3 font-semibold">{t("Интеграции")}</h3>
 				<div className="grid gap-3 sm:grid-cols-2">
-					{can(access, "tools") && (
+					{canReadAI(access) && (
 						<div className="rounded-xl bg-background p-4">
 							<h4 className="text-sm">{t("ИИ")}</h4>
 							<p className="mt-2 text-xs text-muted">

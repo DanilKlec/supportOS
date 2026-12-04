@@ -16,13 +16,18 @@ import {
 import { useProjectCatalog } from "@/services/project-catalog.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
-import { can, canAccessPage, canTrain } from "../../../../shared/access.js";
+import {
+	aiInterfaceEnabled,
+	can,
+	canAccessPage,
+	canTrain,
+} from "../../../../shared/access.js";
 
 export function IntegrationsPage() {
 	const user = useAuthStore((s) => s.session?.user),
 		configured = useAuthStore((s) => s.configured);
 	const ai = useAIStatus();
-	const canReadAI = can(user?.access, "tools");
+	const canReadAI = aiInterfaceEnabled() && can(user?.access, "tools");
 	const canManageIntegrations = can(user?.access, "technical");
 	const showAI =
 		canReadAI &&
@@ -177,7 +182,7 @@ export function AIOverviewPage() {
 	const ai = useAIStatus(),
 		runtime = useAIRuntime();
 	const feedback = runtime.data?.document.feedback ?? [];
-	const canReadAI = can(user?.access, "tools");
+	const canReadAI = aiInterfaceEnabled() && can(user?.access, "tools");
 	const canReadQuality = canTrain(user?.access);
 	return (
 		<div className="ops-stack">

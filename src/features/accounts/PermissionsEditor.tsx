@@ -1,3 +1,4 @@
+import { aiInterfaceEnabled } from "../../../shared/access.js";
 import { t } from "@/shared/i18n";
 import type { Permission } from "./account-types";
 
@@ -10,12 +11,8 @@ export const permissionGroupLabels: Record<string, string> = {
 };
 
 export const permissionGroup = (id: string) => {
-	if (
-		id.startsWith("ai.") ||
-		id === "tools" ||
-		id === "translator.use" ||
-		id === "composer.use"
-	)
+	if (id === "tools") return aiInterfaceEnabled() ? "AI" : "Knowledge";
+	if (id.startsWith("ai.") || id === "translator.use" || id === "composer.use")
 		return "AI";
 	if (id === "knowledge.write" || id === "binds.manage") return "QC";
 	if (id.startsWith("monitor.")) return "Team";

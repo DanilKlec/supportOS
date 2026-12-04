@@ -4,7 +4,24 @@ export function normalizeRole(value) {
  const role=typeof value==='string'?value.toLowerCase():'';
  return roles.includes(role)?role:({user:'support',supervisor:'shift'}[role] ?? 'pending');
 }
+// The AI interface can be switched off in the browser without touching roles,
+// stored permissions or the server: hidden permissions and pages read as denied.
+// The server never calls setAIInterface, so its checks are unchanged.
+let aiInterface=true;
+export function setAIInterface(enabled) { aiInterface=Boolean(enabled); }
+export function aiInterfaceEnabled() { return aiInterface; }
+export function isAIPermission(permission) { return typeof permission==='string'&&(permission.startsWith('ai.')||permission==='composer.use'||permission==='translator.use'); }
+const aiAdminSections=new Set(['ai','knowledge','rules','projects','glossary','playground','tests','feedback','models','learning','usage','logs','integrations-ai','integrations-translator']);
+const aiQcSections=new Set(['knowledge','rules','glossary','playground','tests','instructions']);
+export function isAIPage(path, hash='') {
+ path=path.replace(/\/+$/,'')||'/';hash=hash.replace(/^#/,'');
+ if(path==='/admin')return aiAdminSections.has(hash);
+ if(path==='/qc')return aiQcSections.has(hash);
+ if(['/assistant','/translator','/settings/ai','/settings/translator'].includes(path)||path.startsWith('/ai/'))return true;
+ return ['/','/binds'].includes(path)&&hash.startsWith('composer');
+}
 export function can(access, permission) {
+ if(!aiInterface&&isAIPermission(permission))return false;
  return access?.status==='active' && Array.isArray(access.permissions) && access.permissions.includes(permission);
 }
 export function canTrain(access) { return ['ai.train','ai.rules','ai.playground','ai.tests','ai.publish'].some(permission=>can(access,permission)); }
@@ -39,6 +56,7 @@ export function routePermission(path, hash='') {
 }
 // UI and direct-link gates share the same effective-permission checks.
 export function canAccessPage(access, path, hash='') {
+ if(!aiInterface&&isAIPage(path,hash))return false;
  path=path.replace(/\/+$/,'')||'/';hash=hash.replace(/^#/,'');if(path==='/qc'||path==='/admin'&&hash.startsWith('mailboxes?'))hash=hash.split('?')[0];
  if(path==='/qc') {
  const leaves=['overview','inbox','binds','history'];
