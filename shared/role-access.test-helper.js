@@ -1,5 +1,5 @@
 // Test helper: the permissions a pre-split access object has after the
-// 20261204220000_granular_permissions migration, derived from its stored
+// 20261204222228_granular_permissions migration, derived from its stored
 // permissions and role ids exactly as the migration grants them.
 export function migratedPermissions(permissions = [], roles = []) {
 	const has = new Set(permissions);
