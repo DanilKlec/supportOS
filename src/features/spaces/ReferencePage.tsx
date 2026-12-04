@@ -1,4 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
+import { Settings2 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { LoadingState } from "@/components/ui";
 import { useAuthStore } from "@/store/auth.store";
@@ -39,16 +40,23 @@ export function ReferencePage() {
 				? BonusToolsPage
 				: DepositBonusesPage;
 	return (
-		<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-hidden">
-			{canManage && (
-				<div className="ops-panel-actions shrink-0">
-					<a className="ui-button ui-button--secondary" href={managementHref}>
-						Управлять
-					</a>
-				</div>
-			)}
+		<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 			<Suspense fallback={<LoadingState message="Загружаем материалы…" />}>
-				<Page key={`${pathname}-${calculator}`} management={false} />
+				<Page
+					key={`${pathname}-${calculator}`}
+					management={false}
+					headerAction={
+						canManage ? (
+							<a
+								className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border bg-surface font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
+								href={managementHref}
+							>
+								<Settings2 size={16} />
+								Управлять
+							</a>
+						) : undefined
+					}
+				/>
 			</Suspense>
 		</div>
 	);

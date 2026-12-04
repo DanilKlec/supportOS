@@ -8,7 +8,13 @@ import {
 	Settings2,
 	Upload,
 } from "lucide-react";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import {
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
 import type { BonusProject, DepositBonus } from "@/entities/bonus";
 import {
@@ -59,8 +65,10 @@ import { useBonusToolsData } from "./useBonusToolsData";
 
 export function DepositBonusesPage({
 	management = false,
+	headerAction,
 }: {
 	management?: boolean;
+	headerAction?: ReactNode;
 } = {}) {
 	const { showToast } = useToast();
 	const bonusDataProjects = useBonusStore((state) => state.projects);
@@ -985,6 +993,7 @@ export function DepositBonusesPage({
 								Скопировать пакет
 							</button>
 						)}
+						{headerAction}
 					</div>
 				</div>
 

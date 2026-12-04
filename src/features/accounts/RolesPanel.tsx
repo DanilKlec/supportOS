@@ -76,6 +76,7 @@ export function RolesPanel({
 														<td
 															key={r.id}
 															className="p-2"
+															data-label={r.name}
 															aria-label={`${r.name}: ${p.name}`}
 														>
 															{r.permissions.includes(p.id) ? "✓" : "—"}

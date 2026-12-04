@@ -12,18 +12,45 @@ vi.mock("@tanstack/react-router", () => ({
 	}) => select({ location }),
 }));
 vi.mock("@/features/bonuses/DepositBonusesPage", () => ({
-	DepositBonusesPage: ({ management }: { management: boolean }) => (
-		<div>bonus:{String(management)}</div>
+	DepositBonusesPage: ({
+		management,
+		headerAction,
+	}: {
+		management: boolean;
+		headerAction?: React.ReactNode;
+	}) => (
+		<div>
+			<span>bonus:{String(management)}</span>
+			{headerAction}
+		</div>
 	),
 }));
 vi.mock("@/features/bonuses/BonusToolsPage", () => ({
-	BonusToolsPage: ({ management }: { management: boolean }) => (
-		<div>calculator:{String(management)}</div>
+	BonusToolsPage: ({
+		management,
+		headerAction,
+	}: {
+		management: boolean;
+		headerAction?: React.ReactNode;
+	}) => (
+		<div>
+			<span>calculator:{String(management)}</span>
+			{headerAction}
+		</div>
 	),
 }));
 vi.mock("@/features/project-emails/ProjectEmailsPage", () => ({
-	ProjectEmailsPage: ({ management }: { management: boolean }) => (
-		<div>emails:{String(management)}</div>
+	ProjectEmailsPage: ({
+		management,
+		headerAction,
+	}: {
+		management: boolean;
+		headerAction?: React.ReactNode;
+	}) => (
+		<div>
+			<span>emails:{String(management)}</span>
+			{headerAction}
+		</div>
 	),
 }));
 

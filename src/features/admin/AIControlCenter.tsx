@@ -283,14 +283,6 @@ export function AIControlCenter({
 	};
 	return (
 		<div className="space-y-4">
-			<header>
-				<h2 className="text-xl font-semibold">
-					{sectionDescriptions[section].title}
-				</h2>
-				<p className="mt-2 text-sm text-muted">
-					{sectionDescriptions[section].description}
-				</p>
-			</header>
 			<AIWorkflowGuide
 				available={(Object.keys(sectionDescriptions) as AISection[]).filter(
 					(id) => canAccessPage(user?.access, "/admin", id),
