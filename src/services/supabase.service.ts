@@ -205,6 +205,15 @@ class SupabaseService {
 		if (data.session) await this.refreshIdentity();
 		return this.getSession();
 	}
+	async resendSignupConfirmation(email: string) {
+		if (!supabase) throw new Error("Вход ещё не настроен");
+		const { error } = await supabase.auth.resend({
+			type: "signup",
+			email: loginEmail(email),
+			options: { emailRedirectTo: `${window.location.origin}/login` },
+		});
+		if (error) throw error;
+	}
 	async signInWithGoogle(redirect = "/") {
 		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		const target = new URL("/login", window.location.origin);
