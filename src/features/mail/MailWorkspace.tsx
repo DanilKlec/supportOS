@@ -36,10 +36,10 @@ import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
 import { MailQueue } from "./MailQueue";
-import { mailHotkey, runMailHotkey } from "./mail-hotkeys";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
 import { mailStatusLabels } from "./MailThreadOwner";
+import { mailHotkey, runMailHotkey } from "./mail-hotkeys";
 import {
 	applyLabelChanges,
 	categories,
@@ -87,7 +87,11 @@ export function MailWorkspace() {
 		refetchOnWindowFocus: true,
 	});
 	const mailboxes = list.data?.mailboxes ?? [];
-	const projects = useMailProjects(mailboxes);
+	const projects = useMailProjects(
+		mailboxes,
+		list.data?.departments,
+		list.data?.canManageFolders === true,
+	);
 	const project = projects.folders.find(({ id }) => id === projectId);
 	const projectScope =
 		project?.id ??
@@ -116,14 +120,16 @@ export function MailWorkspace() {
 		queryFn: ({ signal }) =>
 			mailService.folder(boxId, label, query, pageToken, signal),
 		enabled: Boolean(boxId),
-		staleTime: 25_000,
+		staleTime: 10_000,
 		gcTime: 45_000,
+		// Первая страница папки обновляется сама, как в открытом Gmail.
+		refetchInterval: !query && !pageToken ? 20_000 : false,
 	});
 	const stats = useQuery({
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),
 		enabled: Boolean(boxId && folder.isFetched),
-		refetchInterval: 120_000,
+		refetchInterval: 45_000,
 		staleTime: 30_000,
 		retry: false,
 	});
@@ -1001,7 +1007,7 @@ export function MailWorkspace() {
 					{!box && (
 						<div className="mail-empty mail-empty-project">
 							<Inbox size={26} aria-hidden="true" />
-							<h2>В папке нет доступных ящиков</h2>
+							<h2>В отделе нет доступных ящиков</h2>
 							<button
 								type="button"
 								className="mail-button"

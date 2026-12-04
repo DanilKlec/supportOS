@@ -6,9 +6,10 @@ import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
 import { chatContact, threadAddresses } from './player.js';
+import { changeMailDepartment, mailDepartments } from './departments.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
-const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at';
+const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
 const decoratedMailboxFields = `${mailboxFields},icon`;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -62,9 +63,16 @@ function safeId(raw) {
 const safeAttachmentId = (raw) => typeof raw === 'string' && /^inline-\d+(?:\.\d+){0,16}$/.test(raw) ? raw : safeId(raw);
 
 async function collect(items, worker, concurrency = 6) {
-	const results = [];
-	for (let offset = 0; offset < items.length; offset += concurrency)
-		results.push(...await Promise.all(items.slice(offset, offset + concurrency).map(worker)));
+	// Пул воркеров: медленный ящик не задерживает остальные (важно при 100+ ящиках).
+	const results = new Array(items.length);
+	let next = 0;
+	const run = async () => {
+		while (next < items.length) {
+			const index = next++;
+			results[index] = await worker(items[index], index);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, run));
 	return results;
 }
 
@@ -145,6 +153,23 @@ async function addStaffSenders(env, boxId, messages) {
 	}
 }
 
+async function threadRow(g, item, label) {
+	try {
+		const filter = encodeURIComponent('id,messages(id,threadId,labelIds,snippet,internalDate,payload(headers))');
+		const thread = await g(`/threads/${safeId(item.id)}?format=metadata&fields=${filter}`);
+		const messages = thread.messages ?? [];
+		const message = label === 'SENT'
+			? messages.findLast(({ labelIds }) => labelIds?.includes('SENT'))
+			: messages.at(-1);
+		return message ? {
+			...mailMetadata(message), count: messages.length,
+			customerLast: label !== 'SENT' && !message.labelIds?.some((id) => id === 'SENT' || id === 'DRAFT'),
+			snippet: label === 'SENT' ? message.snippet ?? '' : item.snippet ?? message.snippet ?? '',
+			threadLabels: [...new Set(messages.flatMap(({ labelIds }) => labelIds ?? []))],
+		} : null;
+	} catch (error) { if (error.status === 404) return null; throw error; }
+}
+
 async function folder(env, boxId, g, url, withStates = true) {
 	const label = url.searchParams.get('label') ?? 'INBOX';
 	const search = (url.searchParams.get('q') ?? '').trim();
@@ -173,21 +198,7 @@ async function folder(env, boxId, g, url, withStates = true) {
 	if (label === 'TRASH' || label === 'SPAM') params.set('includeSpamTrash', 'true');
 	params.set('fields', 'threads(id,snippet),nextPageToken');
 	const result = await g(`/threads?${params}`);
-	const rows = await collect(result.threads ?? [], async (item) => {
-		try {
-			const filter = encodeURIComponent('id,messages(id,threadId,labelIds,snippet,internalDate,payload(headers))');
-			const thread = await g(`/threads/${safeId(item.id)}?format=metadata&fields=${filter}`);
-			const messages = thread.messages ?? [];
-			const message = label === 'SENT'
-				? messages.findLast(({ labelIds }) => labelIds?.includes('SENT'))
-				: messages.at(-1);
-			return message ? {
-				...mailMetadata(message), count: messages.length,
-				snippet: label === 'SENT' ? message.snippet ?? '' : item.snippet ?? message.snippet ?? '',
-				threadLabels: [...new Set(messages.flatMap(({ labelIds }) => labelIds ?? []))],
-			} : null;
-		} catch (error) { if (error.status === 404) return null; throw error; }
-	});
+	const rows = await collect(result.threads ?? [], (item) => threadRow(g, item, label));
 	const senders = await addStaffSenders(env, boxId, rows.filter(Boolean));
 	const messages = withStates ? await addThreadStates(env, boxId, senders) : senders;
 	return { rows: messages.map(({ threadLabels, ...row }) => ({ ...row, labels: threadLabels })), next: result.nextPageToken ?? null };
@@ -203,7 +214,7 @@ function folderPage(env, cfg, box, url) {
 	safeId(label);
 	let mailbox = folderPages.get(box.id);
 	if (mailbox?.version !== box.encrypted_token) {
-		if (!mailbox && folderPages.size >= 200) folderPages.delete(folderPages.keys().next().value);
+		if (!mailbox && folderPages.size >= 600) folderPages.delete(folderPages.keys().next().value);
 		mailbox = { version: box.encrypted_token, pages: new Map() };
 		folderPages.set(box.id, mailbox);
 	}
@@ -223,25 +234,37 @@ function folderPage(env, cfg, box, url) {
 	return entry.promise;
 }
 
-// Inbox page of one mailbox for the shared queue. One cheap probe per poll:
-// the page is read again only when the newest inbox message changed.
+// Inbox of one mailbox for the shared queue. One cheap probe per poll; when the
+// newest inbox message changed, the thread list is read again, but only threads
+// whose historyId changed are fetched (so a deep queue stays cheap).
+const queueDepth = 60;
 async function queueRows(env, cfg, box) {
 	const recent = queuePages.get(box.id);
-	// Many agents poll the same mailboxes: one probe per mailbox every 15 seconds is enough for all of them.
-	if (recent?.version === box.encrypted_token && Date.now() - recent.probedAt < 15_000) return recent.rows;
+	// Many agents poll the same mailboxes: one probe per mailbox every 10 seconds is enough for all of them.
+	if (recent?.version === box.encrypted_token && Date.now() - recent.probedAt < 10_000) return recent.rows;
 	const token = await mailboxAccessToken(env, cfg, box);
 	const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
 	const probe = await g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id)');
 	const latest = probe.messages?.[0]?.id ?? '';
 	const cached = queuePages.get(box.id);
-	if (cached?.version === box.encrypted_token && cached.latest === latest && Date.now() - cached.at < 120_000) {
+	const sameVersion = cached?.version === box.encrypted_token;
+	if (sameVersion && cached.latest === latest && Date.now() - cached.at < 45_000) {
 		cached.probedAt = Date.now();
 		return cached.rows;
 	}
-	const { rows } = await folder(env, box.id, g, new URL('http://localhost/?label=INBOX'), false);
-	const page = rows.filter((row) => !row.draftId).map((row) => ({ ...row, boxId: box.id }));
-	if (!cached && queuePages.size >= 300) queuePages.delete(queuePages.keys().next().value);
-	queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, at: Date.now(), probedAt: Date.now() });
+	const known = sameVersion ? cached.threads : new Map();
+	const list = await g(`/threads?labelIds=INBOX&maxResults=${queueDepth}&fields=${encodeURIComponent('threads(id,snippet,historyId)')}`);
+	const threads = new Map();
+	const rows = await collect(list.threads ?? [], async (item) => {
+		const hit = known.get(item.id);
+		const row = hit && item.historyId && hit.historyId === item.historyId ? hit.row : await threadRow(g, item, 'INBOX');
+		if (row) threads.set(item.id, { historyId: item.historyId, row });
+		return row;
+	}, 8);
+	const senders = await addStaffSenders(env, box.id, rows.filter(Boolean));
+	const page = senders.map(({ threadLabels, ...row }) => ({ ...row, labels: threadLabels, boxId: box.id }));
+	if (!cached && queuePages.size >= 1000) queuePages.delete(queuePages.keys().next().value);
+	queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, threads, at: Date.now(), probedAt: Date.now() });
 	return page;
 }
 
@@ -306,7 +329,7 @@ function unreadSnapshot(env, cfg, mailbox) {
 			return { id: mailbox.id, unread: null, reconnect };
 		}
 	});
-	if (!cached && statsCache.size >= 200) {
+	if (!cached && statsCache.size >= 1000) {
 		for (const [id, value] of statsCache) {
 			if (value.expires === Infinity) continue;
 			statsCache.delete(id);
@@ -331,9 +354,9 @@ async function getAttachment(g, mid, id) {
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);
 const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
-const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color']);
+const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 export default async function handler(req, res) {
 	res.setHeader('Cache-Control', 'private, no-store');
@@ -359,7 +382,11 @@ export default async function handler(req, res) {
 		const env = config();
 		currentEnv = env;
 		const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});
-		if (action === 'list') return send(200, { configured: true, admin, canManageFolders, mailboxes: await accessMailboxes(env, user.id, admin) });
+		if (action === 'list') {
+			const mailboxes = await accessMailboxes(env, user.id, admin);
+			return send(200, { configured: true, admin, canManageFolders, mailboxes, departments: await mailDepartments(env, mailboxes, canManageFolders) });
+		}
+		if (action === 'department-save' || action === 'department-delete') return send(200, await changeMailDepartment(env, action, body));
 		if (action === 'oauth-start') {
 			const address = addressOf(body.address);
 			if (!validAddress(address)) throw mailError('Введите адрес Gmail или Google Workspace.');
@@ -410,7 +437,7 @@ export default async function handler(req, res) {
 			const filter = url.searchParams.get('filter') ?? 'attention';
 			if (!queueFilters.has(filter)) throw mailError('Неизвестный фильтр очереди.');
 			const wanted = new Set((url.searchParams.get('boxes') ?? '').split(',').filter(Boolean));
-			if (wanted.size > 150 || [...wanted].some((id) => !uuid.test(id))) throw mailError('Выберите до 150 ящиков.');
+			if (wanted.size > 300 || [...wanted].some((id) => !uuid.test(id))) throw mailError('Выберите до 300 ящиков.');
 			const boxes = (await accessMailboxes(env, user.id, admin, true)).filter(({ id }) => !wanted.size || wanted.has(id));
 			const failed = [];
 			const pages = await collect(boxes, async (mailbox) => {
@@ -422,11 +449,11 @@ export default async function handler(req, res) {
 					if (error.status !== 401 && error.status !== 403) console.error('Mail queue page failed', error.status ?? error.name);
 					return [];
 				}
-			}, 8);
+			}, 16);
 			const rows = (await addQueueStates(env, pages.flat()))
 				.filter((row) => queueMatches(row, filter, user.id))
 				.sort((a, b) => b.date - a.date)
-				.slice(0, 300);
+				.slice(0, 600);
 			return send(200, { rows, failed });
 		}
 		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'));

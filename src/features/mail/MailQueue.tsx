@@ -47,8 +47,11 @@ export function MailQueue({
 		queryKey: ["mail", "queue", ids.join(","), filter],
 		queryFn: ({ signal }) => mailService.queue(ids, filter, signal),
 		enabled: ids.length > 0,
-		refetchInterval: 45_000,
-		staleTime: 20_000,
+		// Близко к открытому Gmail: сервер сам проверяет ящики раз в 10 с и
+		// перечитывает только изменившиеся ветки.
+		refetchInterval: 15_000,
+		refetchIntervalInBackground: true,
+		staleTime: 10_000,
 	});
 	const byId = new Map(mailboxes.map((box) => [box.id, box]));
 	const rows = queue.data?.rows ?? [];
@@ -172,6 +175,11 @@ export function MailQueue({
 																? "Моё"
 																: row.state.assignee.name}
 														</span>
+													</span>
+												)}
+												{row.state?.reopened && (
+													<span className="mail-tag" data-status="reopened">
+														Клиент ответил
 													</span>
 												)}
 												{row.state && row.state.status !== "open" && (

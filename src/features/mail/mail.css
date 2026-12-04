@@ -1997,6 +1997,13 @@
 .mail-tag[data-status="closed"] {
 	--mail-tag-fg: var(--color-muted);
 }
+.mail-tag[data-status="reopened"] {
+	--mail-tag-bg: color-mix(in srgb, #e11d48 14%, transparent);
+	--mail-tag-fg: #b42345;
+}
+.dark .mail-tag[data-status="reopened"] {
+	--mail-tag-fg: #fda4af;
+}
 .mail-queue-nav {
 	margin-bottom: 0.35rem;
 	font-weight: 650;
@@ -2295,4 +2302,20 @@
 	.mail-player-toggle {
 		transition: none;
 	}
+}
+.mail-department-badge {
+	flex: none;
+	max-width: 10rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding: 0.1rem 0.5rem;
+	border-radius: 999px;
+	background: var(
+		--color-surface-muted,
+		color-mix(in srgb, currentColor 8%, transparent)
+	);
+	color: var(--color-muted, inherit);
+	font-size: 0.72rem;
+	font-weight: 600;
+	white-space: nowrap;
 }

@@ -39,7 +39,7 @@ export function MailProjectEditor({
 	const trimmedName = name.trim();
 	const comparableName = trimmedName.toLocaleLowerCase("ru");
 	const duplicate =
-		["без проекта", "все ящики"].includes(comparableName) ||
+		["без отдела", "все ящики"].includes(comparableName) ||
 		folders.some(
 			(item) =>
 				item.id !== folder?.id &&
@@ -70,14 +70,12 @@ export function MailProjectEditor({
 			<header className="mail-modal-heading">
 				<div className="mail-project-editor-title">
 					<Folder size={17} aria-hidden="true" />
-					<h2 id={title}>
-						{folder ? "Настроить папку проекта" : "Новая папка проекта"}
-					</h2>
+					<h2 id={title}>{folder ? "Настроить отдел" : "Новый отдел"}</h2>
 				</div>
 				<button
 					type="button"
 					className="mail-icon"
-					aria-label="Закрыть настройки папки"
+					aria-label="Закрыть настройки отдела"
 					onClick={onClose}
 				>
 					<X size={17} aria-hidden="true" />
@@ -98,7 +96,7 @@ export function MailProjectEditor({
 				}}
 			>
 				<label className="mail-field">
-					Название папки
+					Название отдела
 					<input
 						required
 						maxLength={44}
@@ -109,7 +107,7 @@ export function MailProjectEditor({
 				</label>
 				{duplicate && (
 					<p className="mail-error" role="alert">
-						Папка с таким названием уже есть.
+						Отдел с таким названием уже есть.
 					</p>
 				)}
 				<fieldset className="mail-project-colors">
@@ -150,7 +148,7 @@ export function MailProjectEditor({
 							<Search size={15} aria-hidden="true" />
 							<input
 								type="search"
-								aria-label="Найти ящик для папки"
+								aria-label="Найти ящик для отдела"
 								placeholder="Найти ящик"
 								value={query}
 								onChange={(event) => setQuery(event.target.value)}
@@ -195,7 +193,7 @@ export function MailProjectEditor({
 				</div>
 				{folder && confirmRemoval ? (
 					<div className="mail-notice">
-						<p>Ящики папки появятся в разделе «Без проекта».</p>
+						<p>Ящики отдела появятся в разделе «Без отдела».</p>
 						<div className="mail-template-actions">
 							<button
 								type="button"
@@ -209,7 +207,7 @@ export function MailProjectEditor({
 								className="mail-button mail-delete"
 								onClick={() => onRemove(folder.id)}
 							>
-								Удалить папку
+								Удалить отдел
 							</button>
 						</div>
 					</div>
@@ -222,7 +220,7 @@ export function MailProjectEditor({
 								onClick={() => setConfirmRemoval(true)}
 							>
 								<Trash2 size={16} aria-hidden="true" />
-								Удалить папку
+								Удалить отдел
 							</button>
 						)}
 						<button type="button" className="mail-button" onClick={onClose}>
@@ -234,7 +232,7 @@ export function MailProjectEditor({
 							data-primary="true"
 							disabled={!trimmedName || duplicate}
 						>
-							{folder ? "Сохранить" : "Создать папку"}
+							{folder ? "Сохранить" : "Создать отдел"}
 						</button>
 					</footer>
 				)}

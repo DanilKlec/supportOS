@@ -20,20 +20,34 @@ const view = (status, assigneeId, people) => ({
 	assignee: assigneeId ? { id: assigneeId, name: people.get(assigneeId) ?? 'Сотрудник' } : null,
 });
 
+/**
+ * A customer's message newer than the last status change brings a pending or
+ * closed thread back to work: it shows as open (assignee kept) until someone acts.
+ */
+export function withCustomerReply(state, row, updatedAt) {
+	if (state.status === 'open' || row?.customerLast !== true) return state;
+	const changed = Date.parse(updatedAt ?? '');
+	if (!Number.isFinite(changed) || !(Number(row.date) > changed)) return state;
+	return { ...state, status: 'open', reopened: true };
+}
+
 /** Adds `state` (status + assignee) to folder rows. A storage error leaves the rows as they are. */
 export async function addThreadStates(env, boxId, rows) {
 	const ids = [...new Set(rows.map((row) => row.threadId).filter((id) => typeof id === 'string' && threadId.test(id)))];
 	if (!ids.length) return rows;
 	try {
 		const query = new URLSearchParams({
-			select: 'gmail_thread_id,status,assignee_id', mailbox_id: `eq.${boxId}`, gmail_thread_id: `in.(${ids.join(',')})`,
+			select: 'gmail_thread_id,status,assignee_id,updated_at', mailbox_id: `eq.${boxId}`, gmail_thread_id: `in.(${ids.join(',')})`,
 		});
 		const found = await db(env, `${table}?${query}`);
 		const states = (Array.isArray(found) ? found : []).filter((row) => typeof row?.gmail_thread_id === 'string');
 		if (!states.length) return rows;
 		const people = await names(env, states.map((row) => row.assignee_id));
-		const byThread = new Map(states.map((row) => [row.gmail_thread_id, view(row.status, row.assignee_id, people)]));
-		return rows.map((row) => byThread.has(row.threadId) ? { ...row, state: byThread.get(row.threadId) } : row);
+		const byThread = new Map(states.map((row) => [row.gmail_thread_id, row]));
+		return rows.map((row) => {
+			const found = byThread.get(row.threadId);
+			return found ? { ...row, state: withCustomerReply(view(found.status, found.assignee_id, people), row, found.updated_at) } : row;
+		});
 	} catch (error) {
 		console.error('Mail thread state lookup failed', error.storageCode ?? error.name);
 		return rows;
@@ -48,7 +62,7 @@ export async function addQueueStates(env, rows) {
 	for (let offset = 0; offset < valid.length; offset += 120) {
 		const chunk = valid.slice(offset, offset + 120);
 		const query = new URLSearchParams({
-			select: 'mailbox_id,gmail_thread_id,status,assignee_id',
+			select: 'mailbox_id,gmail_thread_id,status,assignee_id,updated_at',
 			mailbox_id: `in.(${[...new Set(chunk.map((row) => row.boxId))].join(',')})`,
 			gmail_thread_id: `in.(${[...new Set(chunk.map((row) => row.threadId))].join(',')})`,
 		});
@@ -60,10 +74,10 @@ export async function addQueueStates(env, rows) {
 		return rows;
 	}
 	const people = await names(env, states.map((row) => row.assignee_id)).catch(() => new Map());
-	const byKey = new Map(states.map((row) => [`${row.mailbox_id}:${row.gmail_thread_id}`, view(row.status, row.assignee_id, people)]));
+	const byKey = new Map(states.map((row) => [`${row.mailbox_id}:${row.gmail_thread_id}`, row]));
 	return rows.map(({ state: _old, ...row }) => {
-		const state = byKey.get(`${row.boxId}:${row.threadId}`);
-		return state ? { ...row, state } : row;
+		const found = byKey.get(`${row.boxId}:${row.threadId}`);
+		return found ? { ...row, state: withCustomerReply(view(found.status, found.assignee_id, people), row, found.updated_at) } : row;
 	});
 }
 

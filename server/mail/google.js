@@ -90,7 +90,8 @@ export async function mailboxToken(cfg, mailbox, { fresh = false } = {}) {
 	record.promise = googleToken(cfg, { refresh_token: refresh, grant_type: 'refresh_token' })
 		.then(({ access_token, expires_in }) => { record.expires = Date.now() + Math.max(0, Number(expires_in) - 60) * 1000; return access_token; })
 		.catch((error) => { if (tokens.get(mailbox.id) === record) tokens.delete(mailbox.id); throw error; });
-	if (tokens.size >= 200) tokens.delete(tokens.keys().next().value);
+	// Room for every connected mailbox (110+ across departments) so tokens are not refreshed on each poll.
+	if (tokens.size >= 1000) tokens.delete(tokens.keys().next().value);
 	tokens.set(mailbox.id, record);
 	return record.promise;
 }

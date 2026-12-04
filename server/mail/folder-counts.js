@@ -17,7 +17,7 @@ async function countVirtualFolder(gmail, id) {
 export function folderCount(gmail, mailbox, id) {
 	let entry = counters.get(mailbox.id);
 	if (!entry || entry.version !== mailbox.encrypted_token) {
-		if (counters.size >= 200) counters.delete(counters.keys().next().value);
+		if (counters.size >= 1000) counters.delete(counters.keys().next().value);
 		entry = { version: mailbox.encrypted_token, folders: new Map() };
 		counters.set(mailbox.id, entry);
 	}

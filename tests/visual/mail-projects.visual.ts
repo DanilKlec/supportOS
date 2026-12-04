@@ -1,12 +1,14 @@
 import { accessToken, knowledge } from "./data";
 import { expect, test } from "./fixture";
 
-test("organize accessible mailboxes into project folders", async ({ context, isMobile, page }, info) => {
-	const mailboxes = Array.from({ length: 50 }, (_, index) => ({
+test("group accessible mailboxes into shared departments", async ({ context, isMobile, page }, info) => {
+	const mailboxes: { id: string; address: string; provider: string; department_id?: string | null }[] = Array.from({ length: 50 }, (_, index) => ({
 		id: `mailbox-${index}`,
 		address: `desk${index}@example.invalid`,
 		provider: "gmail",
 	}));
+	// Departments live on the server, so every agent sees the same grouping.
+	let departments: { id: string; name: string; color: number }[] = [];
 	const requestedFolders = new Set<string>();
 	let gmailFolders = [{ id: "Label_1", type: "user", name: "Обращения" }];
 	let canManageFolders = true;
@@ -23,9 +25,24 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 			request.headers().authorization !== `Bearer ${accessToken}`
 		) return route.fallback();
 		const action = url.searchParams.get("action");
-		expect(request.method()).toBe(["edit-label", "delete-label"].includes(action ?? "") ? "POST" : "GET");
+		expect(request.method()).toBe(["edit-label", "delete-label", "department-save", "department-delete"].includes(action ?? "") ? "POST" : "GET");
 		switch (url.searchParams.get("action")) {
-			case "list": return route.fulfill({ json: { configured: true, admin: false, canManageFolders, mailboxes } });
+			case "list": return route.fulfill({ json: { configured: true, admin: false, canManageFolders, mailboxes, departments } });
+			case "department-save": {
+				const { id, name, color, mailboxIds } = request.postDataJSON();
+				departments = [...departments.filter((item) => item.id !== id), { id, name, color }];
+				for (const box of mailboxes) {
+					if (mailboxIds.includes(box.id)) box.department_id = id;
+					else if (box.department_id === id) box.department_id = null;
+				}
+				return route.fulfill({ json: { id } });
+			}
+			case "department-delete": {
+				const { id } = request.postDataJSON();
+				departments = departments.filter((item) => item.id !== id);
+				for (const box of mailboxes) if (box.department_id === id) box.department_id = null;
+				return route.fulfill({ json: { ok: true } });
+			}
 			case "stats":
 				await waitingForStats;
 				return route.fulfill({ json: { stats: mailboxes.map(({ id }, index) => ({
@@ -57,8 +74,8 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 	} finally {
 		releaseStats();
 	}
-	const rail = page.getByRole("complementary", { name: "Папки проектов" });
-	const shortcut = (name: RegExp) => rail.getByRole("navigation", { name: "Проекты" }).getByRole("button", { name });
+	const rail = page.getByRole("complementary", { name: "Отделы" });
+	const shortcut = (name: RegExp) => rail.getByRole("navigation", { name: "Список отделов" }).getByRole("button", { name });
 	const mobilePicker = page.getByRole("button", { name: "Почтовый ящик", exact: true });
 	const mailboxesColumn = isMobile
 		? page.getByRole("region", { name: "Выбор почтового ящика" })
@@ -70,19 +87,19 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 		await expect(mailboxesColumn).not.toContainText("@example.invalid");
 	};
 	const newFolder = async (name: string, addresses: string[]) => {
-		await rail.getByRole("button", { name: "Создать папку проекта", exact: true }).click();
-		const dialog = page.getByRole("dialog", { name: "Новая папка проекта" });
-		await dialog.getByRole("textbox", { name: "Название папки" }).fill(name);
+		await rail.getByRole("button", { name: "Создать отдел", exact: true }).click();
+		const dialog = page.getByRole("dialog", { name: "Новый отдел" });
+		await dialog.getByRole("textbox", { name: "Название отдела" }).fill(name);
 		await dialog.getByRole("radio", { name: "Зелёный", exact: true }).check();
 		for (const address of addresses) {
-			await dialog.getByRole("searchbox", { name: "Найти ящик для папки" }).fill(address);
+			await dialog.getByRole("searchbox", { name: "Найти ящик для отдела" }).fill(address);
 			await dialog.getByRole("checkbox", { name: address, exact: true }).check();
 		}
-		await dialog.getByRole("button", { name: "Создать папку", exact: true }).click();
+		await dialog.getByRole("button", { name: "Создать отдел", exact: true }).click();
 		await expect(dialog).toBeHidden();
 	};
 	const first = "desk0@example.invalid";
-	await expect(shortcut(/^Без проекта/)).toHaveCount(0);
+	await expect(shortcut(/^Без отдела/)).toHaveCount(0);
 	const second = "desk49@example.invalid";
 	await newFolder("VIP-поддержка", [first, second]);
 	await expect(shortcut(/^VIP-поддержка · 7 непрочитанных$/)).toBeVisible();
@@ -109,10 +126,10 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 	await expect(mailbox(second)).toHaveCount(0);
 	if (isMobile) await mobilePicker.click();
 	await shortcut(/^Все ящики$/).click();
-	await rail.getByRole("button", { name: "Управление папками" }).click();
-	await page.getByRole("button", { name: "Редактировать папку «VIP-поддержка»" }).click();
-	const editor = page.getByRole("dialog", { name: "Настроить папку проекта" });
-	await editor.getByRole("textbox", { name: "Название папки" }).fill("Первый проект");
+	await rail.getByRole("button", { name: "Управление отделами" }).click();
+	await page.getByRole("button", { name: "Редактировать отдел «VIP-поддержка»" }).click();
+	const editor = page.getByRole("dialog", { name: "Настроить отдел" });
+	await editor.getByRole("textbox", { name: "Название отдела" }).fill("Первый проект");
 	await editor.getByRole("button", { name: "Сохранить", exact: true }).click();
 
 	await page.reload();
@@ -120,10 +137,10 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 	await visibleMailboxes(1);
 	await expect(mailbox(first)).toBeVisible();
 	if (isMobile) await mobilePicker.click();
-	await rail.getByRole("button", { name: "Настроить папку", exact: true }).click();
-	await editor.getByRole("button", { name: "Удалить папку", exact: true }).click();
-	await editor.getByRole("button", { name: "Удалить папку", exact: true }).click();
-	await expect(shortcut(/^Без проекта/)).toHaveAttribute("aria-pressed", "true");
+	await rail.getByRole("button", { name: "Настроить отдел", exact: true }).click();
+	await editor.getByRole("button", { name: "Удалить отдел", exact: true }).click();
+	await editor.getByRole("button", { name: "Удалить отдел", exact: true }).click();
+	await expect(shortcut(/^Без отдела/)).toHaveAttribute("aria-pressed", "true");
 	await visibleMailboxes(49);
 	await expect(mailbox(first)).toBeVisible();
 	if (isMobile) await mobilePicker.click();
@@ -132,8 +149,8 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 	await shortcut(/^Все ящики$/).click();
 	await visibleMailboxes(50);
 	if (isMobile) await mobilePicker.click();
-	await newFolder("Пустой проект", []);
-	await expect(page.getByRole("heading", { name: "В папке нет доступных ящиков" })).toBeVisible();
+	await newFolder("Пустой отдел", []);
+	await expect(page.getByRole("heading", { name: "В отделе нет доступных ящиков" })).toBeVisible();
 	await expect(page.getByRole("region", { name: "Список писем" })).toHaveCount(0);
 	await shortcut(/^Все ящики$/).click();
 	await expect(page.getByRole("region", { name: "Список писем" })).toBeVisible();
@@ -152,8 +169,8 @@ test("organize accessible mailboxes into project folders", async ({ context, isM
 	gmailFolders = [{ id: "Label_2", type: "user", name: "Оплаты" }];
 	await page.reload();
 	await expect(shortcut(/^Вторая линия/)).toBeVisible();
-	await expect(rail.getByRole("button", { name: "Создать папку проекта" })).toHaveCount(0);
-	await expect(rail.getByRole("button", { name: "Управление папками" })).toHaveCount(0);
+	await expect(rail.getByRole("button", { name: "Создать отдел" })).toHaveCount(0);
+	await expect(rail.getByRole("button", { name: "Управление отделами" })).toHaveCount(0);
 	if (isMobile) await navigation.getByRole("button", { name: "Папки", exact: true }).click();
 	await expect(navigation.getByTitle("Оплаты", { exact: true })).toBeVisible();
 	await expect(navigation.getByTitle("Изменить папку «Оплаты»")).toHaveCount(0);
