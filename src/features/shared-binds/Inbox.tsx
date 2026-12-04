@@ -43,6 +43,7 @@ import { canPublishTeamNotice } from "../../../shared/notification-access.js";
 import { type InboxItem, inboxItems } from "./inbox-items";
 import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 import "./notification-center.css";
+import { localeTag, t } from "@/shared/i18n";
 
 type MaterialProfile = { baseline: Record<string, string>; read: string[] };
 // Retain existing material baselines and read marks when upgrading the inbox.
@@ -76,11 +77,11 @@ type TeamItem = {
 type MaterialItem = InboxItem & { source: "material" };
 type CenterItem = TeamItem | MaterialItem | ActivityNotice;
 const sources = {
-	chat: { label: "Чаты", icon: MessagesSquare },
-	mail: { label: "Почта", icon: Mail },
-	ticket: { label: "Тикеты", icon: Ticket },
-	team: { label: "Команда", icon: Megaphone },
-	material: { label: "Материалы", icon: BookOpen },
+	chat: { label: t("Чаты"), icon: MessagesSquare },
+	mail: { label: t("Почта"), icon: Mail },
+	ticket: { label: t("Тикеты"), icon: Ticket },
+	team: { label: t("Команда"), icon: Megaphone },
+	material: { label: t("Материалы"), icon: BookOpen },
 } as const;
 const filters = [
 	"all",
@@ -90,7 +91,7 @@ const filters = [
 	"team",
 	"material",
 ] as const;
-const timeFormat = new Intl.DateTimeFormat("ru", {
+const timeFormat = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "short",
 	timeStyle: "short",
 });
@@ -198,8 +199,8 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			title: result.title,
 			description:
 				result.status === "accepted"
-					? "Ваше предложение принято и опубликовано"
-					: "Ваше предложение отклонено",
+					? t("Ваше предложение принято и опубликовано")
+					: t("Ваше предложение отклонено"),
 			stamp: result.resolvedAt,
 		})),
 	].map((item) => ({ ...item, source: "material" }));
@@ -237,7 +238,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						bind.sourceBindId === item.sourceId || bind.id === item.sourceId,
 				);
 				if (!target)
-					throw new Error("Бинд больше недоступен. Обновите уведомления.");
+					throw new Error(t("Бинд больше недоступен. Обновите уведомления."));
 				state.openBind(target.id);
 				await navigate({ to: "/binds" });
 			} else if (item.source === "chat") {
@@ -262,7 +263,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			setError(
 				cause instanceof Error
 					? cause.message
-					: "Не удалось открыть уведомление.",
+					: t("Не удалось открыть уведомление."),
 			);
 		} finally {
 			setBusy("");
@@ -292,8 +293,8 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	return (
 		<>
 			<IconButton
-				label={`Уведомления: ${unread.length} непрочитанных`}
-				title="Уведомления"
+				label={t("Уведомления: {length} непрочитанных", { length: unread.length })}
+				title={t("Уведомления")}
 				aria-haspopup="dialog"
 				aria-expanded={open}
 				onClick={() => {
@@ -312,7 +313,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 			</IconButton>
 			{open && (
 				<BaseModal
-					title="Уведомления"
+					title={t("Уведомления")}
 					onClose={() => setOpen(false)}
 					size="lg"
 					closeDisabled={Boolean(busy) || publish.isPending}
@@ -323,11 +324,11 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 								<BellRing size={24} aria-hidden="true" />
 							</div>
 							<div className="min-w-0 flex-1">
-								<strong>Непрочитанные</strong>
+								<strong>{t("Непрочитанные")}</strong>
 								<p>{unread.length}</p>
 							</div>
 							<IconButton
-								label="Настройки уведомлений"
+								label={t("Настройки уведомлений")}
 								aria-expanded={settings}
 								onClick={() => setSettings((value) => !value)}
 								variant="ghost"
@@ -338,7 +339,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						{settings && (
 							<section
 								className="notification-settings"
-								aria-label="Настройки уведомлений"
+								aria-label={t("Настройки уведомлений")}
 							>
 								<label>
 									<input
@@ -346,7 +347,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										checked={sound}
 										onChange={(event) => setSound(event.target.checked)}
 									/>{" "}
-									Звуковой сигнал
+									{t("Звуковой сигнал")}
 								</label>
 								<Button
 									size="small"
@@ -354,7 +355,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									disabled={!sound}
 									onClick={() => void enableAudio().then(playNotificationSound)}
 								>
-									<Volume2 size={15} aria-hidden="true" /> Проверить звук
+									<Volume2 size={15} aria-hidden="true" /> {t("Проверить звук")}
 								</Button>
 								<label>
 									<input
@@ -362,7 +363,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										checked={mailEnabled}
 										onChange={(event) => setMailEnabled(event.target.checked)}
 									/>{" "}
-									Уведомления о письмах
+									{t("Уведомления о письмах")}
 								</label>
 								{permission === "default" && (
 									<Button
@@ -374,15 +375,15 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 												.catch(() => undefined)
 										}
 									>
-										Включить уведомления браузера
+										{t("Включить уведомления браузера")}
 									</Button>
 								)}
 								{permission === "granted" && (
-									<p>Уведомления браузера включены.</p>
+									<p>{t("Уведомления браузера включены.")}</p>
 								)}
 								{permission === "denied" && (
 									<p>
-										Уведомления браузера можно разрешить в настройках сайта.
+										{t("Уведомления браузера можно разрешить в настройках сайта.")}
 									</p>
 								)}
 							</section>
@@ -394,7 +395,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 								aria-pressed={unreadOnly}
 								onClick={() => setUnreadOnly((value) => !value)}
 							>
-								Только непрочитанные
+								{t("Только непрочитанные")}
 							</Button>
 							<Button
 								size="small"
@@ -407,7 +408,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									)
 								}
 							>
-								<CheckCheck size={15} aria-hidden="true" /> Прочитать всё
+								<CheckCheck size={15} aria-hidden="true" /> {t("Прочитать всё")}
 							</Button>
 							{canPublishTeamNotice(user?.access) && !composing && (
 								<Button
@@ -418,15 +419,15 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										setComposing(true);
 									}}
 								>
-									<Megaphone size={15} aria-hidden="true" /> Объявление
+									<Megaphone size={15} aria-hidden="true" /> {t("Объявление")}
 								</Button>
 							)}
 						</div>
 						{composing && canPublishTeamNotice(user?.access) && (
 							<form className="notification-compose" onSubmit={submit}>
-								<h3>Объявление для команды</h3>
+								<h3>{t("Объявление для команды")}</h3>
 								<label htmlFor={`${formId}-title`}>
-									Заголовок
+									{t("Заголовок")}
 									<Input
 										id={`${formId}-title`}
 										value={title}
@@ -436,7 +437,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									/>
 								</label>
 								<label htmlFor={`${formId}-message`}>
-									Сообщение
+									{t("Сообщение")}
 									<Textarea
 										id={`${formId}-message`}
 										value={message}
@@ -458,7 +459,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										disabled={publish.isPending}
 										onClick={() => setComposing(false)}
 									>
-										Отмена
+										{t("Отмена")}
 									</Button>
 									<Button
 										type="submit"
@@ -467,13 +468,13 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										disabled={!title.trim() || !message.trim()}
 										loading={publish.isPending}
 									>
-										Отправить команде
+										{t("Отправить команде")}
 									</Button>
 								</div>
 							</form>
 						)}
 						<fieldset className="notification-filters">
-							<legend className="sr-only">Источник уведомлений</legend>
+							<legend className="sr-only">{t("Источник уведомлений")}</legend>
 							{filters
 								.filter((id) => id !== "material" || canReadMaterials)
 								.map((id) => (
@@ -483,7 +484,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										aria-pressed={id === filter}
 										onClick={() => setFilter(id)}
 									>
-										{id === "all" ? "Все" : sources[id].label}
+										{id === "all" ? t("Все") : sources[id].label}
 									</button>
 								))}
 						</fieldset>
@@ -495,8 +496,8 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 						{(team.isError || materialError) && (
 							<p className="notification-loading">
 								{team.isError
-									? "Объявления команды временно недоступны."
-									: "Материалы временно недоступны."}{" "}
+									? t("Объявления команды временно недоступны.")
+									: t("Материалы временно недоступны.")}{" "}
 								<button
 									type="button"
 									className="underline"
@@ -509,7 +510,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										}
 									}}
 								>
-									Обновить
+									{t("Обновить")}
 								</button>
 							</p>
 						)}
@@ -550,7 +551,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 											)}
 											{item.source === "material" && <p>{item.description}</p>}
 											{item.source === "chat" && (
-												<p>Диалог #{item.conversationId}</p>
+												<p>{t("Диалог #")}{item.conversationId}</p>
 											)}
 											{item.source === "ticket" && item.detail && (
 												<p>{item.detail}</p>
@@ -567,14 +568,14 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 														onClick={() => void show(item)}
 													>
 														{busy === item.key
-															? "Открываем…"
+															? t("Открываем…")
 															: item.source === "chat"
-																? "Открыть чат"
+																? t("Открыть чат")
 																: item.source === "mail"
-																	? "Открыть ящик"
+																	? t("Открыть ящик")
 																	: item.source === "ticket"
-																		? "Открыть тикет"
-																	: "Открыть бинд"}
+																		? t("Открыть тикет")
+																	: t("Открыть бинд")}
 													</Button>
 												)}
 												{pending && (
@@ -585,7 +586,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 															markNotificationsRead(userId, [item.key])
 														}
 													>
-														Отметить прочитанным
+														{t("Отметить прочитанным")}
 													</Button>
 												)}
 											</div>
@@ -596,10 +597,10 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 							{!visible.length && (
 								<p className="notification-empty">
 									{loading
-										? "Загружаем уведомления…"
+										? t("Загружаем уведомления…")
 										: unreadOnly
-											? "Новых уведомлений нет"
-											: "Здесь пока пусто"}
+											? t("Новых уведомлений нет")
+											: t("Здесь пока пусто")}
 								</p>
 							)}
 						</div>

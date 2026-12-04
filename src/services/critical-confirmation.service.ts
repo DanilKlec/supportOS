@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { authenticatedFetch } from "./authenticated-fetch";
 
 export type CriticalProof = { id: string; token: string };
@@ -29,7 +30,9 @@ export async function criticalRequest(
 	});
 	const data = await response.json();
 	if (!response.ok)
-		throw new Error(data.error ?? "Не удалось получить подтверждение действия");
+		throw new Error(
+			data.error ?? t("Не удалось получить подтверждение действия"),
+		);
 	return data as CriticalState & { token?: string };
 }
 export async function beginCritical(request: CriticalRequest) {
@@ -72,6 +75,6 @@ export async function confirmedAccountAction(
 	});
 	const data = await response.json();
 	if (!response.ok)
-		throw new Error(data.error ?? "Не удалось выполнить действие");
+		throw new Error(data.error ?? t("Не удалось выполнить действие"));
 	return data;
 }

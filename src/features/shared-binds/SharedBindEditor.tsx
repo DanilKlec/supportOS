@@ -16,12 +16,13 @@ import { Button, Field, Select } from "@/components/ui";
 import type { Bind, BindTranslation } from "@/entities/bind";
 import { languages } from "@/entities/language";
 import { sharedBindsService } from "@/services/shared-binds.service";
+import type { LibraryStructure } from "@/services/shared-library.service";
+import { localeTag, t as tr } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { getFolderPath } from "@/shared/modals/knowledge-modal-helpers";
 import { ColorField } from "@/shared/modals/ModalFormHelpers";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
-import type { LibraryStructure } from "@/services/shared-library.service";
 import { BindDiff } from "./BindDiff";
 import { draftKey, readDraft, removeDraft, writeDraft } from "./bind-drafts";
 
@@ -43,14 +44,14 @@ function EditorFrame({
 		<section className="library-inline-editor" aria-label={props.title}>
 			<header className="library-editor-heading">
 				<div>
-					<span>Редактор материала</span>
+					<span>{tr("Редактор материала")}</span>
 					<h2>{props.title}</h2>
 				</div>
 				<Button
 					variant="ghost"
 					disabled={props.closeDisabled}
 					onClick={props.onClose}
-					aria-label="Закрыть редактор"
+					aria-label={tr("Закрыть редактор")}
 				>
 					<X size={16} />
 				</Button>
@@ -117,14 +118,16 @@ export function SharedBindEditor({
 			);
 			if (!latest || latest.archived) {
 				setError(
-					"Версия удалена или недоступна. Ваш черновик сохранён; автоматическая перезапись запрещена.",
+					tr(
+						"Версия удалена или недоступна. Ваш черновик сохранён; автоматическая перезапись запрещена.",
+					),
 				);
 				return;
 			}
 			setConflict(latest);
 		} catch (e) {
 			setError(
-				"Не удалось загрузить актуальную версию: " + (e as Error).message,
+				tr("Не удалось загрузить актуальную версию: ") + (e as Error).message,
 			);
 		} finally {
 			setConflictLoading(false);
@@ -164,7 +167,7 @@ export function SharedBindEditor({
 		sharedCategories.find((c) => c.id === categoryId)?.name,
 		folderId
 			? availableFolders.find((f) => f.id === folderId)?.name
-			: "Без папки",
+			: tr("Без папки"),
 	]
 		.filter(Boolean)
 		.join(" / ");
@@ -203,10 +206,12 @@ export function SharedBindEditor({
 				...(!personal ? { categoryId, folderId, color } : {}),
 				savedAt: new Date().toISOString(),
 			});
-			setDraftStatus("Черновик сохранён в этом браузере");
+			setDraftStatus(tr("Черновик сохранён в этом браузере"));
 		} catch {
 			setDraftStatus(
-				"Не удалось сохранить черновик. Не закрывайте редактор до сохранения ответа.",
+				tr(
+					"Не удалось сохранить черновик. Не закрывайте редактор до сохранения ответа.",
+				),
 			);
 		}
 	}, [
@@ -243,7 +248,9 @@ export function SharedBindEditor({
 			!saving &&
 			(!dirty.current ||
 				window.confirm(
-					"Закрыть редактор? Локальный черновик можно восстановить при следующем открытии.",
+					tr(
+						"Закрыть редактор? Локальный черновик можно восстановить при следующем открытии.",
+					),
 				))
 		)
 			onClose();
@@ -290,10 +297,10 @@ export function SharedBindEditor({
 			embedded={embedded}
 			title={
 				personal
-					? "Личная версия ответа"
+					? tr("Личная версия ответа")
 					: original
-						? "Редактировать общий бинд"
-						: "Новый общий бинд"
+						? tr("Редактировать общий бинд")
+						: tr("Новый общий бинд")
 			}
 			onClose={close}
 			closeDisabled={saving}
@@ -309,7 +316,7 @@ export function SharedBindEditor({
 						(!sharedCategories.some((c) => c.id === categoryId) ||
 							(folderId && !availableFolders.some((f) => f.id === folderId)))
 					) {
-						setError("Выберите доступный общий раздел и папку.");
+						setError(tr("Выберите доступный общий раздел и папку."));
 						return;
 					}
 					if (
@@ -317,7 +324,7 @@ export function SharedBindEditor({
 						color.trim() &&
 						!/^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color.trim())
 					) {
-						setError("Укажите цвет в формате HEX, например #3B82F6.");
+						setError(tr("Укажите цвет в формате HEX, например #3B82F6."));
 						return;
 					}
 					if (!personal && !reviewed) {
@@ -342,12 +349,16 @@ export function SharedBindEditor({
 							removeDraft(key);
 						} catch {
 							setDraftStatus(
-								"Ответ сохранён, но старый локальный черновик не удалось удалить.",
+								tr(
+									"Ответ сохранён, но старый локальный черновик не удалось удалить.",
+								),
 							);
 						}
 						onSaved(saved);
 					} catch (e) {
-						setError(e instanceof Error ? e.message : "Не удалось сохранить");
+						setError(
+							e instanceof Error ? e.message : tr("Не удалось сохранить"),
+						);
 						if ((e as { status?: number }).status === 409) {
 							setReviewed(false);
 							await loadConflict();
@@ -360,10 +371,13 @@ export function SharedBindEditor({
 			>
 				{conflict && (
 					<section className="rounded-xl border border-amber-400/30 p-4">
-						<h3 className="font-semibold">Ответ изменён другим сотрудником</h3>
+						<h3 className="font-semibold">
+							{tr("Ответ изменён другим сотрудником")}
+						</h3>
 						<p className="my-3 text-xs text-muted">
-							Слева — актуальная версия, справа — ваши правки. Ваш текст
-							остаётся в редакторе. Продолжение не публикует его автоматически.
+							{tr(
+								"Слева — актуальная версия, справа — ваши правки. Ваш текст остаётся в редакторе. Продолжение не публикует его автоматически.",
+							)}
 						</p>
 						<BindDiff
 							before={{
@@ -383,28 +397,29 @@ export function SharedBindEditor({
 							}}
 							className="ui-button ui-button--secondary mt-3 border border-border"
 						>
-							Продолжить с моими правками
+							{tr("Продолжить с моими правками")}
 						</button>
 					</section>
 				)}
 				{conflictLoading && (
 					<output className="text-xs text-muted">
-						Загружаем актуальную версию для сравнения…
+						{tr("Загружаем актуальную версию для сравнения…")}
 					</output>
 				)}
 				{recovery && (
 					<section className="rounded-xl border border-border bg-surface-elevated p-4">
 						<h3 className="text-sm font-semibold">
-							Найден несохранённый черновик
+							{tr("Найден несохранённый черновик")}
 						</h3>
 						<p className="my-2 text-xs text-muted">
-							{new Date(recovery.savedAt).toLocaleString("ru")} · только в этом
-							браузере
+							{new Date(recovery.savedAt).toLocaleString(localeTag())}{" "}
+							{tr("· только в этом браузере")}
 						</p>
 						{recovery.baseVersion !== (original?.updatedAt ?? null) && (
 							<p className="mb-3 text-xs text-amber-400">
-								Сохранённый ответ изменился после создания черновика. Перед
-								публикацией сравните версии.
+								{tr(
+									"Сохранённый ответ изменился после создания черновика. Перед публикацией сравните версии.",
+								)}
 							</p>
 						)}
 						<div className="ui-actions items-center flex gap-2">
@@ -426,7 +441,7 @@ export function SharedBindEditor({
 								}}
 								className="ui-button ui-button--primary bg-accent text-accent-foreground"
 							>
-								Восстановить черновик
+								{tr("Восстановить черновик")}
 							</button>
 							<button
 								type="button"
@@ -435,12 +450,12 @@ export function SharedBindEditor({
 										removeDraft(key);
 										setRecovery(null);
 									} catch {
-										setDraftStatus("Не удалось удалить черновик");
+										setDraftStatus(tr("Не удалось удалить черновик"));
 									}
 								}}
 								className="ui-button ui-button--secondary border border-border"
 							>
-								Удалить черновик
+								{tr("Удалить черновик")}
 							</button>
 						</div>
 					</section>
@@ -450,15 +465,20 @@ export function SharedBindEditor({
 				)}
 				{dirty.current && baseVersion !== (original?.updatedAt ?? null) && (
 					<p className="text-xs text-amber-400">
-						Восстановлен черновик прежней версии. Проверьте текст перед
-						сохранением.
+						{tr(
+							"Восстановлен черновик прежней версии. Проверьте текст перед сохранением.",
+						)}
 					</p>
 				)}
 				<p className="flex items-start gap-2 rounded-xl border border-accent/20 bg-accent/5 p-3 text-sm leading-6 text-muted">
 					<Users size={18} className="mt-1 shrink-0 text-accent" />
 					{personal
-						? "Изменения сохранятся только для выбранного аккаунта. Общий оригинал и ответы коллег останутся прежними."
-						: "После сохранения этот ответ будет доступен всей команде. Пустые языковые версии не публикуются."}
+						? tr(
+								"Изменения сохранятся только для выбранного аккаунта. Общий оригинал и ответы коллег останутся прежними.",
+							)
+						: tr(
+								"После сохранения этот ответ будет доступен всей команде. Пустые языковые версии не публикуются.",
+							)}
 				</p>
 				{error && (
 					<p
@@ -478,17 +498,19 @@ export function SharedBindEditor({
 							className={embedded ? "library-editor-extra" : "contents"}
 						>
 							<summary hidden={!embedded}>
-								Расположение и оформление · {locationName}
+								{tr("Расположение и оформление ·")} {locationName}
 							</summary>
 							<section
 								className="min-w-0 space-y-4"
-								aria-label="Расположение общего бинда"
+								aria-label={tr("Расположение общего бинда")}
 							>
 								<p className="text-xs text-muted">
-									Общие → раздел → папка. Личные разделы здесь не используются.
+									{tr(
+										"Общие → раздел → папка. Личные разделы здесь не используются.",
+									)}
 								</p>
 								<div className="grid min-w-0 gap-4 sm:grid-cols-2">
-									<Field label="Раздел">
+									<Field label={tr("Раздел")}>
 										<Select
 											value={categoryId}
 											onChange={(e) => {
@@ -498,7 +520,7 @@ export function SharedBindEditor({
 											}}
 											className="w-full min-w-0"
 										>
-											<option value="">Выберите раздел</option>
+											<option value="">{tr("Выберите раздел")}</option>
 											{sharedCategories.map((c) => (
 												<option key={c.id} value={c.id}>
 													{c.name}
@@ -506,7 +528,7 @@ export function SharedBindEditor({
 											))}
 										</Select>
 									</Field>
-									<Field label="Папка">
+									<Field label={tr("Папка")}>
 										<Select
 											value={folderId}
 											disabled={!categoryId}
@@ -516,7 +538,7 @@ export function SharedBindEditor({
 											}}
 											className="w-full min-w-0"
 										>
-											<option value="">Без папки</option>
+											<option value="">{tr("Без папки")}</option>
 											{availableFolders.map((f) => (
 												<option key={f.id} value={f.id}>
 													{getFolderPath(f, availableFolders)}
@@ -544,15 +566,17 @@ export function SharedBindEditor({
 											setReviewed(false);
 										}}
 									>
-										Использовать цвет папки
+										{tr("Использовать цвет папки")}
 									</Button>
-									{!color && <span>Цвет наследуется автоматически</span>}
+									{!color && (
+										<span>{tr("Цвет наследуется автоматически")}</span>
+									)}
 								</div>
 							</section>
 						</details>
 					)}
 					<label className="ui-field library-editor-language text-sm font-medium">
-						Язык перевода
+						{tr("Язык перевода")}
 						<select
 							value={language}
 							onChange={(e) => setLanguage(e.target.value)}
@@ -576,13 +600,13 @@ export function SharedBindEditor({
 						</select>
 					</label>
 					<label className="ui-field library-editor-title text-sm font-medium">
-						Название
+						{tr("Название")}
 						<input
 							ref={initialFocus}
 							maxLength={200}
 							value={translation?.title ?? ""}
 							onChange={(e) => update("title", e.target.value)}
-							placeholder="Например, условия бонуса на депозит"
+							placeholder={tr("Например, условия бонуса на депозит")}
 							className={`ui-input ${`${inputClass} mt-2`}`}
 						/>
 					</label>
@@ -591,30 +615,32 @@ export function SharedBindEditor({
 						className={embedded ? "library-editor-extra" : "contents"}
 					>
 						<summary hidden={!embedded}>
-							Внутренняя инструкция для сотрудника
+							{tr("Внутренняя инструкция для сотрудника")}
 						</summary>
 						<label className="ui-field text-sm font-medium">
-							Инструкция для агента
+							{tr("Инструкция для агента")}
 							<textarea
 								maxLength={8000}
 								value={translation?.agentInstructions ?? ""}
 								onChange={(event) =>
 									update("agentInstructions", event.target.value)
 								}
-								placeholder="Внутренние шаги и ограничения. Не копируется клиенту."
+								placeholder={tr(
+									"Внутренние шаги и ограничения. Не копируется клиенту.",
+								)}
 								className={`ui-input ${`${inputClass} mt-2 min-h-28 resize-y leading-6`}`}
 							/>
 						</label>
 					</details>
 					<div className="ui-field text-sm font-medium">
-						<label htmlFor={contentId}>Текст ответа</label>
+						<label htmlFor={contentId}>{tr("Текст ответа")}</label>
 						{embedded && (
 							<div className="library-writing-toolbar">
 								<div className="ui-actions">
 									<Button
 										size="small"
 										variant="ghost"
-										aria-label="Жирный текст"
+										aria-label={tr("Жирный текст")}
 										disabled={preview}
 										onClick={() => format("**", "**")}
 									>
@@ -623,7 +649,7 @@ export function SharedBindEditor({
 									<Button
 										size="small"
 										variant="ghost"
-										aria-label="Курсив"
+										aria-label={tr("Курсив")}
 										disabled={preview}
 										onClick={() => format("*", "*")}
 									>
@@ -632,7 +658,7 @@ export function SharedBindEditor({
 									<Button
 										size="small"
 										variant="ghost"
-										aria-label="Добавить список"
+										aria-label={tr("Добавить список")}
 										disabled={preview}
 										onClick={() => format("\n- ")}
 									>
@@ -641,7 +667,7 @@ export function SharedBindEditor({
 									<Button
 										size="small"
 										variant="ghost"
-										aria-label="Добавить ссылку"
+										aria-label={tr("Добавить ссылку")}
 										disabled={preview}
 										onClick={() => format("[", "](https://)")}
 									>
@@ -655,14 +681,15 @@ export function SharedBindEditor({
 									onClick={() => setPreview(!preview)}
 								>
 									{preview ? <Pencil size={14} /> : <Eye size={14} />}{" "}
-									{preview ? "Редактировать" : "Предпросмотр"}
+									{preview ? tr("Редактировать") : tr("Предпросмотр")}
 								</Button>
 							</div>
 						)}
 						{preview ? (
 							<div className="library-markdown-preview prose prose-sm dark:prose-invert">
 								<ReactMarkdown remarkPlugins={[remarkGfm]}>
-									{translation?.content || "*Здесь появится готовый ответ.*"}
+									{translation?.content ||
+										tr("*Здесь появится готовый ответ.*")}
 								</ReactMarkdown>
 							</div>
 						) : (
@@ -672,13 +699,16 @@ export function SharedBindEditor({
 								maxLength={30000}
 								value={translation?.content ?? ""}
 								onChange={(e) => update("content", e.target.value)}
-								placeholder="Напишите готовый ответ для клиента…"
+								placeholder={tr("Напишите готовый ответ для клиента…")}
 								className={`ui-input ${`${inputClass} mt-2 min-h-52 resize-y leading-6`}`}
 							/>
 						)}
 					</div>
 					<label className="ui-field text-sm font-medium">
-						Теги <span className="font-normal text-muted">· через запятую</span>
+						{tr("Теги")}{" "}
+						<span className="font-normal text-muted">
+							{tr("· через запятую")}
+						</span>
 						<input
 							maxLength={500}
 							value={tags}
@@ -686,16 +716,19 @@ export function SharedBindEditor({
 								dirty.current = true;
 								setTags(e.target.value);
 							}}
-							placeholder="депозит, бонус, условия"
+							placeholder={tr("депозит, бонус, условия")}
 							className={`ui-input ${`${inputClass} mt-2`}`}
 						/>
 					</label>
 				</fieldset>
 				{!personal && reviewed && (
 					<section className="rounded-2xl border border-border p-4">
-						<h3 className="mb-3 font-semibold">Проверка перед публикацией</h3>
+						<h3 className="mb-3 font-semibold">
+							{tr("Проверка перед публикацией")}
+						</h3>
 						<p className="mb-3 break-words text-sm text-muted">
-							Общие / {locationName} · {color || "Цвет папки / раздела"}
+							{tr("Общие /")} {locationName} ·{" "}
+							{color || tr("Цвет папки / раздела")}
 						</p>
 						<BindDiff
 							before={
@@ -709,7 +742,7 @@ export function SharedBindEditor({
 							after={reviewDraft}
 						/>
 						<p className="mt-3 text-xs text-muted">
-							Подтвердите публикацию изменений для всей команды.
+							{tr("Подтвердите публикацию изменений для всей команды.")}
 						</p>
 					</section>
 				)}
@@ -720,7 +753,7 @@ export function SharedBindEditor({
 						onClick={close}
 						className="ui-button ui-button--secondary border border-border hover:bg-surface-elevated disabled:opacity-50"
 					>
-						Отмена
+						{tr("Отмена")}
 					</button>
 					<button
 						type="submit"
@@ -729,12 +762,12 @@ export function SharedBindEditor({
 					>
 						<Check size={17} />
 						{saving
-							? "Сохраняем…"
+							? tr("Сохраняем…")
 							: personal
-								? "Сохранить личную версию"
+								? tr("Сохранить личную версию")
 								: reviewed
-									? "Опубликовать для всех"
-									: "Проверить изменения"}
+									? tr("Опубликовать для всех")
+									: tr("Проверить изменения")}
 					</button>
 				</div>
 			</form>

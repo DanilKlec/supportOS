@@ -1,4 +1,5 @@
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import type {
 	AccessMutationResponse,
 	AccessResponses,
@@ -40,7 +41,7 @@ export async function accessApi(
 	if (!response.ok)
 		throw Object.assign(
 			new Error(
-				(data as { error?: string }).error ?? "Ошибка управления доступами",
+				(data as { error?: string }).error ?? t("Ошибка управления доступами"),
 			),
 			{ status: response.status, code: (data as { code?: string }).code },
 		);

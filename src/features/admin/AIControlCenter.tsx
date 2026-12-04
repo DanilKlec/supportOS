@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { answerAssistantService } from "@/services/answer-assistant.service";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { useProjectCatalog } from "@/services/project-catalog.service";
+import { t as tr } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can, canAccessPage } from "../../../shared/access.js";
 import { AIWorkflowGuide } from "./AIWorkflowGuide";
@@ -90,7 +91,7 @@ async function api<T>(path: string, body?: object): Promise<T> {
 	);
 	const data: unknown = await response.json();
 	if (!response.ok)
-		throw new Error((data as { error?: string }).error ?? "Ошибка AI");
+		throw new Error((data as { error?: string }).error ?? tr("Ошибка AI"));
 	return data as T;
 }
 const control =
@@ -179,7 +180,7 @@ export function AIControlCenter({
 				entry,
 			});
 			await client.invalidateQueries({ queryKey: ["ai-runtime", user?.id] });
-			setMessage(action === "publish" ? "Опубликовано" : "Сохранено");
+			setMessage(action === "publish" ? tr("Опубликовано") : tr("Сохранено"));
 			setEntry(blank(section));
 			setReviewed([]);
 		} catch (error) {
@@ -192,7 +193,7 @@ export function AIControlCenter({
 		if (!query.data || !editable) return;
 		const terms = answerAssistantService.readLegacyGlossary();
 		if (!terms.length) {
-			setMessage("Локальных терминов для импорта нет");
+			setMessage(tr("Локальных терминов для импорта нет"));
 			return;
 		}
 		setBusy(true);
@@ -204,7 +205,10 @@ export function AIControlCenter({
 			);
 			await client.invalidateQueries({ queryKey: ["ai-runtime", user?.id] });
 			setMessage(
-				`Черновиков добавлено: ${result.added}. Пропущено совпадений: ${result.skipped}. Проверьте и опубликуйте нужные термины.`,
+				tr(
+					"Черновиков добавлено: {added}. Пропущено совпадений: {skipped}. Проверьте и опубликуйте нужные термины.",
+					{ added: result.added, skipped: result.skipped },
+				),
 			);
 		} catch (error) {
 			setMessage((error as Error).message);
@@ -290,11 +294,11 @@ export function AIControlCenter({
 				onSection={onSection}
 			/>
 			{query.isPending && (
-				<LoadingState message="Загружаем знания и правила Помощника…" />
+				<LoadingState message={tr("Загружаем знания и правила Помощника…")} />
 			)}
 			{query.error && (
 				<ErrorState
-					title="Не удалось загрузить знания и правила Помощника."
+					title={tr("Не удалось загрузить знания и правила Помощника.")}
 					description={
 						/[а-яё]/i.test(query.error.message)
 							? query.error.message
@@ -327,7 +331,7 @@ export function AIControlCenter({
 				<div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
 					<div className="min-w-0 space-y-3">
 						<label className="ui-field ">
-							Сообщение
+							{tr("Сообщение")}
 							<textarea
 								value={request}
 								maxLength={8000}
@@ -337,12 +341,12 @@ export function AIControlCenter({
 						</label>
 						<div className="flex flex-wrap gap-2">
 							<select
-								aria-label="Проект проверки"
+								aria-label={tr("Проект проверки")}
 								className={`ui-input ${control}`}
 								value={project}
 								onChange={(e) => setProject(e.target.value)}
 							>
-								<option value="">Все проекты</option>
+								<option value="">{tr("Все проекты")}</option>
 								{projects.map((p) => (
 									<option key={p.id} value={p.id}>
 										{p.name}
@@ -350,31 +354,31 @@ export function AIControlCenter({
 								))}
 							</select>
 							<input
-								aria-label="Язык проверки"
+								aria-label={tr("Язык проверки")}
 								className={`ui-input ${control}`}
-								value={language === "auto" ? "Автоматически" : language}
+								value={language === "auto" ? tr("Автоматически") : language}
 								onChange={(e) =>
 									setLanguage(
-										e.target.value === "Автоматически"
+										e.target.value === tr("Автоматически")
 											? "auto"
 											: e.target.value,
 									)
 								}
 							/>
 							<input
-								aria-label="Тема проверки"
+								aria-label={tr("Тема проверки")}
 								className={`ui-input ${control}`}
-								value={intent === "general" ? "Общая тема" : intent}
+								value={intent === "general" ? tr("Общая тема") : intent}
 								onChange={(e) =>
 									setIntent(
-										e.target.value === "Общая тема"
+										e.target.value === tr("Общая тема")
 											? "general"
 											: e.target.value,
 									)
 								}
 							/>
 							<select
-								aria-label="Тон"
+								aria-label={tr("Тон")}
 								className={`ui-input ${control}`}
 								value={tone}
 								onChange={(e) => setTone(e.target.value)}
@@ -383,28 +387,30 @@ export function AIControlCenter({
 									<option key={t} value={t}>
 										{
 											{
-												neutral: "Нейтральный",
-												friendly: "Дружелюбный",
-												formal: "Официальный",
-												concise: "Краткий",
+												neutral: tr("Нейтральный"),
+												friendly: tr("Дружелюбный"),
+												formal: tr("Официальный"),
+												concise: tr("Краткий"),
 											}[t]
 										}
 									</option>
 								))}
 							</select>
 							<select
-								aria-label="Режим проверки"
+								aria-label={tr("Режим проверки")}
 								className={`ui-input ${control}`}
 								value={preview ? "draft" : "production"}
 								onChange={(e) => setPreview(e.target.value === "draft")}
 							>
-								<option value="production">Опубликованная версия</option>
-								<option value="draft">Проверка черновиков</option>
+								<option value="production">
+									{tr("Опубликованная версия")}
+								</option>
+								<option value="draft">{tr("Проверка черновиков")}</option>
 							</select>
 						</div>
 						{preview && (
 							<fieldset>
-								<legend>Черновики для проверки</legend>
+								<legend>{tr("Черновики для проверки")}</legend>
 								{entries
 									.filter((e) => e.status !== "archived" && e.kind !== "tests")
 									.map((e) => (
@@ -433,16 +439,16 @@ export function AIControlCenter({
 							className={`${control} ui-button`}
 							onClick={() => void run()}
 						>
-							{busy ? "Проверка…" : "Подготовить ответ"}
+							{busy ? tr("Проверка…") : tr("Подготовить ответ")}
 						</button>
 					</div>
 					<div className="min-w-0 break-words">
-						<h3>Ответ</h3>
+						<h3>{tr("Ответ")}</h3>
 						<p className="my-3 whitespace-pre-wrap">{answer}</p>
 						{debug && (
 							<section className="rounded-xl border border-border bg-surface p-4 space-y-2">
 								<h3 className="text-sm font-semibold">
-									Использованные источники · версия {debug.version}
+									{tr("Использованные источники · версия")} {debug.version}
 								</h3>
 								{(
 									[
@@ -455,12 +461,12 @@ export function AIControlCenter({
 									<div key={key} className="text-sm">
 										<span className="text-muted">
 											{key === "projectIds"
-												? "Инструкции"
+												? tr("Инструкции")
 												: key === "ruleIds"
-													? "Правила"
+													? tr("Правила")
 													: key === "knowledgeIds"
-														? "Знания"
-														: "Термины"}
+														? tr("Знания")
+														: tr("Термины")}
 											:{" "}
 										</span>
 										{debug[key]?.length
@@ -471,7 +477,7 @@ export function AIControlCenter({
 															id,
 													)
 													.join(", ")
-											: "Нет"}
+											: tr("Нет")}
 									</div>
 								))}
 								{preview &&
@@ -479,21 +485,23 @@ export function AIControlCenter({
 										(id) => !debug.appliedDraftIds?.includes(id),
 									) && (
 										<p className="text-xs text-amber-400">
-											Некоторые выбранные черновики не применились. Проверьте
-											проект, язык, тему, включение и соответствие вопросу.
+											{tr(
+												"Некоторые выбранные черновики не применились. Проверьте проект, язык, тему, включение и соответствие вопросу.",
+											)}
 										</p>
 									)}
 								{Boolean(debug.omittedKnowledgeIds?.length) && (
 									<p className="text-xs text-amber-400">
-										Часть знаний не вошла в лимит контекста. Сократите материалы
-										или уточните их область действия.
+										{tr(
+											"Часть знаний не вошла в лимит контекста. Сократите материалы или уточните их область действия.",
+										)}
 									</p>
 								)}
 							</section>
 						)}
 						{debug && (
 							<details>
-								<summary>Подробности проверки ответа</summary>
+								<summary>{tr("Подробности проверки ответа")}</summary>
 								<pre className="overflow-auto whitespace-pre-wrap text-xs">
 									{JSON.stringify(debug, null, 2)}
 								</pre>
@@ -505,7 +513,7 @@ export function AIControlCenter({
 								className={`${control} ui-button`}
 								onClick={() => onSection(entry.kind as AISection)}
 							>
-								Вернуться к публикации
+								{tr("Вернуться к публикации")}
 							</button>
 						)}
 					</div>
@@ -514,15 +522,15 @@ export function AIControlCenter({
 				<>
 					{section === "projects" && (
 						<p className="text-sm text-muted">
-							Инструкции без выбранного проекта действуют глобально. Инструкции
-							проекта дополняют их. Сохраните черновик и проверьте его в
-							проверке ответа перед публикацией.
+							{tr(
+								"Инструкции без выбранного проекта действуют глобально. Инструкции проекта дополняют их. Сохраните черновик и проверьте его в проверке ответа перед публикацией.",
+							)}
 						</p>
 					)}
 					{section === "glossary" && editable && (
 						<div className="flex flex-wrap items-center gap-2">
 							<p className="text-sm text-muted">
-								Термины становятся общими после проверки и публикации.
+								{tr("Термины становятся общими после проверки и публикации.")}
 							</p>
 							<button
 								type="button"
@@ -530,16 +538,16 @@ export function AIControlCenter({
 								disabled={busy || !query.data}
 								onClick={() => void importLegacyGlossary()}
 							>
-								Импортировать локальные термины в черновики
+								{tr("Импортировать локальные термины в черновики")}
 							</button>
 						</div>
 					)}
 					<div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
 						<div className="min-w-0 space-y-2">
 							<input
-								aria-label="Поиск AI"
+								aria-label={tr("Поиск AI")}
 								className={`ui-input ${`${control} w-full`}`}
-								placeholder="Поиск"
+								placeholder={tr("Поиск")}
 								value={search}
 								onChange={(e) => setSearch(e.target.value)}
 							/>
@@ -548,19 +556,21 @@ export function AIControlCenter({
 								className={`${control} w-full`}
 								onClick={() => setEntry(blank(section))}
 							>
-								{section === "tests" ? "Создать тест" : "Создать черновик"}
+								{section === "tests"
+									? tr("Создать тест")
+									: tr("Создать черновик")}
 							</button>
 							{!query.isPending && !query.error && !visibleEntries.length && (
 								<EmptyState
 									title={
 										search
-											? "Ничего не найдено"
-											: "В этом разделе пока нет записей"
+											? tr("Ничего не найдено")
+											: tr("В этом разделе пока нет записей")
 									}
 									description={
 										search
-											? "Попробуйте другое название или фразу."
-											: "Записи появятся здесь после сохранения."
+											? tr("Попробуйте другое название или фразу.")
+											: tr("Записи появятся здесь после сохранения.")
 									}
 								/>
 							)}
@@ -575,12 +585,12 @@ export function AIControlCenter({
 									{e.title}
 									<small className="block text-muted">
 										{{
-											draft: "Черновик",
-											published: "Опубликовано",
-											archived: "В архиве",
-										}[e.status] || "Сохранено"}
+											draft: tr("Черновик"),
+											published: tr("Опубликовано"),
+											archived: tr("В архиве"),
+										}[e.status] || tr("Сохранено")}
 										{e.status === "draft" && e.published
-											? " · предыдущая версия опубликована"
+											? tr(" · предыдущая версия опубликована")
 											: ""}
 									</small>
 								</button>
@@ -594,7 +604,7 @@ export function AIControlCenter({
 							}}
 						>
 							<label className="ui-field ">
-								Название / термин
+								{tr("Название / термин")}
 								<input
 									required
 									className={`ui-input ${`${control} block w-full`}`}
@@ -604,10 +614,10 @@ export function AIControlCenter({
 							</label>
 							<label className="ui-field ">
 								{section === "tests"
-									? "Тестовый запрос (без данных клиентов)"
+									? tr("Тестовый запрос (без данных клиентов)")
 									: section === "glossary"
-										? "Предпочтительный перевод"
-										: "Содержание / инструкции"}
+										? tr("Предпочтительный перевод")
+										: tr("Содержание / инструкции")}
 								<textarea
 									required
 									maxLength={8000}
@@ -618,13 +628,13 @@ export function AIControlCenter({
 							</label>
 							<div className="grid gap-2 sm:grid-cols-2">
 								<label className="ui-field">
-									Проект
+									{tr("Проект")}
 									<select
 										className={`ui-input ${`${control} block w-full`}`}
 										value={entry.project}
 										onChange={(e) => patch("project", e.target.value)}
 									>
-										<option value="">Все проекты</option>
+										<option value="">{tr("Все проекты")}</option>
 										{projects.map((p) => (
 											<option key={p.id} value={p.id}>
 												{p.name}
@@ -634,9 +644,9 @@ export function AIControlCenter({
 								</label>
 								{(
 									[
-										["language", "Язык"],
-										["intent", "Тема"],
-										["category", "Категория / контекст"],
+										["language", tr("Язык")],
+										["intent", tr("Тема")],
+										["category", tr("Категория / контекст")],
 									] as const
 								).map(([key, label]) => (
 									<label className="ui-field" key={key}>
@@ -645,13 +655,14 @@ export function AIControlCenter({
 											className={`ui-input ${`${control} block w-full`}`}
 											value={
 												key === "intent" && entry[key] === "general"
-													? "Общая тема"
+													? tr("Общая тема")
 													: entry[key]
 											}
 											onChange={(e) =>
 												patch(
 													key,
-													key === "intent" && e.target.value === "Общая тема"
+													key === "intent" &&
+														e.target.value === tr("Общая тема")
 														? "general"
 														: e.target.value,
 												)
@@ -660,7 +671,7 @@ export function AIControlCenter({
 									</label>
 								))}
 								<label className="ui-field">
-									Приоритет
+									{tr("Приоритет")}
 									<input
 										type="number"
 										min={0}
@@ -676,19 +687,19 @@ export function AIControlCenter({
 										checked={entry.enabled}
 										onChange={(e) => patch("enabled", e.target.checked)}
 									/>{" "}
-									Включено
+									{tr("Включено")}
 								</label>
 							</div>
 							{section === "tests" && (
 								<>
 									{(
 										[
-											["required", "Обязательные понятия"],
-											["forbidden", "Запрещённые понятия"],
+											["required", tr("Обязательные понятия")],
+											["forbidden", tr("Запрещённые понятия")],
 										] as const
 									).map(([key, label]) => (
 										<label key={key} className="ui-field ">
-											{label} · по одному на строку
+											{label} {tr("· по одному на строку")}
 											<textarea
 												className={`ui-input ${`${control} block w-full`}`}
 												value={entry[key].join("\n")}
@@ -697,7 +708,7 @@ export function AIControlCenter({
 										</label>
 									))}
 									<label className="ui-field ">
-										Эталонный ответ
+										{tr("Эталонный ответ")}
 										<textarea
 											className={`ui-input ${`${control} block w-full`}`}
 											value={entry.reference}
@@ -708,7 +719,7 @@ export function AIControlCenter({
 							)}
 							{section === "rules" && (
 								<fieldset>
-									<legend>Связанные знания</legend>
+									<legend>{tr("Связанные знания")}</legend>
 									{entries
 										.filter((e) => e.kind === "knowledge")
 										.map((e) => (
@@ -732,7 +743,7 @@ export function AIControlCenter({
 							)}
 							{entry.author && (
 								<p className="text-xs text-muted">
-									Автор: {entry.author} · {entry.updatedAt}
+									{tr("Автор:")} {entry.author} · {entry.updatedAt}
 								</p>
 							)}
 							<div className="ui-actions items-center flex flex-wrap gap-2">
@@ -742,8 +753,8 @@ export function AIControlCenter({
 									className={`${control} ui-button`}
 								>
 									{entry.kind === "tests"
-										? "Сохранить тест"
-										: "Сохранить черновик"}
+										? tr("Сохранить тест")
+										: tr("Сохранить черновик")}
 								</button>
 								{entry.id && (
 									<>
@@ -760,8 +771,8 @@ export function AIControlCenter({
 											}}
 										>
 											{can(user?.access, "ai.playground")
-												? "Проверить черновик"
-												: "Нет доступа к проверке ответа"}
+												? tr("Проверить черновик")
+												: tr("Нет доступа к проверке ответа")}
 										</button>
 										{entry.kind !== "tests" &&
 											can(user?.access, "ai.publish") && (
@@ -773,18 +784,22 @@ export function AIControlCenter({
 															!reviewed.includes(entry.id) ||
 															reviewedVersion !== query.data?.version
 														}
-														title="Сначала проверьте сохранённый черновик в проверке ответа"
+														title={tr(
+															"Сначала проверьте сохранённый черновик в проверке ответа",
+														)}
 														className={`${control} ui-button`}
 														onClick={() => {
 															if (
 																window.confirm(
-																	"Опубликовать сохранённый черновик для саппорта? Несохранённые изменения не публикуются.",
+																	tr(
+																		"Опубликовать сохранённый черновик для саппорта? Несохранённые изменения не публикуются.",
+																	),
 																)
 															)
 																void save("publish");
 														}}
 													>
-														Опубликовать
+														{tr("Опубликовать")}
 													</button>
 													<button
 														type="button"
@@ -792,7 +807,7 @@ export function AIControlCenter({
 														className={`${control} ui-button`}
 														onClick={() => void save("archive")}
 													>
-														Архивировать
+														{tr("Архивировать")}
 													</button>
 												</>
 											)}
@@ -803,7 +818,7 @@ export function AIControlCenter({
 												className={`${control} ui-button`}
 												onClick={() => void save("delete")}
 											>
-												Удалить черновик
+												{tr("Удалить черновик")}
 											</button>
 										)}
 									</>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button, Input, Select } from "@/components/ui";
+import { t } from "@/shared/i18n";
 import type { ManagedRole, User } from "./account-types";
 
 export function UsersTable({
@@ -58,13 +59,13 @@ export function UsersTable({
 	return (
 		<>
 			<header className="user-registry-heading">
-				{showHeading && <h1>Пользователи</h1>}
+				{showHeading && <h1>{t("Пользователи")}</h1>}
 				<div className="ui-actions gap-3">
 					<Button variant="secondary" disabled={busy} onClick={onRefresh}>
-						Обновить
+						{t("Обновить")}
 					</Button>
 					<Button variant="primary" disabled={busy} onClick={onCreate}>
-						Создать аккаунт
+						{t("Создать аккаунт")}
 					</Button>
 				</div>
 			</header>
@@ -76,31 +77,31 @@ export function UsersTable({
 				}}
 			>
 				<Input
-					aria-label="Поиск пользователя"
-					placeholder="Почта или имя"
+					aria-label={t("Поиск пользователя")}
+					placeholder={t("Почта или имя")}
 					value={search}
 					maxLength={120}
 					onChange={(e) => onSearchChange(e.target.value)}
 				/>
 				<Button type="submit" disabled={busy}>
-					Найти
+					{t("Найти")}
 				</Button>
 				<Select
-					aria-label="Статус сотрудников"
+					aria-label={t("Статус сотрудников")}
 					value={statusFilter}
 					onChange={(e) => onStatusFilterChange(e.target.value)}
 				>
-					<option value="">Все статусы</option>
-					<option value="active">Активные</option>
-					<option value="pending">Ожидают доступа</option>
-					<option value="disabled">Отключены</option>
+					<option value="">{t("Все статусы")}</option>
+					<option value="active">{t("Активные")}</option>
+					<option value="pending">{t("Ожидают доступа")}</option>
+					<option value="disabled">{t("Отключены")}</option>
 				</Select>
 				<Select
-					aria-label="Роль сотрудников"
+					aria-label={t("Роль сотрудников")}
 					value={roleFilter}
 					onChange={(e) => onRoleFilterChange(e.target.value)}
 				>
-					<option value="">Все роли</option>
+					<option value="">{t("Все роли")}</option>
 					{roles.map((role) => (
 						<option key={role.id} value={role.id}>
 							{role.name}
@@ -109,12 +110,12 @@ export function UsersTable({
 				</Select>
 				{(query || search || statusFilter || roleFilter) && (
 					<Button variant="ghost" onClick={onReset}>
-						Сбросить
+						{t("Сбросить")}
 					</Button>
 				)}
 			</form>
 			<p className="text-sm text-muted">
-				Найдено: {total} · Страница {page} из{" "}
+				{t("Найдено:")} {total} {t("· Страница")} {page} {t("из")}{" "}
 				{Math.max(1, Math.ceil(total / 50))}
 			</p>
 			{children}
@@ -123,15 +124,15 @@ export function UsersTable({
 				aria-busy={busy}
 			>
 				<table
-					aria-label="Реестр пользователей"
+					aria-label={t("Реестр пользователей")}
 					className="w-full min-w-[680px] text-left text-sm"
 				>
 					<thead className="bg-background/70 text-xs text-muted">
 						<tr>
-							<th scope="col">Сотрудник</th>
-							<th scope="col">Роли</th>
-							<th scope="col">Статус</th>
-							<th scope="col">Действия</th>
+							<th scope="col">{t("Сотрудник")}</th>
+							<th scope="col">{t("Роли")}</th>
+							<th scope="col">{t("Статус")}</th>
+							<th scope="col">{t("Действия")}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -150,7 +151,7 @@ export function UsersTable({
 												{u.display_name || u.email.split("@")[0]}
 												{u.id === identityId && (
 													<span className="ml-2 text-xs font-normal text-muted">
-														Это вы
+														{t("Это вы")}
 													</span>
 												)}
 											</p>
@@ -170,7 +171,9 @@ export function UsersTable({
 												</span>
 											))
 										) : (
-											<span className="text-xs text-muted">Без роли</span>
+											<span className="text-xs text-muted">
+												{t("Без роли")}
+											</span>
 										)}
 									</div>
 								</td>
@@ -180,9 +183,9 @@ export function UsersTable({
 									>
 										{
 											{
-												active: "Активен",
-												disabled: "Отключён",
-												pending: "Ожидает доступа",
+												active: t("Активен"),
+												disabled: t("Отключён"),
+												pending: t("Ожидает доступа"),
 											}[u.status]
 										}
 									</span>
@@ -194,13 +197,13 @@ export function UsersTable({
 											disabled={busy}
 											onClick={() => onHistory(u)}
 										>
-											История входов
+											{t("История входов")}
 										</Button>
 										<Button
 											disabled={isEditDisabled(u)}
 											onClick={() => onEdit(u)}
 										>
-											Изменить
+											{t("Изменить")}
 										</Button>
 									</div>
 								</td>
@@ -210,8 +213,8 @@ export function UsersTable({
 							<tr>
 								<td colSpan={4} className="py-12 text-center text-muted">
 									{query
-										? "По вашему запросу сотрудники не найдены"
-										: "В реестре пока нет пользователей"}
+										? t("По вашему запросу сотрудники не найдены")
+										: t("В реестре пока нет пользователей")}
 								</td>
 							</tr>
 						)}
@@ -220,11 +223,13 @@ export function UsersTable({
 			</div>
 			<div className="ui-actions items-center flex  gap-3">
 				<Button disabled={busy || page === 1} onClick={onPreviousPage}>
-					Назад
+					{t("Назад")}
 				</Button>
-				<span>Страница {page}</span>
+				<span>
+					{t("Страница")} {page}
+				</span>
 				<Button disabled={busy || page * 50 >= total} onClick={onNextPage}>
-					Далее
+					{t("Далее")}
 				</Button>
 			</div>
 		</>

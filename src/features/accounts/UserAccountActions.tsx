@@ -1,41 +1,46 @@
 import { KeyRound, LogOut, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button, Input } from "@/components/ui";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import type { User } from "./account-types";
 
 const accountActions = {
 	password: {
 		action: "user.password",
-		title: "Изменить пароль?",
-		prompt: "сменить пароль пользователя",
-		detail:
+		title: t("Изменить пароль?"),
+		prompt: t("сменить пароль пользователя"),
+		detail: t(
 			"Все сессии сотрудника завершатся. Для нового входа потребуется новый пароль.",
-		confirm: "Да, сменить пароль",
+		),
+		confirm: t("Да, сменить пароль"),
 	},
 	delete: {
 		action: "user.delete",
-		title: "Удалить аккаунт?",
-		prompt: "удалить аккаунт пользователя",
-		detail:
+		title: t("Удалить аккаунт?"),
+		prompt: t("удалить аккаунт пользователя"),
+		detail: t(
 			"Аккаунт и личные данные будут удалены без возможности восстановления. Общие материалы и журнал сохранятся.",
-		confirm: "Да, удалить аккаунт",
+		),
+		confirm: t("Да, удалить аккаунт"),
 	},
 	mfa: {
 		action: "user.mfa.reset",
-		title: "Отключить 2FA?",
-		prompt: "отключить двухфакторную защиту пользователя",
-		detail:
+		title: t("Отключить 2FA?"),
+		prompt: t("отключить двухфакторную защиту пользователя"),
+		detail: t(
 			"Google Authenticator будет отвязан, а все сессии завершатся. Сотрудник сможет войти снова и включить 2FA в личном кабинете.",
-		confirm: "Да, отключить 2FA",
+		),
+		confirm: t("Да, отключить 2FA"),
 	},
 	sessions: {
 		action: "user.sessions.revoke",
-		title: "Завершить все сессии?",
-		prompt: "завершить все сессии пользователя",
-		detail:
+		title: t("Завершить все сессии?"),
+		prompt: t("завершить все сессии пользователя"),
+		detail: t(
 			"Сотрудник выйдет из аккаунта на всех устройствах при следующей проверке сессии. Пароль и настройки 2FA сохранятся; новый вход останется доступен.",
-		confirm: "Да, завершить все сессии",
+		),
+		confirm: t("Да, завершить все сессии"),
 	},
 };
 
@@ -60,8 +65,9 @@ export function UserAccountActions({
 			<div className="employee-info">
 				<ShieldCheck size={18} />
 				<p>
-					Управляйте защитой аккаунта и завершайте сессии сотрудника. Все
-					действия сохраняются в журнале.
+					{t(
+						"Управляйте защитой аккаунта и завершайте сессии сотрудника. Все действия сохраняются в журнале.",
+					)}
 				</p>
 			</div>
 			<div className="employee-security-tools">
@@ -69,13 +75,14 @@ export function UserAccountActions({
 					<div className="employee-card-heading">
 						<ShieldOff size={18} />
 						<div>
-							<h3>Двухфакторная защита</h3>
+							<h3>{t("Двухфакторная защита")}</h3>
 							<p>Google Authenticator</p>
 						</div>
 					</div>
 					<p className="employee-hint">
-						Отвяжите аутентификатор, если сотрудник потерял доступ к кодам. Все
-						его сессии завершатся.
+						{t(
+							"Отвяжите аутентификатор, если сотрудник потерял доступ к кодам. Все его сессии завершатся.",
+						)}
 					</p>
 					<div className="employee-card-actions">
 						<Button
@@ -83,7 +90,7 @@ export function UserAccountActions({
 							disabled={disabled}
 							onClick={() => setConfirmation("mfa")}
 						>
-							Отключить 2FA
+							{t("Отключить 2FA")}
 						</Button>
 					</div>
 				</section>
@@ -91,13 +98,14 @@ export function UserAccountActions({
 					<div className="employee-card-heading">
 						<LogOut size={18} />
 						<div>
-							<h3>Выйти на всех устройствах</h3>
-							<p>Принудительное завершение сессий</p>
+							<h3>{t("Выйти на всех устройствах")}</h3>
+							<p>{t("Принудительное завершение сессий")}</p>
 						</div>
 					</div>
 					<p className="employee-hint">
-						Завершите все текущие сессии сотрудника. Пароль и 2FA сохранятся,
-						новый вход останется доступен.
+						{t(
+							"Завершите все текущие сессии сотрудника. Пароль и 2FA сохранятся, новый вход останется доступен.",
+						)}
 					</p>
 					<div className="employee-card-actions">
 						<Button
@@ -105,7 +113,7 @@ export function UserAccountActions({
 							disabled={disabled}
 							onClick={() => setConfirmation("sessions")}
 						>
-							Завершить все сессии
+							{t("Завершить все сессии")}
 						</Button>
 					</div>
 				</section>
@@ -115,7 +123,7 @@ export function UserAccountActions({
 				onSubmit={(event) => {
 					event.preventDefault();
 					if (password !== repeat) {
-						setError("Пароли не совпадают");
+						setError(t("Пароли не совпадают"));
 						return;
 					}
 					setError("");
@@ -125,13 +133,13 @@ export function UserAccountActions({
 				<div className="employee-card-heading">
 					<KeyRound size={18} />
 					<div>
-						<h3>Изменить пароль</h3>
-						<p>Задайте новый пароль для этого сотрудника.</p>
+						<h3>{t("Изменить пароль")}</h3>
+						<p>{t("Задайте новый пароль для этого сотрудника.")}</p>
 					</div>
 				</div>
 				<div className="employee-fields">
 					<label className="employee-field">
-						<span>Новый пароль</span>
+						<span>{t("Новый пароль")}</span>
 						<Input
 							type="password"
 							autoComplete="new-password"
@@ -144,7 +152,7 @@ export function UserAccountActions({
 						/>
 					</label>
 					<label className="employee-field">
-						<span>Повторите новый пароль</span>
+						<span>{t("Повторите новый пароль")}</span>
 						<Input
 							type="password"
 							autoComplete="new-password"
@@ -158,8 +166,9 @@ export function UserAccountActions({
 					</label>
 				</div>
 				<p className="employee-hint">
-					От 12 до 128 символов. Текущий пароль не показывается. Передайте новый
-					пароль сотруднику лично.
+					{t(
+						"От 12 до 128 символов. Текущий пароль не показывается. Передайте новый пароль сотруднику лично.",
+					)}
 				</p>
 				{error && (
 					<p role="alert" className="text-sm text-red-400">
@@ -172,7 +181,7 @@ export function UserAccountActions({
 						type="submit"
 						disabled={disabled || password.length < 12 || !repeat}
 					>
-						Сменить пароль
+						{t("Сменить пароль")}
 					</Button>
 				</div>
 			</form>
@@ -180,13 +189,14 @@ export function UserAccountActions({
 				<div className="employee-card-heading">
 					<Trash2 size={18} />
 					<div>
-						<h3>Удаление аккаунта</h3>
-						<p>Без возможности восстановления.</p>
+						<h3>{t("Удаление аккаунта")}</h3>
+						<p>{t("Без возможности восстановления.")}</p>
 					</div>
 				</div>
 				<p className="employee-hint">
-					Аккаунт, личные бинды и персональные данные будут удалены. Общие
-					материалы и журнал действий сохранятся.
+					{t(
+						"Аккаунт, личные бинды и персональные данные будут удалены. Общие материалы и журнал действий сохранятся.",
+					)}
 				</p>
 				<div className="employee-card-actions">
 					<Button
@@ -194,7 +204,7 @@ export function UserAccountActions({
 						disabled={disabled}
 						onClick={() => setConfirmation("delete")}
 					>
-						Удалить аккаунт
+						{t("Удалить аккаунт")}
 					</Button>
 				</div>
 			</section>
@@ -206,7 +216,7 @@ export function UserAccountActions({
 					size="sm"
 				>
 					<p className="text-sm leading-7">
-						Вы уверены, что хотите {selectedAction.prompt}{" "}
+						{t("Вы уверены, что хотите")} {selectedAction.prompt}{" "}
 						<strong className="break-all">{user.email}</strong>?
 					</p>
 					<p className="mt-3 text-xs leading-6 text-muted">
@@ -218,7 +228,7 @@ export function UserAccountActions({
 							disabled={disabled}
 							onClick={() => setConfirmation(null)}
 						>
-							Отмена
+							{t("Отмена")}
 						</Button>
 						<Button
 							variant={confirmation === "delete" ? "danger" : "primary"}

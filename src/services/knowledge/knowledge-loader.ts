@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { fetchBindWorkspace } from "@/services/bind-workspace.service";
 import { supabaseService } from "@/services/supabase.service";
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
 import { databaseKnowledgeService } from "./knowledge-api";
 import {
@@ -12,14 +13,14 @@ export async function loadKnowledge(
 	accountId: string | undefined,
 	client?: QueryClient,
 ): Promise<KnowledgeDatabase> {
-	if (!accountId) throw new Error("Войдите с личным аккаунтом");
+	if (!accountId) throw new Error(t("Войдите с личным аккаунтом"));
 	if (supabaseService.getSession()?.user.id !== accountId)
-		throw new Error("Аккаунт изменился");
+		throw new Error(t("Аккаунт изменился"));
 	const loaded = client
 		? await fetchBindWorkspace(client, accountId)
 		: await databaseKnowledgeService.loadKnowledge();
 	if (supabaseService.getSession()?.user.id !== accountId)
-		throw new Error("Аккаунт изменился");
+		throw new Error(t("Аккаунт изменился"));
 	const database = normalizeDatabase(loaded ?? {});
 	const personalSources = new Set(
 		database.binds

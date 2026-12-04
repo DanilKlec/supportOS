@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui";
+import { localeTag, t as tr } from "@/shared/i18n";
 import type { Audit, AuditSnapshot, Permission } from "./account-types";
 
 export function AuditPanel({
@@ -18,28 +19,30 @@ export function AuditPanel({
 }) {
 	return (
 		<>
-			{!audit.length && !busy && <p>Изменений доступа пока нет.</p>}
+			{!audit.length && !busy && <p>{tr("Изменений доступа пока нет.")}</p>}
 			{audit.map((row) => (
 				<details key={row.id} className="rounded border border-border p-3">
 					<summary className="cursor-pointer">
-						{new Date(row.created_at).toLocaleString("ru")} ·{" "}
-						{row.actor_label || "Система"} ·{" "}
+						{new Date(row.created_at).toLocaleString(localeTag())} ·{" "}
+						{row.actor_label || tr("Система")} ·{" "}
 						{{
-							"content.publish": "Опубликован общий справочник",
-							"content.binds_import": "Импорт общих биндов",
-							"bind.save": "Изменена личная версия бинда",
-							"bind.reset": "Сброс личной версии бинда",
-							"user.update": "Изменение пользователя",
-							"user.password": "Пароль изменён администратором",
-							"user.delete": "Аккаунт удалён",
-							"user.password.requested": "Запрошена смена пароля",
-							"user.delete.requested": "Запрошено удаление аккаунта",
-							"user.mfa.reset": "2FA отключена администратором",
-							"user.mfa.reset.requested": "Запрошено отключение 2FA",
-							"user.sessions.revoke": "Сессии завершены администратором",
-							"user.sessions.revoke.requested": "Запрошено завершение сессий",
-							"role.save": "Сохранение роли",
-							"role.delete": "Удаление роли",
+							"content.publish": tr("Опубликован общий справочник"),
+							"content.binds_import": tr("Импорт общих биндов"),
+							"bind.save": tr("Изменена личная версия бинда"),
+							"bind.reset": tr("Сброс личной версии бинда"),
+							"user.update": tr("Изменение пользователя"),
+							"user.password": tr("Пароль изменён администратором"),
+							"user.delete": tr("Аккаунт удалён"),
+							"user.password.requested": tr("Запрошена смена пароля"),
+							"user.delete.requested": tr("Запрошено удаление аккаунта"),
+							"user.mfa.reset": tr("2FA отключена администратором"),
+							"user.mfa.reset.requested": tr("Запрошено отключение 2FA"),
+							"user.sessions.revoke": tr("Сессии завершены администратором"),
+							"user.sessions.revoke.requested": tr(
+								"Запрошено завершение сессий",
+							),
+							"role.save": tr("Сохранение роли"),
+							"role.delete": tr("Удаление роли"),
 						}[row.action] ?? row.action}{" "}
 						·{" "}
 						{row.after_data?.email ??
@@ -50,13 +53,13 @@ export function AuditPanel({
 					</summary>
 					<div className="grid gap-3 p-3 text-sm md:grid-cols-2">
 						<AuditState
-							title="До"
+							title={tr("До")}
 							value={row.before_data}
 							roleName={roleName}
 							permissions={permissions}
 						/>
 						<AuditState
-							title="После"
+							title={tr("После")}
 							value={row.after_data}
 							roleName={roleName}
 							permissions={permissions}
@@ -66,7 +69,7 @@ export function AuditPanel({
 			))}
 			{moreAudit && (
 				<Button disabled={busy} onClick={onLoadMore}>
-					Показать ещё
+					{tr("Показать ещё")}
 				</Button>
 			)}
 		</>
@@ -88,21 +91,31 @@ function AuditState({
 		<div>
 			<strong>{title}</strong>
 			{!value ? (
-				<p>Нет записи</p>
+				<p>{tr("Нет записи")}</p>
 			) : (
 				<>
 					<p>{value.display_name ?? value.name ?? ""}</p>
-					{value.version != null && <p>Версия: {value.version}</p>}
+					{value.version != null && (
+						<p>
+							{tr("Версия:")} {value.version}
+						</p>
+					)}
 					{typeof value.mfa_enabled === "boolean" && (
-						<p>2FA: {value.mfa_enabled ? "включена" : "отключена"}</p>
+						<p>2FA: {value.mfa_enabled ? tr("включена") : tr("отключена")}</p>
 					)}
 					{typeof value.sessions === "number" && (
-						<p>Активных сессий: {value.sessions}</p>
+						<p>
+							{tr("Активных сессий:")} {value.sessions}
+						</p>
 					)}
-					{value.records != null && <p>Записей: {value.records}</p>}
+					{value.records != null && (
+						<p>
+							{tr("Записей:")} {value.records}
+						</p>
+					)}
 					{value.source_bind_id && (
 						<p className="text-xs text-muted">
-							Общий бинд: {value.source_bind_id}
+							{tr("Общий бинд:")} {value.source_bind_id}
 						</p>
 					)}
 					{Array.isArray(value.translations) &&
@@ -123,33 +136,33 @@ function AuditState({
 						)}
 					{value.status && (
 						<p>
-							Статус:{" "}
+							{tr("Статус:")}{" "}
 							{
 								{
-									active: "Активен",
-									disabled: "Отключён",
-									pending: "Ожидает доступа",
+									active: tr("Активен"),
+									disabled: tr("Отключён"),
+									pending: tr("Ожидает доступа"),
 								}[value.status as string]
 							}
 						</p>
 					)}
 					{value.roles && (
 						<p>
-							Роли:{" "}
+							{tr("Роли:")}{" "}
 							{value.roles
 								.map((r) => roleName(typeof r === "string" ? r : r.id))
-								.join(", ") || "нет"}
+								.join(", ") || tr("нет")}
 						</p>
 					)}
 					{value.permissions && (
 						<p>
-							Разрешения:{" "}
+							{tr("Разрешения:")}{" "}
 							{value.permissions
 								.map(
 									(id: string) =>
 										permissions.find((p) => p.id === id)?.name ?? id,
 								)
-								.join(", ") || "нет"}
+								.join(", ") || tr("нет")}
 						</p>
 					)}
 				</>

@@ -58,6 +58,7 @@ import {
 import { SharedBindEditor } from "./SharedBindEditor";
 import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 import "./shared-library.css";
+import { localeTag, t as tr } from "@/shared/i18n";
 
 const emptyStructure: LibraryStructure = { categories: [], folders: [] };
 export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
@@ -107,13 +108,16 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 		selected?.bind?.translations.find((t) => t.language === language) ??
 		selected?.bind?.translations[0];
 	const path = [
-		{ label: "Общая база", node: undefined as KnowledgeTreeNode | undefined },
+		{
+			label: tr("Общая база"),
+			node: undefined as KnowledgeTreeNode | undefined,
+		},
 		...(location.categoryId && selected
 			? [
 					{
 						label:
 							structure.categories.find((c) => c.id === location.categoryId)
-								?.name ?? "Без раздела",
+								?.name ?? tr("Без раздела"),
 						node: all.find(
 							(n) => n.type === "category" && n.id === location.categoryId,
 						),
@@ -211,14 +215,21 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					await knowledgeService.loadKnowledge();
 				} catch {
 					showToast(
-						"Структура сохранена. Обновите рабочее пространство, если в нём ещё видна старая версия.",
+						tr(
+							"Структура сохранена. Обновите рабочее пространство, если в нём ещё видна старая версия.",
+						),
 					);
 				}
 			}
 			setNotice(
 				change.operation === "delete"
-					? `${change.entity === "category" ? "Раздел удалён" : "Папка удалена"}. Содержимое сохранено.`
-					: "Структура сохранена для всей команды",
+					? tr("{value}. Содержимое сохранено.", {
+							value:
+								change.entity === "category"
+									? tr("Раздел удалён")
+									: tr("Папка удалена"),
+						})
+					: tr("Структура сохранена для всей команды"),
 			);
 		} finally {
 			setStructureBusy(false);
@@ -229,7 +240,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 		categoryId: string,
 		folderId?: string,
 	) {
-		if (!node.bind) throw new Error("Бинд не найден");
+		if (!node.bind) throw new Error(tr("Бинд не найден"));
 		const saved = await sharedBindsService.save({
 			original: node.bind,
 			translations: node.bind.translations,
@@ -243,7 +254,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 		setSelection(`bind:${saved.id}`);
 		setSearch("");
 		reveal({ ...node, bind: saved });
-		setNotice("Бинд перемещён. Текст и переводы сохранены.");
+		setNotice(tr("Бинд перемещён. Текст и переводы сохранены."));
 		void client.invalidateQueries({ queryKey: bindsKey });
 	}
 	function action(kind: LibraryNodeAction, node: KnowledgeTreeNode) {
@@ -307,29 +318,33 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			setSelection("");
 			setNotice(
 				saved.archived
-					? "Бинд удалён из общей базы. Его можно восстановить в корзине."
-					: "Бинд восстановлен в общей базе.",
+					? tr("Бинд удалён из общей базы. Его можно восстановить в корзине.")
+					: tr("Бинд восстановлен в общей базе."),
 			);
 			void client.invalidateQueries({ queryKey: bindsKey });
 			void client.invalidateQueries({ queryKey: ["employee-bind-library"] });
 		} catch (error) {
 			setRemovalError(
-				error instanceof Error ? error.message : "Не удалось изменить бинд",
+				error instanceof Error ? error.message : tr("Не удалось изменить бинд"),
 			);
 		} finally {
 			setRemovalBusy(false);
 		}
 	}
 	return (
-		<section className="library-workbench" aria-label="Редактор общей базы">
+		<section
+			className="library-workbench"
+			aria-label={tr("Редактор общей базы")}
+		>
 			<header className="library-toolbar">
 				<div className="library-toolbar-title">
 					<ListTree size={20} />
 					<div>
-						<h2>Общие бинды</h2>
+						<h2>{tr("Общие бинды")}</h2>
 						<p>
-							Материалы: {sources.length} · Разделы:{" "}
-							{structure.categories.length} · Папки: {structure.folders.length}
+							{tr("Материалы:")} {sources.length} {tr("· Разделы:")}{" "}
+							{structure.categories.length} {tr("· Папки:")}{" "}
+							{structure.folders.length}
 						</p>
 					</div>
 				</div>
@@ -347,12 +362,14 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					>
 						<Archive size={15} />
 						{trashOpen
-							? "К материалам"
-							: `Корзина${archived.length ? ` (${archived.length})` : ""}`}
+							? tr("К материалам")
+							: tr("Корзина{value}", {
+									value: archived.length ? ` (${archived.length})` : "",
+								})}
 					</Button>
 					<Button
 						variant="ghost"
-						aria-label="Обновить общие бинды"
+						aria-label={tr("Обновить общие бинды")}
 						disabled={binds.isFetching || metadata.isFetching}
 						onClick={() => void refresh()}
 					>
@@ -361,7 +378,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					{onManage && (
 						<Button variant="ghost" onClick={() => guard(onManage)}>
 							<Users size={15} />
-							Бинды сотрудников
+							{tr("Бинды сотрудников")}
 						</Button>
 					)}
 					{allowed && (
@@ -372,7 +389,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								disabled={Boolean(problem) || !hasLoaded}
 							>
 								<FolderPlus size={15} />
-								Новый раздел
+								{tr("Новый раздел")}
 							</Button>
 							<Button
 								variant="secondary"
@@ -380,11 +397,11 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								disabled={Boolean(problem) || !structure.categories.length}
 							>
 								<FolderPlus size={15} />
-								Новая папка
+								{tr("Новая папка")}
 							</Button>
 							<Button variant="secondary" onClick={() => setImportOpen(true)}>
 								<Upload size={15} />
-								Импорт
+								{tr("Импорт")}
 							</Button>
 							<Button
 								variant="primary"
@@ -392,7 +409,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								onClick={() => edit()}
 							>
 								<Plus size={16} />
-								Новый бинд
+								{tr("Новый бинд")}
 							</Button>
 						</>
 					)}
@@ -406,11 +423,13 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			)}
 			{problem && (
 				<ErrorState
-					title="Не удалось загрузить общие материалы."
+					title={tr("Не удалось загрузить общие материалы.")}
 					description={
 						hasLoaded
-							? "Показана последняя загруженная версия. Повторите обновление."
-							: "Проверьте соединение и повторите загрузку."
+							? tr(
+									"Показана последняя загруженная версия. Повторите обновление.",
+								)
+							: tr("Проверьте соединение и повторите загрузку.")
 					}
 					onRetry={() => void refresh()}
 					retrying={binds.isFetching || metadata.isFetching}
@@ -418,17 +437,19 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 				/>
 			)}
 			{!hasLoaded ? (
-				!problem && <LoadingState message="Загружаем материалы команды…" />
+				!problem && (
+					<LoadingState message={tr("Загружаем материалы команды…")} />
+				)
 			) : trashOpen ? (
 				<div
 					className="library-trash-list"
 					role="group"
-					aria-label="Корзина общих биндов"
+					aria-label={tr("Корзина общих биндов")}
 				>
 					{!archived.length && (
 						<EmptyState
-							title="Корзина пуста"
-							description="Удалённые общие бинды появятся здесь."
+							title={tr("Корзина пуста")}
+							description={tr("Удалённые общие бинды появятся здесь.")}
 						/>
 					)}
 					{archived.map((bind) => (
@@ -456,7 +477,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 									}}
 								>
 									<RotateCcw size={14} />
-									Восстановить
+									{tr("Восстановить")}
 								</Button>
 							)}
 						</div>
@@ -466,15 +487,15 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 				<div className="library-canvas">
 					<aside
 						className="library-structure"
-						aria-label="Структура общей базы"
+						aria-label={tr("Структура общей базы")}
 					>
 						<div className="library-structure-heading">
-							<strong>Структура</strong>
+							<strong>{tr("Структура")}</strong>
 							<div className="ui-actions">
 								<Button
 									size="small"
 									variant="ghost"
-									aria-label="Раскрыть все папки"
+									aria-label={tr("Раскрыть все папки")}
 									onClick={() =>
 										setExpanded(
 											new Set(
@@ -488,7 +509,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								<Button
 									size="small"
 									variant="ghost"
-									aria-label="Свернуть все папки"
+									aria-label={tr("Свернуть все папки")}
 									onClick={() => setExpanded(new Set())}
 								>
 									<ArrowLeft size={14} />
@@ -498,15 +519,15 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 						<div className="library-search">
 							<Search size={14} />
 							<input
-								aria-label="Поиск в дереве"
-								placeholder="Папка, бинд или текст…"
+								aria-label={tr("Поиск в дереве")}
+								placeholder={tr("Папка, бинд или текст…")}
 								value={search}
 								onChange={(e) => setSearch(e.target.value)}
 							/>
 							{search && (
 								<button
 									type="button"
-									aria-label="Очистить поиск"
+									aria-label={tr("Очистить поиск")}
 									onClick={() => setSearch("")}
 								>
 									×
@@ -519,7 +540,8 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 							onClick={() => select()}
 						>
 							<ListTree size={15} />
-							Все материалы<small>{sources.length}</small>
+							{tr("Все материалы")}
+							<small>{sources.length}</small>
 						</button>
 						<div className="library-tree-scroll">
 							<LibraryTree
@@ -545,7 +567,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 										nodeLocation(source, structure).categoryId !==
 											nodeLocation(target, structure).categoryId
 									) {
-										showToast("Папки перемещаются внутри своего раздела");
+										showToast(tr("Папки перемещаются внутри своего раздела"));
 										return;
 									}
 									guard(() => {
@@ -557,20 +579,24 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 							/>
 							{!visible.length && (
 								<p className="library-tree-empty">
-									{search ? "Ничего не найдено" : "Создайте первый раздел"}
+									{search
+										? tr("Ничего не найдено")
+										: tr("Создайте первый раздел")}
 								</p>
 							)}
 						</div>
 						<footer className="library-structure-footer">
 							<span className="library-live-dot" />
-							Общая база команды
-							{allowed && <p>Перетаскивайте бинды и папки для перемещения</p>}
+							{tr("Общая база команды")}
+							{allowed && (
+								<p>{tr("Перетаскивайте бинды и папки для перемещения")}</p>
+							)}
 						</footer>
 					</aside>
 					<div className="library-detail">
 						<nav
 							className="library-breadcrumbs"
-							aria-label="Расположение материала"
+							aria-label={tr("Расположение материала")}
 						>
 							{path.map((item, i) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: breadcrumb steps are identified by their depth.
@@ -623,7 +649,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 										children: [],
 										bind: saved,
 									});
-									setNotice("Бинд опубликован для всей команды");
+									setNotice(tr("Бинд опубликован для всей команды"));
 									void client.invalidateQueries({ queryKey: bindsKey });
 								}}
 							/>
@@ -631,12 +657,14 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 							<>
 								<header className="library-material-heading">
 									<div>
-										<span className="library-eyebrow">Общий материал</span>
+										<span className="library-eyebrow">
+											{tr("Общий материал")}
+										</span>
 										<h1>{translation?.title || selected.name}</h1>
 										<p>
-											Обновлён{" "}
+											{tr("Обновлён")}{" "}
 											{new Date(selected.bind.updatedAt).toLocaleString(
-												"ru-RU",
+												localeTag(),
 											)}
 										</p>
 									</div>
@@ -649,30 +677,30 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 													onClick={() => action("delete", selected)}
 												>
 													<Trash2 size={15} />
-													Удалить бинд
+													{tr("Удалить бинд")}
 												</Button>
 												<Button
 													variant="secondary"
 													onClick={() => action("move", selected)}
 												>
-													Переместить
+													{tr("Переместить")}
 												</Button>
 												<Button
 													variant="primary"
 													onClick={() => edit(selected)}
 												>
 													<Pencil size={15} />
-													Редактировать
+													{tr("Редактировать")}
 												</Button>
 											</>
 										)}
 										<Button
 											variant="ghost"
-											aria-label="Копировать текст ответа"
+											aria-label={tr("Копировать текст ответа")}
 											onClick={() =>
 												void copyToClipboard(translation?.content ?? "")
-													.then(() => showToast("Текст скопирован"))
-													.catch(() => showToast("Не удалось скопировать"))
+													.then(() => showToast(tr("Текст скопирован")))
+													.catch(() => showToast(tr("Не удалось скопировать")))
 											}
 										>
 											<Copy size={16} />
@@ -682,7 +710,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								<div
 									className="library-language-tabs"
 									role="group"
-									aria-label="Язык материала"
+									aria-label={tr("Язык материала")}
 								>
 									{languages.map((l) => (
 										<button
@@ -706,7 +734,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								</div>
 								{translation?.language !== language && (
 									<p className="library-missing-language">
-										Перевода на выбранный язык пока нет. Показана версия{" "}
+										{tr("Перевода на выбранный язык пока нет. Показана версия")}{" "}
 										{translation?.language.toUpperCase()}.
 									</p>
 								)}
@@ -717,7 +745,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								</article>
 								{translation?.agentInstructions && (
 									<details className="library-agent-note">
-										<summary>Инструкция для сотрудника</summary>
+										<summary>{tr("Инструкция для сотрудника")}</summary>
 										<p>{translation.agentInstructions}</p>
 									</details>
 								)}
@@ -734,9 +762,11 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								<header className="library-material-heading">
 									<div>
 										<span className="library-eyebrow">
-											{selected?.type === "folder" ? "Папка" : "Общая база"}
+											{selected?.type === "folder"
+												? tr("Папка")
+												: tr("Общая база")}
 										</span>
-										<h1>{selected?.name ?? "Библиотека команды"}</h1>
+										<h1>{selected?.name ?? tr("Библиотека команды")}</h1>
 										<p>
 											{pluralRu(
 												selected ? bindCount(selected) : sources.length,
@@ -744,29 +774,31 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 												"материала",
 												"материалов",
 											)}{" "}
-											· изменения видны всем сотрудникам
+											{tr("· изменения видны всем сотрудникам")}
 										</p>
 									</div>
 									{allowed && selected && selected.id !== "__unplaced" && (
 										<div
 											className="ui-actions"
 											role="group"
-											aria-label="Действия выбранной папки или раздела"
+											aria-label={tr("Действия выбранной папки или раздела")}
 										>
 											<Button
 												variant="secondary"
 												onClick={() => action("edit", selected)}
 											>
 												<Pencil size={15} />
-												Переименовать
+												{tr("Переименовать")}
 											</Button>
 											<Button
 												variant="danger"
 												onClick={() => action("delete", selected)}
 											>
 												<Trash2 size={15} />
-												Удалить{" "}
-												{selected.type === "category" ? "раздел" : "папку"}
+												{tr("Удалить")}{" "}
+												{selected.type === "category"
+													? tr("раздел")
+													: tr("папку")}
 											</Button>
 										</div>
 									)}
@@ -786,7 +818,9 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 												/>
 												<span>
 													<strong>{n.name}</strong>
-													<small>Материалы: {bindCount(n)}</small>
+													<small>
+														{tr("Материалы:")} {bindCount(n)}
+													</small>
 												</span>
 												<ArrowRight size={15} />
 											</button>
@@ -818,10 +852,12 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 									<EmptyState
 										title={
 											selected
-												? "Здесь пока пусто"
-												: "Общих материалов пока нет"
+												? tr("Здесь пока пусто")
+												: tr("Общих материалов пока нет")
 										}
-										description="Добавьте папку или создайте первый бинд в этом разделе."
+										description={tr(
+											"Добавьте папку или создайте первый бинд в этом разделе.",
+										)}
 									/>
 								)}
 							</div>
@@ -833,8 +869,8 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 				<BaseModal
 					title={
 						pendingRemoval.archived
-							? "Восстановить бинд?"
-							: "Удалить общий бинд?"
+							? tr("Восстановить бинд?")
+							: tr("Удалить общий бинд?")
 					}
 					size="sm"
 					onClose={() => {
@@ -848,8 +884,10 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					</p>
 					<p className="library-dialog-note">
 						{pendingRemoval.archived
-							? "Ответ снова появится в общей базе команды."
-							: "Ответ исчезнет из общей базы команды. Переводы и история сохранятся в корзине; личные версии сотрудников сохранятся."}
+							? tr("Ответ снова появится в общей базе команды.")
+							: tr(
+									"Ответ исчезнет из общей базы команды. Переводы и история сохранятся в корзине; личные версии сотрудников сохранятся.",
+								)}
 					</p>
 					{removalError && (
 						<p role="alert" className="library-dialog-error">
@@ -862,7 +900,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 							disabled={removalBusy}
 							onClick={() => setPendingRemoval(null)}
 						>
-							Отмена
+							{tr("Отмена")}
 						</Button>
 						<Button
 							variant={pendingRemoval.archived ? "primary" : "danger"}
@@ -870,10 +908,10 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 							onClick={() => void confirmRemoval()}
 						>
 							{removalBusy
-								? "Сохраняем…"
+								? tr("Сохраняем…")
 								: pendingRemoval.archived
-									? "Восстановить"
-									: "Удалить"}
+									? tr("Восстановить")
+									: tr("Удалить")}
 						</Button>
 					</div>
 				</BaseModal>
@@ -889,7 +927,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			)}
 			{importOpen && (
 				<BaseModal
-					title="Импорт общих биндов"
+					title={tr("Импорт общих биндов")}
 					size="lg"
 					onClose={() => {
 						setImportOpen(false);
@@ -901,20 +939,21 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			)}
 			{pendingNavigation && (
 				<BaseModal
-					title="Перейти без публикации?"
+					title={tr("Перейти без публикации?")}
 					size="sm"
 					onClose={() => setPendingNavigation(null)}
 				>
 					<p className="library-dialog-note">
-						Правки ещё не опубликованы. При переходе они не попадут в общую
-						базу. Можно остаться в редакторе и завершить публикацию.
+						{tr(
+							"Правки ещё не опубликованы. При переходе они не попадут в общую базу. Можно остаться в редакторе и завершить публикацию.",
+						)}
 					</p>
 					<div className="ui-actions justify-end">
 						<Button
 							variant="secondary"
 							onClick={() => setPendingNavigation(null)}
 						>
-							Остаться
+							{tr("Остаться")}
 						</Button>
 						<Button
 							variant="primary"
@@ -924,7 +963,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 								next();
 							}}
 						>
-							Перейти
+							{tr("Перейти")}
 						</Button>
 					</div>
 				</BaseModal>

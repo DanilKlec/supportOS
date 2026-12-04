@@ -1,4 +1,5 @@
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
+import { t } from "@/shared/i18n";
 import { authenticatedFetch } from "./authenticated-fetch";
 export type LibraryCategory = KnowledgeCategory & { updatedAt: string };
 export type LibraryFolder = KnowledgeFolder & { updatedAt: string };
@@ -38,7 +39,7 @@ async function request<T>(
 	const data = await response.json();
 	if (!response.ok)
 		throw Object.assign(
-			new Error(data.error ?? "Не удалось загрузить структуру"),
+			new Error(data.error ?? t("Не удалось загрузить структуру")),
 			{ status: response.status },
 		);
 	return data;
@@ -51,7 +52,7 @@ export const sharedLibraryService = {
 			!Array.isArray(data.categories) ||
 			!Array.isArray(data.folders)
 		)
-			throw new Error("Сервер не подтвердил загрузку структуры");
+			throw new Error(t("Сервер не подтвердил загрузку структуры"));
 		return data;
 	},
 	change: (body: StructureChange) =>

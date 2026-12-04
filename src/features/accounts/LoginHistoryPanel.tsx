@@ -9,17 +9,18 @@ import {
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import "@/features/settings/account.css";
+import { localeTag, t } from "@/shared/i18n";
 
 const eventLabels: Record<LoginEventType, string> = {
-	login_approved: "Вход подтверждён",
-	login_rejected: "Вход отклонён",
-	password_changed: "Пароль изменён",
-	sessions_revoked: "Сессии завершены",
+	login_approved: t("Вход подтверждён"),
+	login_rejected: t("Вход отклонён"),
+	password_changed: t("Пароль изменён"),
+	sessions_revoked: t("Сессии завершены"),
 };
 const telegramLabels = {
-	approved: "Подтверждено",
-	rejected: "Отклонено",
-	not_confirmed: "Не подтверждалось",
+	approved: t("Подтверждено"),
+	rejected: t("Отклонено"),
+	not_confirmed: t("Не подтверждалось"),
 };
 
 export function LoginHistoryPanel({
@@ -62,14 +63,14 @@ export function LoginHistoryPanel({
 		>
 			<div className="account-card-header">
 				<div className="min-w-0">
-					<h3 id={headingId}>История входов</h3>
-					<p>Входы и важные изменения в вашем аккаунте.</p>
+					<h3 id={headingId}>{t("История входов")}</h3>
+					<p>{t("Входы и важные изменения в вашем аккаунте.")}</p>
 				</div>
 				<Button
 					variant="secondary"
 					className="account-icon-button"
-					aria-label="Обновить историю"
-					title="Обновить историю"
+					aria-label={t("Обновить историю")}
+					title={t("Обновить историю")}
 					loading={history.isFetching}
 					disabled={!identity?.sessionId || !permitted}
 					onClick={() => void history.refetch()}
@@ -78,17 +79,21 @@ export function LoginHistoryPanel({
 				</Button>
 			</div>
 			{!permitted ? (
-				<p className="text-sm text-muted">Нет доступа к истории входов.</p>
+				<p className="text-sm text-muted">
+					{t("Нет доступа к истории входов.")}
+				</p>
 			) : !identity?.sessionId ? (
 				<p className="text-sm text-muted">
-					Войдите в аккаунт, чтобы увидеть историю входов.
+					{t("Войдите в аккаунт, чтобы увидеть историю входов.")}
 				</p>
 			) : history.isPending ? (
-				<output className="block">Загрузка истории…</output>
+				<output className="block">{t("Загрузка истории…")}</output>
 			) : history.isError ? (
 				<p role="alert">{history.error.message}</p>
 			) : !events.length ? (
-				<p className="text-sm text-muted">Событий безопасности пока нет.</p>
+				<p className="text-sm text-muted">
+					{t("Событий безопасности пока нет.")}
+				</p>
 			) : (
 				<ul className="account-event-list">
 					{events.map((event) => (
@@ -103,38 +108,40 @@ export function LoginHistoryPanel({
 									</span>
 									{event.session_id &&
 										event.session_id === identity?.sessionId && (
-											<Badge>Текущая сессия</Badge>
+											<Badge>{t("Текущая сессия")}</Badge>
 										)}
 								</div>
 								<div className="account-event-meta">
 									<span>
 										{[event.browser, event.os].filter(Boolean).join(" · ") ||
-											"Устройство не указано"}
+											t("Устройство не указано")}
 									</span>
 									<span>
 										{Number.isNaN(Date.parse(event.created_at))
-											? "Время не указано"
-											: new Date(event.created_at).toLocaleString("ru")}
+											? t("Время не указано")
+											: new Date(event.created_at).toLocaleString(localeTag())}
 									</span>
 								</div>
 								<details className="account-row-details">
-									<summary>Подробности события</summary>
+									<summary>{t("Подробности события")}</summary>
 									<dl className="account-technical-grid">
 										<div className="min-w-0">
-											<dt className="text-muted">ID сессии</dt>
+											<dt className="text-muted">{t("ID сессии")}</dt>
 											<dd className="break-all font-mono">
-												{event.session_id || "Не указано"}
+												{event.session_id || t("Не указано")}
 											</dd>
 										</div>
 										{event.telegram_result && (
 											<div>
-												<dt className="text-muted">Подтверждение Telegram</dt>
+												<dt className="text-muted">
+													{t("Подтверждение Telegram")}
+												</dt>
 												<dd>{telegramLabels[event.telegram_result]}</dd>
 											</div>
 										)}
 										{event.ip_hash && (
 											<div className="min-w-0">
-												<dt className="text-muted">Отпечаток IP</dt>
+												<dt className="text-muted">{t("Отпечаток IP")}</dt>
 												<dd className="break-all font-mono">{event.ip_hash}</dd>
 											</div>
 										)}
@@ -152,7 +159,7 @@ export function LoginHistoryPanel({
 						disabled={history.isFetching}
 						onClick={() => void history.fetchNextPage()}
 					>
-						Показать ещё
+						{t("Показать ещё")}
 					</Button>
 				</div>
 			)}

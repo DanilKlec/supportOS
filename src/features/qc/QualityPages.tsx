@@ -32,18 +32,19 @@ import { ProposalWorkflow } from "@/features/spaces/ProposalWorkflow";
 import { useProjectCatalog } from "@/services/project-catalog.service";
 import { sharedBindsService } from "@/services/shared-binds.service";
 import { useViewState } from "@/shared/hooks/useViewState";
+import { localeTag, t as tr } from "@/shared/i18n";
 import { getDuplicateGroups } from "@/shared/lib/knowledge-health";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import { reviewItems } from "./review-model";
 
 export const kindLabels: Record<string, string> = {
-	proposal: "Предложение оператора",
-	outdated: "Материал устарел",
-	gap: "Пробел в знаниях",
+	proposal: tr("Предложение оператора"),
+	outdated: tr("Материал устарел"),
+	gap: tr("Пробел в знаниях"),
 };
 const title = (b: Bind) => b.translations[0]?.title || b.slug;
-const date = (value: string) => new Date(value).toLocaleString("ru");
+const date = (value: string) => new Date(value).toLocaleString(localeTag());
 const missing = (b: Bind) =>
 	languages.filter(
 		(l) =>
@@ -51,7 +52,7 @@ const missing = (b: Bind) =>
 	);
 function MaterialLink({
 	id,
-	children = "Открыть материал",
+	children = tr("Открыть материал"),
 }: {
 	id: string;
 	children?: React.ReactNode;
@@ -96,42 +97,42 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 	);
 	const cards = [
 		{
-			label: "Требуют проверки",
+			label: tr("Требуют проверки"),
 			icon: Inbox,
 			value: items.length,
 			ready: !!proposals.data && !!signals.data,
 			hash: "inbox",
 		},
 		{
-			label: "Предложения операторов",
+			label: tr("Предложения операторов"),
 			icon: MessageSquareText,
 			value: items.filter((i) => i.kind === "proposal").length,
 			ready: !!proposals.data,
 			hash: "proposals",
 		},
 		{
-			label: "Пробелы в знаниях",
+			label: tr("Пробелы в знаниях"),
 			icon: CircleHelp,
 			value: items.filter((i) => i.kind === "gap").length,
 			ready: !!signals.data,
 			hash: "gaps",
 		},
 		{
-			label: "Устаревшие материалы",
+			label: tr("Устаревшие материалы"),
 			icon: Clock3,
 			value: items.filter((i) => i.kind === "outdated").length,
 			ready: !!signals.data,
 			hash: "outdated",
 		},
 		{
-			label: "Возможные дубли",
+			label: tr("Возможные дубли"),
 			icon: Copy,
 			value: duplicates.length,
 			ready: !!materials.data,
 			hash: "duplicates",
 		},
 		{
-			label: "Нет нужных переводов",
+			label: tr("Нет нужных переводов"),
 			icon: Languages,
 			value: translations.length,
 			ready: !!materials.data,
@@ -169,20 +170,21 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 								<strong>{c.value}</strong>
 								<small>
 									{c.hash === "duplicates"
-										? "Групп похожих материалов"
+										? tr("Групп похожих материалов")
 										: c.hash === "languages"
-											? "Материалов"
-											: "В доступной выборке"}
+											? tr("Материалов")
+											: tr("В доступной выборке")}
 								</small>
 							</button>
 						);
 					})}
 			</div>
 			<p className="ops-note">
-				Очередь учитывает последние 100 отметок материалов и 100 сообщений о
-				пробелах. Дубли и переводы проверяются по доступным общим материалам.
+				{tr(
+					"Очередь учитывает последние 100 отметок материалов и 100 сообщений о пробелах. Дубли и переводы проверяются по доступным общим материалам.",
+				)}
 			</p>
-			<Panel title="Требует внимания">
+			<Panel title={tr("Требует внимания")}>
 				{items.slice(0, 8).map((i) => (
 					<Row
 						key={i.id}
@@ -194,7 +196,7 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 							className="ui-button"
 							onClick={() => onSelect(`inbox?item=${encodeURIComponent(i.id)}`)}
 						>
-							Проверить
+							{tr("Проверить")}
 						</button>
 					</Row>
 				))}
@@ -202,9 +204,11 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 					<Row
 						key={b.id}
 						title={title(b)}
-						detail={`Нет перевода: ${missing(b)
-							.map((l) => l.code.toUpperCase())
-							.join(", ")}`}
+						detail={tr("Нет перевода: {map}", {
+							map: missing(b)
+								.map((l) => l.code.toUpperCase())
+								.join(", "),
+						})}
 					>
 						<MaterialLink id={b.id} />
 					</Row>
@@ -213,14 +217,14 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 					<Row
 						key={group[0].id}
 						title={group.map(title).join(" · ")}
-						detail="Найден возможный дубль"
+						detail={tr("Найден возможный дубль")}
 					>
 						<button
 							type="button"
 							className="ui-button"
 							onClick={() => onSelect("duplicates")}
 						>
-							Сравнить
+							{tr("Сравнить")}
 						</button>
 					</Row>
 				))}
@@ -230,7 +234,9 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 					!items.length &&
 					!translations.length &&
 					!duplicates.length && (
-						<Unavailable message="Сейчас нет материалов, требующих проверки." />
+						<Unavailable
+							message={tr("Сейчас нет материалов, требующих проверки.")}
+						/>
 					)}
 			</Panel>
 		</div>
@@ -286,8 +292,8 @@ export function ReviewInbox({
 			<div className="ops-toolbar">
 				<input
 					className="ui-input"
-					aria-label="Поиск очереди"
-					placeholder="Название, проект или текст…"
+					aria-label={tr("Поиск очереди")}
+					placeholder={tr("Название, проект или текст…")}
 					value={search}
 					onChange={(e) => {
 						setSearch(e.target.value);
@@ -296,7 +302,7 @@ export function ReviewInbox({
 				/>
 				{items.some((i) => i.projectId) && (
 					<label className="ui-field">
-						Проект
+						{tr("Проект")}
 						<select
 							className="ui-input"
 							value={project}
@@ -305,7 +311,7 @@ export function ReviewInbox({
 								setSelected("");
 							}}
 						>
-							<option value="">Все проекты</option>
+							<option value="">{tr("Все проекты")}</option>
 							{[...new Set(items.map((i) => i.projectId).filter(Boolean))].map(
 								(id) => (
 									<option key={id} value={id}>
@@ -317,12 +323,12 @@ export function ReviewInbox({
 					</label>
 				)}
 			</div>
-			<fieldset className="ui-actions" aria-label="Тип проверки">
+			<fieldset className="ui-actions" aria-label={tr("Тип проверки")}>
 				{[
-					["all", "Все"],
-					["proposal", "Предложения"],
-					["outdated", "Устаревшие"],
-					["gap", "Пробелы"],
+					["all", tr("Все")],
+					["proposal", tr("Предложения")],
+					["outdated", tr("Устаревшие")],
+					["gap", tr("Пробелы")],
 				].map(([id, label]) => (
 					<button
 						type="button"
@@ -361,7 +367,7 @@ export function ReviewInbox({
 								type="button"
 								onClick={() => setSelected("")}
 							>
-								Назад к очереди
+								{tr("Назад к очереди")}
 							</button>
 							<Panel
 								title={current.title}
@@ -370,7 +376,9 @@ export function ReviewInbox({
 								<div className="ops-note">
 									<p>{date(current.createdAt)}</p>
 									{current.projectId && (
-										<p>Проект: {projectName(current.projectId)}</p>
+										<p>
+											{tr("Проект:")} {projectName(current.projectId)}
+										</p>
 									)}
 									{current.evidence.map((e) => (
 										<p key={e}>{e}</p>
@@ -388,24 +396,29 @@ export function ReviewInbox({
 										{material && (
 											<>
 												<h4 className="ops-note">
-													Текущая версия · обновлена {date(material.updatedAt)}
+													{tr("Текущая версия · обновлена")}{" "}
+													{date(material.updatedAt)}
 												</h4>
 												<MaterialText bind={material} />
 											</>
 										)}
 										<p className="ops-note">
 											{current.kind === "gap"
-												? "Подготовьте проверенный ответ на эту тему в материалах команды."
-												: "Сверьте текст с действующими правилами проекта и внесите необходимые изменения."}
+												? tr(
+														"Подготовьте проверенный ответ на эту тему в материалах команды.",
+													)
+												: tr(
+														"Сверьте текст с действующими правилами проекта и внесите необходимые изменения.",
+													)}
 										</p>
 										<div className="ops-panel-actions">
 											{current.materialId && (
 												<MaterialLink id={current.materialId}>
-													Открыть и обновить
+													{tr("Открыть и обновить")}
 												</MaterialLink>
 											)}
 											<Link to="/qc" hash="materials" className="ui-button">
-												Открыть материалы
+												{tr("Открыть материалы")}
 											</Link>
 										</div>
 									</>
@@ -427,12 +440,12 @@ export function ReviewInbox({
 					<Unavailable
 						message={
 							search || project
-								? "По выбранным фильтрам ничего не найдено."
+								? tr("По выбранным фильтрам ничего не найдено.")
 								: filter === "proposal"
-									? "Предложений операторов пока нет."
+									? tr("Предложений операторов пока нет.")
 									: filter === "gap"
-										? "Пробелы в знаниях не обнаружены."
-										: "Сейчас нет материалов, требующих проверки."
+										? tr("Пробелы в знаниях не обнаружены.")
+										: tr("Сейчас нет материалов, требующих проверки.")
 						}
 					/>
 				)
@@ -445,11 +458,12 @@ export function DuplicateKnowledge() {
 	const groups = getDuplicateGroups(materials.data ?? []);
 	const [selected, setSelected] = useState("");
 	return (
-		<Panel title="Возможные дубли">
+		<Panel title={tr("Возможные дубли")}>
 			<QueryState query={materials} />
 			<p className="ops-note">
-				У этих материалов совпадает нормализованный текст. Сравните их перед
-				редактированием: совпадение не всегда означает лишнюю запись.
+				{tr(
+					"У этих материалов совпадает нормализованный текст. Сравните их перед редактированием: совпадение не всегда означает лишнюю запись.",
+				)}
 			</p>
 			{groups.map((group) => (
 				<section key={group[0].id} className="qc-duplicate">
@@ -469,7 +483,7 @@ export function DuplicateKnowledge() {
 								setSelected(selected === group[0].id ? "" : group[0].id)
 							}
 						>
-							{selected === group[0].id ? "Свернуть" : "Сравнить"}
+							{selected === group[0].id ? tr("Свернуть") : tr("Сравнить")}
 						</button>
 					</Row>
 					{selected === group[0].id && (
@@ -486,7 +500,7 @@ export function DuplicateKnowledge() {
 				</section>
 			))}
 			{materials.data && !groups.length && (
-				<Unavailable message="Возможные дубли не найдены." />
+				<Unavailable message={tr("Возможные дубли не найдены.")} />
 			)}
 		</Panel>
 	);
@@ -512,27 +526,28 @@ export function LanguageQuality() {
 				missing(b).some((l) => !language || l.code === language)),
 	);
 	return (
-		<Panel title="Переводы">
+		<Panel title={tr("Переводы")}>
 			<QueryState query={materials} />
 			<p className="ops-note">
-				Показываем наличие текста на каждом языке. Это не оценка точности
-				перевода.
+				{tr(
+					"Показываем наличие текста на каждом языке. Это не оценка точности перевода.",
+				)}
 			</p>
 			<div className="ops-toolbar">
 				<input
 					className="ui-input"
-					placeholder="Поиск материала…"
-					aria-label="Поиск переводов"
+					placeholder={tr("Поиск материала…")}
+					aria-label={tr("Поиск переводов")}
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
 				/>
 				<select
 					className="ui-input"
-					aria-label="Язык перевода"
+					aria-label={tr("Язык перевода")}
 					value={language}
 					onChange={(e) => setLanguage(e.target.value)}
 				>
-					<option value="">Все языки</option>
+					<option value="">{tr("Все языки")}</option>
 					{languages.map((l) => (
 						<option key={l.code} value={l.code}>
 							{l.code.toUpperCase()}
@@ -545,11 +560,13 @@ export function LanguageQuality() {
 						checked={onlyMissing}
 						onChange={(e) => setOnlyMissing(e.target.checked)}
 					/>{" "}
-					Только отсутствующие
+					{tr("Только отсутствующие")}
 				</label>
 			</div>
 			{materials.data && (
-				<p className="ops-note">Найдено материалов: {rows.length}</p>
+				<p className="ops-note">
+					{tr("Найдено материалов:")} {rows.length}
+				</p>
 			)}
 			{rows.map((b) => (
 				<Row key={b.id} title={title(b)}>
@@ -560,8 +577,8 @@ export function LanguageQuality() {
 								<Badge key={l.code}>
 									{l.code.toUpperCase()} ·{" "}
 									{missing(b).some((m) => m.code === l.code)
-										? "Нет перевода"
-										: "Есть перевод"}
+										? tr("Нет перевода")
+										: tr("Есть перевод")}
 								</Badge>
 							))}
 						<MaterialLink id={b.id} />
@@ -572,8 +589,10 @@ export function LanguageQuality() {
 				<Unavailable
 					message={
 						onlyMissing
-							? "Для выбранного языка все доступные материалы переведены либо не соответствуют поиску."
-							: "Материалы не найдены."
+							? tr(
+									"Для выбранного языка все доступные материалы переведены либо не соответствуют поиску.",
+								)
+							: tr("Материалы не найдены.")
 					}
 				/>
 			)}
@@ -592,22 +611,24 @@ export function KnowledgeHistory() {
 	});
 	return (
 		<div className="ops-stack">
-			<h3>История изменений</h3>
+			<h3>{tr("История изменений")}</h3>
 			<details className="ops-panel">
-				<summary className="ops-note">Результаты и история предложений</summary>
+				<summary className="ops-note">
+					{tr("Результаты и история предложений")}
+				</summary>
 				<div className="ops-note">
 					<ProposalWorkflow />
 				</div>
 			</details>
 			<QueryState query={materials} />
 			<label className="ui-field">
-				Материал
+				{tr("Материал")}
 				<select
 					className="ui-input"
 					value={id}
 					onChange={(e) => setId(e.target.value)}
 				>
-					<option value="">Выберите материал</option>
+					<option value="">{tr("Выберите материал")}</option>
 					{materials.data?.map((b) => (
 						<option key={b.id} value={b.id}>
 							{title(b)}
@@ -616,38 +637,44 @@ export function KnowledgeHistory() {
 				</select>
 			</label>
 			{!id ? (
-				<Unavailable message="Выберите материал, чтобы увидеть последние 50 сохранённых версий." />
+				<Unavailable
+					message={tr(
+						"Выберите материал, чтобы увидеть последние 50 сохранённых версий.",
+					)}
+				/>
 			) : (
 				<>
 					<QueryState query={history} />
 					{history.data?.length === 0 && (
-						<Unavailable message="История материала пуста." />
+						<Unavailable message={tr("История материала пуста.")} />
 					)}
 					{history.data?.map((r) => (
 						<details key={r.id} className="ops-panel">
 							<summary className="ops-note">
-								Версия от {date(r.created_at)} ·{" "}
-								{r.owner_id ? "Личная версия" : "Общий материал"} ·{" "}
+								{tr("Версия от")} {date(r.created_at)} ·{" "}
+								{r.owner_id ? tr("Личная версия") : tr("Общий материал")} ·{" "}
 								{{
-									INSERT: "Создано",
-									UPDATE: "Изменено",
-									DELETE: "Удалено",
-									insert: "Создано",
-									update: "Изменено",
-									delete: "Удалено",
-								}[r.operation] || "Сохранена версия"}
+									INSERT: tr("Создано"),
+									UPDATE: tr("Изменено"),
+									DELETE: tr("Удалено"),
+									insert: tr("Создано"),
+									update: tr("Изменено"),
+									delete: tr("Удалено"),
+								}[r.operation] || tr("Сохранена версия")}
 							</summary>
 							<MaterialText bind={r.snapshot} />
 							{selected && (
 								<div className="ops-note">
-									<h4>Сравнение сохранённой и текущей версии</h4>
+									<h4>{tr("Сравнение сохранённой и текущей версии")}</h4>
 									<BindDiff before={r.snapshot} after={selected} />
 								</div>
 							)}
 						</details>
 					))}
 					{selected && (
-						<MaterialLink id={id}>Открыть текущий материал</MaterialLink>
+						<MaterialLink id={id}>
+							{tr("Открыть текущий материал")}
+						</MaterialLink>
 					)}
 				</>
 			)}

@@ -16,6 +16,7 @@ import {
 	renderInvitation,
 } from "../../../shared/staff-invitation.js";
 import "@/features/mail/mail.css";
+import { t } from "@/shared/i18n";
 
 export function InvitationSettings() {
 	const client = useQueryClient();
@@ -39,11 +40,12 @@ export function InvitationSettings() {
 			setDraft(undefined);
 		},
 	});
-	if (settings.isPending) return <LoadingState message="Загружаем шаблон…" />;
+	if (settings.isPending)
+		return <LoadingState message={t("Загружаем шаблон…")} />;
 	if (!settings.data)
 		return (
 			<ErrorState
-				title="Не удалось загрузить шаблон"
+				title={t("Не удалось загрузить шаблон")}
 				description={settings.error?.message}
 				onRetry={() => void settings.refetch()}
 			/>
@@ -52,7 +54,7 @@ export function InvitationSettings() {
 	const saved = settings.data;
 	const current = draft ?? saved;
 	const preview = renderInvitation(current.template, {
-		name: "Анна",
+		name: t("Анна"),
 		email: "anna@example.com",
 		url: "https://support.example.com/login",
 	});
@@ -83,12 +85,12 @@ export function InvitationSettings() {
 				}}
 			>
 				<div className="flex items-center gap-2 border-b border-border px-4 py-3.5 text-sm font-semibold sm:px-5">
-					<Mail size={17} className="text-muted" aria-hidden="true" /> Настройки
-					письма
+					<Mail size={17} className="text-muted" aria-hidden="true" />{" "}
+					{t("Настройки письма")}
 				</div>
 				<fieldset disabled={disabled} className="grid min-w-0 gap-4 p-4 sm:p-5">
 					<label className="ui-field">
-						Отправитель
+						{t("Отправитель")}
 						<select
 							className="ui-input w-full"
 							value={current.senderId ?? ""}
@@ -97,7 +99,7 @@ export function InvitationSettings() {
 								setDraft({ ...current, senderId: event.target.value || null });
 							}}
 						>
-							<option value="">Supabase · стандартное письмо</option>
+							<option value="">{t("Supabase · стандартное письмо")}</option>
 							{saved.senders.map((sender) => (
 								<option
 									key={sender.id}
@@ -111,10 +113,11 @@ export function InvitationSettings() {
 					</label>
 					{!current.senderId && (
 						<p className="-mt-2 text-xs leading-relaxed text-muted">
-							Выберите подключённый ящик Gmail, чтобы отправлять письма с этим
-							оформлением.{" "}
+							{t(
+								"Выберите подключённый ящик Gmail, чтобы отправлять письма с этим оформлением.",
+							)}{" "}
 							<Link to="/admin" hash="mailboxes" className="underline">
-								Управление ящиками
+								{t("Управление ящиками")}
 							</Link>
 						</p>
 					)}
@@ -149,19 +152,21 @@ export function InvitationSettings() {
 						),
 					)}
 					<p className="-mt-2 text-xs leading-relaxed text-muted">
-						В тексте можно использовать <code>{"{{name}}"}</code> для имени и{" "}
-						<code>{"{{email}}"}</code> для адреса сотрудника. Ссылка активации
-						подставляется в кнопку автоматически.
+						{t("В тексте можно использовать")} <code>{"{{name}}"}</code>{" "}
+						{t("для имени и")} <code>{"{{email}}"}</code>{" "}
+						{t(
+							"для адреса сотрудника. Ссылка активации подставляется в кнопку автоматически.",
+						)}
 					</p>
 					<label className="flex w-fit items-center gap-3 text-sm">
 						<input
 							type="color"
-							aria-label="Цвет кнопки"
+							aria-label={t("Цвет кнопки")}
 							className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-background p-1"
 							value={current.template.accent}
 							onChange={(event) => updateTemplate("accent", event.target.value)}
 						/>
-						Цвет кнопки{" "}
+						{t("Цвет кнопки")}{" "}
 						<span className="font-mono text-xs text-muted">
 							{current.template.accent}
 						</span>
@@ -170,7 +175,7 @@ export function InvitationSettings() {
 				<div className="grid gap-3 border-t border-border p-4 sm:p-5">
 					{saved.revision === 0 && (
 						<p role="alert" className="text-sm text-danger">
-							Хранилище шаблона ещё не настроено.
+							{t("Хранилище шаблона ещё не настроено.")}
 						</p>
 					)}
 					{save.error && (
@@ -180,7 +185,7 @@ export function InvitationSettings() {
 					)}
 					{save.isSuccess && (
 						<p role="status" className="text-sm text-muted">
-							Шаблон сохранён
+							{t("Шаблон сохранён")}
 						</p>
 					)}
 					<div className="flex flex-wrap items-center gap-2">
@@ -190,7 +195,7 @@ export function InvitationSettings() {
 							loading={save.isPending}
 							disabled={!changed || disabled}
 						>
-							<Save size={15} aria-hidden="true" /> Сохранить шаблон
+							<Save size={15} aria-hidden="true" /> {t("Сохранить шаблон")}
 						</Button>
 						<Button
 							variant="ghost"
@@ -200,7 +205,7 @@ export function InvitationSettings() {
 								setDraft({ ...current, template: { ...defaultInvitation } });
 							}}
 						>
-							<RotateCcw size={14} aria-hidden="true" /> Исходный дизайн
+							<RotateCcw size={14} aria-hidden="true" /> {t("Исходный дизайн")}
 						</Button>
 					</div>
 				</div>
@@ -211,7 +216,7 @@ export function InvitationSettings() {
 			>
 				<div className="border-b border-border px-4 py-3.5 sm:px-5">
 					<h3 id="invitation-preview-heading" className="text-sm font-semibold">
-						Предпросмотр
+						{t("Предпросмотр")}
 					</h3>
 					<p className="mt-2 break-words text-sm text-muted">
 						{preview.subject}
@@ -221,7 +226,7 @@ export function InvitationSettings() {
 					html={preview.html}
 					fit="desktop"
 					flush
-					title="Предпросмотр письма-приглашения"
+					title={t("Предпросмотр письма-приглашения")}
 				/>
 			</section>
 		</div>

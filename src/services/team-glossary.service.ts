@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import type { GlossaryTerm } from "./answer-assistant.service";
 
@@ -8,7 +9,7 @@ export async function getTeamGlossary(): Promise<GlossaryTerm[]> {
 	const response = await authenticatedFetch("/api/ai/glossary");
 	const body = await response.json();
 	if (!response.ok)
-		throw new Error(body.error ?? "Не удалось загрузить глоссарий");
+		throw new Error(body.error ?? t("Не удалось загрузить глоссарий"));
 	return Array.isArray(body.terms)
 		? body.terms.map(
 				(term: {

@@ -5,15 +5,16 @@ import {
 	FolderOpen,
 	Layers3,
 	ListTree,
+	type LucideIcon,
 	Search,
 	X,
-	type LucideIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { MoreActions } from "@/components/MoreActions";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import "@/features/shared-binds/shared-library.css";
 import "./material-workbench.css";
+import { t } from "@/shared/i18n";
 
 export interface MaterialNode {
 	id: string;
@@ -92,7 +93,7 @@ export function MaterialWorkbench({
 							<button
 								type="button"
 								className="library-tree-toggle"
-								aria-label={`${open ? "Свернуть" : "Раскрыть"} ${node.label}`}
+								aria-label={`${open ? t("Свернуть") : t("Раскрыть")} ${node.label}`}
 								onClick={() => toggle(node.id)}
 							>
 								{open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -116,7 +117,10 @@ export function MaterialWorkbench({
 							</small>
 						)}
 						{!!node.actions?.length && (
-							<MoreActions compact label={`Действия: ${node.label}`}>
+							<MoreActions
+								compact
+								label={t("Действия: {label}", { label: node.label })}
+							>
 								{node.actions.map((action) => (
 									<button
 										key={action.label}
@@ -151,15 +155,18 @@ export function MaterialWorkbench({
 			</header>
 			<div className="qc-material-publication">{banner}</div>
 			<div className="library-canvas">
-				<aside className="library-structure" aria-label={`Структура: ${title}`}>
+				<aside
+					className="library-structure"
+					aria-label={t("Структура: {title}", { title })}
+				>
 					<div className="library-structure-heading">
-						<strong>Структура</strong>
+						<strong>{t("Структура")}</strong>
 						<div className="ui-actions">
 							<button
 								type="button"
 								className="ui-button"
-								title="Раскрыть все проекты"
-								aria-label="Раскрыть все проекты"
+								title={t("Раскрыть все проекты")}
+								aria-label={t("Раскрыть все проекты")}
 								onClick={() => setExpanded(new Set(nodes.map((n) => n.id)))}
 							>
 								<Layers3 size={15} />
@@ -167,8 +174,8 @@ export function MaterialWorkbench({
 							<button
 								type="button"
 								className="ui-button"
-								title="Свернуть все проекты"
-								aria-label="Свернуть все проекты"
+								title={t("Свернуть все проекты")}
+								aria-label={t("Свернуть все проекты")}
 								onClick={() => setExpanded(new Set())}
 							>
 								<ListTree size={15} />
@@ -186,7 +193,7 @@ export function MaterialWorkbench({
 						{query && (
 							<button
 								type="button"
-								aria-label="Сбросить поиск"
+								aria-label={t("Сбросить поиск")}
 								onClick={() => onSearch("")}
 							>
 								<X size={13} />
@@ -198,7 +205,7 @@ export function MaterialWorkbench({
 							ref={tree}
 							// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ul with role="tree" is the WAI-ARIA tree pattern.
 							role="tree"
-							aria-label={`Дерево: ${title}`}
+							aria-label={t("Дерево: {title}", { title })}
 							className="library-tree"
 							onKeyDown={(e) => {
 								if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key))
@@ -224,19 +231,19 @@ export function MaterialWorkbench({
 						</ul>
 						{!nodes.length && (
 							<p className="library-tree-empty">
-								{query ? "Ничего не найдено" : "Проектов пока нет"}
+								{query ? t("Ничего не найдено") : t("Проектов пока нет")}
 							</p>
 						)}
 					</div>
 					<footer className="library-structure-footer">
 						<span className="qc-material-dot" />
-						Общий справочник команды
+						{t("Общий справочник команды")}
 					</footer>
 				</aside>
 				<main className="library-detail qc-material-detail">
 					<nav
 						className="qc-material-breadcrumb"
-						aria-label="Расположение материала"
+						aria-label={t("Расположение материала")}
 					>
 						{breadcrumb}
 					</nav>
@@ -255,12 +262,12 @@ export function useMaterialNavigation(dirty: boolean) {
 	};
 	const dialog = pending && (
 		<BaseModal
-			title="Есть несохранённые изменения"
+			title={t("Есть несохранённые изменения")}
 			onClose={() => setPending(null)}
 			size="sm"
 		>
 			<p className="text-sm text-muted">
-				Сначала примените изменения или продолжите без сохранения формы.
+				{t("Сначала примените изменения или продолжите без сохранения формы.")}
 			</p>
 			<div className="ui-actions mt-5 flex justify-end gap-2">
 				<button
@@ -268,7 +275,7 @@ export function useMaterialNavigation(dirty: boolean) {
 					className="ui-button"
 					onClick={() => setPending(null)}
 				>
-					Продолжить редактирование
+					{t("Продолжить редактирование")}
 				</button>
 				<button
 					type="button"
@@ -278,7 +285,7 @@ export function useMaterialNavigation(dirty: boolean) {
 						setPending(null);
 					}}
 				>
-					Перейти без сохранения
+					{t("Перейти без сохранения")}
 				</button>
 			</div>
 		</BaseModal>

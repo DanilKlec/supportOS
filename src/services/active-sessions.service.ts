@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { authenticatedFetch } from "./authenticated-fetch";
 
 export interface ActiveSession {
@@ -17,28 +18,34 @@ export async function loadActiveSessions(
 		signal,
 	}).catch((error: unknown) => {
 		if (signal?.aborted) throw error;
-		throw new Error("Не удалось загрузить активные сессии. Повторите попытку.");
+		throw new Error(
+			t("Не удалось загрузить активные сессии. Повторите попытку."),
+		);
 	});
 	if (!response.ok) {
 		throw new Error(
 			response.status === 401
-				? "Сессия недействительна. Войдите снова."
+				? t("Сессия недействительна. Войдите снова.")
 				: response.status === 403
-					? "Нет доступа к активным сессиям."
-					: "Не удалось загрузить активные сессии. Повторите попытку.",
+					? t("Нет доступа к активным сессиям.")
+					: t("Не удалось загрузить активные сессии. Повторите попытку."),
 		);
 	}
 	const payload = await response.json().catch(() => {
-		throw new Error("Не удалось загрузить активные сессии. Повторите попытку.");
+		throw new Error(
+			t("Не удалось загрузить активные сессии. Повторите попытку."),
+		);
 	});
 	if (!Array.isArray(payload?.sessions)) {
-		throw new Error("Не удалось загрузить активные сессии. Повторите попытку.");
+		throw new Error(
+			t("Не удалось загрузить активные сессии. Повторите попытку."),
+		);
 	}
 	const text = (value: unknown) => (typeof value === "string" ? value : null);
 	return payload.sessions.map((row: Record<string, unknown>) => {
 		if (!row || typeof row.id !== "string") {
 			throw new Error(
-				"Не удалось загрузить активные сессии. Повторите попытку.",
+				t("Не удалось загрузить активные сессии. Повторите попытку."),
 			);
 		}
 		// Keep only display metadata in the in-memory query cache.

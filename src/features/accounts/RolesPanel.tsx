@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import { Button, Input } from "@/components/ui";
+import { t } from "@/shared/i18n";
 import type { ManagedRole, Permission } from "./account-types";
 import {
 	PermissionsEditor,
@@ -38,11 +39,11 @@ export function RolesPanel({
 				<div className="overflow-auto border border-border rounded-lg">
 					<table className="w-full text-sm text-left">
 						<caption className="p-2 text-left font-semibold">
-							Матрица разрешений
+							{t("Матрица разрешений")}
 						</caption>
 						<thead>
 							<tr>
-								<th className="p-2">Разрешение</th>
+								<th className="p-2">{t("Разрешение")}</th>
 								{roles.map((r) => (
 									<th key={r.id} className="p-2">
 										<Button
@@ -92,8 +93,9 @@ export function RolesPanel({
 				</div>
 			)}
 			<p className="text-sm text-muted">
-				Разрешения действуют для всех сотрудников с этой ролью. Собственную роль
-				и роль Creator менять нельзя. Технические права закреплены за Creator.
+				{t(
+					"Разрешения действуют для всех сотрудников с этой ролью. Собственную роль и роль Creator менять нельзя. Технические права закреплены за Creator.",
+				)}
 			</p>
 			{rolesAllowed && (
 				<Button
@@ -109,7 +111,7 @@ export function RolesPanel({
 						})
 					}
 				>
-					Создать роль
+					{t("Создать роль")}
 				</Button>
 			)}
 			{roleEdit && (
@@ -131,7 +133,7 @@ export function RolesPanel({
 						<h3 className="font-semibold">
 							{r.name}{" "}
 							{r.is_system && (
-								<span className="text-xs text-muted">Системная</span>
+								<span className="text-xs text-muted">{t("Системная")}</span>
 							)}
 						</h3>
 						<p className="text-sm text-muted">{r.description}</p>
@@ -144,7 +146,7 @@ export function RolesPanel({
 						</ul>
 						{rolesAllowed && (
 							<Button disabled={isEditDisabled(r)} onClick={() => onEdit(r)}>
-								Настроить
+								{t("Настроить")}
 							</Button>
 						)}
 					</div>
@@ -190,11 +192,11 @@ function EditRole({
 			}}
 		>
 			<h3 className="font-semibold">
-				{role.version ? "Настройка роли" : "Новая роль"}
+				{role.version ? t("Настройка роли") : t("Новая роль")}
 			</h3>
 			<Input
-				aria-label="Код роли"
-				placeholder="Код: support_senior"
+				aria-label={t("Код роли")}
+				placeholder={t("Код: support_senior")}
 				pattern="[a-z][a-z0-9_]{1,39}"
 				required
 				value={id}
@@ -202,8 +204,8 @@ function EditRole({
 				disabled={busy || role.version > 0}
 			/>
 			<Input
-				aria-label="Название роли"
-				placeholder="Название"
+				aria-label={t("Название роли")}
+				placeholder={t("Название")}
 				required
 				maxLength={80}
 				value={name}
@@ -211,8 +213,8 @@ function EditRole({
 				disabled={busy}
 			/>
 			<Input
-				aria-label="Описание роли"
-				placeholder="Описание"
+				aria-label={t("Описание роли")}
+				placeholder={t("Описание")}
 				maxLength={500}
 				value={description}
 				onChange={(e) => setDescription(e.target.value)}
@@ -225,10 +227,10 @@ function EditRole({
 				disabled={busy}
 			/>
 			<Button type="submit" disabled={busy}>
-				Сохранить роль
+				{t("Сохранить роль")}
 			</Button>{" "}
 			<Button type="button" disabled={busy} onClick={onCancel}>
-				Отмена
+				{t("Отмена")}
 			</Button>
 			{role.version > 0 && !role.is_system && (
 				<>
@@ -237,11 +239,11 @@ function EditRole({
 						disabled={busy}
 						onClick={() => setDeleting(true)}
 					>
-						Удалить роль
+						{t("Удалить роль")}
 					</Button>
 					{deleting && (
 						<p>
-							Удаление возможно только если роль никому не назначена.{" "}
+							{t("Удаление возможно только если роль никому не назначена.")}{" "}
 							<Button
 								type="button"
 								disabled={busy}
@@ -252,7 +254,7 @@ function EditRole({
 									})
 								}
 							>
-								Подтвердить удаление
+								{t("Подтвердить удаление")}
 							</Button>
 						</p>
 					)}

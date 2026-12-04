@@ -53,13 +53,14 @@ import {
 import { SharedBindEditor } from "./SharedBindEditor";
 import { personalTree } from "./shared-tree";
 import "./shared-library.css";
+import { localeTag, t as tr } from "@/shared/i18n";
 
 export function EmployeeBindsWorkbench({ onCommon }: { onCommon: () => void }) {
 	const user = useAuthStore((s) => s.session?.user);
 	const [employee, setEmployee] = useState<BindEmployee>(),
 		[choosing, setChoosing] = useState(false);
 	if (!can(user?.access, "binds.manage"))
-		return <ErrorState title="Нет доступа к биндам сотрудников." />;
+		return <ErrorState title={tr("Нет доступа к биндам сотрудников.")} />;
 	const choose = (next: BindEmployee) => {
 		setEmployee(next);
 		setChoosing(false);
@@ -79,13 +80,17 @@ export function EmployeeBindsWorkbench({ onCommon }: { onCommon: () => void }) {
 						<div className="library-toolbar-title">
 							<Users size={20} />
 							<div>
-								<h2>Бинды сотрудников</h2>
-								<p>Материалы каждого сотрудника в привычной структуре базы.</p>
+								<h2>{tr("Бинды сотрудников")}</h2>
+								<p>
+									{tr(
+										"Материалы каждого сотрудника в привычной структуре базы.",
+									)}
+								</p>
 							</div>
 						</div>
 						<Button variant="secondary" onClick={onCommon}>
 							<ArrowLeft size={15} />
-							Общая база
+							{tr("Общая база")}
 						</Button>
 					</header>
 					<EmployeePicker onSelect={choose} />
@@ -93,7 +98,7 @@ export function EmployeeBindsWorkbench({ onCommon }: { onCommon: () => void }) {
 			)}
 			{choosing && (
 				<BaseModal
-					title="Выбрать сотрудника"
+					title={tr("Выбрать сотрудника")}
 					onClose={() => setChoosing(false)}
 					size="lg"
 				>
@@ -182,7 +187,7 @@ function EmployeeLibraryCanvas({
 	const location = nodeLocation(selected, data);
 	const path = [
 		{
-			label: "Бинды сотрудника",
+			label: tr("Бинды сотрудника"),
 			node: undefined as KnowledgeTreeNode | undefined,
 		},
 	];
@@ -190,7 +195,7 @@ function EmployeeLibraryCanvas({
 		const category = all.find(
 			(n) => n.type === "category" && n.id === location.categoryId,
 		);
-		path.push({ label: category?.name ?? "Без раздела", node: category });
+		path.push({ label: category?.name ?? tr("Без раздела"), node: category });
 		const chain: typeof path = [],
 			seen = new Set<string>();
 		let folder = data.folders.find((f) => f.id === location.folderId);
@@ -258,27 +263,30 @@ function EmployeeLibraryCanvas({
 		setSearch("");
 		setSelection(`bind:${bind.id}`);
 		setNotice(
-			`Личная версия сохранена для ${employeeName(employee)}. Общий оригинал не изменён.`,
+			tr(
+				"Личная версия сохранена для {employeeName}. Общий оригинал не изменён.",
+				{ employeeName: employeeName(employee) },
+			),
 		);
 		void client.invalidateQueries({ queryKey });
 	}
 	return (
 		<section
 			className="library-workbench employee-library"
-			aria-label="Библиотека сотрудника"
+			aria-label={tr("Библиотека сотрудника")}
 		>
 			<header className="library-toolbar">
 				<div className="library-toolbar-title">
 					<Users size={20} />
 					<div>
-						<h2>Бинды сотрудников</h2>
-						<p>Общие ответы и личные материалы в одном дереве.</p>
+						<h2>{tr("Бинды сотрудников")}</h2>
+						<p>{tr("Общие ответы и личные материалы в одном дереве.")}</p>
 					</div>
 				</div>
 				<div className="ui-actions">
 					<Button
 						variant="ghost"
-						aria-label="Обновить бинды сотрудника"
+						aria-label={tr("Обновить бинды сотрудника")}
 						disabled={query.isFetching}
 						onClick={() => void query.refetch()}
 					>
@@ -286,7 +294,7 @@ function EmployeeLibraryCanvas({
 					</Button>
 					<Button variant="secondary" onClick={() => navigate(onCommon)}>
 						<ArrowLeft size={15} />
-						Общая база
+						{tr("Общая база")}
 					</Button>
 				</div>
 			</header>
@@ -294,7 +302,7 @@ function EmployeeLibraryCanvas({
 				<button
 					type="button"
 					className="employee-profile-picker"
-					aria-label="Выбрать другого сотрудника"
+					aria-label={tr("Выбрать другого сотрудника")}
 					onClick={() => navigate(onChoose)}
 				>
 					<span className="employee-avatar">{employeeInitials(employee)}</span>
@@ -307,17 +315,17 @@ function EmployeeLibraryCanvas({
 				<div className="employee-library-summary">
 					<strong>
 						{items.length}
-						<small>доступно</small>
+						<small>{tr("доступно")}</small>
 					</strong>
 					<strong>
 						{ownCount}
-						<small>личных материалов</small>
+						<small>{tr("личных материалов")}</small>
 					</strong>
 				</div>
 				<div
 					className="employee-library-filters"
 					role="group"
-					aria-label="Материалы сотрудника"
+					aria-label={tr("Материалы сотрудника")}
 				>
 					<button
 						type="button"
@@ -329,7 +337,7 @@ function EmployeeLibraryCanvas({
 							})
 						}
 					>
-						Все бинды
+						{tr("Все бинды")}
 					</button>
 					<button
 						type="button"
@@ -342,7 +350,7 @@ function EmployeeLibraryCanvas({
 						}
 					>
 						<UserRound size={13} />
-						Личные материалы
+						{tr("Личные материалы")}
 					</button>
 				</div>
 			</div>
@@ -354,11 +362,11 @@ function EmployeeLibraryCanvas({
 			)}
 			{query.error && (
 				<ErrorState
-					title="Не удалось загрузить бинды сотрудника."
+					title={tr("Не удалось загрузить бинды сотрудника.")}
 					description={
 						query.data
-							? "Показана последняя загруженная версия."
-							: "Повторите загрузку библиотеки."
+							? tr("Показана последняя загруженная версия.")
+							: tr("Повторите загрузку библиотеки.")
 					}
 					onRetry={() => void query.refetch()}
 					retrying={query.isFetching}
@@ -367,21 +375,21 @@ function EmployeeLibraryCanvas({
 			)}
 			{!query.data ? (
 				!query.error && (
-					<LoadingState message="Загружаем папки и бинды сотрудника…" />
+					<LoadingState message={tr("Загружаем папки и бинды сотрудника…")} />
 				)
 			) : (
 				<div className="library-canvas">
 					<aside
 						className="library-structure"
-						aria-label="Структура биндов сотрудника"
+						aria-label={tr("Структура биндов сотрудника")}
 					>
 						<div className="library-structure-heading">
-							<strong>Структура</strong>
+							<strong>{tr("Структура")}</strong>
 							<div className="ui-actions">
 								<Button
 									size="small"
 									variant="ghost"
-									aria-label="Раскрыть все папки"
+									aria-label={tr("Раскрыть все папки")}
 									onClick={() =>
 										setExpanded(
 											new Set(
@@ -395,7 +403,7 @@ function EmployeeLibraryCanvas({
 								<Button
 									size="small"
 									variant="ghost"
-									aria-label="Свернуть все папки"
+									aria-label={tr("Свернуть все папки")}
 									onClick={() => setExpanded(new Set())}
 								>
 									<ArrowLeft size={14} />
@@ -405,15 +413,15 @@ function EmployeeLibraryCanvas({
 						<div className="library-search">
 							<Search size={14} />
 							<input
-								aria-label="Поиск в дереве сотрудника"
-								placeholder="Папка, название или текст…"
+								aria-label={tr("Поиск в дереве сотрудника")}
+								placeholder={tr("Папка, название или текст…")}
 								value={search}
 								onChange={(e) => setSearch(e.target.value)}
 							/>
 							{search && (
 								<button
 									type="button"
-									aria-label="Очистить поиск биндов"
+									aria-label={tr("Очистить поиск биндов")}
 									onClick={() => setSearch("")}
 								>
 									×
@@ -426,7 +434,7 @@ function EmployeeLibraryCanvas({
 							onClick={() => select()}
 						>
 							<ListTree size={15} />
-							{onlyPersonal ? "Личные материалы" : "Все материалы"}
+							{onlyPersonal ? tr("Личные материалы") : tr("Все материалы")}
 							<small>{onlyPersonal ? ownCount : items.length}</small>
 						</button>
 						<div className="library-tree-scroll">
@@ -451,20 +459,22 @@ function EmployeeLibraryCanvas({
 							/>
 							{!visible.length && (
 								<p className="library-tree-empty">
-									{search ? "Ничего не найдено" : "Личных материалов пока нет"}
+									{search
+										? tr("Ничего не найдено")
+										: tr("Личных материалов пока нет")}
 								</p>
 							)}
 						</div>
 						<footer className="library-structure-footer">
 							<UserRound size={12} />
-							<span>Личный материал сотрудника</span>
-							<p>Общие оригиналы дополняются его личными версиями.</p>
+							<span>{tr("Личный материал сотрудника")}</span>
+							<p>{tr("Общие оригиналы дополняются его личными версиями.")}</p>
 						</footer>
 					</aside>
 					<div className="library-detail">
 						<nav
 							className="library-breadcrumbs"
-							aria-label="Расположение материала"
+							aria-label={tr("Расположение материала")}
 						>
 							{path.map((part, i) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: breadcrumb steps are identified by their depth.
@@ -520,14 +530,14 @@ function EmployeeLibraryCanvas({
 											{personal ? <UserRound size={12} /> : <Users size={12} />}{" "}
 											{personal
 												? source
-													? "Личная версия сотрудника"
-													: "Личный материал"
-												: "Общая версия"}
+													? tr("Личная версия сотрудника")
+													: tr("Личный материал")
+												: tr("Общая версия")}
 										</span>
 										<h1>{translation?.title || selected?.name}</h1>
 										<p>
-											Обновлён{" "}
-											{new Date(bind.updatedAt).toLocaleString("ru-RU")}
+											{tr("Обновлён")}{" "}
+											{new Date(bind.updatedAt).toLocaleString(localeTag())}
 										</p>
 									</div>
 									<div className="ui-actions">
@@ -547,8 +557,8 @@ function EmployeeLibraryCanvas({
 												>
 													<Pencil size={15} />
 													{personal
-														? "Редактировать личную версию"
-														: "Создать личную версию"}
+														? tr("Редактировать личную версию")
+														: tr("Создать личную версию")}
 												</Button>
 												{personal && (
 													<Button
@@ -559,18 +569,18 @@ function EmployeeLibraryCanvas({
 														}}
 													>
 														<RotateCcw size={15} />
-														Вернуть общую
+														{tr("Вернуть общую")}
 													</Button>
 												)}
 											</>
 										)}
 										<Button
 											variant="ghost"
-											aria-label="Копировать текст ответа"
+											aria-label={tr("Копировать текст ответа")}
 											onClick={() =>
 												void copyToClipboard(translation?.content ?? "")
-													.then(() => showToast("Текст скопирован"))
-													.catch(() => showToast("Не удалось скопировать"))
+													.then(() => showToast(tr("Текст скопирован")))
+													.catch(() => showToast(tr("Не удалось скопировать")))
 											}
 										>
 											<Copy size={16} />
@@ -582,8 +592,12 @@ function EmployeeLibraryCanvas({
 										<span>
 											{new Date(personal.sourceHash ?? "").getTime() !==
 											new Date(source.updatedAt).getTime()
-												? "Общий оригинал обновился. Личная версия сотрудника сохранена."
-												: "Этот ответ отличается от общей версии только для выбранного сотрудника."}
+												? tr(
+														"Общий оригинал обновился. Личная версия сотрудника сохранена.",
+													)
+												: tr(
+														"Этот ответ отличается от общей версии только для выбранного сотрудника.",
+													)}
 										</span>
 										<Button
 											variant="ghost"
@@ -591,14 +605,16 @@ function EmployeeLibraryCanvas({
 											aria-pressed={comparison}
 											onClick={() => setComparison(!comparison)}
 										>
-											{comparison ? "Закрыть сравнение" : "Сравнить с общей"}
+											{comparison
+												? tr("Закрыть сравнение")
+												: tr("Сравнить с общей")}
 										</Button>
 									</div>
 								)}
 								<div
 									className="library-language-tabs"
 									role="group"
-									aria-label="Язык материала"
+									aria-label={tr("Язык материала")}
 								>
 									{languages.map((l) => (
 										<button
@@ -622,18 +638,18 @@ function EmployeeLibraryCanvas({
 								</div>
 								{translation?.language !== language && (
 									<p className="library-missing-language">
-										Перевода на выбранный язык пока нет. Показана версия{" "}
+										{tr("Перевода на выбранный язык пока нет. Показана версия")}{" "}
 										{translation?.language.toUpperCase()}.
 									</p>
 								)}
 								{comparison && personal && source ? (
 									<section
 										className="employee-comparison"
-										aria-label="Сравнение версий"
+										aria-label={tr("Сравнение версий")}
 									>
 										<div>
 											<h2>
-												Общий оригинал ·{" "}
+												{tr("Общий оригинал ·")}{" "}
 												{originalTranslation?.language.toUpperCase()}
 											</h2>
 											<article className="library-reading prose prose-sm dark:prose-invert">
@@ -644,7 +660,7 @@ function EmployeeLibraryCanvas({
 										</div>
 										<div>
 											<h2>
-												Версия сотрудника ·{" "}
+												{tr("Версия сотрудника ·")}{" "}
 												{translation?.language.toUpperCase()}
 											</h2>
 											<article className="library-reading prose prose-sm dark:prose-invert">
@@ -663,7 +679,7 @@ function EmployeeLibraryCanvas({
 								)}
 								{translation?.agentInstructions && (
 									<details className="library-agent-note">
-										<summary>Инструкция для сотрудника</summary>
+										<summary>{tr("Инструкция для сотрудника")}</summary>
 										<p>{translation.agentInstructions}</p>
 									</details>
 								)}
@@ -681,10 +697,10 @@ function EmployeeLibraryCanvas({
 									<div>
 										<span className="library-eyebrow">
 											{selected?.type === "folder"
-												? "Папка"
+												? tr("Папка")
 												: onlyPersonal
-													? "Личные материалы"
-													: "Библиотека сотрудника"}
+													? tr("Личные материалы")
+													: tr("Библиотека сотрудника")}
 										</span>
 										<h1>{selected?.name ?? employeeName(employee)}</h1>
 										<p>
@@ -698,7 +714,7 @@ function EmployeeLibraryCanvas({
 												"материала",
 												"материалов",
 											)}{" "}
-											· выберите папку или бинд
+											{tr("· выберите папку или бинд")}
 										</p>
 									</div>
 								</header>
@@ -717,7 +733,9 @@ function EmployeeLibraryCanvas({
 												/>
 												<span>
 													<strong>{n.name}</strong>
-													<small>Материалы: {bindCount(n)}</small>
+													<small>
+														{tr("Материалы:")} {bindCount(n)}
+													</small>
 												</span>
 												<ArrowRight size={15} />
 											</button>
@@ -737,8 +755,8 @@ function EmployeeLibraryCanvas({
 													<strong>{n.name}</strong>
 													<small>
 														{n.bind?.ownerId === employee.id
-															? "Личный материал"
-															: "Общая версия"}{" "}
+															? tr("Личный материал")
+															: tr("Общая версия")}{" "}
 														·{" "}
 														{n.bind?.translations
 															.map((t) => t.language.toUpperCase())
@@ -753,13 +771,13 @@ function EmployeeLibraryCanvas({
 									<EmptyState
 										title={
 											onlyPersonal
-												? "У сотрудника пока нет личных материалов"
-												: "В этой папке пока пусто"
+												? tr("У сотрудника пока нет личных материалов")
+												: tr("В этой папке пока пусто")
 										}
 										description={
 											onlyPersonal
-												? "Общие ответы доступны во вкладке «Все бинды»."
-												: "Материалы появятся здесь после добавления."
+												? tr("Общие ответы доступны во вкладке «Все бинды».")
+												: tr("Материалы появятся здесь после добавления.")
 										}
 									/>
 								)}
@@ -770,17 +788,18 @@ function EmployeeLibraryCanvas({
 			)}
 			{pending && (
 				<BaseModal
-					title="Перейти без сохранения?"
+					title={tr("Перейти без сохранения?")}
 					size="sm"
 					onClose={() => setPending(null)}
 				>
 					<p className="library-dialog-note">
-						Правки личной версии ещё не сохранены для сотрудника. Можно остаться
-						в редакторе и завершить работу.
+						{tr(
+							"Правки личной версии ещё не сохранены для сотрудника. Можно остаться в редакторе и завершить работу.",
+						)}
 					</p>
 					<div className="ui-actions justify-end">
 						<Button variant="secondary" onClick={() => setPending(null)}>
-							Остаться
+							{tr("Остаться")}
 						</Button>
 						<Button
 							variant="primary"
@@ -790,22 +809,23 @@ function EmployeeLibraryCanvas({
 								next();
 							}}
 						>
-							Перейти
+							{tr("Перейти")}
 						</Button>
 					</div>
 				</BaseModal>
 			)}
 			{reset && (
 				<BaseModal
-					title="Вернуть общую версию?"
+					title={tr("Вернуть общую версию?")}
 					size="sm"
 					onClose={() => !resetting && setReset(null)}
 					closeDisabled={resetting}
 				>
 					<p className="library-dialog-note">
-						Личная версия «{reset.personal.translations[0]?.title}» будет
-						сброшена только для {employeeName(employee)}. Сотрудник снова увидит
-						общий оригинал.
+						{tr("Личная версия «")}
+						{reset.personal.translations[0]?.title}
+						{tr("» будет сброшена только для")} {employeeName(employee)}
+						{tr(". Сотрудник снова увидит общий оригинал.")}
 					</p>
 					{resetError && (
 						<p role="alert" className="library-error">
@@ -818,7 +838,7 @@ function EmployeeLibraryCanvas({
 							disabled={resetting}
 							onClick={() => setReset(null)}
 						>
-							Отмена
+							{tr("Отмена")}
 						</Button>
 						<Button
 							variant="primary"
@@ -845,20 +865,20 @@ function EmployeeLibraryCanvas({
 									setSelection(`bind:${reset.source.id}`);
 									setReset(null);
 									setComparison(false);
-									setNotice("Для сотрудника восстановлена общая версия");
+									setNotice(tr("Для сотрудника восстановлена общая версия"));
 									void client.invalidateQueries({ queryKey });
 								} catch (error) {
 									setResetError(
 										error instanceof Error
 											? error.message
-											: "Не удалось восстановить общую версию",
+											: tr("Не удалось восстановить общую версию"),
 									);
 								} finally {
 									setResetting(false);
 								}
 							}}
 						>
-							Вернуть общую
+							{tr("Вернуть общую")}
 						</Button>
 					</div>
 				</BaseModal>

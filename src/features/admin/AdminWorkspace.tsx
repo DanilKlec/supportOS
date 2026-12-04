@@ -7,10 +7,10 @@ import {
 	adminHashRedirects,
 	adminSections,
 } from "@/features/operations/sections";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import type { AISection } from "./AIControlCenter";
-import { sectionDescriptions } from "./section-descriptions";
 import {
 	AccessReviewPage,
 	AIOverviewPage,
@@ -20,6 +20,7 @@ import {
 	ProjectsPage,
 	SystemHealthPage,
 } from "./pages/PlatformPages";
+import { sectionDescriptions } from "./section-descriptions";
 
 const AccountsPanel = lazy(() =>
 	import("@/features/accounts/AccountsPanel").then((module) => ({
@@ -52,9 +53,9 @@ type RolesTab = "roles" | "access" | "audit";
 function RolesAndAccess({ onUser }: { onUser: (user: OverviewUser) => void }) {
 	const access = useAuthStore((s) => s.session?.user.access);
 	const tabs = [
-		{ value: "roles", label: "Роли" },
-		{ value: "access", label: "Проверка доступов" },
-		{ value: "audit", label: "Аудит прав" },
+		{ value: "roles", label: t("Роли") },
+		{ value: "access", label: t("Проверка доступов") },
+		{ value: "audit", label: t("Аудит прав") },
 	].filter((tab) => canAccessPage(access, "/admin", tab.value));
 	const [selected, setSelected] = useState<RolesTab>("roles");
 	const current = tabs.some((tab) => tab.value === selected)
@@ -66,7 +67,7 @@ function RolesAndAccess({ onUser }: { onUser: (user: OverviewUser) => void }) {
 	return (
 		<div className="ops-stack">
 			<Tabs
-				ariaLabel="Роли и доступы"
+				ariaLabel={t("Роли и доступы")}
 				value={current}
 				items={tabs}
 				onValueChange={(value) => setSelected(value as RolesTab)}
@@ -121,7 +122,7 @@ export function AdminWorkspace() {
 			active={active}
 			onSelect={select}
 		>
-			<Suspense fallback={<LoadingState message="Загружаем раздел…" />}>
+			<Suspense fallback={<LoadingState message={t("Загружаем раздел…")} />}>
 				{active === "overview" ? (
 					<DashboardPage onUser={onUser} onSection={select} />
 				) : active === "roles" ? (

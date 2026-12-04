@@ -5,6 +5,7 @@ import { AuthenticatorForm } from "@/features/auth/AuthenticatorForm";
 import { mfaService } from "@/services/mfa.service";
 import { supabaseService } from "@/services/supabase.service";
 import "@/features/settings/account.css";
+import { t } from "@/shared/i18n";
 
 export function AuthenticatorPanel() {
 	const [factors, setFactors] = useState<
@@ -21,7 +22,7 @@ export function AuthenticatorPanel() {
 			setError("");
 		} catch (e) {
 			setError(
-				e instanceof Error ? e.message : "Не удалось проверить устройства",
+				e instanceof Error ? e.message : t("Не удалось проверить устройства"),
 			);
 		}
 	}, []);
@@ -35,13 +36,15 @@ export function AuthenticatorPanel() {
 					<ShieldCheck size={20} />
 				</span>
 				<div className="account-row-copy">
-					<h3>Двухфакторная защита (2FA)</h3>
+					<h3>{t("Двухфакторная защита (2FA)")}</h3>
 					<p>
 						{!loaded
-							? "Проверяем состояние 2FA…"
+							? t("Проверяем состояние 2FA…")
 							: factors.length > 0
-								? "2FA включена. При входе нужен код Google Authenticator."
-								: "2FA не включена. Защитите вход кодом Google Authenticator."}
+								? t("2FA включена. При входе нужен код Google Authenticator.")
+								: t(
+										"2FA не включена. Защитите вход кодом Google Authenticator.",
+									)}
 					</p>
 				</div>
 				{loaded && (
@@ -49,7 +52,7 @@ export function AuthenticatorPanel() {
 						className={`account-status ${factors.length > 0 ? "account-status--success" : ""}`}
 					>
 						<span />
-						{factors.length > 0 ? "Включена" : "Не включена"}
+						{factors.length > 0 ? t("Включена") : t("Не включена")}
 					</span>
 				)}
 			</div>
@@ -57,13 +60,14 @@ export function AuthenticatorPanel() {
 				<div key={factor.id} className="account-factor-row">
 					<span>
 						<Smartphone size={16} aria-hidden="true" />
-						{factor.friendly_name || `Устройство ${index + 1}`}
+						{factor.friendly_name ||
+							t("Устройство {value}", { value: index + 1 })}
 					</span>
 					<button
 						className="ui-button ui-button--secondary account-small-button"
 						title={
 							factors.length < 2
-								? "Сначала подключите новое устройство"
+								? t("Сначала подключите новое устройство")
 								: undefined
 						}
 						type="button"
@@ -78,13 +82,13 @@ export function AuthenticatorPanel() {
 									setError(
 										e instanceof Error
 											? e.message
-											: "Не удалось удалить устройство",
+											: t("Не удалось удалить устройство"),
 									),
 								)
 								.finally(() => setBusy(false));
 						}}
 					>
-						Удалить устройство
+						{t("Удалить устройство")}
 					</button>
 				</div>
 			))}
@@ -103,7 +107,7 @@ export function AuthenticatorPanel() {
 					disabled={!loaded}
 					onClick={() => setAdding(true)}
 				>
-					{factors.length > 0 ? "Добавить устройство" : "Включить 2FA"}
+					{factors.length > 0 ? t("Добавить устройство") : t("Включить 2FA")}
 				</button>
 			)}
 			<div className="account-setting-row account-google-row">
@@ -111,8 +115,8 @@ export function AuthenticatorPanel() {
 					<GoogleIcon />
 				</span>
 				<div className="account-row-copy">
-					<h4>Вход через Google</h4>
-					<p>Привяжите Google, сохранив текущие роли и данные.</p>
+					<h4>{t("Вход через Google")}</h4>
+					<p>{t("Привяжите Google, сохранив текущие роли и данные.")}</p>
 				</div>
 				<button
 					type="button"
@@ -127,13 +131,13 @@ export function AuthenticatorPanel() {
 								setError(
 									e instanceof Error
 										? e.message
-										: "Не удалось привязать Google",
+										: t("Не удалось привязать Google"),
 								),
 							)
 							.finally(() => setBusy(false));
 					}}
 				>
-					Привязать Google
+					{t("Привязать Google")}
 				</button>
 			</div>
 			{error && (

@@ -7,17 +7,18 @@ import { confirmedAccountAction } from "@/services/critical-confirmation.service
 import { useAuthStore } from "@/store/auth.store";
 import { CriticalConfirmationModal } from "./CriticalConfirmationModal";
 import "@/features/settings/account.css";
+import { localeTag, t } from "@/shared/i18n";
 
 function dateLabel(value: string | null) {
-	if (!value || Number.isNaN(Date.parse(value))) return "Не указано";
-	return new Intl.DateTimeFormat("ru", {
+	if (!value || Number.isNaN(Date.parse(value))) return t("Не указано");
+	return new Intl.DateTimeFormat(localeTag(), {
 		dateStyle: "short",
 		timeStyle: "short",
 	}).format(new Date(value));
 }
 
 function deviceLabel(agent: string | null) {
-	if (!agent) return "Устройство не указано";
+	if (!agent) return t("Устройство не указано");
 	const browser = /Edg\//.test(agent)
 		? "Edge"
 		: /OPR\//.test(agent)
@@ -40,7 +41,9 @@ function deviceLabel(agent: string | null) {
 					: /Linux/.test(agent)
 						? "Linux"
 						: null;
-	return [browser, system].filter(Boolean).join(" · ") || "Данные устройства";
+	return (
+		[browser, system].filter(Boolean).join(" · ") || t("Данные устройства")
+	);
 }
 
 export function ActiveSessionsPanel() {
@@ -67,21 +70,21 @@ export function ActiveSessionsPanel() {
 					onExecute={async (proof) => {
 						await confirmedAccountAction("revoke-other-sessions", proof);
 						setConfirm(false);
-						setNotice("Другие сессии завершены. Текущая сессия сохранена.");
+						setNotice(t("Другие сессии завершены. Текущая сессия сохранена."));
 						await sessions.refetch();
 					}}
 				/>
 			)}
 			<div className="account-card-header">
 				<div>
-					<h3 id="active-sessions-title">Активные сессии</h3>
-					<p>Устройства, на которых открыт ваш аккаунт.</p>
+					<h3 id="active-sessions-title">{t("Активные сессии")}</h3>
+					<p>{t("Устройства, на которых открыт ваш аккаунт.")}</p>
 				</div>
 				<Button
 					variant="secondary"
 					className="account-icon-button"
-					aria-label="Обновить список"
-					title="Обновить список"
+					aria-label={t("Обновить список")}
+					title={t("Обновить список")}
 					loading={sessions.isFetching}
 					disabled={!identity?.sessionId}
 					onClick={() => void sessions.refetch()}
@@ -92,16 +95,16 @@ export function ActiveSessionsPanel() {
 			{notice && <output className="block mb-3 text-sm">{notice}</output>}
 			{!identity?.sessionId ? (
 				<p className="account-empty">
-					Войдите в аккаунт, чтобы увидеть активные сессии.
+					{t("Войдите в аккаунт, чтобы увидеть активные сессии.")}
 				</p>
 			) : sessions.isPending ? (
-				<output className="account-empty">Загрузка сессий…</output>
+				<output className="account-empty">{t("Загрузка сессий…")}</output>
 			) : sessions.isError ? (
 				<p role="alert" className="account-empty">
 					{sessions.error.message}
 				</p>
 			) : sessions.data.length === 0 ? (
-				<p className="account-empty">Активные сессии не найдены.</p>
+				<p className="account-empty">{t("Активные сессии не найдены.")}</p>
 			) : (
 				<ul className="account-session-list">
 					{[...sessions.data]
@@ -123,39 +126,41 @@ export function ActiveSessionsPanel() {
 												<strong>{deviceLabel(session.user_agent)}</strong>
 												{session.is_current && (
 													<Badge className="account-current-badge">
-														Текущая сессия
+														{t("Текущая сессия")}
 													</Badge>
 												)}
 											</div>
-											<p>Вход: {dateLabel(session.created_at)}</p>
+											<p>
+												{t("Вход:")} {dateLabel(session.created_at)}
+											</p>
 										</div>
 									</div>
 									<details className="account-row-details">
-										<summary>Подробнее</summary>
+										<summary>{t("Подробнее")}</summary>
 										<dl className="account-technical-grid">
 											<div>
-												<dt>ID сессии</dt>
+												<dt>{t("ID сессии")}</dt>
 												<dd className="break-all font-mono">{session.id}</dd>
 											</div>
 											<div>
-												<dt>Создана</dt>
+												<dt>{t("Создана")}</dt>
 												<dd>{dateLabel(session.created_at)}</dd>
 											</div>
 											{session.updated_at && (
 												<div>
-													<dt>Обновлена</dt>
+													<dt>{t("Обновлена")}</dt>
 													<dd>{dateLabel(session.updated_at)}</dd>
 												</div>
 											)}
 											{session.refreshed_at && (
 												<div>
-													<dt>Авторизация обновлена</dt>
+													<dt>{t("Авторизация обновлена")}</dt>
 													<dd>{dateLabel(session.refreshed_at)}</dd>
 												</div>
 											)}
 											{session.user_agent && (
 												<div className="account-technical-agent">
-													<dt>Данные устройства</dt>
+													<dt>{t("Данные устройства")}</dt>
 													<dd className="break-all">{session.user_agent}</dd>
 												</div>
 											)}
@@ -167,7 +172,7 @@ export function ActiveSessionsPanel() {
 				</ul>
 			)}
 			<div className="account-card-footer">
-				<p>Текущая сессия останется активной.</p>
+				<p>{t("Текущая сессия останется активной.")}</p>
 				<Button
 					variant="secondary"
 					className="account-small-button"
@@ -182,11 +187,11 @@ export function ActiveSessionsPanel() {
 						setConfirm(true);
 					}}
 				>
-					Завершить все остальные сессии
+					{t("Завершить все остальные сессии")}
 				</Button>
 			</div>
 			<p className="account-card-note">
-				Обновление авторизации не означает действие в приложении.
+				{t("Обновление авторизации не означает действие в приложении.")}
 			</p>
 		</Panel>
 	);

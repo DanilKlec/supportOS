@@ -2,6 +2,7 @@ import type { Bind, BindHistoryEntry } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { supabaseService } from "@/services/supabase.service";
+import { t } from "@/shared/i18n";
 import type { BindTransferPayload, BindTransferResult } from "./bind-transfers";
 import type { KnowledgeDatabase } from "./knowledge-import-export";
 
@@ -24,7 +25,7 @@ async function knowledgeApi<T = Partial<KnowledgeDatabase>>(
 
 	if (!response.ok) {
 		throw Object.assign(
-			new Error(result.error ?? "Не удалось синхронизировать базу знаний"),
+			new Error(result.error ?? t("Не удалось синхронизировать базу знаний")),
 			{ status: response.status },
 		);
 	}
@@ -53,7 +54,7 @@ export const databaseKnowledgeService = {
 		const accountId = supabaseService.getSession()?.user.id;
 		const request = databaseMutationQueue.then(async () => {
 			if (!accountId || supabaseService.getSession()?.user.id !== accountId)
-				throw new Error("Аккаунт изменился. Повторите действие");
+				throw new Error(t("Аккаунт изменился. Повторите действие"));
 			const bind = await knowledgeApi<Bind>({
 				action: "personal-archive",
 				id,
@@ -64,7 +65,7 @@ export const databaseKnowledgeService = {
 				bind.ownerId !== accountId ||
 				bind.archived !== archived
 			)
-				throw new Error("Сервер не подтвердил изменение личного архива");
+				throw new Error(t("Сервер не подтвердил изменение личного архива"));
 			return bind;
 		});
 		databaseMutationQueue = request.then(
@@ -77,7 +78,7 @@ export const databaseKnowledgeService = {
 		const accountId = supabaseService.getSession()?.user.id;
 		const request = databaseMutationQueue.then(async () => {
 			if (!accountId || supabaseService.getSession()?.user.id !== accountId)
-				throw new Error("Аккаунт изменился. Повторите перенос");
+				throw new Error(t("Аккаунт изменился. Повторите перенос"));
 			const result = await knowledgeApi<BindTransferResult>({
 				action: "knowledge-transfer",
 				payload,
@@ -88,7 +89,7 @@ export const databaseKnowledgeService = {
 				!result.replacements ||
 				typeof result.replacements !== "object"
 			)
-				throw new Error("Сервер не подтвердил перенос биндов");
+				throw new Error(t("Сервер не подтвердил перенос биндов"));
 			return result;
 		});
 		databaseMutationQueue = request.then(
@@ -155,7 +156,7 @@ export async function backupRequest(body: Record<string, unknown>) {
 	});
 	const result = await response.json();
 	if (!response.ok)
-		throw new Error(result.error ?? "Не удалось обработать копию");
+		throw new Error(result.error ?? t("Не удалось обработать копию"));
 	return result;
 }
 
@@ -163,6 +164,6 @@ export async function exportKnowledgeJson(): Promise<string> {
 	const response = await authenticatedFetch("/api/binds?action=backup-export");
 	const snapshot = await response.json();
 	if (!response.ok)
-		throw new Error(snapshot.error ?? "Не удалось создать копию");
+		throw new Error(snapshot.error ?? t("Не удалось создать копию"));
 	return JSON.stringify(snapshot, null, 2);
 }

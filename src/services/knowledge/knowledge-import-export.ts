@@ -1,7 +1,7 @@
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
+import { t } from "@/shared/i18n";
 import { type KnowledgeSnapshot, useKnowledgeStore } from "@/store";
-
 import { backupRequest, exportKnowledgeJson } from "./knowledge-api";
 
 export interface KnowledgeDatabase
@@ -165,11 +165,11 @@ export interface BackupPreview {
 
 function parseFile(payload: string) {
 	if (payload.length > 3_000_000)
-		throw new Error("Файл превышает лимит импорта");
+		throw new Error(t("Файл превышает лимит импорта"));
 	try {
 		return JSON.parse(payload) as unknown;
 	} catch {
-		throw new Error("Некорректный JSON-файл");
+		throw new Error(t("Некорректный JSON-файл"));
 	}
 }
 

@@ -1,5 +1,6 @@
 import type { Bind } from "@/entities/bind";
 import type { BindBranches } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 export interface InboxItem {
 	key: string;
 	sourceId: string;
@@ -20,7 +21,7 @@ export function inboxItems(
 			sourceId: s.sourceId,
 			branch: s.id,
 			title: title(s.bind),
-			description: s.sender + " поделился своей версией",
+			description: s.sender + t(" поделился своей версией"),
 			stamp: s.bind.updatedAt,
 		})),
 		...common
@@ -31,8 +32,8 @@ export function inboxItems(
 				branch: "main",
 				title: title(b),
 				description: baseline[b.id]
-					? "Общая версия обновлена"
-					: "Новый общий бинд",
+					? t("Общая версия обновлена")
+					: t("Новый общий бинд"),
 				stamp: b.updatedAt,
 			})),
 	].sort((a, b) => b.stamp.localeCompare(a.stamp));

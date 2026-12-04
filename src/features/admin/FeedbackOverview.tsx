@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { localeTag, t } from "@/shared/i18n";
 export type FeedbackRecord = {
 	rating: string;
 	reason: string;
@@ -53,21 +54,23 @@ export function FeedbackOverview({
 		}))
 		.sort((a, b) => b.count - a.count);
 	const name = (id: string) =>
-		projects.find((item) => item.id === id)?.name || id || "Все проекты";
+		projects.find((item) => item.id === id)?.name || id || t("Все проекты");
 	return (
 		<div className="space-y-4">
 			<p className="text-xs text-muted">
-				Доступны последние {feedback.length} оценок (хранилище сохраняет до
-				100). Показатели относятся только к этой выборке.
+				{t("Доступны последние")} {feedback.length}{" "}
+				{t(
+					"оценок (хранилище сохраняет до 100). Показатели относятся только к этой выборке.",
+				)}
 			</p>
 			<div className="ui-actions flex flex-wrap">
 				<select
-					aria-label="Проект обратной связи"
+					aria-label={t("Проект обратной связи")}
 					className="ui-input section-select"
 					value={project}
 					onChange={(event) => setProject(event.target.value)}
 				>
-					<option value="">Все проекты</option>
+					<option value="">{t("Все проекты")}</option>
 					{[
 						...new Set(feedback.map((item) => item.project).filter(Boolean)),
 					].map((id) => (
@@ -77,21 +80,21 @@ export function FeedbackOverview({
 					))}
 				</select>
 				<select
-					aria-label="Тип оценки"
+					aria-label={t("Тип оценки")}
 					className="ui-input section-select"
 					value={rating}
 					onChange={(event) => setRating(event.target.value)}
 				>
-					<option value="all">Все оценки</option>
-					<option value="negative">Отрицательные</option>
-					<option value="positive">Положительные</option>
+					<option value="all">{t("Все оценки")}</option>
+					<option value="negative">{t("Отрицательные")}</option>
+					<option value="positive">{t("Положительные")}</option>
 				</select>
 			</div>
 			<div className="grid gap-3 sm:grid-cols-3">
 				{[
-					["Оценок", scoped.length],
-					["Полезных ответов", positive],
-					["Проблем", scoped.length - positive],
+					[t("Оценок"), scoped.length],
+					[t("Полезных ответов"), positive],
+					[t("Проблем"), scoped.length - positive],
 				].map(([label, value]) => (
 					<div
 						key={label}
@@ -105,7 +108,7 @@ export function FeedbackOverview({
 			{reasons.length > 0 && (
 				<section className="rounded-xl border border-border bg-surface p-4">
 					<h3 className="font-semibold mb-2">
-						Что исправлять в первую очередь
+						{t("Что исправлять в первую очередь")}
 					</h3>
 					{reasons.map((item) => (
 						<p key={item.reason} className="flex justify-between py-2 text-sm">
@@ -117,20 +120,21 @@ export function FeedbackOverview({
 			)}
 			{!scoped.length && (
 				<p className="text-sm text-muted">
-					Оценок пока нет. Они появятся после использования помощника
-					операторами.
+					{t(
+						"Оценок пока нет. Они появятся после использования помощника операторами.",
+					)}
 				</p>
 			)}
 			{reviews.length > 0 && (
-				<section className="space-y-3" aria-label="Отзывы для проверки QC">
-					<h3 className="font-semibold">Отзывы для проверки QC</h3>
+				<section className="space-y-3" aria-label={t("Отзывы для проверки QC")}>
+					<h3 className="font-semibold">{t("Отзывы для проверки QC")}</h3>
 					{reviews.map((review) => (
 						<article
 							key={review.id}
 							className="rounded-xl border border-border bg-surface p-4 space-y-2"
 						>
 							<p className="text-sm">
-								<strong>Проблема:</strong> {review.comment} ·{" "}
+								<strong>{t("Проблема:")}</strong> {review.comment} ·{" "}
 								{name(review.project_id)}
 							</p>
 							<p className="text-xs text-muted">
@@ -146,7 +150,7 @@ export function FeedbackOverview({
 											hash={`bind=${encodeURIComponent(id)}`}
 											className="ui-button ui-button--secondary ui-button--small"
 										>
-											Открыть источник
+											{t("Открыть источник")}
 										</Link>
 									))}
 								</div>
@@ -160,13 +164,15 @@ export function FeedbackOverview({
 				.filter((item) => rating === "all" || item.rating === rating)
 				.map((item) => (
 					<article
-						key={`${new Date(item.createdAt).toLocaleString("ru")}-${item.project}-${item.language}-${item.rating}-${item.reason}`}
+						key={`${new Date(item.createdAt).toLocaleString(localeTag())}-${item.project}-${item.language}-${item.rating}-${item.reason}`}
 						className="rounded-xl border border-border bg-surface p-4 space-y-3"
 					>
 						<p className="text-sm">
 							{item.rating === "positive"
-								? "Положительная оценка"
-								: `Отрицательная оценка${item.reason ? `: ${item.reason}` : ""}`}{" "}
+								? t("Положительная оценка")
+								: t("Отрицательная оценка{value}", {
+										value: item.reason ? `: ${item.reason}` : "",
+									})}{" "}
 							· {name(item.project)} · {item.language}
 						</p>
 						<p className="text-xs text-muted">{item.createdAt}</p>
@@ -179,12 +185,12 @@ export function FeedbackOverview({
 										className="ui-button ui-button--secondary ui-button--small"
 										onClick={() => onCreate(kind, item)}
 									>
-										Создать{" "}
+										{t("Создать")}{" "}
 										{kind === "knowledge"
-											? "материал"
+											? t("материал")
 											: kind === "rules"
-												? "правило"
-												: "тест"}
+												? t("правило")
+												: t("тест")}
 									</button>
 								))}
 							</div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import {
 	type GenerationResult,
 	type RegressionCase,
@@ -62,10 +63,12 @@ export function RegressionPanel({
 						}),
 					});
 					const data = await response.json();
-					if (!response.ok) throw new Error(data.error ?? "Ошибка AI");
+					if (!response.ok) throw new Error(data.error ?? t("Ошибка AI"));
 					if (data.metadata?.version !== version)
 						throw new Error(
-							"Настройки AI изменились во время проверки. Запустите тесты заново.",
+							t(
+								"Настройки AI изменились во время проверки. Запустите тесты заново.",
+							),
 						);
 					return data as GenerationResult;
 				},
@@ -99,10 +102,11 @@ export function RegressionPanel({
 	return (
 		<section className="rounded-xl border border-border bg-surface p-4 space-y-4">
 			<div>
-				<h3 className="font-semibold">Проверка качества ответов</h3>
+				<h3 className="font-semibold">{t("Проверка качества ответов")}</h3>
 				<p className="mt-1 text-sm text-muted">
-					Проверяются обязательные и запрещённые фразы. Эталон показан для
-					ручного сравнения; смысловую корректность эти проверки не гарантируют.
+					{t(
+						"Проверяются обязательные и запрещённые фразы. Эталон показан для ручного сравнения; смысловую корректность эти проверки не гарантируют.",
+					)}
 				</p>
 			</div>
 			{canPreview && (
@@ -113,12 +117,14 @@ export function RegressionPanel({
 						disabled={running}
 						onChange={(event) => setCompare(event.target.checked)}
 					/>{" "}
-					Сравнить опубликованную версию и черновики
+					{t("Сравнить опубликованную версию и черновики")}
 				</label>
 			)}
 			{compare && (
 				<fieldset className="space-y-2">
-					<legend className="mb-2 text-sm">Какие черновики проверить</legend>
+					<legend className="mb-2 text-sm">
+						{t("Какие черновики проверить")}
+					</legend>
 					{drafts.length ? (
 						drafts.map((entry) => (
 							<label key={entry.id} className="block text-sm">
@@ -139,7 +145,7 @@ export function RegressionPanel({
 						))
 					) : (
 						<p className="text-sm text-muted">
-							Сначала сохраните черновик правила, знания или термина.
+							{t("Сначала сохраните черновик правила, знания или термина.")}
 						</p>
 					)}
 				</fieldset>
@@ -153,8 +159,8 @@ export function RegressionPanel({
 					}
 					onClick={() => void start()}
 				>
-					Запустить {cases.length} тестов
-					{compare ? " · сравнение" : "· опубликованная версия"}
+					{t("Запустить")} {cases.length} {t("тестов")}
+					{compare ? t(" · сравнение") : t("· опубликованная версия")}
 				</button>
 				{running && (
 					<button
@@ -162,7 +168,7 @@ export function RegressionPanel({
 						className="ui-button ui-button--secondary"
 						onClick={() => controller.current?.abort()}
 					>
-						Остановить
+						{t("Остановить")}
 					</button>
 				)}
 				{results.length > 0 && (
@@ -171,21 +177,21 @@ export function RegressionPanel({
 						className="ui-button ui-button--secondary"
 						onClick={exportReport}
 					>
-						Скачать отчёт
+						{t("Скачать отчёт")}
 					</button>
 				)}
 			</div>
 			{!cases.length && (
 				<p className="text-sm text-muted">
-					Создайте и сохраните тестовый запрос с условиями проверки.
+					{t("Создайте и сохраните тестовый запрос с условиями проверки.")}
 				</p>
 			)}
 			{runVersion !== undefined && (
 				<p className="text-sm text-muted">
-					Версия настроек: {runVersion} · Обработано: {results.length}/
-					{cases.length}
+					{t("Версия настроек:")} {runVersion} {t("· Обработано:")}{" "}
+					{results.length}/{cases.length}
 					{runVersion !== version
-						? " · Настройки изменились, повторите проверку"
+						? t(" · Настройки изменились, повторите проверку")
 						: ""}
 				</p>
 			)}
@@ -204,11 +210,11 @@ export function RegressionPanel({
 						<p className="text-sm">
 							{result.production.evaluation.passed &&
 							!result.draft.evaluation.passed
-								? "Черновик ухудшил результат"
+								? t("Черновик ухудшил результат")
 								: !result.production.evaluation.passed &&
 										result.draft.evaluation.passed
-									? "Улучшение: черновик прошёл проверку"
-									: "Результат проверок не изменился"}
+									? t("Улучшение: черновик прошёл проверку")
+									: t("Результат проверок не изменился")}
 						</p>
 					)}
 					<div className="grid gap-3 lg:grid-cols-2">
@@ -219,21 +225,26 @@ export function RegressionPanel({
 									<div key={mode}>
 										<h5 className="text-sm font-medium">
 											{mode === "production"
-												? "Опубликованная версия"
-												: "Черновики"}{" "}
-											· {output.evaluation.passed ? "Пройдено" : "Не пройдено"}
+												? t("Опубликованная версия")
+												: t("Черновики")}{" "}
+											·{" "}
+											{output.evaluation.passed
+												? t("Пройдено")
+												: t("Не пройдено")}
 										</h5>
 										<p className="whitespace-pre-wrap text-sm my-2">
-											{output.text || "Пустой ответ"}
+											{output.text || t("Пустой ответ")}
 										</p>
 										{output.evaluation.missing.length > 0 && (
 											<p className="text-xs text-amber-400">
-												Не найдено: {output.evaluation.missing.join(", ")}
+												{t("Не найдено:")}{" "}
+												{output.evaluation.missing.join(", ")}
 											</p>
 										)}
 										{output.evaluation.forbidden.length > 0 && (
 											<p className="text-xs text-red-400">
-												Запрещено: {output.evaluation.forbidden.join(", ")}
+												{t("Запрещено:")}{" "}
+												{output.evaluation.forbidden.join(", ")}
 											</p>
 										)}
 										<p className="text-xs text-muted">
@@ -246,7 +257,7 @@ export function RegressionPanel({
 					</div>
 					{result.reference && (
 						<details>
-							<summary className="text-sm">Эталон для сравнения</summary>
+							<summary className="text-sm">{t("Эталон для сравнения")}</summary>
 							<p className="whitespace-pre-wrap text-sm mt-2">
 								{result.reference}
 							</p>
