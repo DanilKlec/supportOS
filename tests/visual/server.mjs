@@ -32,6 +32,9 @@ const config = {
 		"import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(
 			"visual-fixture-public-key-not-a-credential",
 		),
+		// AI screens are hidden in production for now; keep their screenshots
+		// and flows covered so they still work when the interface comes back.
+		"import.meta.env.VITE_AI_INTERFACE": JSON.stringify("on"),
 	},
 	build: { outDir: "test-results/visual-app" },
 	preview: { host: "127.0.0.1", port: 4173, strictPort: true },

@@ -11,3 +11,7 @@ export const adminPermissions: Record<string,Permission>;
 export function routePermission(path:string,hash?:string):Permission;
 export function canAccessPage(access:unknown,path:string,hash?:string):boolean;
 export const qcPermissions: Record<string,Permission>;
+export function setAIInterface(enabled:boolean):void;
+export function aiInterfaceEnabled():boolean;
+export function isAIPermission(permission:unknown):boolean;
+export function isAIPage(path:string,hash?:string):boolean;

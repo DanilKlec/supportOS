@@ -8,7 +8,11 @@ import type {
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
-import { can } from "../../../shared/access.js";
+import {
+	aiInterfaceEnabled,
+	can,
+	isAIPermission,
+} from "../../../shared/access.js";
 import { AdminOverview } from "./AdminOverview";
 import { AuditPanel } from "./AuditPanel";
 import { accessApi } from "./access-api";
@@ -248,6 +252,10 @@ export function AccountsPanel({
 			setBusy(false);
 		}
 	};
+	// Hidden AI permissions stay on roles: the editor keeps them when saving.
+	const visiblePermissions = aiInterfaceEnabled()
+		? permissions
+		: permissions.filter((p) => !isAIPermission(p.id));
 	const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? id;
 	const isUserEditDisabled = (user: User) =>
 		busy ||
@@ -477,8 +485,8 @@ export function AccountsPanel({
 			{tab === "roles" && rolesAllowed && (
 				<RolesPanel
 					roles={roles}
-					permissions={permissions}
-					editablePermissions={permissions.filter(
+					permissions={visiblePermissions}
+					editablePermissions={visiblePermissions.filter(
 						(p) =>
 							!p.creator_only && (owner || access?.permissions.includes(p.id)),
 					)}

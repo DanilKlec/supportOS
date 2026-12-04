@@ -69,6 +69,7 @@ import {
 	getBindTitle,
 	getBindTranslation,
 } from "@/shared/modals/knowledge-modal-helpers";
+import { can } from "../../../shared/access.js";
 import { useAuthStore } from "@/store/auth.store";
 import type { LanguageCode } from "@/store/knowledge.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
@@ -318,7 +319,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const canWork = useAuthStore(
 		(s) => s.session?.user.access?.permissions.includes("work") === true,
 	);
-	const canTranslate = user?.access?.permissions.includes("translator.use") === true;
+	const canTranslate = can(user?.access, "translator.use");
 	const binds = useKnowledgeStore((s) => s.binds);
 	const remoteBinds = useKnowledgeStore((s) => s.remoteBinds);
 	const composerBinds = useMemo(

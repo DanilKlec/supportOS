@@ -3,7 +3,7 @@ import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { sharedBindsService } from "@/services/shared-binds.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
-import { can, canTrain } from "../../../shared/access.js";
+import { aiInterfaceEnabled, can, canTrain } from "../../../shared/access.js";
 export async function readOperation<T>(
 	path: string,
 	signal?: AbortSignal,
@@ -99,7 +99,7 @@ export function useAIStatus() {
 	const user = useAuthStore((s) => s.session?.user);
 	return useQuery({
 		queryKey: ["admin-overview-ai", user?.id],
-		enabled: can(user?.access, "tools"),
+		enabled: aiInterfaceEnabled() && can(user?.access, "tools"),
 		queryFn: ({ signal }) =>
 			readOperation<{ configured: boolean; provider: string; model: string }>(
 				"/api/ai/status",
