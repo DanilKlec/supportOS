@@ -46,7 +46,22 @@ export type MailTemplateInput = Pick<
 > &
 	Partial<Pick<MailTemplate, "id" | "revision">>;
 export type StaffMember = { id: string; email: string; display_name: string };
+export type MailThreadStatus = "open" | "pending" | "closed";
+export type MailThreadState = {
+	status: MailThreadStatus;
+	assignee: { id: string; name: string } | null;
+};
+export type MailThreadStateChange = {
+	id: string;
+	status?: MailThreadStatus;
+	/** "me", a staff id, or null to release the thread. */
+	assignee?: string | null;
+	/** The assignee the agent saw; the change fails with 409 if it moved. */
+	expected?: string | null;
+	force?: boolean;
+};
 export type MailRow = {
+	state?: MailThreadState;
 	id: string;
 	threadId: string;
 	draftId?: string;
@@ -114,7 +129,7 @@ async function request<T>(
 	if (!response.ok)
 		throw Object.assign(
 			new Error(result.error ?? "Не удалось загрузить почту."),
-			{ code: result.code, status: response.status },
+			{ code: result.code, status: response.status, state: result.state },
 		);
 	return result;
 }
@@ -241,6 +256,15 @@ export const mailService = {
 			{ box },
 			draft,
 		),
+	assignees: (box: string, signal?: AbortSignal) =>
+		request<{ assignees: { id: string; name: string }[] }>(
+			"assignees",
+			{ box },
+			undefined,
+			signal,
+		),
+	threadState: (box: string, change: MailThreadStateChange) =>
+		request<{ state: MailThreadState }>("thread-state", { box }, change),
 	attachment: (box: string, message: string, id: string) =>
 		request<{ data: string }>("attachment", { box, message, id }),
 };

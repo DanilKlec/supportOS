@@ -4,6 +4,7 @@ import { can } from '../../shared/access.js';
 import { addressOf, completeGoogle, composeRaw, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
 import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
+import { addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
 const mailboxFields = 'id,address,provider,updated_at';
 const decoratedMailboxFields = `${mailboxFields},icon`;
@@ -141,7 +142,7 @@ async function folder(env, boxId, g, url) {
 			} : null;
 		} catch (error) { if (error.status === 404) return null; throw error; }
 	});
-	const messages = await addStaffSenders(env, boxId, rows.filter(Boolean));
+	const messages = await addThreadStates(env, boxId, await addStaffSenders(env, boxId, rows.filter(Boolean)));
 	return { rows: messages.map(({ threadLabels, ...row }) => ({ ...row, labels: threadLabels })), next: result.nextPageToken ?? null };
 }
 
@@ -251,7 +252,7 @@ async function getAttachment(g, mid, id) {
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html']);
+const postActions = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 export default async function handler(req, res) {
 	res.setHeader('Cache-Control', 'private, no-store');
@@ -324,6 +325,12 @@ export default async function handler(req, res) {
 			return send(200, { ok: true });
 		}
 		if (action === 'folder') return send(200, await folderPage(env, cfg, box, url));
+		if (action === 'assignees') return send(200, { assignees: await threadAssignees(env, box.id) });
+		if (action === 'thread-state') {
+			const state = await updateThreadState(env, box, user.id, body);
+			folderPages.delete(box.id);
+			return send(200, { state });
+		}
 		const token = await mailboxToken(cfg, box);
 		const g = (path, options) => gmail(token, path, options);
 		if (action === 'labels') return send(200, await g('/labels?fields=labels(id,name,type)'));
@@ -504,6 +511,7 @@ export default async function handler(req, res) {
 			if (draftId) await g(`/drafts/${draftId}`, { method: 'PUT', body: { message } });
 			const result = await (draftId ? g('/drafts/send', { method: 'POST', body: { id: draftId } }) : g('/messages/send', { method: 'POST', body: message }));
 			if (draftId) invalidateFolderCounts(box.id, ['DRAFT']);
+			await markReplied(env, box.id, user.id, result.threadId ?? body.threadId);
 			try {
 				await db(env, senderTable, {
 					mailbox_id: box.id, gmail_message_id: result.id, sender_id: user.id,
@@ -522,6 +530,6 @@ export default async function handler(req, res) {
 		}
 		return send(404, { error: 'Неизвестное действие.' });
 	} catch (error) {
-		return send(error.status ?? 502, { error: error.status ? error.message : 'Почтовый сервис временно недоступен.', code: error.code });
+		return send(error.status ?? 502, { error: error.status ? error.message : 'Почтовый сервис временно недоступен.', code: error.code, ...(error.state ? { state: error.state } : {}) });
 	}
 }

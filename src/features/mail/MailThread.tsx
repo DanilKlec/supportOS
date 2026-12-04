@@ -16,6 +16,7 @@ import {
 } from "@/services/mail.service";
 import { emptyMailDraft } from "./MailComposer";
 import { MailHtmlPreview, plainFromMailPreview } from "./MailHtmlPreview";
+import { MailThreadOwner } from "./MailThreadOwner";
 
 const formatter = new Intl.DateTimeFormat("ru", {
 	dateStyle: "medium",
@@ -202,7 +203,9 @@ export function MailThread({
 	onBack,
 	toolbar,
 	organizer,
+	userId,
 }: {
+	userId?: string;
 	box: string;
 	address: string;
 	row: MailRow;
@@ -244,6 +247,14 @@ export function MailThread({
 				{toolbar}
 			</header>
 			{organizer}
+			{!row.draftId && (
+				<MailThreadOwner
+					box={box}
+					threadId={row.threadId}
+					initial={row.state}
+					userId={userId}
+				/>
+			)}
 			<div className="mail-messages supportos-scroll">
 				{thread.isPending ? (
 					<p className="mail-empty">Загружаем переписку…</p>

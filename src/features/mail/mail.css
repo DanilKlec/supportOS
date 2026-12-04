@@ -1945,3 +1945,55 @@
 		}
 	}
 }
+.mail-owner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	flex: 0 0 auto;
+	padding: 0.42rem 0.75rem;
+	border-bottom: 1px solid var(--mail-line);
+	background: var(--mail-panel);
+}
+.mail-owner-who {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	margin-right: auto;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+.mail-owner-who svg {
+	color: var(--color-muted);
+}
+.mail-owner-who[data-mine="true"] svg,
+.mail-staff-sender[data-mine="true"] svg {
+	color: var(--color-accent);
+}
+.mail-owner-select {
+	min-height: 2rem;
+	max-width: 14rem;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--mail-line);
+	border-radius: 0.62rem;
+	background: var(--mail-panel);
+	color: inherit;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+.mail-owner-error {
+	flex-basis: 100%;
+	margin: 0;
+}
+.mail-row-state {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+}
+.mail-tag[data-status="pending"] {
+	--mail-tag-bg: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+.mail-tag[data-status="closed"] {
+	--mail-tag-fg: var(--color-muted);
+}
