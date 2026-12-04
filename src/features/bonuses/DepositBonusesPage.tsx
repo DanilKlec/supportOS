@@ -23,11 +23,6 @@ import {
 	useMaterialNavigation,
 } from "@/features/qc/MaterialWorkbench";
 import { bonusCurrencyRegistryService } from "@/services/bonus-currency-registry.service";
-import {
-	type DepositBonusImportMode,
-	type DepositBonusImportPreview,
-	depositBonusImportService,
-} from "@/services/deposit-bonus-import.service";
 import { useProjectCatalog } from "@/services/project-catalog.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -44,8 +39,6 @@ import {
 	buildPackageBind,
 	buildProjectSearchText,
 	createEmptyBonusDraft,
-	FALLBACK_CURRENCIES,
-	getSearchTokens,
 	isEmptyBonusDraft,
 	matchesTokens,
 	parseAmount,
@@ -55,12 +48,15 @@ import {
 import {
 	hasBonusContentChanged,
 	mergeCatalogProjects,
-	rankProjectsBySearch,
 } from "./deposit-bonuses/bonus-projects";
 import { ConfirmDialog } from "./deposit-bonuses/ConfirmDialog";
+import { DepositBonusesHeader } from "./deposit-bonuses/DepositBonusesHeader";
+import { DepositBonusNotices } from "./deposit-bonuses/DepositBonusNotices";
 import { ImportSourcePanel } from "./deposit-bonuses/ImportSourcePanel";
 import { ProjectSelector } from "./deposit-bonuses/ProjectSelector";
 import { useCurrencyRates } from "./deposit-bonuses/useCurrencyRates";
+import { useDepositBonusCatalog } from "./deposit-bonuses/useDepositBonusCatalog";
+import { useDepositBonusImport } from "./deposit-bonuses/useDepositBonusImport";
 import { useBonusToolsData } from "./useBonusToolsData";
 
 export function DepositBonusesPage({
@@ -121,13 +117,15 @@ export function DepositBonusesPage({
 	);
 	const [editingBonusId, setEditingBonusId] = useState<string>();
 	const [formError, setFormError] = useState("");
-	const [sheetUrl, setSheetUrl] = useState("");
-	const [mode, setMode] = useState<DepositBonusImportMode>("upsert");
-	const [preview, setPreview] = useState<DepositBonusImportPreview>();
-	const [importing, setImporting] = useState(false);
-	const [committing, setCommitting] = useState(false);
 	const { rates, ratesLoading, ratesError, loadRates } = useCurrencyRates();
 	const [importOpen, setImportOpen] = useState(false);
+	const importer = useDepositBonusImport({
+		canEdit,
+		replaceProjects,
+		upsertProjects,
+		onCommitted: () => setImportOpen(false),
+	});
+	const { preview, commitPreview } = importer;
 	const [deleteProjectId, setDeleteProjectId] = useState<string>();
 	const [deleteBonusId, setDeleteBonusId] = useState<string>();
 	const [managementView, setManagementView] = useState<
@@ -136,78 +134,28 @@ export function DepositBonusesPage({
 	const [selectedBonusId, setSelectedBonusId] = useState<string>();
 	const [draftBase, setDraftBase] = useState("");
 
-	const rateCurrencies = useMemo(() => {
-		const values = new Set([
-			...FALLBACK_CURRENCIES,
-			...(rates ? Object.keys(rates.rates) : []),
-		]);
-
-		return Array.from(values).sort();
-	}, [rates]);
-	const searchTokens = useMemo(() => getSearchTokens(query), [query]);
-	const filteredProjects = useMemo(
-		() => rankProjectsBySearch(projects, searchTokens),
-		[projects, searchTokens],
-	);
-	const activeProject =
-		filteredProjects.find((project) => project.id === activeProjectId) ??
-		filteredProjects[0] ??
-		projects.find((project) => project.id === activeProjectId) ??
-		projects[0];
-	const activeProjectCurrencyGroup = activeProject
-		? (projectCurrencyGroups[activeProject.id] ?? "")
-		: "";
-	const currencyGroupOptions = useMemo(
-		() => bonusCurrencyRegistryService.getCurrencyGroupOptions(bonusToolsData),
-		[bonusToolsData],
-	);
-	const activeCurrencyContext = useMemo(
-		() =>
-			bonusCurrencyRegistryService.getProjectContext(
-				activeProject,
-				bonusToolsData,
-				activeProjectCurrencyGroup,
-			),
-		[activeProject, activeProjectCurrencyGroup, bonusToolsData],
-	);
-	const defaultBonusCurrency =
-		bonusCurrencyRegistryService.getDefaultCurrency(
-			activeProject,
-			bonusToolsData,
-			activeProjectCurrencyGroup,
-		) ??
-		selectedCurrency ??
-		"USD";
-	const currencies = useMemo(
-		() =>
-			bonusCurrencyRegistryService.getCurrencyOptions({
-				project: activeProject,
-				data: bonusToolsData,
-				tableName: activeProjectCurrencyGroup,
-				fallback: rateCurrencies,
-			}),
-		[activeProject, activeProjectCurrencyGroup, bonusToolsData, rateCurrencies],
-	);
+	const {
+		searchTokens,
+		filteredProjects,
+		activeProject,
+		activeProjectCurrencyGroup,
+		currencyGroupOptions,
+		activeCurrencyContext,
+		defaultBonusCurrency,
+		currencies,
+		visibleBonuses,
+		totalBonuses,
+	} = useDepositBonusCatalog({
+		projects,
+		query,
+		activeProjectId,
+		projectCurrencyGroups,
+		bonusToolsData,
+		selectedCurrency,
+		rates,
+	});
 	const editingBonus = activeProject?.bonuses.find(
 		(bonus) => bonus.id === editingBonusId,
-	);
-	const activeProjectMatchesSearch = activeProject
-		? matchesTokens(buildProjectSearchText(activeProject), searchTokens)
-		: false;
-	const visibleBonuses = useMemo(() => {
-		if (!activeProject) return [];
-		if (searchTokens.length === 0 || activeProjectMatchesSearch) {
-			return activeProject.bonuses;
-		}
-
-		return activeProject.bonuses.filter((bonus) =>
-			matchesTokens(buildBonusSearchText(bonus), searchTokens),
-		);
-	}, [activeProject, activeProjectMatchesSearch, searchTokens]);
-	const totalBonuses = useMemo(
-		() =>
-			projects.reduce((total, project) => total + project.bonuses.length, 0),
-		[projects],
 	);
 	const deleteProjectTarget = projects.find(
 		(project) => project.id === deleteProjectId,
@@ -236,45 +184,6 @@ export function DepositBonusesPage({
 			return createEmptyBonusDraft(defaultBonusCurrency);
 		});
 	}, [defaultBonusCurrency, editingBonusId]);
-
-	const loadPreview = async () => {
-		setImporting(true);
-
-		try {
-			const nextPreview = await depositBonusImportService.preview(sheetUrl);
-
-			setPreview(nextPreview);
-			showToast("Предпросмотр готов");
-		} catch (error) {
-			showToast(
-				error instanceof Error ? error.message : "Не удалось загрузить данные",
-			);
-		} finally {
-			setImporting(false);
-		}
-	};
-
-	const commitPreview = () => {
-		if (!canEdit) return;
-		if (!preview || preview.projects.length === 0) return;
-
-		setCommitting(true);
-
-		try {
-			if (mode === "replace") {
-				replaceProjects(preview.projects);
-			} else {
-				upsertProjects(preview.projects);
-			}
-
-			showToast(`Добавлено в черновик проектов: ${preview.projects.length}`);
-			setPreview(undefined);
-			setSheetUrl("");
-			setImportOpen(false);
-		} finally {
-			setCommitting(false);
-		}
-	};
 
 	const createProject = (event: FormEvent) => {
 		if (!canEdit) {
@@ -825,18 +734,11 @@ export function DepositBonusesPage({
 					/>
 				) : managementView === "import" ? (
 					<ImportSourcePanel
-						sheetUrl={sheetUrl}
-						setSheetUrl={setSheetUrl}
-						mode={mode}
-						setMode={setMode}
-						loadPreview={loadPreview}
-						importing={importing}
-						preview={preview}
+						{...importer}
 						commitPreview={() => {
 							commitPreview();
 							if (preview?.projects.length) setManagementView("view");
 						}}
-						committing={committing}
 					/>
 				) : activeProject ? (
 					<div className="qc-material-preview">
@@ -912,129 +814,34 @@ export function DepositBonusesPage({
 			</datalist>
 
 			<div className="supportos-page-scroll flex min-h-0 min-w-0 w-full flex-1 flex-col gap-4 overflow-auto py-4 sm:py-6">
-				<div className="flex flex-wrap items-start justify-between gap-4">
-					<div>
-						<div className="text-xs font-semibold uppercase text-muted">
-							База бонусов
-						</div>
-						<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-							Приветственные бонусы
-						</h1>
-						<p className="mt-1 text-sm text-muted">
-							{pluralRu(projects.length, "проект", "проекта", "проектов")} /{" "}
-							{pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")} готовы к
-							копированию.
-						</p>
-					</div>
+				<DepositBonusesHeader
+					projectCount={projects.length}
+					totalBonuses={totalBonuses}
+					selectedLanguage={selectedLanguage}
+					onSelectLanguage={setSelectedLanguage}
+					selectedCurrency={selectedCurrency}
+					onSelectCurrency={setSelectedCurrency}
+					currencies={currencies}
+					ratesLoading={ratesLoading}
+					onRefreshRates={() => void loadRates(true)}
+					showImport={management}
+					canEdit={canEdit}
+					onToggleImport={() => setImportOpen((current) => !current)}
+					onCopyPackage={
+						activeProject ? () => void copyPackage(activeProject) : undefined
+					}
+					headerAction={headerAction}
+				/>
 
-					<div className="ui-actions items-center flex flex-wrap  gap-2">
-						<div className="flex rounded-md border border-border bg-surface p-1">
-							{BONUS_LANGUAGES.map((language) => (
-								<button
-									key={language.code}
-									type="button"
-									onClick={() => setSelectedLanguage(language.code)}
-									className={`h-8 rounded px-3 text-xs font-semibold transition ${
-										selectedLanguage === language.code
-											? "bg-accent text-accent-foreground"
-											: "text-muted hover:bg-surface-elevated hover:text-foreground"
-									}`}
-								>
-									{language.label}
-								</button>
-							))}
-						</div>
+				<DepositBonusNotices
+					rates={rates}
+					ratesError={ratesError}
+					activeCurrencyContext={activeCurrencyContext}
+					projectName={activeProject?.name}
+					selectedCurrency={selectedCurrency}
+				/>
 
-						<select
-							aria-label="Валюта бонусов"
-							value={selectedCurrency}
-							onChange={(event) => setSelectedCurrency(event.target.value)}
-							className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-						>
-							{currencies.map((currency) => (
-								<option key={currency} value={currency}>
-									{currency}
-								</option>
-							))}
-						</select>
-
-						<button
-							type="button"
-							onClick={() => void loadRates(true)}
-							disabled={ratesLoading}
-							className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border bg-surface font-medium text-muted hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
-						>
-							{ratesLoading ? (
-								<Loader2 size={16} className="animate-spin" />
-							) : (
-								<RefreshCw size={16} />
-							)}
-							Курсы валют
-						</button>
-
-						<button
-							type="button"
-							disabled={!canEdit}
-							style={!management ? { display: "none" } : undefined}
-							onClick={() => setImportOpen((current) => !current)}
-							className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border bg-surface font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
-						>
-							<Upload size={16} />
-							Импорт
-						</button>
-
-						{activeProject && (
-							<button
-								type="button"
-								onClick={() => void copyPackage(activeProject)}
-								className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
-							>
-								<Copy size={16} />
-								Скопировать пакет
-							</button>
-						)}
-						{headerAction}
-					</div>
-				</div>
-
-				{ratesError && (
-					<div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-						{ratesError}
-					</div>
-				)}
-
-				{rates && (
-					<div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
-						Источник курсов: {rates.source}. Дата: {rates.date}. Базовая валюта:{" "}
-						{rates.base}.
-					</div>
-				)}
-
-				{activeCurrencyContext && (
-					<div className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted [overflow-wrap:anywhere]">
-						Группа валют:{" "}
-						{activeCurrencyContext.source === "manual"
-							? "Вручную"
-							: "Автоматически"}{" "}
-						- {activeCurrencyContext.rule?.site ?? activeProject?.name} -{" "}
-						{activeCurrencyContext.table.name}. Суммы из текста в EUR копируются
-						в {selectedCurrency} при наличии подходящей строки.
-					</div>
-				)}
-
-				{management && importOpen && (
-					<ImportSourcePanel
-						sheetUrl={sheetUrl}
-						setSheetUrl={setSheetUrl}
-						mode={mode}
-						setMode={setMode}
-						loadPreview={loadPreview}
-						importing={importing}
-						preview={preview}
-						commitPreview={commitPreview}
-						committing={committing}
-					/>
-				)}
+				{management && importOpen && <ImportSourcePanel {...importer} />}
 
 				<div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
 					<ProjectSelector
