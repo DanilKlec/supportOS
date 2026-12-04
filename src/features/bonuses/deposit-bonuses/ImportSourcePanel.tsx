@@ -74,8 +74,8 @@ export function ImportSourcePanel({
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div className="inline-flex items-center gap-2 text-sm">
 							<CheckCircle2 size={16} className="text-accent" />
-							<span className="font-semibold">{preview.projects.length}</span>{" "}
-							проектов найдено
+							Найдено проектов:
+							<span className="font-semibold">{preview.projects.length}</span>
 						</div>
 
 						<button

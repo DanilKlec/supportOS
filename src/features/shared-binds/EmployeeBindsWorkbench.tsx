@@ -31,6 +31,7 @@ import {
 } from "@/services/shared-binds.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { pluralRu } from "@/shared/lib/plural";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
@@ -40,6 +41,7 @@ import {
 	employeeInitials,
 	employeeName,
 } from "./employee-library";
+import { LibraryTree } from "./LibraryTree";
 import {
 	bindCount,
 	buildLibraryTree,
@@ -48,7 +50,6 @@ import {
 	nodeLocation,
 	searchLibraryTree,
 } from "./library-tree";
-import { LibraryTree } from "./LibraryTree";
 import { SharedBindEditor } from "./SharedBindEditor";
 import { personalTree } from "./shared-tree";
 import "./shared-library.css";
@@ -687,12 +688,17 @@ function EmployeeLibraryCanvas({
 										</span>
 										<h1>{selected?.name ?? employeeName(employee)}</h1>
 										<p>
-											{selected
-												? bindCount(selected)
-												: onlyPersonal
-													? ownCount
-													: items.length}{" "}
-											материалов · выберите папку или бинд
+											{pluralRu(
+												selected
+													? bindCount(selected)
+													: onlyPersonal
+														? ownCount
+														: items.length,
+												"материал",
+												"материала",
+												"материалов",
+											)}{" "}
+											· выберите папку или бинд
 										</p>
 									</div>
 								</header>

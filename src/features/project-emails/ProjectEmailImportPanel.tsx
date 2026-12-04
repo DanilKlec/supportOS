@@ -88,8 +88,8 @@ export function ProjectEmailImportPanel({
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div className="inline-flex items-center gap-2 text-sm">
 							<CheckCircle2 size={16} className="text-accent" />
+							Найдено проектов:
 							<span className="font-semibold">{preview.records.length}</span>
-							проектов найдено
 						</div>
 
 						<button
