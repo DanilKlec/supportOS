@@ -47,6 +47,26 @@ describe("i18n", () => {
 		);
 	});
 
+	it("translates templated server messages and their filled-in values", () => {
+		setLocaleForTests("en", en);
+		expect(translateMessage("Заполните поле «Ник игрока».")).toBe(
+			"Fill in the “Ник игрока” field.",
+		);
+		expect(translateMessage("Тикет T-12: Нужна информация")).toBe(
+			"Ticket T-12: Needs info",
+		);
+		expect(translateMessage("Письмо уже взял(а) Айдар.")).toBe(
+			"Айдар has already taken this email.",
+		);
+		expect(
+			translateMessage("Слишком много запросов к ИИ. Повторите через 2 мин."),
+		).toBe("Too many AI requests. Try again in 2 min.");
+		setLocaleForTests("ru");
+		expect(translateMessage("Заполните поле «Ник игрока».")).toBe(
+			"Заполните поле «Ник игрока».",
+		);
+	});
+
 	it("formats dates in the interface language", () => {
 		const date = new Date(Date.UTC(2026, 0, 15, 12));
 		const options = { day: "numeric", month: "long", timeZone: "UTC" } as const;

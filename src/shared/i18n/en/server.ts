@@ -808,4 +808,36 @@ export const server: Record<string, string> = {
 		"An announcement with this ID already exists.",
 	"Не удалось выполнить запрос к уведомлениям.":
 		"The notifications request failed.",
+	"Слишком много запросов к ИИ. Повторите через {n} с.":
+		"Too many AI requests. Try again in {n} s.",
+	"Слишком много запросов к ИИ. Повторите через {n} мин.":
+		"Too many AI requests. Try again in {n} min.",
+	"Некорректные или повторяющиеся ID: {name}":
+		"Invalid or duplicate IDs: {name}",
+	"Некорректный домен: {value}": "Invalid domain: {value}",
+	"Состав команды сохранён. Источников с ошибкой синхронизации: {failures}. Повторите сохранение.":
+		"Team members saved. Sources that failed to sync: {failures}. Save again.",
+	"Агент #{id}": "Agent #{id}",
+	"Файл «{name}» имеет некорректный формат":
+		"The file “{name}” has an invalid format",
+	"Нет доступа к чатам.": "No access to chats.",
+	"Для управления папками нужно право «Папки и ярлыки почты».":
+		"Managing folders needs the “Mail folders and labels” permission.",
+	"Для объявлений нужно право «Объявления команде».":
+		"Announcements need the “Team announcements” permission.",
+	"Письмо уже взял(а) {who}.": "{who} has already taken this email.",
+	"Заполните поле «{label}».": "Fill in the “{label}” field.",
+	"Некорректное поле «{label}».": "Invalid “{label}” field.",
+	"Поле «{label}» длиннее {max} символов.":
+		"The “{label}” field is longer than {max} characters.",
+	"Выберите значение поля «{label}» из списка.":
+		"Choose a value for the “{label}” field from the list.",
+	"Новый тикет {number} в очереди команды":
+		"New ticket {number} in your team's queue",
+	"{who} ответил(а) в тикете {number}": "{who} replied in ticket {number}",
+	"Тикет {number}: {status}": "Ticket {number}: {status}",
+	"Вам назначен тикет {number}": "Ticket {number} was assigned to you",
+	"Проверьте поле «{label}» (до {limit} знаков).":
+		"Check the “{label}” field (up to {limit} characters).",
+	"Укажите ссылку на Google-таблицу": "Enter the Google Sheets link",
 };

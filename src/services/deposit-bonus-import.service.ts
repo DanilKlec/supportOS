@@ -14,6 +14,7 @@ import {
 	toGoogleSheetNamedExportUrl,
 	toGoogleSheetXlsxExportUrl,
 } from "@/services/google-sheet-fetch.service";
+import { t } from "@/shared/i18n";
 import { parseDelimited } from "@/shared/lib/delimited";
 import { isZipWorkbook, parseXlsxWorkbook } from "@/shared/lib/xlsx";
 
@@ -651,7 +652,7 @@ class DepositBonusImportService {
 		const sourceUrls = splitSourceUrls(input);
 
 		if (sourceUrls.length === 0) {
-			throw new Error("Укажите ссылку на Google-таблицу");
+			throw new Error(t("Укажите ссылку на Google-таблицу"));
 		}
 
 		const projects: BonusProject[] = [];

@@ -104,7 +104,55 @@ export function hasTranslation(text: string): boolean {
  * exact dictionary match is translated; anything else is shown as received.
  */
 export function translateMessage(message: string): string {
-	return currentLocale === "en" ? (dictionary[message] ?? message) : message;
+	if (currentLocale !== "en") return message;
+	if (Object.hasOwn(dictionary, message)) return dictionary[message];
+	return translatePattern(message) ?? message;
+}
+
+type MessagePattern = { match: RegExp; names: string[]; template: string };
+let patterns: { source: Dictionary; list: MessagePattern[] } | undefined;
+
+/** Dictionary keys with `{name}` placeholders, as anchored regular expressions. */
+function messagePatterns(): MessagePattern[] {
+	if (patterns?.source === dictionary) return patterns.list;
+	const list: MessagePattern[] = [];
+	for (const [key, template] of Object.entries(dictionary)) {
+		if (!/\{\w+\}/.test(key)) continue;
+		const names: string[] = [];
+		const source = key
+			.split(/(\{\w+\})/)
+			.map((part) => {
+				const name = /^\{(\w+)\}$/.exec(part)?.[1];
+				if (!name) return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+				names.push(name);
+				return "([\\s\\S]+?)";
+			})
+			.join("");
+		list.push({ match: new RegExp(`^${source}$`), names, template });
+	}
+	// Longer keys first, so the most specific pattern wins.
+	list.sort((a, b) => b.match.source.length - a.match.source.length);
+	patterns = { source: dictionary, list };
+	return list;
+}
+
+/**
+ * A server message built from a template ("Заполните поле «{label}».") is
+ * translated by its dictionary pattern; the filled-in values are translated
+ * too when the dictionary knows them (a field label, a ticket status).
+ */
+function translatePattern(message: string): string | undefined {
+	for (const { match, names, template } of messagePatterns()) {
+		const found = match.exec(message);
+		if (!found) continue;
+		const vars: Vars = {};
+		names.forEach((name, index) => {
+			const value = found[index + 1];
+			vars[name] = Object.hasOwn(dictionary, value) ? dictionary[value] : value;
+		});
+		return interpolate(template, vars);
+	}
+	return undefined;
 }
 
 /**
