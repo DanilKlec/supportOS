@@ -4,6 +4,7 @@ import {
 	looksLikeGoogleSheetHtml,
 	toGoogleSheetExportUrl,
 } from "@/services/google-sheet-fetch.service";
+import { t } from "@/shared/i18n";
 import {
 	cleanSheetCell as cleanCell,
 	parseDelimited,
@@ -86,7 +87,7 @@ class ProjectEmailImportService {
 		const sourceUrl = url.trim();
 
 		if (!sourceUrl) {
-			throw new Error("Укажите ссылку на Google-таблицу");
+			throw new Error(t("Укажите ссылку на Google-таблицу"));
 		}
 
 		const csvUrl = toGoogleSheetExportUrl(sourceUrl);

@@ -5,6 +5,7 @@ import {
 	publishNotifications,
 } from "@/features/notifications/notification-feed";
 import { ticketsService } from "@/services/tickets.service";
+import { tv } from "@/shared/i18n";
 
 const interval = 60_000;
 const storageKey = (userId: string) => `supportos:ticket-feed:v1:${userId}`;
@@ -52,7 +53,7 @@ export function TicketNotifications({ userId }: { userId: string }) {
 								key: `ticket:${event.id}`,
 								source: "ticket",
 								ticketId: event.ticketId,
-								title: event.title,
+								title: tv(event.title),
 								detail: event.detail,
 								stamp: event.createdAt,
 							}),

@@ -206,7 +206,7 @@ class SupabaseService {
 		return this.getSession();
 	}
 	async resendSignupConfirmation(email: string) {
-		if (!supabase) throw new Error("Вход ещё не настроен");
+		if (!supabase) throw new Error(t("Вход ещё не настроен"));
 		const { error } = await supabase.auth.resend({
 			type: "signup",
 			email: loginEmail(email),
