@@ -108,9 +108,9 @@ export function WorkspaceTabs() {
 	return (
 		<div
 			ref={overflowRef}
-			className="chrome-tabs relative h-12 shrink-0 border-b border-border bg-background"
+			className="chrome-tabs relative h-12 shrink-0"
 		>
-			<div className="supportos-scroll flex h-full min-w-0 items-end gap-1 overflow-x-auto overflow-y-hidden px-2 pt-2">
+			<div className="supportos-scroll flex h-full min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden px-3 pt-2 sm:px-5">
 				{visibleTabs.map((bind) => {
 					const active = bind.id === activeTab;
 					const pinned = pinnedTabs.includes(bind.id);
@@ -124,9 +124,9 @@ export function WorkspaceTabs() {
 									removeTab(bind.id);
 								}
 							}}
-							className={`chrome-tab group flex h-10 max-w-[15rem] min-w-32 shrink-0 items-center gap-1.5 rounded-t-xl px-3 text-sm transition ${
+							className={`chrome-tab group flex h-9 max-w-[15rem] min-w-32 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition ${
 								active
-									? "bg-surface-elevated text-foreground shadow-[inset_0_1px_0_var(--color-border)]"
+									? "bg-surface-elevated text-foreground"
 									: pinned
 										? "bg-accent/10 text-foreground hover:bg-accent/15"
 										: "text-muted hover:bg-surface-elevated hover:text-foreground"
