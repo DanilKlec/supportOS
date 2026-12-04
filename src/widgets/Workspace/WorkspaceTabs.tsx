@@ -101,13 +101,9 @@ export function WorkspaceTabs() {
 		setOverflowOpen(false);
 	};
 
-	if (visibleTabs.length === 0 && overflowTabs.length === 0) {
-		return (
-			<div className="flex h-10 shrink-0 items-center border-b border-border bg-surface px-4 text-sm text-muted">
-				Пространство биндов
-			</div>
-		);
-	}
+	// No open tabs: no strip. A placeholder bar only took height above the bind
+	// (and stayed when a shared bind was open, since those are not tabs).
+	if (visibleTabs.length === 0 && overflowTabs.length === 0) return null;
 
 	return (
 		<div
