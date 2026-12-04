@@ -25,4 +25,17 @@
   window.addEventListener("error", showFailure, true);
   window.addEventListener("unhandledrejection", showFailure);
   setTimeout(showFailure, 15000);
+  // Keep the start card until the application has painted its first element.
+  const app = document.getElementById("app");
+  const release = () => {
+    if (!app?.firstElementChild) return false;
+    document.getElementById("startup-screen")?.remove();
+    return true;
+  };
+  if (app && !release()) {
+    const observer = new MutationObserver(() => {
+      if (release()) observer.disconnect();
+    });
+    observer.observe(app, { childList: true });
+  }
 })();

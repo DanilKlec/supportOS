@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import { classNames } from "./classNames";
 
 export interface LoadingStateProps {
@@ -14,11 +15,25 @@ export function LoadingState({
 			aria-live="polite"
 			aria-busy="true"
 			className={classNames(
-				"block min-w-0 break-words p-4 text-sm text-muted",
+				"flex min-w-0 items-center gap-2 break-words p-4 text-sm text-muted",
 				className,
 			)}
 		>
-			{message}
+			<Loader2
+				size={15}
+				aria-hidden="true"
+				className="shrink-0 animate-spin motion-reduce:animate-none"
+			/>
+			<span className="min-w-0">{message}</span>
 		</output>
+	);
+}
+
+/** Pending state for a section that opens inside the workspace shell. */
+export function RoutePending() {
+	return (
+		<div className="flex min-h-[40vh] flex-1 items-center justify-center">
+			<LoadingState message="Загружаем раздел…" />
+		</div>
 	);
 }

@@ -2,12 +2,12 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	Archive,
 	Check,
+	ChevronsLeft,
 	Download,
 	FileText,
 	Folder,
 	Layers3,
 	ListTree,
-	ChevronsLeft,
 	PanelLeftClose,
 	Pin,
 	Plus,
@@ -25,6 +25,7 @@ import { knowledgeService } from "@/services/knowledge.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { useViewState } from "@/shared/hooks/useViewState";
 import { scoreTextSearch } from "@/shared/lib/bind-search";
+import { pluralRu } from "@/shared/lib/plural";
 import { modalManager } from "@/shared/modals/modal.store";
 import { useKnowledgeStore, useWorkspaceStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
@@ -360,7 +361,12 @@ export function Sidebar({
 				<div className="min-w-0 px-1">
 					<div className="truncate text-sm font-semibold">Материалы</div>
 					<div className="text-xs text-muted">
-						{binds.filter((b) => !b.archived).length} ответов
+						{pluralRu(
+							binds.filter((b) => !b.archived).length,
+							"ответ",
+							"ответа",
+							"ответов",
+						)}
 					</div>
 				</div>
 
@@ -462,9 +468,13 @@ export function Sidebar({
 						</div>
 					</div>
 
-
 					{treeSearch.trim() && (
-						<Button size="small" variant="ghost" aria-label="Очистить поиск" onClick={() => useKnowledgeStore.getState().setSearch("")}>
+						<Button
+							size="small"
+							variant="ghost"
+							aria-label="Очистить поиск"
+							onClick={() => useKnowledgeStore.getState().setSearch("")}
+						>
 							<X size={14} aria-hidden="true" /> Сбросить поиск
 						</Button>
 					)}

@@ -31,6 +31,8 @@ export function WorkspaceDock() {
 							key={to + targetHash}
 							to={to}
 							hash={targetHash}
+							// Our aria-current decides; the router would also mark same-path links with another hash.
+							activeOptions={{ exact: true, includeHash: true }}
 							aria-label={label}
 							title={label}
 							aria-current={

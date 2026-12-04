@@ -73,6 +73,8 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 									key={`${item.to}#${item.hash ?? ""}`}
 									to={item.to}
 									hash={item.hash ?? ""}
+									// Our aria-current decides; the router would also mark same-path links with another hash.
+									activeOptions={{ exact: true, includeHash: true }}
 									className="context-nav-item"
 									aria-current={item === active ? "page" : undefined}
 								>
