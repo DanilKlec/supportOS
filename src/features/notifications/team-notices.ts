@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
+import { t } from "@/shared/i18n";
 import { publishNotifications } from "./notification-feed";
 
 export type TeamNotice = {
@@ -17,7 +18,9 @@ async function request<T>(init?: RequestInit) {
 	const response = await authenticatedFetch("/api/notifications", init);
 	const body = await response.json().catch(() => null);
 	if (!response.ok)
-		throw new Error(body?.error || "Объявления команды временно недоступны.");
+		throw new Error(
+			body?.error || t("Объявления команды временно недоступны."),
+		);
 	return body as T;
 }
 
@@ -57,7 +60,7 @@ export function useTeamNoticeAlerts(userId: string) {
 				.map((notice) => ({
 					key: `team:${notice.id}`,
 					source: "team",
-					title: "Новое объявление команды",
+					title: t("Новое объявление команды"),
 					stamp: notice.created_at,
 				})),
 			!initialized.current,

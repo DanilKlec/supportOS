@@ -33,6 +33,7 @@ import { contentApi } from "@/services/shared-content.service";
 import { getTeamGlossary } from "@/services/team-glossary.service";
 import { useBindHotkeys } from "@/shared/hooks/useBindHotkeys";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { extractTemplateVariables } from "@/shared/lib/template-variables";
 import { getFolderPath } from "@/shared/modals/knowledge-modal-helpers";
@@ -216,9 +217,13 @@ export function BindViewer() {
 			copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
 		}
 		if (copyWarnings.length > 0) {
-			showToast(`Проверка перед копированием: ${copyWarnings[0]?.title}`);
+			showToast(
+				t("Проверка перед копированием: {title}", {
+					title: copyWarnings[0]?.title,
+				}),
+			);
 		}
-		showToast(ok ? "Скопировано в буфер" : "Не удалось скопировать");
+		showToast(ok ? t("Скопировано в буфер") : t("Не удалось скопировать"));
 	};
 
 	const copyContent = () => copyTranslation(translation);
@@ -229,7 +234,7 @@ export function BindViewer() {
 		const ok = await copyToClipboard(title);
 
 		addRecent(bind.id);
-		showToast(ok ? "Заголовок скопирован" : "Не удалось скопировать");
+		showToast(ok ? t("Заголовок скопирован") : t("Не удалось скопировать"));
 	};
 
 	const toggleFavorite = () => {
@@ -237,7 +242,9 @@ export function BindViewer() {
 
 		const favorite = knowledgeService.toggleFavorite(bind.id);
 
-		showToast(favorite ? "Добавлено в избранное" : "Удалено из избранного");
+		showToast(
+			favorite ? t("Добавлено в избранное") : t("Удалено из избранного"),
+		);
 	};
 
 	const togglePinned = () => {
@@ -245,7 +252,7 @@ export function BindViewer() {
 
 		const pinned = knowledgeService.togglePinnedBind(bind.id);
 
-		showToast(pinned ? "Закреплено в папке" : "Закрепление снято");
+		showToast(pinned ? t("Закреплено в папке") : t("Закрепление снято"));
 	};
 
 	const editBind = () => {
@@ -269,12 +276,12 @@ export function BindViewer() {
 
 		const duplicate = knowledgeService.duplicateBind(bind.id);
 
-		showToast("Бинд дублирован", {
+		showToast(t("Бинд дублирован"), {
 			action: {
-				label: "Отменить",
+				label: t("Отменить"),
 				onClick: () => {
 					knowledgeService.deleteBind(duplicate.id);
-					showToast("Дубликат удалён");
+					showToast(t("Дубликат удалён"));
 				},
 			},
 			duration: 6000,
@@ -387,7 +394,7 @@ export function BindViewer() {
 	if (!bind || !translation) {
 		return (
 			<div className="flex flex-1 items-center justify-center text-muted">
-				Материал не выбран
+				{t("Материал не выбран")}
 			</div>
 		);
 	}
@@ -400,11 +407,11 @@ export function BindViewer() {
 				>
 					<div className="bind-context">
 						<nav
-							aria-label="Расположение материала"
+							aria-label={t("Расположение материала")}
 							className="mb-4 flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-xs text-muted"
 						>
 							<span className="truncate">
-								{category?.name ?? "Без категории"}
+								{category?.name ?? t("Без категории")}
 							</span>
 							{folderPath && (
 								<>
@@ -423,7 +430,7 @@ export function BindViewer() {
 									{bind.pinned && (
 										<span className="mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-accent/10 px-2 text-xs font-medium text-accent">
 											<Pin size={12} fill="currentColor" />
-											Закреплено
+											{t("Закреплено")}
 										</span>
 									)}
 								</div>
@@ -457,7 +464,9 @@ export function BindViewer() {
 												title={
 													exists
 														? getLanguageName(code)
-														: `${getLanguageName(code)} — перевод отсутствует`
+														: t("{getLanguageName} — перевод отсутствует", {
+																getLanguageName: getLanguageName(code),
+															})
 												}
 												className={`h-8 rounded-lg px-2.5 text-xs font-semibold uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 ${
 													language === code
@@ -479,7 +488,7 @@ export function BindViewer() {
 										onChange={(event) =>
 											setLanguage(event.target.value as LanguageCode)
 										}
-										aria-label="Язык"
+										aria-label={t("Язык")}
 										className="appearance-none bg-surface pr-10 font-medium uppercase outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
 									>
 										{languageCodes.map((code) => {
@@ -490,7 +499,7 @@ export function BindViewer() {
 											return (
 												<option key={code} value={code}>
 													{code.toUpperCase()}
-													{exists ? "" : " — нет перевода"}
+													{exists ? "" : t(" — нет перевода")}
 												</option>
 											);
 										})}
@@ -508,13 +517,13 @@ export function BindViewer() {
 									className="hidden font-semibold transition hover:bg-accent/90 sm:inline-flex"
 								>
 									{copied ? <Check size={17} /> : <Copy size={17} />}
-									{copied ? "Скопировано" : "Копировать"}
+									{copied ? t("Скопировано") : t("Копировать")}
 								</Button>
 
 								<div ref={actionsRef} className="relative shrink-0">
 									<IconButton
 										type="button"
-										label="Действия бинда"
+										label={t("Действия бинда")}
 										aria-haspopup="menu"
 										aria-expanded={actionsOpen}
 										onClick={() => setActionsOpen((value) => !value)}
@@ -527,7 +536,7 @@ export function BindViewer() {
 										<ActionMenuPortal anchor={actionsRef}>
 											<ViewerMenuItem
 												icon={<Files size={15} />}
-												label="Переместить"
+												label={t("Переместить")}
 												onClick={() =>
 													runAction(() =>
 														modalManager.open("moveBind", {
@@ -540,12 +549,12 @@ export function BindViewer() {
 											/>
 											<ViewerMenuItem
 												icon={<Copy size={15} />}
-												label="Копировать заголовок"
+												label={t("Копировать заголовок")}
 												onClick={() => runAction(() => void copyTitle())}
 											/>
 											<ViewerMenuItem
 												icon={<Edit3 size={15} />}
-												label="Редактировать"
+												label={t("Редактировать")}
 												onClick={() => runAction(editBind)}
 											/>
 											<ViewerMenuItem
@@ -556,7 +565,9 @@ export function BindViewer() {
 													/>
 												}
 												label={
-													bind.favorite ? "Убрать из избранного" : "В избранное"
+													bind.favorite
+														? t("Убрать из избранного")
+														: t("В избранное")
 												}
 												onClick={() => runAction(toggleFavorite)}
 											/>
@@ -567,28 +578,28 @@ export function BindViewer() {
 														fill={bind.pinned ? "currentColor" : "none"}
 													/>
 												}
-												label={bind.pinned ? "Открепить" : "Закрепить"}
+												label={bind.pinned ? t("Открепить") : t("Закрепить")}
 												onClick={() => runAction(togglePinned)}
 											/>
 											<ViewerMenuItem
 												icon={<Files size={15} />}
-												label="Дублировать"
+												label={t("Дублировать")}
 												onClick={() => runAction(duplicateBind)}
 											/>
 											<ViewerMenuItem
 												icon={<History size={15} />}
-												label="История"
+												label={t("История")}
 												onClick={() => runAction(showHistory)}
 											/>
 											<ViewerMenuItem
 												icon={<Search size={15} />}
-												label="Найти дубликаты"
+												label={t("Найти дубликаты")}
 												onClick={() => runAction(findDuplicates)}
 											/>
 											<div className="my-1 border-t border-border" />
 											<ViewerMenuItem
 												icon={<Trash2 size={15} />}
-												label="Архивировать"
+												label={t("Архивировать")}
 												danger
 												onClick={() => runAction(deleteBind)}
 											/>
@@ -600,8 +611,8 @@ export function BindViewer() {
 					</div>
 					{!exactTranslation && (
 						<div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
-							Перевод на {language.toUpperCase()} отсутствует. Показан{" "}
-							{translation.language.toUpperCase()}.
+							{t("Перевод на")} {language.toUpperCase()}{" "}
+							{t("отсутствует. Показан")} {translation.language.toUpperCase()}.
 						</div>
 					)}
 
@@ -609,9 +620,9 @@ export function BindViewer() {
 						<section className="mt-5 rounded-xl border border-border bg-surface">
 							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
 								<div>
-									<div className="text-sm font-semibold">Бинд MAP</div>
+									<div className="text-sm font-semibold">{t("Бинд MAP")}</div>
 									<div className="mt-1 text-xs text-muted">
-										Бонусный блок и валюта для копирования.
+										{t("Бонусный блок и валюта для копирования.")}
 									</div>
 								</div>
 								<Button
@@ -621,7 +632,7 @@ export function BindViewer() {
 									className="font-semibold hover:bg-accent/90"
 								>
 									<Copy size={15} />
-									Копировать MAP
+									{t("Копировать MAP")}
 								</Button>
 							</div>
 
@@ -631,14 +642,14 @@ export function BindViewer() {
 									className="ui-field min-w-0"
 								>
 									<span className="mb-1 block text-xs font-medium text-muted">
-										Бонусный блок
+										{t("Бонусный блок")}
 									</span>
 									<Textarea
 										id={`${mapControlId}-bonus`}
 										value={mapBonusBlock}
 										onChange={(event) => setMapBonusBlock(event.target.value)}
 										className="supportos-scroll min-h-24 w-full min-w-0 resize-y outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-										placeholder="Бонус 130% до €1000 + 100 FS"
+										placeholder={t("Бонус 130% до €1000 + 100 FS")}
 									/>
 								</label>
 
@@ -647,7 +658,7 @@ export function BindViewer() {
 									className="ui-field min-w-0"
 								>
 									<span className="mb-1 block text-xs font-medium text-muted">
-										Группа валют
+										{t("Группа валют")}
 									</span>
 									<Select
 										id={`${mapControlId}-table`}
@@ -662,12 +673,14 @@ export function BindViewer() {
 												</option>
 											))
 										) : (
-											<option value="">Таблицы не загружены</option>
+											<option value="">{t("Таблицы не загружены")}</option>
 										)}
 									</Select>
 									{mapCurrencyTables.length === 0 && (
 										<div className="mt-1 text-xs text-muted">
-											Загрузите инструменты бонусов для точных значений валюты.
+											{t(
+												"Загрузите инструменты бонусов для точных значений валюты.",
+											)}
 										</div>
 									)}
 								</label>
@@ -677,7 +690,7 @@ export function BindViewer() {
 									className="ui-field min-w-0"
 								>
 									<span className="mb-1 block text-xs font-medium text-muted">
-										Валюта
+										{t("Валюта")}
 									</span>
 									<Select
 										id={`${mapControlId}-currency`}
@@ -698,8 +711,8 @@ export function BindViewer() {
 
 					{translation.agentInstructions && (
 						<section className="bind-instructions">
-							<p className="section-eyebrow">Инструкция</p>
-							<h2>Что должен знать агент</h2>
+							<p className="section-eyebrow">{t("Инструкция")}</p>
+							<h2>{t("Что должен знать агент")}</h2>
 							<p className="whitespace-pre-wrap">
 								{translation.agentInstructions}
 							</p>
@@ -709,10 +722,10 @@ export function BindViewer() {
 						<div className="bind-answer-heading">
 							<div>
 								<span className="section-eyebrow">
-									Готовый ответ · {translation.language.toUpperCase()}
+									{t("Готовый ответ ·")} {translation.language.toUpperCase()}
 								</span>
 								<h2 className="mt-1 text-base text-foreground">
-									Отправить клиенту
+									{t("Отправить клиенту")}
 								</h2>
 							</div>
 							<Button
@@ -722,7 +735,7 @@ export function BindViewer() {
 								size="small"
 							>
 								<Copy size={15} />
-								{copied ? "Скопировано" : "Копировать"}
+								{copied ? t("Скопировано") : t("Копировать")}
 							</Button>
 						</div>
 						{displayContent.trim() ? (
@@ -742,18 +755,18 @@ export function BindViewer() {
 							</div>
 						) : (
 							<div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-border text-sm text-muted">
-								В этом переводе нет содержимого
+								{t("В этом переводе нет содержимого")}
 							</div>
 						)}
 						<div className="bind-answer-meta">
 							<span>
-								{displayContent.length} символов ·{" "}
+								{displayContent.length} {t("символов ·")}{" "}
 								{translation.language.toUpperCase()}
 							</span>
 							<span>
 								{qualityIssues.length
-									? `Замечания: ${qualityIssues.length}`
-									: "Нет замечаний автопроверки"}
+									? t("Замечания: {length}", { length: qualityIssues.length })
+									: t("Нет замечаний автопроверки")}
 							</span>
 						</div>
 					</section>
@@ -761,32 +774,33 @@ export function BindViewer() {
 					<details className="mt-4 rounded-xl border border-border bg-surface">
 						<summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm font-medium text-muted hover:text-foreground">
 							<Info size={16} />
-							Информация
+							{t("Информация")}
 						</summary>
 
 						<div className="grid gap-5 border-t border-border px-4 py-4 text-sm md:grid-cols-2">
 							<div className="space-y-3">
 								<div>
 									<div className="text-xs font-semibold uppercase tracking-wide text-muted">
-										Идентификатор
+										{t("Идентификатор")}
 									</div>
 									<div className="mt-1 break-all">{bind.slug}</div>
 								</div>
 
 								<div>
 									<div className="text-xs font-semibold uppercase tracking-wide text-muted">
-										Использование
+										{t("Использование")}
 									</div>
 									<div className="mt-1 text-muted">
-										Копирований: {bind.copyCount ?? 0}
+										{t("Копирований:")} {bind.copyCount ?? 0}
 										<span className="mx-2">·</span>
-										Последнее копирование: {formatDate(bind.lastCopiedAt)}
+										{t("Последнее копирование:")}{" "}
+										{formatDate(bind.lastCopiedAt)}
 									</div>
 								</div>
 
 								<div>
 									<div className="text-xs font-semibold uppercase tracking-wide text-muted">
-										Качество
+										{t("Качество")}
 									</div>
 									<div className="mt-2 flex flex-wrap gap-1.5">
 										{qualityIssues.length > 0 ? (
@@ -799,7 +813,9 @@ export function BindViewer() {
 												</span>
 											))
 										) : (
-											<span className="text-muted">Явных проблем нет</span>
+											<span className="text-muted">
+												{t("Явных проблем нет")}
+											</span>
 										)}
 									</div>
 								</div>
@@ -808,7 +824,7 @@ export function BindViewer() {
 							<div className="space-y-3">
 								<div>
 									<div className="text-xs font-semibold uppercase tracking-wide text-muted">
-										Переводы
+										{t("Переводы")}
 									</div>
 									<div className="mt-2 space-y-1">
 										{bind.translations.map((item) => (
@@ -832,7 +848,9 @@ export function BindViewer() {
 												</button>
 												<IconButton
 													type="button"
-													label={`Копировать перевод: ${item.language.toUpperCase()}`}
+													label={t("Копировать перевод: {language}", {
+														language: item.language.toUpperCase(),
+													})}
 													size="small"
 													onClick={(event) => {
 														event.stopPropagation();
@@ -849,7 +867,7 @@ export function BindViewer() {
 
 								<div>
 									<div className="text-xs font-semibold uppercase tracking-wide text-muted">
-										Обновлено
+										{t("Обновлено")}
 									</div>
 									<div className="mt-1 text-muted">
 										{formatDate(bind.updatedAt)}
@@ -869,7 +887,7 @@ export function BindViewer() {
 					className="w-full font-semibold transition hover:bg-accent/90"
 				>
 					{copied ? <Check size={18} /> : <Copy size={18} />}
-					{copied ? "Скопировано" : "Копировать ответ"}
+					{copied ? t("Скопировано") : t("Копировать ответ")}
 				</Button>
 			</div>
 		</div>

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 import { BindList } from "#/components/binds/BindList";
 import { useKnowledgeStore } from "#/store";
+import { t } from "@/shared/i18n";
 
 export const Route = createFileRoute("/favorites")({
 	component: FavoritesPage,
@@ -21,15 +22,17 @@ function FavoritesPage() {
 					<div className="flex items-center gap-3 mb-6">
 						<Star size={28} className="text-yellow-400" fill="currentColor" />
 						<div>
-							<h1 className="text-3xl font-bold text-foreground">Избранное</h1>
+							<h1 className="text-3xl font-bold text-foreground">
+								{t("Избранное")}
+							</h1>
 							<p className="text-sm text-muted mt-1">
-								Быстрый доступ к избранным биндам
+								{t("Быстрый доступ к избранным биндам")}
 							</p>
 						</div>
 					</div>
 					<BindList
 						binds={favoriteBinds}
-						emptyMessage="В избранном пока нет биндов"
+						emptyMessage={t("В избранном пока нет биндов")}
 					/>
 				</div>
 			</main>

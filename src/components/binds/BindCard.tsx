@@ -10,6 +10,7 @@ import { modalManager } from "#/shared/modals/modal.store";
 import { useKnowledgeStore } from "#/store";
 import { MoreActions } from "@/components/MoreActions";
 import { getTeamGlossary } from "@/services/team-glossary.service";
+import { t } from "@/shared/i18n";
 import { LocalBindActions } from "./LocalBindActions";
 
 interface BindCardProps {
@@ -81,9 +82,9 @@ export function BindCard({ bind }: BindCardProps) {
 		showToast(
 			ok
 				? warningTitle
-					? `Скопировано. Проверьте: ${warningTitle}`
-					: "Скопировано"
-				: "Не удалось скопировать",
+					? t("Скопировано. Проверьте: {warningTitle}", { warningTitle })
+					: t("Скопировано")
+				: t("Не удалось скопировать"),
 		);
 	};
 
@@ -110,13 +111,13 @@ export function BindCard({ bind }: BindCardProps) {
 				>
 					<h3 className="truncate text-sm font-semibold">{title}</h3>
 					<p className="mt-1 line-clamp-2 text-sm leading-5 text-muted">
-						{content || bind.slug || "Нет текста"}
+						{content || bind.slug || t("Нет текста")}
 					</p>
 				</button>
 				<button
 					type="button"
 					onClick={copy}
-					title="Копировать"
+					title={t("Копировать")}
 					className="shell-button"
 				>
 					<Copy size={16} />
@@ -128,7 +129,7 @@ export function BindCard({ bind }: BindCardProps) {
 						onClick={() => modalManager.open("editBind", { bindId: bind.id })}
 					>
 						<Pencil size={16} />
-						Редактировать
+						{t("Редактировать")}
 					</button>
 					<LocalBindActions bind={bind} />
 				</MoreActions>

@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/auth-js";
 import { safeAuthRedirect } from "@/app/auth-redirect";
+import { adoptAccountLocale, registerLocaleSaver } from "@/shared/i18n";
 import { withTimeout } from "@/shared/lib/with-timeout";
 import { type AuthSession, useAuthStore } from "@/store/auth.store";
 import { normalizeRole } from "../../shared/access.js";
@@ -81,6 +82,8 @@ class SupabaseService {
 				}
 			: undefined;
 		useAuthStore.setState({ session: next, error: undefined });
+		if (session && previous?.user.id !== session.user.id)
+			adoptAccountLocale(session.user.user_metadata?.ui_locale);
 		return next;
 	}
 	initialize() {
@@ -88,6 +91,13 @@ class SupabaseService {
 		return this.initialized;
 	}
 	private async initializeOnce() {
+		registerLocaleSaver(async (locale) => {
+			if (!supabase || !this.getSession()) return;
+			const { error } = await supabase.auth.updateUser({
+				data: { ui_locale: locale },
+			});
+			if (error) throw error;
+		});
 		const inviteToken = takeInviteToken();
 		if (
 			typeof window !== "undefined" &&

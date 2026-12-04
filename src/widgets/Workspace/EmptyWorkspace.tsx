@@ -7,6 +7,7 @@ import {
 	Mail,
 	Users,
 } from "lucide-react";
+import { t as tr } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { can, routePermission } from "../../../shared/access.js";
@@ -14,20 +15,20 @@ import { can, routePermission } from "../../../shared/access.js";
 const shortcuts = [
 	{
 		to: "/shared-binds",
-		title: "Управление общей базой",
-		description: "Публикация биндов, почт и бонусов",
+		title: tr("Управление общей базой"),
+		description: tr("Публикация биндов, почт и бонусов"),
 		icon: Users,
 	},
 	{
 		to: "/project-emails",
-		title: "Почты проектов",
-		description: "Контакты и информация по сайтам",
+		title: tr("Почты проектов"),
+		description: tr("Контакты и информация по сайтам"),
 		icon: Mail,
 	},
 	{
 		to: "/bonuses",
-		title: "Бонусы и условия",
-		description: "Правила и предложения для клиентов",
+		title: tr("Бонусы и условия"),
+		description: tr("Правила и предложения для клиентов"),
 		icon: Gift,
 	},
 ] as const;
@@ -51,14 +52,15 @@ export function EmptyWorkspace() {
 			<div className="mx-auto w-full max-w-5xl">
 				<div className="mb-8 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[.16em] text-muted">
 					<span className="h-1.5 w-1.5 rounded-full bg-accent" />
-					Рабочее пространство
+					{tr("Рабочее пространство")}
 				</div>
 				<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-					Пространство биндов
+					{tr("Пространство биндов")}
 				</h1>
 				<p className="mt-3 max-w-xl text-sm leading-7 text-muted">
-					Найдите готовый ответ, уточните условия или продолжите работу с
-					недавним материалом.
+					{tr(
+						"Найдите готовый ответ, уточните условия или продолжите работу с недавним материалом.",
+					)}
 				</p>
 				<div className="mt-9 grid gap-3 xl:grid-cols-3 sm:grid-cols-2">
 					{shortcuts
@@ -90,7 +92,7 @@ export function EmptyWorkspace() {
 					<div className="mb-4 flex items-center gap-2">
 						<Clock3 size={16} className="text-muted" />
 						<h2 className="text-sm font-semibold">
-							{recent.length ? "Продолжить работу" : "Бинды команды"}
+							{recent.length ? tr("Продолжить работу") : tr("Бинды команды")}
 						</h2>
 					</div>
 					{latest.length ? (
@@ -115,8 +117,9 @@ export function EmptyWorkspace() {
 						</div>
 					) : (
 						<div className="rounded-2xl border border-dashed border-border p-6 text-sm leading-6 text-muted">
-							Здесь появятся недавно открытые ответы. Выберите материал в папках
-							слева или воспользуйтесь поиском.
+							{tr(
+								"Здесь появятся недавно открытые ответы. Выберите материал в папках слева или воспользуйтесь поиском.",
+							)}
 						</div>
 					)}
 				</section>

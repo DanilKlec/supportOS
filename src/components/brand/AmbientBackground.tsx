@@ -1,5 +1,6 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import { t } from "@/shared/i18n";
 
 export function AmbientBackground() {
 	return (
@@ -32,14 +33,16 @@ export function AmbientMotionButton() {
 			type="button"
 			className="ambient-motion-button"
 			aria-label={
-				paused ? "Включить анимацию фона" : "Приостановить анимацию фона"
+				paused ? t("Включить анимацию фона") : t("Приостановить анимацию фона")
 			}
-			title={paused ? "Включить анимацию фона" : "Приостановить анимацию фона"}
+			title={
+				paused ? t("Включить анимацию фона") : t("Приостановить анимацию фона")
+			}
 			aria-pressed={paused}
 			onClick={() => setPaused((value) => !value)}
 		>
 			{paused ? <Play size={14} /> : <Pause size={14} />}
-			<span>Анимация фона</span>
+			<span>{t("Анимация фона")}</span>
 		</button>
 	);
 }

@@ -8,60 +8,77 @@ import {
 	MessagesSquare,
 	ShieldCheck,
 } from "lucide-react";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 
 const guides = [
 	{
-		title: "Чаты",
+		title: t("Чаты"),
 		to: "/inbox",
 		icon: MessagesSquare,
 		steps: [
-			"Включите приём в разделе «Чаты». Назначенные диалоги появляются в списке «Мои чаты».",
-			"Чтобы взять диалог вручную, откройте очередь проекта и нажмите «Взять в работу».",
-			"Для передачи диалога нажмите «Передать», выберите коллегу из проекта и подтвердите. Когда вопрос решён, нажмите «Завершить».",
+			t(
+				"Включите приём в разделе «Чаты». Назначенные диалоги появляются в списке «Мои чаты».",
+			),
+			t(
+				"Чтобы взять диалог вручную, откройте очередь проекта и нажмите «Взять в работу».",
+			),
+			t(
+				"Для передачи диалога нажмите «Передать», выберите коллегу из проекта и подтвердите. Когда вопрос решён, нажмите «Завершить».",
+			),
 		],
 	},
 	{
-		title: "База знаний",
+		title: t("База знаний"),
 		to: "/binds",
 		icon: BookOpen,
 		steps: [
-			"Откройте бинд через дерево папок или глобальный поиск. На компьютере поиск открывается по Ctrl+K или ⌘K.",
-			"Выберите язык материала и скопируйте подходящий фрагмент. Часто используемые бинды можно добавить в избранное.",
+			t(
+				"Откройте бинд через дерево папок или глобальный поиск. На компьютере поиск открывается по Ctrl+K или ⌘K.",
+			),
+			t(
+				"Выберите язык материала и скопируйте подходящий фрагмент. Часто используемые бинды можно добавить в избранное.",
+			),
 		],
 	},
 	{
-		title: "Рабочая почта",
+		title: t("Рабочая почта"),
 		to: "/mail",
 		icon: Mail,
 		steps: [
-			"Выберите подключённый ящик и откройте цепочку. Проверьте получателя и адрес отправителя перед ответом.",
+			t(
+				"Выберите подключённый ящик и откройте цепочку. Проверьте получателя и адрес отправителя перед ответом.",
+			),
 		],
 	},
 	{
-		title: "Депозитные бонусы",
+		title: t("Депозитные бонусы"),
 		to: "/bonuses",
 		icon: Gift,
 		steps: [
-			"Выберите проект и сверьте условия бонуса. Если нужно рассчитать сумму, откройте калькулятор.",
+			t(
+				"Выберите проект и сверьте условия бонуса. Если нужно рассчитать сумму, откройте калькулятор.",
+			),
 		],
 	},
 	{
-		title: "Калькулятор бонусов",
+		title: t("Калькулятор бонусов"),
 		to: "/bonuses",
 		hash: "calculator",
 		icon: Calculator,
 		steps: [
-			"Откройте калькулятор, выберите нужные условия, введите сумму и проверьте результат.",
+			t(
+				"Откройте калькулятор, выберите нужные условия, введите сумму и проверьте результат.",
+			),
 		],
 	},
 	{
-		title: "Почты проектов",
+		title: t("Почты проектов"),
 		to: "/project-emails",
 		icon: Mail,
 		steps: [
-			"Найдите проект в справочнике и скопируйте нужный адрес из карточки.",
+			t("Найдите проект в справочнике и скопируйте нужный адрес из карточки."),
 		],
 	},
 ] as const;
@@ -73,11 +90,12 @@ export function ManualPage() {
 			<div className="mx-auto max-w-5xl space-y-6">
 				<header className="space-y-2">
 					<h1 className="text-3xl font-semibold tracking-tight">
-						Мануал SupportOS
+						{t("Мануал SupportOS")}
 					</h1>
 					<p className="text-sm text-muted">
-						Основные сценарии работы. Логотип SupportOS в левом верхнем углу
-						возвращает на главную.
+						{t(
+							"Основные сценарии работы. Логотип SupportOS в левом верхнем углу возвращает на главную.",
+						)}
 					</p>
 				</header>
 				<section
@@ -94,11 +112,11 @@ export function ManualPage() {
 							size={20}
 							aria-hidden="true"
 						/>{" "}
-						Настройка 2FA
+						{t("Настройка 2FA")}
 					</h2>
 					<ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
 						<li>
-							Установите Google Authenticator на телефон из{" "}
+							{t("Установите Google Authenticator на телефон из")}{" "}
 							<a
 								className="text-accent underline underline-offset-4"
 								href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
@@ -107,7 +125,7 @@ export function ManualPage() {
 							>
 								Google Play
 							</a>{" "}
-							или{" "}
+							{t("или")}{" "}
 							<a
 								className="text-accent underline underline-offset-4"
 								href="https://apps.apple.com/app/google-authenticator/id388497605"
@@ -119,25 +137,27 @@ export function ManualPage() {
 							.
 						</li>
 						<li>
-							Откройте{" "}
+							{t("Откройте")}{" "}
 							<Link
 								className="text-accent underline underline-offset-4"
 								to="/settings"
 								hash="security"
 							>
-								«Безопасность»
+								{t("«Безопасность»")}
 							</Link>{" "}
-							и нажмите «Включить 2FA», затем «Подключить Google Authenticator».
+							{t(
+								"и нажмите «Включить 2FA», затем «Подключить Google Authenticator».",
+							)}
 						</li>
 						<li>
-							Нажмите «+» в Authenticator и отсканируйте QR-код SupportOS. Если
-							сайт открыт на том же телефоне, выберите «Ввести ключ вручную» и
-							добавьте ключ в Authenticator с типом «По времени».
+							{t(
+								"Нажмите «+» в Authenticator и отсканируйте QR-код SupportOS. Если сайт открыт на том же телефоне, выберите «Ввести ключ вручную» и добавьте ключ в Authenticator с типом «По времени».",
+							)}
 						</li>
 						<li>
-							Введите шестизначный код из записи SupportOS и подтвердите
-							подключение. При следующих входах используйте текущий код из
-							приложения.
+							{t(
+								"Введите шестизначный код из записи SupportOS и подтвердите подключение. При следующих входах используйте текущий код из приложения.",
+							)}
 						</li>
 					</ol>
 				</section>
@@ -162,10 +182,13 @@ export function ManualPage() {
 								<Link
 									to={guide.to}
 									hash={hash}
-									aria-label={`Открыть раздел «${guide.title}»`}
+									aria-label={t("Открыть раздел «{title}»", {
+										title: guide.title,
+									})}
 									className="inline-flex min-h-10 items-center gap-1.5 text-sm text-accent underline-offset-4 hover:underline"
 								>
-									Открыть раздел <ArrowUpRight size={14} aria-hidden="true" />
+									{t("Открыть раздел")}{" "}
+									<ArrowUpRight size={14} aria-hidden="true" />
 								</Link>
 							</section>
 						);

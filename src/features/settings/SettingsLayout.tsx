@@ -10,8 +10,8 @@ import {
 	useState,
 } from "react";
 import {
-	type AppearanceSettings,
 	APPEARANCE_CHANGED,
+	type AppearanceSettings,
 	applyAppearance,
 	getAppearanceSettings,
 } from "@/shared/lib/appearance";
@@ -24,6 +24,7 @@ import {
 	accountSections,
 } from "./account-sections";
 import "./account.css";
+import { t } from "@/shared/i18n";
 
 type SettingsAppearance = {
 	appearance: AppearanceSettings;
@@ -100,11 +101,12 @@ export function SettingsLayout({
 		<SettingsAppearanceContext.Provider value={{ appearance, setAppearance }}>
 			<div className="settings-page account-page">
 				<div className="account-layout">
-					<aside className="account-sidebar" aria-label="Личный кабинет">
+					<aside className="account-sidebar" aria-label={t("Личный кабинет")}>
 						<Link to="/" className="account-back">
-							<ArrowLeft size={15} aria-hidden="true" />К рабочему пространству
+							<ArrowLeft size={15} aria-hidden="true" />
+							{t("К рабочему пространству")}
 						</Link>
-						<div className="account-sidebar-heading">Личный кабинет</div>
+						<div className="account-sidebar-heading">{t("Личный кабинет")}</div>
 						<div className="account-sidebar-identity">
 							<div className="account-avatar" aria-hidden="true">
 								{identity.initials}
@@ -112,18 +114,20 @@ export function SettingsLayout({
 							<div className="min-w-0">
 								<strong title={identity.name}>{identity.name}</strong>
 								<p title={identity.address}>
-									{identity.address || "Вход не выполнен"}
+									{identity.address || t("Вход не выполнен")}
 								</p>
 							</div>
 						</div>
-						<nav aria-label="Разделы личного кабинета">
-							<div className="account-nav-group">Личные настройки</div>
+						<nav aria-label={t("Разделы личного кабинета")}>
+							<div className="account-nav-group">{t("Личные настройки")}</div>
 							<div className="account-nav-items">
 								{navigation(personalSections)}
 							</div>
 							{workspaceSections.length > 0 && (
 								<>
-									<div className="account-nav-group">Рабочее пространство</div>
+									<div className="account-nav-group">
+										{t("Рабочее пространство")}
+									</div>
 									<div className="account-nav-items">
 										{navigation(workspaceSections)}
 									</div>
@@ -138,7 +142,7 @@ export function SettingsLayout({
 					</aside>
 					<div className="account-content">
 						<header className="account-page-header">
-							<p className="account-eyebrow">Ваше пространство</p>
+							<p className="account-eyebrow">{t("Ваше пространство")}</p>
 							<h2>{current.title}</h2>
 							<p>{current.description}</p>
 						</header>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Bind } from "@/entities/bind";
 import { useKnowledgeStore } from "@/store";
+import { t } from "@/shared/i18n";
 
 const MAX_VISIBLE_UNPINNED_TABS = 15;
 
@@ -154,8 +155,8 @@ export function WorkspaceTabs() {
 
 							<button
 								type="button"
-								aria-label={pinned ? "Открепить вкладку" : "Закрепить вкладку"}
-								title={pinned ? "Открепить" : "Закрепить"}
+								aria-label={pinned ? t("Открепить вкладку") : t("Закрепить вкладку")}
+								title={pinned ? t("Открепить") : t("Закрепить")}
 								onClick={() => pinTab(bind.id)}
 								className={`flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface ${
 									pinned
@@ -169,8 +170,8 @@ export function WorkspaceTabs() {
 							{!pinned && (
 								<button
 									type="button"
-									aria-label="Закрыть вкладку"
-									title="Закрыть"
+									aria-label={t("Закрыть вкладку")}
+									title={t("Закрыть")}
 									onClick={() => removeTab(bind.id)}
 									className="flex h-6 w-6 items-center justify-center rounded-md opacity-60 hover:bg-surface hover:opacity-100 group-focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
 								>
@@ -185,9 +186,9 @@ export function WorkspaceTabs() {
 					<div className="shrink-0">
 						<button
 							type="button"
-							aria-label="Все вкладки"
+							aria-label={t("Все вкладки")}
 							aria-expanded={overflowOpen}
-							title="Все вкладки"
+							title={t("Все вкладки")}
 							onClick={() => setOverflowOpen((open) => !open)}
 							className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm text-muted transition hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
 						>
@@ -229,9 +230,9 @@ export function WorkspaceTabs() {
 									<button
 										type="button"
 										aria-label={
-											pinned ? "Открепить вкладку" : "Закрепить вкладку"
+											pinned ? t("Открепить вкладку") : t("Закрепить вкладку")
 										}
-										title={pinned ? "Открепить" : "Закрепить"}
+										title={pinned ? t("Открепить") : t("Закрепить")}
 										onClick={() => pinTab(bind.id)}
 										className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-background ${
 											pinned
@@ -245,7 +246,7 @@ export function WorkspaceTabs() {
 									{!pinned && (
 										<button
 											type="button"
-											aria-label="Закрыть вкладку"
+											aria-label={t("Закрыть вкладку")}
 											onClick={() => removeTab(bind.id)}
 											className="flex h-7 w-7 items-center justify-center rounded-md opacity-60 hover:bg-background hover:opacity-100"
 										>

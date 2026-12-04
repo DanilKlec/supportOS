@@ -5,41 +5,44 @@ import {
 	ShieldCheck,
 	UserRound,
 } from "lucide-react";
+import { t } from "@/shared/i18n";
 
 export const accountSections = [
 	{
 		id: "general",
 		hash: "",
-		title: "Профиль",
-		description: "Личные данные и ваш доступ к рабочему пространству.",
+		title: t("Профиль"),
+		description: t("Личные данные и ваш доступ к рабочему пространству."),
 		icon: UserRound,
 	},
 	{
 		id: "security",
 		hash: "security",
-		title: "Безопасность",
-		description: "Пароль, способы входа и дополнительная защита аккаунта.",
+		title: t("Безопасность"),
+		description: t("Пароль, способы входа и дополнительная защита аккаунта."),
 		icon: ShieldCheck,
 	},
 	{
 		id: "sessions",
 		hash: "sessions",
-		title: "Устройства",
-		description: "Активные сессии и последние события безопасности.",
+		title: t("Устройства"),
+		description: t("Активные сессии и последние события безопасности."),
 		icon: MonitorSmartphone,
 	},
 	{
 		id: "appearance",
 		hash: "appearance",
-		title: "Оформление",
-		description: "Настройте интерфейс, язык и рабочее пространство под себя.",
+		title: t("Оформление"),
+		description: t(
+			"Настройте интерфейс, язык и рабочее пространство под себя.",
+		),
 		icon: Palette,
 	},
 	{
 		id: "data",
 		hash: "data",
-		title: "Данные",
-		description: "Импорт и экспорт доступной вам базы знаний.",
+		title: t("Данные"),
+		description: t("Импорт и экспорт доступной вам базы знаний."),
 		icon: Database,
 	},
 ] as const;
@@ -52,11 +55,11 @@ export function resolveAccountSection(hash: string): AccountSection {
 
 export function accountIdentity(email = "", displayName = "") {
 	const legacy = email.endsWith("@telegram.supportos.invalid");
-	const name = displayName.trim() || email.split("@")[0] || "Мой аккаунт";
+	const name = displayName.trim() || email.split("@")[0] || t("Мой аккаунт");
 	return {
 		name,
 		address: legacy ? email.split("@")[0] : email,
-		addressLabel: legacy ? "Логин" : "Рабочая почта",
+		addressLabel: legacy ? t("Логин") : t("Рабочая почта"),
 		initials: name
 			.split(/\s+/)
 			.filter(Boolean)

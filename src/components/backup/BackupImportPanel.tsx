@@ -6,11 +6,12 @@ import {
 	supportOSExportService,
 } from "@/services/supportos-export.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 
 const labels = {
-	categories: "Категории",
-	folders: "Папки",
-	binds: "Бинды",
+	categories: t("Категории"),
+	folders: t("Папки"),
+	binds: t("Бинды"),
 } as const;
 
 export function BackupImportPanel() {
@@ -32,7 +33,7 @@ export function BackupImportPanel() {
 			setPreview(result);
 		} catch (error) {
 			showToast(
-				error instanceof Error ? error.message : "Не удалось проверить файл",
+				error instanceof Error ? error.message : t("Не удалось проверить файл"),
 			);
 		} finally {
 			setBusy(false);
@@ -48,10 +49,12 @@ export function BackupImportPanel() {
 			setFileText("");
 			try {
 				await knowledgeService.loadKnowledge();
-				showToast("Импорт завершён. Данные загружены из DB.");
+				showToast(t("Импорт завершён. Данные загружены из DB."));
 			} catch {
 				showToast(
-					"Импорт в DB завершён, но обновить экран не удалось. Перезагрузите страницу.",
+					t(
+						"Импорт в DB завершён, но обновить экран не удалось. Перезагрузите страницу.",
+					),
 				);
 			}
 		} catch (error) {
@@ -59,7 +62,7 @@ export function BackupImportPanel() {
 			showToast(
 				error instanceof Error
 					? error.message
-					: "Не удалось импортировать файл",
+					: t("Не удалось импортировать файл"),
 			);
 		} finally {
 			setBusy(false);
@@ -75,9 +78,11 @@ export function BackupImportPanel() {
 				className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-left hover:bg-surface-elevated"
 			>
 				<span>
-					<span className="block text-sm font-semibold">Импорт JSON</span>
+					<span className="block text-sm font-semibold">
+						{t("Импорт JSON")}
+					</span>
 					<span className="mt-1 block text-xs text-muted">
-						Проверить файл и выбрать безопасный режим импорта.
+						{t("Проверить файл и выбрать безопасный режим импорта.")}
 					</span>
 				</span>
 				<Upload size={18} />
@@ -95,16 +100,19 @@ export function BackupImportPanel() {
 			{preview && (
 				<section
 					className="mt-3 rounded-lg border border-border bg-background p-3 text-sm"
-					aria-label="Предпросмотр импорта"
+					aria-label={t("Предпросмотр импорта")}
 				>
-					<p className="font-semibold">Предпросмотр: ничего ещё не изменено</p>
+					<p className="font-semibold">
+						{t("Предпросмотр: ничего ещё не изменено")}
+					</p>
 					{(Object.keys(labels) as Array<keyof typeof labels>).map((key) => (
 						<p key={key}>
-							{labels[key]}: новых {preview.counts[key].add}, уже существуют{" "}
-							{preview.counts[key].existing}
+							{labels[key]}
+							{t(": новых")} {preview.counts[key].add}
+							{t(", уже существуют")} {preview.counts[key].existing}
 							{preview.existingIds[key]?.length > 0 && (
 								<span className="block break-all text-xs text-muted">
-									Совпадающие ID: {preview.existingIds[key].join(", ")}
+									{t("Совпадающие ID:")} {preview.existingIds[key].join(", ")}
 									{preview.counts[key].existing >
 									preview.existingIds[key].length
 										? " …"
@@ -114,8 +122,9 @@ export function BackupImportPanel() {
 						</p>
 					))}
 					<p className="mt-2 text-muted">
-						Merge добавит только отсутствующие записи. Upsert также обновит
-						существующие записи с теми же ID. Удалений нет.
+						{t(
+							"Merge добавит только отсутствующие записи. Upsert также обновит существующие записи с теми же ID. Удалений нет.",
+						)}
 					</p>
 					<div className="ui-actions mt-3 flex flex-wrap gap-2">
 						<button
@@ -124,7 +133,7 @@ export function BackupImportPanel() {
 							disabled={busy}
 							onClick={() => void apply("merge")}
 						>
-							Добавить только новые
+							{t("Добавить только новые")}
 						</button>
 						<button
 							type="button"
@@ -132,7 +141,7 @@ export function BackupImportPanel() {
 							disabled={busy}
 							onClick={() => void apply("upsert")}
 						>
-							Обновить совпадающие ID
+							{t("Обновить совпадающие ID")}
 						</button>
 						<button
 							type="button"
@@ -143,7 +152,7 @@ export function BackupImportPanel() {
 								setFileText("");
 							}}
 						>
-							Отмена
+							{t("Отмена")}
 						</button>
 					</div>
 				</section>

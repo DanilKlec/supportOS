@@ -2,8 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import type { Bind } from "@/entities/bind";
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
-
 import { BaseModal } from "./BaseModal";
 import { getBindTitle, getBindTranslation } from "./knowledge-modal-helpers";
 import type { ModalPayload } from "./modal.types";
@@ -34,10 +34,10 @@ export function FindDuplicatesModal({
 	};
 
 	return (
-		<BaseModal title="Найти дубликаты" onClose={onClose} size="lg">
+		<BaseModal title={t("Найти дубликаты")} onClose={onClose} size="lg">
 			<div className="space-y-3">
 				{duplicates.length === 0 ? (
-					<p className="text-sm text-muted">Дубликаты не найдены</p>
+					<p className="text-sm text-muted">{t("Дубликаты не найдены")}</p>
 				) : (
 					duplicates.map((bind) => (
 						<button

@@ -10,6 +10,7 @@ import {
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui";
 import { supabaseService } from "@/services/supabase.service";
+import { t } from "@/shared/i18n";
 
 function PasswordField({
 	label,
@@ -47,7 +48,10 @@ function PasswordField({
 				/>
 				<button
 					type="button"
-					aria-label={`${visible ? "Скрыть" : "Показать"} поле «${label}»`}
+					aria-label={t("{value} поле «{label}»", {
+						value: visible ? t("Скрыть") : t("Показать"),
+						label,
+					})}
 					aria-controls={id}
 					disabled={disabled}
 					className="absolute inset-y-1 end-1 grid w-10 place-items-center rounded-lg text-muted hover:bg-surface-elevated hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
@@ -83,15 +87,15 @@ export function PasswordForm({
 	const hintId = useId();
 	const Icon = recovery ? Mail : invitation ? ShieldCheck : KeyRound;
 	const title = recovery
-		? "Восстановление пароля"
+		? t("Восстановление пароля")
 		: invitation
-			? "Активируйте аккаунт SupportOS"
-			: "Новый пароль";
+			? t("Активируйте аккаунт SupportOS")
+			: t("Новый пароль");
 	const description = recovery
-		? "Введите рабочий email, чтобы получить ссылку для восстановления."
+		? t("Введите рабочий email, чтобы получить ссылку для восстановления.")
 		: invitation
-			? "Почта подтверждена. Установите пароль для первого входа."
-			: "Установите новый пароль для входа в SupportOS.";
+			? t("Почта подтверждена. Установите пароль для первого входа.")
+			: t("Установите новый пароль для входа в SupportOS.");
 	async function submit(event: FormEvent) {
 		event.preventDefault();
 		setBusy(true);
@@ -101,10 +105,13 @@ export function PasswordForm({
 			if (recovery) {
 				await supabaseService.resetPassword(email);
 				setMessage(
-					"Если аккаунт с этой почтой существует, на неё придёт ссылка для восстановления пароля.",
+					t(
+						"Если аккаунт с этой почтой существует, на неё придёт ссылка для восстановления пароля.",
+					),
 				);
 			} else {
-				if (password !== confirmation) throw new Error("Пароли не совпадают");
+				if (password !== confirmation)
+					throw new Error(t("Пароли не совпадают"));
 				await supabaseService.updatePassword(
 					password,
 					invitation ? "/login?invite=done" : undefined,
@@ -115,10 +122,12 @@ export function PasswordForm({
 				}
 				setPassword("");
 				setConfirmation("");
-				setMessage("Пароль обновлён. Войдите снова с новым паролем.");
+				setMessage(t("Пароль обновлён. Войдите снова с новым паролем."));
 			}
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Не удалось обновить пароль");
+			setError(
+				e instanceof Error ? e.message : t("Не удалось обновить пароль"),
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -143,7 +152,7 @@ export function PasswordForm({
 				<form onSubmit={submit} className="space-y-4">
 					{recovery ? (
 						<label className="ui-field">
-							Почта
+							{t("Почта")}
 							<input
 								className="ui-input h-11 w-full rounded-xl"
 								type="email"
@@ -157,20 +166,20 @@ export function PasswordForm({
 					) : (
 						<>
 							<PasswordField
-								label="Новый пароль"
+								label={t("Новый пароль")}
 								value={password}
 								onChange={setPassword}
 								disabled={busy}
 								description={hintId}
 							/>
 							<PasswordField
-								label="Повторите пароль"
+								label={t("Повторите пароль")}
 								value={confirmation}
 								onChange={setConfirmation}
 								disabled={busy}
 							/>
 							<p id={hintId} className="text-xs leading-relaxed text-muted">
-								От 12 до 128 символов.
+								{t("От 12 до 128 символов.")}
 							</p>
 						</>
 					)}
@@ -194,10 +203,10 @@ export function PasswordForm({
 						loading={busy}
 					>
 						{busy
-							? "Обработка…"
+							? t("Обработка…")
 							: recovery
-								? "Отправить ссылку"
-								: "Сохранить пароль"}
+								? t("Отправить ссылку")
+								: t("Сохранить пароль")}
 						{!busy && <ArrowRight size={16} aria-hidden="true" />}
 					</Button>
 				</form>
@@ -209,7 +218,8 @@ export function PasswordForm({
 							disabled={busy}
 							onClick={onBack}
 						>
-							<ArrowLeft size={15} aria-hidden="true" /> Вернуться ко входу
+							<ArrowLeft size={15} aria-hidden="true" />{" "}
+							{t("Вернуться ко входу")}
 						</Button>
 					</footer>
 				)}

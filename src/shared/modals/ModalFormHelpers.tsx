@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "@/shared/i18n";
 
 export type FieldErrors = Record<string, string>;
 
@@ -47,14 +48,14 @@ export function ColorField({
 	disabled: boolean;
 }) {
 	return (
-		<Field label="Цвет" hint="Необязательно">
+		<Field label={t("Цвет")} hint={t("Необязательно")}>
 			<div className="flex flex-wrap items-center gap-2">
 				{COLOR_SWATCHES.map((color) => (
 					<button
 						key={color}
 						type="button"
 						title={color}
-						aria-label={`Цвет ${color}`}
+						aria-label={t("Цвет {color}", { color })}
 						aria-pressed={value === color}
 						onClick={() => onChange(value === color ? "" : color)}
 						disabled={disabled}
@@ -66,7 +67,7 @@ export function ColorField({
 				))}
 
 				<input
-					aria-label="Цвет HEX"
+					aria-label={t("Цвет HEX")}
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 					disabled={disabled}
@@ -97,7 +98,7 @@ export function ModalActions({
 				disabled={saving}
 				className="ui-button ui-button--secondary"
 			>
-				Отмена
+				{t("Отмена")}
 			</button>
 
 			<button
@@ -106,7 +107,7 @@ export function ModalActions({
 				aria-busy={saving}
 				className={`ui-button ${danger ? "ui-button--danger" : "ui-button--primary"}`}
 			>
-				{saving ? "Сохранение…" : submitLabel}
+				{saving ? t("Сохранение…") : submitLabel}
 			</button>
 		</div>
 	);
@@ -135,5 +136,5 @@ export function optional(value: string) {
 }
 
 export function getErrorMessage(error: unknown) {
-	return error instanceof Error ? error.message : "Что-то пошло не так";
+	return error instanceof Error ? error.message : t("Что-то пошло не так");
 }

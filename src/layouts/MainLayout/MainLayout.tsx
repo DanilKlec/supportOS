@@ -9,14 +9,14 @@ import {
 	useRef,
 	useState,
 } from "react";
-
-import { PersonalLibrary } from "@/features/productivity/PersonalLibrary";
 import { NotificationDelivery } from "@/features/notifications/NotificationDelivery";
+import { PersonalLibrary } from "@/features/productivity/PersonalLibrary";
 import { SelectionActions } from "@/features/productivity/SelectionActions";
 import { WorkspaceContinuity } from "@/features/productivity/WorkspaceContinuity";
 import { WorkspaceSharedBindsSync } from "@/features/shared-binds/WorkspaceSharedBindsSync";
 import { SpaceFrame } from "@/features/spaces/SpaceFrame";
 import { useScrollContext } from "@/shared/hooks/useScrollContext";
+import { t } from "@/shared/i18n";
 import { useKnowledgeStore, useWorkspaceStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
@@ -114,8 +114,8 @@ export function MainLayout({ children }: { children: ReactNode }) {
 				{knowledgeRoute && (
 					<button
 						type="button"
-						aria-label="Бинды: развернуть дерево"
-						title="Развернуть дерево биндов"
+						aria-label={t("Бинды: развернуть дерево")}
+						title={t("Развернуть дерево биндов")}
 						className="workspace-tree-handle"
 						data-desktop-hidden={layout.showSidebar || undefined}
 						data-mobile-hidden={mobileSidebarOpen || undefined}
@@ -126,7 +126,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 						}}
 					>
 						<ChevronRight size={15} strokeWidth={1.6} aria-hidden="true" />
-						<span>Бинды</span>
+						<span>{t("Бинды")}</span>
 					</button>
 				)}
 				{knowledgeRoute && layout.showSidebar && (
@@ -141,7 +141,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
 					<div className="fixed inset-0 z-40 md:hidden">
 						<button
 							type="button"
-							aria-label="Закрыть папки"
+							aria-label={t("Закрыть папки")}
 							onClick={() => setMobileSidebarOpen(false)}
 							className="absolute inset-0 bg-black/45"
 						/>

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "./BaseModal";
 import { useModalStore } from "./modal.store";
 
@@ -13,8 +14,8 @@ export function LazyModalRoot() {
 	return (
 		<Suspense
 			fallback={
-				<BaseModal title="Открываем окно…" onClose={close}>
-					<output className="text-sm text-muted">Загрузка…</output>
+				<BaseModal title={t("Открываем окно…")} onClose={close}>
+					<output className="text-sm text-muted">{t("Загрузка…")}</output>
 				</BaseModal>
 			}
 		>

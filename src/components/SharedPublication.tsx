@@ -5,6 +5,7 @@ import {
 	contentApi,
 	type Publication,
 } from "@/services/shared-content.service";
+import { localeTag, t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { clearLegacyBonusRecords } from "@/store/bonus.store";
 import { clearLegacyBonusToolsRecords } from "@/store/bonus-tools.store";
@@ -175,7 +176,7 @@ export function useSharedPublication<Row>(
 		if (
 			dirty &&
 			!window.confirm(
-				"Отменить локальные изменения и загрузить опубликованную версию?",
+				t("Отменить локальные изменения и загрузить опубликованную версию?"),
 			)
 		)
 			return;
@@ -195,7 +196,9 @@ export function useSharedPublication<Row>(
 			!writable ||
 			busy ||
 			!window.confirm(
-				"Удалить личные изменения этого справочника и использовать данные команды?",
+				t(
+					"Удалить личные изменения этого справочника и использовать данные команды?",
+				),
 			)
 		)
 			return;
@@ -220,11 +223,11 @@ export function useSharedPublication<Row>(
 					<div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
 						<div>
 							{!ready
-								? "Подготавливаем справочник…"
+								? t("Подготавливаем справочник…")
 								: dirty
-									? "Личные изменения не сохранены"
+									? t("Личные изменения не сохранены")
 									: writable && version > 0
-										? "Вы используете свои настройки бонусов"
+										? t("Вы используете свои настройки бонусов")
 										: ""}
 							{error && (
 								<p role="alert" className="text-red-400">
@@ -241,7 +244,7 @@ export function useSharedPublication<Row>(
 										onClick={() => void publish()}
 										className="ui-button ui-button--primary bg-accent text-accent-foreground"
 									>
-										Сохранить для себя
+										{t("Сохранить для себя")}
 									</button>
 									<button
 										type="button"
@@ -249,7 +252,7 @@ export function useSharedPublication<Row>(
 										onClick={() => void reload()}
 										className="ui-button ui-button--secondary border border-border"
 									>
-										Отменить изменения
+										{t("Отменить изменения")}
 									</button>
 								</>
 							)}
@@ -260,7 +263,7 @@ export function useSharedPublication<Row>(
 									onClick={() => void resetPersonal()}
 									className="text-xs text-muted underline"
 								>
-									Сбросить мои изменения
+									{t("Сбросить мои изменения")}
 								</button>
 							)}
 							{error && !dirty && (
@@ -269,7 +272,7 @@ export function useSharedPublication<Row>(
 									disabled={busy}
 									onClick={() => void reload()}
 								>
-									Повторить
+									{t("Повторить")}
 								</button>
 							)}
 						</div>
@@ -282,15 +285,20 @@ export function useSharedPublication<Row>(
 		banner: (
 			<div className="m-3 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3 text-sm">
 				<div>
-					<strong>Общий справочник</strong>
+					<strong>{t("Общий справочник")}</strong>
 					<p className="text-muted">
 						{!ready
-							? "Загрузка общей версии…"
+							? t("Загрузка общей версии…")
 							: dirty
-								? "Есть черновик. Сохраните изменения для всей команды."
+								? t("Есть черновик. Сохраните изменения для всей команды.")
 								: version
-									? `Опубликовано ${new Date(stamp).toLocaleString("ru")} · версия ${version}`
-									: "Общая версия пока пустая. Добавьте данные и опубликуйте."}
+									? t("Опубликовано {value} · версия {version}", {
+											value: new Date(stamp).toLocaleString(localeTag()),
+											version,
+										})
+									: t(
+											"Общая версия пока пустая. Добавьте данные и опубликуйте.",
+										)}
 					</p>
 					{error && (
 						<p role="alert" className="text-red-400">
@@ -306,7 +314,7 @@ export function useSharedPublication<Row>(
 							onClick={() => replace(initial.current)}
 							className="ui-button ui-button--secondary border border-border"
 						>
-							Взять сохранённые данные браузера
+							{t("Взять сохранённые данные браузера")}
 						</button>
 					)}
 					<button
@@ -315,7 +323,7 @@ export function useSharedPublication<Row>(
 						onClick={() => void reload()}
 						className="ui-button ui-button--secondary border border-border"
 					>
-						Загрузить общую версию
+						{t("Загрузить общую версию")}
 					</button>
 					{writable && (
 						<button
@@ -324,7 +332,7 @@ export function useSharedPublication<Row>(
 							onClick={() => void publish()}
 							className="ui-button ui-button--primary bg-accent text-accent-foreground disabled:opacity-40"
 						>
-							{busy ? "Сохранение…" : "Сохранить для всех"}
+							{busy ? t("Сохранение…") : t("Сохранить для всех")}
 						</button>
 					)}
 				</div>

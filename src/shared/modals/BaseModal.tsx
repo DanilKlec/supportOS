@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { t } from "@/shared/i18n";
 import { useModalFocus } from "../hooks/useModalFocus";
 
 interface BaseModalProps {
@@ -65,7 +66,7 @@ export function BaseModal({
 		>
 			<button
 				type="button"
-				aria-label="Закрыть окно"
+				aria-label={t("Закрыть окно")}
 				onClick={handleClose}
 				disabled={closeDisabled}
 				className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm disabled:cursor-not-allowed"
@@ -86,7 +87,7 @@ export function BaseModal({
 
 					<button
 						type="button"
-						title="Закрыть"
+						title={t("Закрыть")}
 						onClick={handleClose}
 						disabled={closeDisabled}
 						className="ui-button ui-button--ghost ui-button--icon inline-flex shrink-0 items-center justify-center text-muted transition hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"

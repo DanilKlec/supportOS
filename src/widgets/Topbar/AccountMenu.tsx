@@ -13,6 +13,7 @@ import {
 	accountIdentity,
 	accountSections,
 } from "@/features/settings/account-sections";
+import { t } from "@/shared/i18n";
 import { type Access, can, canAccessPage } from "../../../shared/access.js";
 
 export function AccountMenu({
@@ -82,7 +83,7 @@ export function AccountMenu({
 				<span className="product-account-name">{label}</span>
 				{/* The visible name starts the accessible name, so voice control
 				    users can say what they see (WCAG 2.5.3). */}
-				<span className="sr-only">, меню аккаунта</span>
+				<span className="sr-only">{t(", меню аккаунта")}</span>
 				<ChevronDown
 					className="product-account-chevron"
 					size={14}
@@ -102,7 +103,7 @@ export function AccountMenu({
 					</div>
 					<nav
 						className="product-account-links"
-						aria-label="Настройки аккаунта"
+						aria-label={t("Настройки аккаунта")}
 					>
 						{accountSections
 							.filter(({ hash }) => canAccessPage(access, "/settings", hash))
@@ -115,7 +116,7 @@ export function AccountMenu({
 									className="product-account-item"
 								>
 									<Icon size={16} aria-hidden="true" />{" "}
-									{id === "data" ? "Импорт и экспорт" : title}
+									{id === "data" ? t("Импорт и экспорт") : title}
 								</Link>
 							))}
 					</nav>
@@ -132,21 +133,23 @@ export function AccountMenu({
 									)
 								}
 							>
-								<Bell size={16} aria-hidden="true" /> Настройки уведомлений
+								<Bell size={16} aria-hidden="true" />{" "}
+								{t("Настройки уведомлений")}
 							</button>
 							<button
 								type="button"
 								className="product-account-item"
 								onClick={() => openTool(new Event("supportos:workspace-view"))}
 							>
-								<LayoutPanelLeft size={16} aria-hidden="true" /> Рабочий вид
+								<LayoutPanelLeft size={16} aria-hidden="true" />{" "}
+								{t("Рабочий вид")}
 							</button>
 							<button
 								type="button"
 								className="product-account-item"
 								onClick={() => openTool(new Event("supportos:shortcuts"))}
 							>
-								<Keyboard size={16} aria-hidden="true" /> Горячие клавиши
+								<Keyboard size={16} aria-hidden="true" /> {t("Горячие клавиши")}
 							</button>
 							<AmbientMotionButton />
 						</div>
@@ -159,7 +162,7 @@ export function AccountMenu({
 							void onSignOut();
 						}}
 					>
-						<LogOut size={16} aria-hidden="true" /> Выйти из аккаунта
+						<LogOut size={16} aria-hidden="true" /> {t("Выйти из аккаунта")}
 					</button>
 				</div>
 			)}

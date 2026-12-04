@@ -7,8 +7,8 @@ import { languages } from "@/entities/language";
 import { knowledgeService } from "@/services/knowledge.service";
 import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
+import { t as tr } from "@/shared/i18n";
 import { useKnowledgeStore } from "@/store";
-
 import { BaseModal } from "./BaseModal";
 import { getFolderPath } from "./knowledge-modal-helpers";
 import {
@@ -151,16 +151,20 @@ export function BindFormModal({
 
 	if (mode === "edit" && !bind) {
 		return (
-			<BaseModal title="Редактировать бинд" onClose={requestClose} size="lg">
+			<BaseModal
+				title={tr("Редактировать бинд")}
+				onClose={requestClose}
+				size="lg"
+			>
 				<div className="space-y-4">
-					<FormError message="Бинд не найден" />
+					<FormError message={tr("Бинд не найден")} />
 					<div className="ui-actions items-center flex justify-end">
 						<button
 							type="button"
 							onClick={requestClose}
 							className="ui-button ui-button--secondary border border-border hover:bg-surface-elevated"
 						>
-							Закрыть
+							{tr("Закрыть")}
 						</button>
 					</div>
 				</div>
@@ -185,14 +189,14 @@ export function BindFormModal({
 		const code = normalizeLanguageCode(newLanguage);
 
 		if (!isValidLanguageCode(code)) {
-			setAddLanguageError("Укажите код языка, например es или pt-br");
+			setAddLanguageError(tr("Укажите код языка, например es или pt-br"));
 			return;
 		}
 
 		if (
 			translationDrafts.some((translation) => translation.language === code)
 		) {
-			setAddLanguageError("Язык уже добавлен");
+			setAddLanguageError(tr("Язык уже добавлен"));
 			return;
 		}
 
@@ -227,11 +231,11 @@ export function BindFormModal({
 				: "");
 
 		if (!trimmedSlug) {
-			nextErrors.slug = "Укажите заголовок или идентификатор";
+			nextErrors.slug = tr("Укажите заголовок или идентификатор");
 		}
 
 		if (!categoryId) {
-			nextErrors.categoryId = "Выберите категорию";
+			nextErrors.categoryId = tr("Выберите категорию");
 		}
 
 		const prepared = prepareTranslations(translationDrafts, mode === "edit");
@@ -260,7 +264,7 @@ export function BindFormModal({
 					content: prepared.translations[0]?.content ?? "",
 					language: prepared.translations[0]?.language,
 				});
-				showToast("Бинд создан");
+				showToast(tr("Бинд создан"));
 				void navigate({ to: "/binds" });
 			} else if (bind) {
 				knowledgeService.updateBind(bind.id, {
@@ -271,7 +275,7 @@ export function BindFormModal({
 					tags: splitTags(tags),
 					translations: prepared.translations,
 				});
-				showToast("Бинд сохранён");
+				showToast(tr("Бинд сохранён"));
 			}
 
 			onClose();
@@ -284,7 +288,7 @@ export function BindFormModal({
 
 	return (
 		<BaseModal
-			title={mode === "create" ? "Новый бинд" : "Редактировать бинд"}
+			title={mode === "create" ? tr("Новый бинд") : tr("Редактировать бинд")}
 			onClose={requestClose}
 			closeDisabled={saving}
 			size="xl"
@@ -294,7 +298,7 @@ export function BindFormModal({
 
 				{dirty && (
 					<div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-200">
-						Есть несохранённые изменения
+						{tr("Есть несохранённые изменения")}
 					</div>
 				)}
 
@@ -321,7 +325,7 @@ export function BindFormModal({
 						<div className="ui-actions items-center flex min-w-0  gap-2">
 							<div className="min-w-28">
 								<input
-									aria-label="Код нового языка"
+									aria-label={tr("Код нового языка")}
 									value={newLanguage}
 									onChange={(event) => {
 										setNewLanguage(event.target.value);
@@ -341,7 +345,7 @@ export function BindFormModal({
 								className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-1.5 border border-border font-medium hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-60"
 							>
 								<Plus size={15} />
-								Добавить язык
+								{tr("Добавить язык")}
 							</button>
 						</div>
 					</div>
@@ -358,7 +362,7 @@ export function BindFormModal({
 								{mode === "edit" && translationDrafts.length > 1 && (
 									<button
 										type="button"
-										title="Удалить язык"
+										title={tr("Удалить язык")}
 										onClick={() => removeLanguage(activeDraft.language)}
 										disabled={saving}
 										className="rounded-md p-1.5 text-muted hover:bg-surface-elevated hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-60"
@@ -370,7 +374,7 @@ export function BindFormModal({
 
 							<div className="space-y-4">
 								<Field
-									label="Заголовок"
+									label={tr("Заголовок")}
 									error={errors[`title.${activeDraft.language}`]}
 								>
 									<input
@@ -385,7 +389,7 @@ export function BindFormModal({
 									/>
 								</Field>
 
-								<Field label="Инструкция для агента">
+								<Field label={tr("Инструкция для агента")}>
 									<textarea
 										value={activeDraft.agentInstructions ?? ""}
 										maxLength={8000}
@@ -396,11 +400,13 @@ export function BindFormModal({
 										}
 										disabled={saving}
 										className={`ui-input ${textareaClass}`}
-										placeholder="Внутренние шаги и ограничения. Не копируется клиенту."
+										placeholder={tr(
+											"Внутренние шаги и ограничения. Не копируется клиенту.",
+										)}
 									/>
 								</Field>
 								<Field
-									label="Содержание"
+									label={tr("Содержание")}
 									error={errors[`content.${activeDraft.language}`]}
 								>
 									<textarea
@@ -418,19 +424,19 @@ export function BindFormModal({
 						</div>
 					) : (
 						<div className="rounded-lg border border-border bg-background px-4 py-6 text-center text-sm text-muted">
-							Добавьте хотя бы один язык
+							{tr("Добавьте хотя бы один язык")}
 						</div>
 					)}
 				</div>
 
 				<details className="rounded-xl border border-border bg-background">
 					<summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-muted hover:text-foreground">
-						Раздел, папка и оформление
+						{tr("Раздел, папка и оформление")}
 					</summary>
 
 					<div className="space-y-4 border-t border-border p-4">
 						<div className="grid gap-4 md:grid-cols-[1.2fr_1fr_1fr]">
-							<Field label="Идентификатор" error={errors.slug}>
+							<Field label={tr("Идентификатор")} error={errors.slug}>
 								<input
 									value={slug}
 									onChange={(event) => setSlug(event.target.value)}
@@ -439,7 +445,7 @@ export function BindFormModal({
 								/>
 							</Field>
 
-							<Field label="Категория" error={errors.categoryId}>
+							<Field label={tr("Категория")} error={errors.categoryId}>
 								<select
 									value={categoryId}
 									onChange={(event) => setCategoryId(event.target.value)}
@@ -447,7 +453,7 @@ export function BindFormModal({
 									className={`ui-input ${inputClass}`}
 								>
 									{categories.length === 0 ? (
-										<option value="">Нет категорий</option>
+										<option value="">{tr("Нет категорий")}</option>
 									) : (
 										categories.map((category) => (
 											<option key={category.id} value={category.id}>
@@ -458,14 +464,14 @@ export function BindFormModal({
 								</select>
 							</Field>
 
-							<Field label="Папка" hint="Необязательно">
+							<Field label={tr("Папка")} hint={tr("Необязательно")}>
 								<select
 									value={folderId}
 									onChange={(event) => setFolderId(event.target.value)}
 									disabled={saving || !categoryId}
 									className={`ui-input ${inputClass}`}
 								>
-									<option value="">Корень категории</option>
+									<option value="">{tr("Корень категории")}</option>
 									{availableFolders.map((folder) => (
 										<option key={folder.id} value={folder.id}>
 											{getFolderPath(folder, folders)}
@@ -477,13 +483,13 @@ export function BindFormModal({
 
 						<ColorField value={color} onChange={setColor} disabled={saving} />
 
-						<Field label="Теги" hint="Через запятую">
+						<Field label={tr("Теги")} hint={tr("Через запятую")}>
 							<input
 								value={tags}
 								onChange={(event) => setTags(event.target.value)}
 								disabled={saving}
 								className={`ui-input ${inputClass}`}
-								placeholder="KYC, вывод, бонус"
+								placeholder={tr("KYC, вывод, бонус")}
 							/>
 							{tagSuggestions.length > 0 && (
 								<div className="mt-2 flex flex-wrap gap-1">
@@ -507,7 +513,7 @@ export function BindFormModal({
 				</details>
 
 				<ModalActions
-					submitLabel={mode === "create" ? "Создать" : "Сохранить"}
+					submitLabel={mode === "create" ? tr("Создать") : tr("Сохранить")}
 					saving={saving}
 					onCancel={requestClose}
 				/>
@@ -519,12 +525,14 @@ export function BindFormModal({
 							tabIndex={-1}
 							role="alertdialog"
 							aria-modal="true"
-							aria-label="Отменить изменения"
+							aria-label={tr("Отменить изменения")}
 							className="w-full max-w-sm rounded-xl border border-border bg-surface p-5 shadow-2xl"
 						>
-							<div className="text-base font-semibold">Отменить изменения?</div>
+							<div className="text-base font-semibold">
+								{tr("Отменить изменения?")}
+							</div>
 							<p className="mt-2 text-sm leading-6 text-muted">
-								Несохранённые изменения будут потеряны.
+								{tr("Несохранённые изменения будут потеряны.")}
 							</p>
 							<div className="ui-actions items-center mt-5 flex justify-end gap-2">
 								<button
@@ -533,14 +541,14 @@ export function BindFormModal({
 									onClick={() => setCloseConfirmationOpen(false)}
 									className="min-h-10 rounded-lg border border-border px-4 text-sm font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 								>
-									Продолжить редактирование
+									{tr("Продолжить редактирование")}
 								</button>
 								<button
 									type="button"
 									onClick={onClose}
 									className="min-h-10 rounded-lg bg-red-500 px-4 text-sm font-semibold text-white hover:bg-red-400"
 								>
-									Отменить изменения
+									{tr("Отменить изменения")}
 								</button>
 							</div>
 						</div>
@@ -613,19 +621,19 @@ function prepareTranslations(
 		}
 
 		if (!isValidLanguageCode(language)) {
-			errors[`language.${draft.language}`] = "Некорректный код языка";
+			errors[`language.${draft.language}`] = tr("Некорректный код языка");
 		}
 
 		if (seen.has(language)) {
-			errors[`language.${draft.language}`] = "Язык повторяется";
+			errors[`language.${draft.language}`] = tr("Язык повторяется");
 		}
 
 		if (!title) {
-			errors[`title.${draft.language}`] = "Укажите заголовок";
+			errors[`title.${draft.language}`] = tr("Укажите заголовок");
 		}
 
 		if (!content) {
-			errors[`content.${draft.language}`] = "Введите содержание";
+			errors[`content.${draft.language}`] = tr("Введите содержание");
 		}
 
 		seen.add(language);
@@ -642,8 +650,9 @@ function prepareTranslations(
 	}
 
 	if (translations.length === 0 && Object.keys(errors).length === 0) {
-		errors.translations =
-			"Добавьте заголовок и содержание хотя бы на одном языке";
+		errors.translations = tr(
+			"Добавьте заголовок и содержание хотя бы на одном языке",
+		);
 	}
 
 	return { translations, errors };

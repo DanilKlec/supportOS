@@ -15,26 +15,27 @@ import { spaces, workspaceReferences } from "@/features/spaces/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { can, canAccessPage, canAdmin } from "../../../shared/access.js";
 import "./workspace-navigation.css";
+import { t } from "@/shared/i18n";
 
 const [workspace, content, team] = spaces;
 const groups = [
 	{
-		title: "Работа",
+		title: t("Работа"),
 		icon: LayoutGrid,
 		items: workspace.items.filter(({ to }) => to !== "/"),
 	},
-	{ title: "Справочники", icon: BookOpen, items: workspaceReferences },
+	{ title: t("Справочники"), icon: BookOpen, items: workspaceReferences },
 	{
-		title: "Контроль качества",
+		title: t("Контроль качества"),
 		icon: ShieldCheck,
 		items: content.items,
 	},
 	{
-		title: "Команда и управление",
+		title: t("Команда и управление"),
 		icon: Users,
 		items: [
 			...team.items,
-			{ label: "Администрирование", to: "/admin" as const },
+			{ label: t("Администрирование"), to: "/admin" as const },
 		],
 	},
 ];
@@ -96,7 +97,7 @@ export function ToolsMenu() {
 						setOpen((value) => !value);
 					}}
 				>
-					<LayoutGrid size={16} aria-hidden="true" /> Меню пространства
+					<LayoutGrid size={16} aria-hidden="true" /> {t("Меню пространства")}
 					<ChevronDown
 						size={14}
 						aria-hidden="true"
@@ -109,12 +110,12 @@ export function ToolsMenu() {
 						type="button"
 						onClick={() => window.dispatchEvent(new Event("supportos:library"))}
 					>
-						<BookOpen size={16} aria-hidden="true" /> Рабочая подборка
+						<BookOpen size={16} aria-hidden="true" /> {t("Рабочая подборка")}
 					</Button>
 				)}
 				{canAccessPage(access, "/archive") && (
 					<Link to="/archive">
-						<Archive size={16} aria-hidden="true" /> Личный архив
+						<Archive size={16} aria-hidden="true" /> {t("Личный архив")}
 					</Link>
 				)}
 			</div>
@@ -129,22 +130,22 @@ export function ToolsMenu() {
 				{open && (
 					<>
 						<div className="workspace-menu-heading">
-							<h3 id={`${panelId}-title`}>Разделы и инструменты</h3>
+							<h3 id={`${panelId}-title`}>{t("Разделы и инструменты")}</h3>
 							<label className="workspace-menu-search">
 								<Search size={17} aria-hidden="true" />
 								<input
 									type="search"
-									aria-label="Поиск разделов и инструментов"
+									aria-label={t("Поиск разделов и инструментов")}
 									value={query}
 									onChange={(event) => setQuery(event.target.value)}
-									placeholder="Найти раздел…"
+									placeholder={t("Найти раздел…")}
 								/>
 							</label>
 						</div>
 						{visible.length > 0 ? (
 							<nav
 								className="workspace-menu-grid"
-								aria-label="Разделы пространства"
+								aria-label={t("Разделы пространства")}
 							>
 								{visible.map(({ title, icon: Icon, items }) => (
 									<section className="workspace-menu-section" key={title}>
@@ -173,7 +174,7 @@ export function ToolsMenu() {
 								))}
 							</nav>
 						) : (
-							<p className="workspace-menu-empty">Разделы не найдены</p>
+							<p className="workspace-menu-empty">{t("Разделы не найдены")}</p>
 						)}
 					</>
 				)}

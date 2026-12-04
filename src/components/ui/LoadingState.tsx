@@ -1,4 +1,5 @@
 import { Loader2 } from "lucide-react";
+import { t } from "@/shared/i18n";
 import { classNames } from "./classNames";
 
 export interface LoadingStateProps {
@@ -7,7 +8,7 @@ export interface LoadingStateProps {
 }
 
 export function LoadingState({
-	message = "Загружаем данные…",
+	message = t("Загружаем данные…"),
 	className,
 }: LoadingStateProps) {
 	return (
@@ -33,7 +34,7 @@ export function LoadingState({
 export function RoutePending() {
 	return (
 		<div className="flex min-h-[40vh] flex-1 items-center justify-center">
-			<LoadingState message="Загружаем раздел…" />
+			<LoadingState message={t("Загружаем раздел…")} />
 		</div>
 	);
 }

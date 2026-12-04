@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import {
 	type DeliveredNotice,
 	markNotificationsRead,
@@ -28,7 +29,7 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 			const label =
 				detail.events.length === 1
 					? first.title
-					: `Новых уведомлений: ${detail.events.length}`;
+					: t("Новых уведомлений: {length}", { length: detail.events.length });
 			const open = () => {
 				if (detail.events.length > 1 || first.source === "team") {
 					window.dispatchEvent(new Event(openNotificationCenterEvent));
@@ -53,7 +54,7 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 				markNotificationsRead(userId, [first.key]);
 			};
 			if (!document.hidden && document.hasFocus()) {
-				showToast(label, { action: { label: "Открыть", onClick: open } });
+				showToast(label, { action: { label: t("Открыть"), onClick: open } });
 			} else if (
 				typeof Notification !== "undefined" &&
 				Notification.permission === "granted"

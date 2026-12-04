@@ -2,6 +2,7 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { supabaseService } from "@/services/supabase.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 
 export function AccountSignOutButton() {
 	const { showToast } = useToast();
@@ -11,11 +12,11 @@ export function AccountSignOutButton() {
 		try {
 			await supabaseService.signOut();
 		} catch {
-			showToast("Не удалось выйти. Повторите попытку.");
+			showToast(t("Не удалось выйти. Повторите попытку."));
 			setBusy(false);
 			return;
 		}
-		showToast("Вы вышли из аккаунта");
+		showToast(t("Вы вышли из аккаунта"));
 		setBusy(false);
 	}
 	return (
@@ -26,7 +27,7 @@ export function AccountSignOutButton() {
 			onClick={() => void signOut()}
 		>
 			<LogOut size={16} aria-hidden="true" />
-			{busy ? "Выходим…" : "Выйти"}
+			{busy ? t("Выходим…") : t("Выйти")}
 		</button>
 	);
 }

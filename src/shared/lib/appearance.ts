@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 export type ThemeMode = "light" | "dark" | "system";
 export type DensityMode = "comfortable" | "compact";
 export type PaletteMode = "slate" | "glass" | "neutral" | "contrast" | "custom";
@@ -30,43 +31,44 @@ const SILVER_ACCENT = "#c4c4cb";
 const RETIRED_ACCENT = "#d4b98c";
 
 export const ACCENT_COLORS = [
-	{ name: "Серебристый", value: SILVER_ACCENT },
-	{ name: "Бирюзовый", value: TURQUOISE_ACCENT },
-	{ name: "Индиго", value: "#8b9cff" },
-	{ name: "Графит", value: GRAPHITE_ACCENT },
-	{ name: "Синий", value: BLUE_ACCENT },
-	{ name: "Голубой", value: "#06b6d4" },
-	{ name: "Изумрудный", value: "#10b981" },
-	{ name: "Розовый", value: "#f43f5e" },
-	{ name: "Янтарный", value: "#f59e0b" },
+	{ name: t("Серебристый"), value: SILVER_ACCENT },
+	{ name: t("Бирюзовый"), value: TURQUOISE_ACCENT },
+	{ name: t("Индиго"), value: "#8b9cff" },
+	{ name: t("Графит"), value: GRAPHITE_ACCENT },
+	{ name: t("Синий"), value: BLUE_ACCENT },
+	{ name: t("Голубой"), value: "#06b6d4" },
+	{ name: t("Изумрудный"), value: "#10b981" },
+	{ name: t("Розовый"), value: "#f43f5e" },
+	{ name: t("Янтарный"), value: "#f59e0b" },
 ] as const;
 
 export const PALETTE_OPTIONS = [
 	{
-		name: "Графитовый",
+		name: t("Графитовый"),
 		value: "slate",
-		description: "Мягкий графитовый фон и выразительные поверхности.",
+		description: t("Мягкий графитовый фон и выразительные поверхности."),
 	},
 	{
-		name: "Графитовое стекло",
+		name: t("Графитовое стекло"),
 		value: "glass",
-		description:
+		description: t(
 			"Полупрозрачные панели и мягкий свет на графитовых поверхностях.",
+		),
 	},
 	{
-		name: "Нейтральный",
+		name: t("Нейтральный"),
 		value: "neutral",
-		description: "Чистые серые поверхности.",
+		description: t("Чистые серые поверхности."),
 	},
 	{
-		name: "Контрастный",
+		name: t("Контрастный"),
 		value: "contrast",
-		description: "Более выразительные границы и текст.",
+		description: t("Более выразительные границы и текст."),
 	},
 	{
-		name: "Свой",
+		name: t("Свой"),
 		value: "custom",
-		description: "Собственные цвета рабочего пространства.",
+		description: t("Собственные цвета рабочего пространства."),
 	},
 ] as const;
 
@@ -74,32 +76,32 @@ export const CUSTOM_PALETTE_FIELDS: Array<{
 	key: keyof PaletteColors;
 	name: string;
 }> = [
-	{ key: "background", name: "Фон" },
-	{ key: "foreground", name: "Текст" },
-	{ key: "surface", name: "Поверхность" },
-	{ key: "surfaceElevated", name: "Приподнятая поверхность" },
-	{ key: "border", name: "Граница" },
-	{ key: "muted", name: "Приглушённый текст" },
+	{ key: "background", name: t("Фон") },
+	{ key: "foreground", name: t("Текст") },
+	{ key: "surface", name: t("Поверхность") },
+	{ key: "surfaceElevated", name: t("Приподнятая поверхность") },
+	{ key: "border", name: t("Граница") },
+	{ key: "muted", name: t("Приглушённый текст") },
 ];
 
 export const RADIUS_OPTIONS = [
-	{ name: "Острый", value: "sharp", description: "Более строгие углы." },
+	{ name: t("Острый"), value: "sharp", description: t("Более строгие углы.") },
 	{
-		name: "Сбалансированный",
+		name: t("Сбалансированный"),
 		value: "balanced",
-		description: "Умеренное скругление элементов.",
+		description: t("Умеренное скругление элементов."),
 	},
 	{
-		name: "Закруглённый",
+		name: t("Закруглённый"),
 		value: "rounded",
-		description: "Более мягкие элементы управления.",
+		description: t("Более мягкие элементы управления."),
 	},
 ] as const;
 
 export const FONT_SCALE_OPTIONS = [
-	{ name: "Маленький", value: "small" },
-	{ name: "Обычный", value: "normal" },
-	{ name: "Большой", value: "large" },
+	{ name: t("Маленький"), value: "small" },
+	{ name: t("Обычный"), value: "normal" },
+	{ name: t("Большой"), value: "large" },
 ] as const;
 
 const THEME_MODE_KEY = "supportos-theme-mode";

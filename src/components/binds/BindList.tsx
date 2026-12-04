@@ -1,5 +1,6 @@
 import { BindCard } from "#/components/binds/BindCard";
 import type { Bind } from "#/entities/bind";
+import { t } from "@/shared/i18n";
 
 interface BindListProps {
 	binds: Bind[];
@@ -8,7 +9,7 @@ interface BindListProps {
 
 export function BindList({
 	binds,
-	emptyMessage = "Ничего не найдено",
+	emptyMessage = t("Ничего не найдено"),
 }: BindListProps) {
 	if (binds.length === 0) {
 		return (

@@ -3,6 +3,7 @@ import { BackupImportPanel } from "@/components/backup/BackupImportPanel";
 import { GoogleSheetsImportPanel } from "@/components/import/GoogleSheetsImportPanel";
 import { supportOSExportService } from "@/services/supportos-export.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 
@@ -24,12 +25,12 @@ export function DataSettings() {
 			link.click();
 			document.body.removeChild(link);
 			URL.revokeObjectURL(url);
-			showToast("Снимок базы знаний экспортирован");
+			showToast(t("Снимок базы знаний экспортирован"));
 		} catch (error) {
 			showToast(
 				error instanceof Error
 					? error.message
-					: "Не удалось экспортировать данные",
+					: t("Не удалось экспортировать данные"),
 			);
 		}
 	};
@@ -38,7 +39,7 @@ export function DataSettings() {
 		<section className="rounded-lg border border-border bg-surface p-5">
 			<div className="mb-5 flex items-center gap-2 text-lg font-semibold">
 				<Database size={18} />
-				Импорт и экспорт
+				{t("Импорт и экспорт")}
 			</div>
 
 			<div className="mb-5 grid gap-3 sm:grid-cols-2">
@@ -46,7 +47,7 @@ export function DataSettings() {
 					<BackupImportPanel />
 				) : (
 					<p className="text-sm text-muted">
-						Импорт доступен редакторам базы знаний.
+						{t("Импорт доступен редакторам базы знаний.")}
 					</p>
 				)}
 
@@ -57,9 +58,11 @@ export function DataSettings() {
 					className="flex items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-left hover:bg-surface-elevated"
 				>
 					<span>
-						<span className="block text-sm font-semibold">Экспорт JSON</span>
+						<span className="block text-sm font-semibold">
+							{t("Экспорт JSON")}
+						</span>
 						<span className="mt-1 block text-xs text-muted">
-							Скачать снимок доступной базы знаний из DB.
+							{t("Скачать снимок доступной базы знаний из DB.")}
 						</span>
 					</span>
 					<Download size={18} />
@@ -73,7 +76,9 @@ export function DataSettings() {
 			{can(authSession?.user.access, "knowledge.write") ? (
 				<GoogleSheetsImportPanel showHeading={false} />
 			) : (
-				<p className="text-sm text-muted">Импорт доступен редакторам базы.</p>
+				<p className="text-sm text-muted">
+					{t("Импорт доступен редакторам базы.")}
+				</p>
 			)}
 		</section>
 	);
