@@ -164,6 +164,8 @@ function MessageCard({
 				<button
 					type="button"
 					className="mail-button mail-message-reply"
+					data-mail-hotkey="reply"
+					title="Alt + R"
 					onClick={() => reply()}
 				>
 					<Reply size={14} /> Ответить
