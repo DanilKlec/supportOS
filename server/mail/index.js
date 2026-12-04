@@ -4,9 +4,11 @@ import { can } from '../../shared/access.js';
 import { addressOf, completeGoogle, composeRaw, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
 import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
+import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
-const mailboxFields = 'id,address,provider,updated_at';
+const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at';
+const authMarks = new Map();
 const decoratedMailboxFields = `${mailboxFields},icon`;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const idPattern = /^[a-z0-9_-]{1,1600}$/i;
@@ -68,19 +70,51 @@ async function collect(items, worker, concurrency = 6) {
 async function accessMailboxes(env, actor, admin, withToken = false) {
 	const select = withToken ? `${mailboxFields},encrypted_token` : decoratedMailboxFields;
 	if (admin) return db(env, `supportos_mailboxes?select=${select}&order=address`);
-	const rows = await db(env, `supportos_mailbox_members?select=mailbox:supportos_mailboxes(${select})&user_id=eq.${actor}`);
-	return rows.map(({ mailbox }) => mailbox).filter(Boolean).sort((a, b) => a.address.localeCompare(b.address));
+	const ids = await accessibleMailboxIds(env, actor);
+	if (!ids.length) return [];
+	return db(env, `supportos_mailboxes?select=${select}&id=in.(${ids.join(',')})&order=address`);
 }
 
 async function accessMailbox(env, actor, admin, mailboxId) {
 	if (!uuid.test(mailboxId ?? '')) throw mailError('Выберите почтовый ящик.');
 	if (!admin) {
-		const [membership] = await db(env, `supportos_mailbox_members?select=user_id&user_id=eq.${actor}&mailbox_id=eq.${mailboxId}&limit=1`);
-		if (!membership) throw mailError('К этому ящику нет доступа.', 403);
+		if (!await hasMailboxAccess(env, mailboxId, actor)) throw mailError('К этому ящику нет доступа.', 403);
 	}
 	const [mailbox] = await db(env, `supportos_mailboxes?select=${mailboxFields},encrypted_token&id=eq.${mailboxId}&limit=1`);
 	if (!mailbox) throw mailError('Почтовый ящик не найден.', 404);
 	return mailbox;
+}
+
+/**
+ * Google revokes a mailbox's access after a password change, a 2FA reset or a
+ * removed permission. Remember it on the mailbox, so the admin page shows it,
+ * and clear it as soon as the mailbox works again. Writes only on a change.
+ */
+export async function recordMailboxAuth(env, mailbox, ok) {
+	const status = ok ? 'ok' : 'reconnect';
+	const known = authMarks.get(mailbox.id) ?? mailbox.auth_status ?? 'ok';
+	if (known === status) return;
+	authMarks.set(mailbox.id, status);
+	if (authMarks.size > 500) authMarks.delete(authMarks.keys().next().value);
+	try {
+		await db(env, `supportos_mailboxes?id=eq.${mailbox.id}`, ok
+			? { auth_status: 'ok', auth_failed_at: null }
+			: { auth_status: 'reconnect', auth_failed_at: new Date().toISOString() }, 'PATCH');
+	} catch (error) {
+		authMarks.delete(mailbox.id);
+		console.error('Mailbox auth status failed', error.storageCode ?? error.name);
+	}
+}
+
+async function mailboxAccessToken(env, cfg, mailbox, options) {
+	try {
+		const token = await mailboxToken(cfg, mailbox, options);
+		await recordMailboxAuth(env, mailbox, true);
+		return token;
+	} catch (error) {
+		if (error.code === 'reconnect') await recordMailboxAuth(env, mailbox, false);
+		throw error;
+	}
 }
 
 async function addStaffSenders(env, boxId, messages) {
@@ -151,7 +185,7 @@ async function folder(env, boxId, g, url, withStates = true) {
 
 function folderPage(env, cfg, box, url) {
 	const load = async () => {
-		const token = await mailboxToken(cfg, box);
+		const token = await mailboxAccessToken(env, cfg, box);
 		return folder(env, box.id, (path) => gmail(token, path), url);
 	};
 	const label = url.searchParams.get('label') ?? 'INBOX';
@@ -182,7 +216,7 @@ function folderPage(env, cfg, box, url) {
 // Inbox page of one mailbox for the shared queue. One cheap probe per poll:
 // the page is read again only when the newest inbox message changed.
 async function queueRows(env, cfg, box) {
-	const token = await mailboxToken(cfg, box);
+	const token = await mailboxAccessToken(env, cfg, box);
 	const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
 	const probe = await g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id)');
 	const latest = probe.messages?.[0]?.id ?? '';
@@ -216,12 +250,12 @@ async function withSnapshotSlot(read) {
 	}
 }
 
-async function readSnapshot(cfg, mailbox, previous) {
+async function readSnapshot(env, cfg, mailbox, previous) {
 	const signal = AbortSignal.timeout(4_000);
 	const expired = new Promise((_, reject) => {
 		signal.addEventListener('abort', () => reject(signal.reason), { once: true });
 	});
-	const token = await Promise.race([mailboxToken(cfg, mailbox), expired]);
+	const token = await Promise.race([mailboxAccessToken(env, cfg, mailbox), expired]);
 	const g = (path) => gmail(token, path, { signal });
 	const [label, latest] = await Promise.allSettled([
 		g('/labels/INBOX?fields=messagesUnread'),
@@ -239,14 +273,14 @@ async function readSnapshot(cfg, mailbox, previous) {
 	return { id: mailbox.id, unread: label.value.messagesUnread ?? 0, recentId, recentDate };
 }
 
-function unreadSnapshot(cfg, mailbox) {
+function unreadSnapshot(env, cfg, mailbox) {
 	const cached = statsCache.get(mailbox.id);
 	const sameMailbox = cached?.version === mailbox.encrypted_token;
 	if (sameMailbox && cached.expires > Date.now()) return cached.promise;
 	const entry = { version: mailbox.encrypted_token, expires: Infinity, previous: sameMailbox ? cached.previous : undefined };
 	entry.promise = withSnapshotSlot(async () => {
 		try {
-			entry.previous = await readSnapshot(cfg, mailbox, entry.previous);
+			entry.previous = await readSnapshot(env, cfg, mailbox, entry.previous);
 			entry.expires = Date.now() + 30_000;
 			return entry.previous;
 		} catch (error) {
@@ -277,10 +311,12 @@ async function getAttachment(g, mid, id) {
 	return null;
 }
 
-const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke']);
+const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);
+const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
+const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 export default async function handler(req, res) {
 	res.setHeader('Cache-Control', 'private, no-store');
@@ -316,7 +352,11 @@ export default async function handler(req, res) {
 			const id = icon === undefined
 				? await db(env, 'rpc/supportos_connect_gmail_mailbox', args)
 				: await db(env, 'rpc/supportos_connect_gmail_mailbox_with_icon', { ...args, mail_icon: icon });
-			return send(200, { id, address, provider: 'gmail', icon });
+			// A fresh connection replaces the revoked one.
+			await db(env, `supportos_mailboxes?id=eq.${id}`, { auth_status: 'ok', auth_failed_at: null }, 'PATCH')
+				.catch((error) => console.error('Mailbox auth status reset failed', error.storageCode ?? error.name));
+			authMarks.set(id, 'ok');
+			return send(200, { id, address, provider: 'gmail', icon, auth_status: 'ok', auth_failed_at: null });
 		}
 		if (action === 'set-mailbox-icon') {
 			const id = url.searchParams.get('box');
@@ -326,9 +366,25 @@ export default async function handler(req, res) {
 			if (!mailbox) throw mailError('Почтовый ящик не найден.', 404);
 			return send(200, mailbox);
 		}
+		if (action === 'groups') return send(200, { groups: await mailGroups(env) });
+		if (groupActions.has(action)) return send(200, { groups: await changeMailGroups(env, user.id, action, body) });
+		if (action === 'health-check') {
+			// Ask Google for a fresh token of every mailbox; a revoked one is marked for reconnection.
+			const mailboxes = await accessMailboxes(env, user.id, true, true);
+			const results = await collect(mailboxes, async (mailbox) => {
+				try {
+					await mailboxAccessToken(env, cfg, mailbox, { fresh: true });
+					return { id: mailbox.id, auth_status: 'ok' };
+				} catch (error) {
+					return { id: mailbox.id, auth_status: error.code === 'reconnect' ? 'reconnect' : 'unknown' };
+				}
+			}, 8);
+			statsCache.clear();
+			return send(200, { mailboxes: results });
+		}
 		if (action === 'stats') {
 			const mailboxes = await accessMailboxes(env, user.id, admin, true);
-			return send(200, { stats: await Promise.all(mailboxes.map((mailbox) => unreadSnapshot(cfg, mailbox))) });
+			return send(200, { stats: await Promise.all(mailboxes.map((mailbox) => unreadSnapshot(env, cfg, mailbox))) });
 		}
 		if (action === 'queue') {
 			const filter = url.searchParams.get('filter') ?? 'attention';
@@ -355,25 +411,8 @@ export default async function handler(req, res) {
 		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'));
 		if (action === 'import-template-html') return send(200, importTemplateHtml(body.html));
 		if (templateActions.has(action)) return send(200, await mailTemplates(env, box.id, user.id, action, url.searchParams, body));
-		if (action === 'members') {
-			const rows = await db(env, `supportos_mailbox_members?select=user:supportos_users!supportos_mailbox_members_user_id_fkey(id,display_name,email)&mailbox_id=eq.${box.id}&order=created_at`);
-			return send(200, { members: rows.map(({ user: member }) => member).filter(Boolean) });
-		}
-		if (action === 'grant' || action === 'revoke') {
-			if (action === 'grant') {
-				const email = addressOf(body.email);
-				if (!validAddress(email)) throw mailError('Введите почту сотрудника в SupportOS.');
-				const [eligible] = await db(env, `supportos_users?select=id&email=eq.${encodeURIComponent(email)}&status=eq.active&limit=1`);
-				if (!eligible) throw mailError('Аккаунт сотрудника должен быть активным.', 409);
-				await db(env, 'supportos_mailbox_members', { mailbox_id: box.id, user_id: eligible.id, granted_by: user.id })
-					.catch((error) => { if (error.storageCode !== '23505') throw error; });
-			} else {
-				const { userId } = body;
-				if (typeof userId !== 'string' || !uuid.test(userId)) throw mailError('Выберите сотрудника.');
-				await db(env, `supportos_mailbox_members?mailbox_id=eq.${box.id}&user_id=eq.${userId}`, undefined, 'DELETE');
-			}
-			return send(200, { ok: true });
-		}
+		if (action === 'members') return send(200, await mailboxAccess(env, box.id));
+		if (accessActions.has(action)) return send(200, await changeMailboxAccess(env, box.id, user.id, action, body));
 		if (action === 'folder') return send(200, await folderPage(env, cfg, box, url));
 		if (action === 'assignees') return send(200, { assignees: await threadAssignees(env, box.id) });
 		if (action === 'thread-state') {
@@ -381,7 +420,7 @@ export default async function handler(req, res) {
 			folderPages.delete(box.id);
 			return send(200, { state });
 		}
-		const token = await mailboxToken(cfg, box);
+		const token = await mailboxAccessToken(env, cfg, box);
 		const g = (path, options) => gmail(token, path, options);
 		if (action === 'labels') return send(200, await g('/labels?fields=labels(id,name,type)'));
 		if (action === 'folder-counts') {

@@ -74,9 +74,10 @@ export async function completeGoogle(cfg, actor, code, state) {
 	return { address, sealedToken: seal(cfg, token.refresh_token, `gmail:${address}`) };
 }
 
-export async function mailboxToken(cfg, mailbox) {
+/** A fresh token asks Google again, so a revoked access shows up at once instead of after the cached hour. */
+export async function mailboxToken(cfg, mailbox, { fresh = false } = {}) {
 	const existing = tokens.get(mailbox.id);
-	if (existing?.version === mailbox.encrypted_token && existing.expires > Date.now()) return existing.promise;
+	if (!fresh && existing?.version === mailbox.encrypted_token && existing.expires > Date.now()) return existing.promise;
 	let refresh;
 	try { refresh = unseal(cfg, mailbox.encrypted_token, `gmail:${mailbox.address}`); }
 	catch { throw mailError('Подключите ящик заново через администратора.', 409, 'reconnect'); }

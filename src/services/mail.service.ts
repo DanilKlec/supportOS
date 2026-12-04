@@ -12,6 +12,9 @@ export type Mailbox = {
 	address: string;
 	provider: "gmail";
 	icon?: MailboxIcon | null;
+	/** "reconnect" after Google revoked access: password change, 2FA reset or removed permission. */
+	auth_status?: "ok" | "reconnect";
+	auth_failed_at?: string | null;
 };
 export type MailStats = {
 	id: string;
@@ -46,6 +49,13 @@ export type MailTemplateInput = Pick<
 > &
 	Partial<Pick<MailTemplate, "id" | "revision">>;
 export type StaffMember = { id: string; email: string; display_name: string };
+export type MailGroupRef = { id: string; name: string };
+export type MailboxAccess = {
+	members: (StaffMember & { direct: boolean; groups: MailGroupRef[] })[];
+	groups: (MailGroupRef & { size: number })[];
+	excluded: (StaffMember & { groups: MailGroupRef[] })[];
+};
+export type MailGroup = MailGroupRef & { members: StaffMember[]; mailboxes: string[] };
 export type MailThreadStatus = "open" | "pending" | "closed";
 export type MailThreadState = {
 	status: MailThreadStatus;
@@ -161,10 +171,33 @@ export const mailService = {
 	setIcon: (box: string, icon: MailboxIcon | null) =>
 		request<Mailbox>("set-mailbox-icon", { box }, { icon }),
 	members: (box: string) =>
-		request<{ members: StaffMember[] }>("members", { box }),
-	grant: (box: string, email: string) => request("grant", { box }, { email }),
+		request<MailboxAccess>("members", { box }),
+	grant: (box: string, email: string) =>
+		request<MailboxAccess>("grant", { box }, { email }),
 	revoke: (box: string, userId: string) =>
-		request("revoke", { box }, { userId }),
+		request<MailboxAccess>("revoke", { box }, { userId }),
+	boxGroup: (box: string, group: string, remove = false) =>
+		request<MailboxAccess>("box-group", { box }, { group, remove }),
+	exclude: (box: string, userId: string, remove = false) =>
+		request<MailboxAccess>("exclude", { box }, { userId, remove }),
+	groups: (signal?: AbortSignal) =>
+		request<{ groups: MailGroup[] }>("groups", {}, undefined, signal),
+	saveGroup: (name: string, id?: string) =>
+		request<{ groups: MailGroup[] }>("group-save", {}, { id, name }),
+	deleteGroup: (id: string) =>
+		request<{ groups: MailGroup[] }>("group-delete", {}, { id }),
+	groupMember: (
+		group: string,
+		person: { email: string } | { userId: string },
+		remove = false,
+	) =>
+		request<{ groups: MailGroup[] }>("group-member", {}, { group, ...person, remove }),
+	healthCheck: () =>
+		request<{ mailboxes: { id: string; auth_status: "ok" | "reconnect" | "unknown" }[] }>(
+			"health-check",
+			{},
+			{},
+		),
 	templates: (
 		box: string,
 		scope: MailTemplateScope,

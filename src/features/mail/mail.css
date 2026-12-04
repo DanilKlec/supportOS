@@ -2086,3 +2086,99 @@
 	font-size: 0.85rem;
 	color: var(--color-muted);
 }
+
+.mail-access-section {
+	display: grid;
+	gap: 0.5rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px solid var(--mail-line, var(--color-border));
+}
+.mail-access-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.mail-access-chips li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.15rem 0.2rem 0.15rem 0.6rem;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	font-size: 0.8rem;
+}
+.mail-access-chips .mail-icon {
+	width: 1.6rem;
+	min-height: 1.6rem;
+}
+.mail-auth-badge {
+	flex: none;
+	padding: 0.1rem 0.5rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, #e11d48 14%, transparent);
+	color: #b42345;
+	font-size: 0.72rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.dark .mail-auth-badge {
+	color: #fda4af;
+}
+.mail-auth-alert {
+	display: flex;
+	gap: 0.6rem;
+	align-items: flex-start;
+	margin-bottom: 0.75rem;
+	padding: 0.75rem;
+	border: 1px solid color-mix(in srgb, #e11d48 35%, transparent);
+	border-radius: var(--radius-lg);
+	font-size: 0.85rem;
+	line-height: 1.45;
+}
+.mail-auth-alert svg {
+	flex: none;
+	margin-top: 0.15rem;
+	color: #e11d48;
+}
+.mail-groups {
+	display: grid;
+	gap: 0.5rem;
+}
+.mail-groups > li > details {
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+}
+.mail-groups summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.65rem 0.8rem;
+	font-size: 0.875rem;
+	cursor: pointer;
+}
+.mail-group-body {
+	display: grid;
+	gap: 0.75rem;
+	padding: 0 0.8rem 0.8rem;
+}
+
+.mail-composer .mail-modal-heading > div:first-child {
+	min-width: 0;
+}
+.mail-composer .mail-modal-heading p {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+@media (max-width: 520px) {
+	/* Icon-only tools keep the letter's title on one line; the name stays for screen readers. */
+	.mail-composer-tools .mail-tool-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

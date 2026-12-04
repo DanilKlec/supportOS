@@ -110,8 +110,10 @@ test('50 employees can open a shared inbox while counters refresh for 50 mailbox
 				const actor = parsed.searchParams.get('user_id').slice(3);
 				return Response.json(actor === deniedId ? [] : [{ user_id: actor }]);
 			}
+			if (parsed.searchParams.get('select') === 'mailbox_id') return Response.json(boxes.map(({ id }) => ({ mailbox_id: id })));
+			if (parsed.searchParams.get('id')?.startsWith('in.')) return Response.json(boxes);
 			if (parsed.searchParams.has('id')) return Response.json([boxes[0]]);
-			return Response.json(boxes.map((mailbox) => ({ mailbox })));
+			throw new Error(`Unexpected request ${parsed.pathname}`);
 		}
 		if (parsed.hostname === 'oauth2.googleapis.com') return Response.json({
 			access_token: options.body.get('refresh_token'), expires_in: 3600,
@@ -175,7 +177,10 @@ test('mailbox membership is checked before mail is read or sent and support cann
 	const fetch = vi.fn(async (url) => {
 		const parsed = new URL(url);
 		expect(parsed.hostname).toBe('database.invalid');
-		return Response.json(parsed.searchParams.get('select') === 'user_id' ? [] : [{ mailbox: { id: mailboxId, address } }]);
+		const select = parsed.searchParams.get('select');
+		if (select === 'user_id') return Response.json([]);
+		if (select === 'mailbox_id') return Response.json([{ mailbox_id: mailboxId }]);
+		return Response.json([{ id: mailboxId, address }]);
 	});
 	vi.stubGlobal('fetch', fetch);
 	expect(await call('GET', 'list')).toMatchObject({ status: 200, body: { admin: false, mailboxes: [{ id: mailboxId }] } });
@@ -185,7 +190,7 @@ test('mailbox membership is checked before mail is read or sent and support cann
 	expect((await call('POST', 'oauth-start', '', { address })).status).toBe(403);
 	expect((await call('POST', 'set-mailbox-icon', `&box=${mailboxId}`, { icon: null })).status).toBe(403);
 	expect((await call('POST', 'create-label', `&box=${mailboxId}`, { name: 'Private' })).status).toBe(403);
-	expect(fetch).toHaveBeenCalledTimes(3);
+	expect(fetch).toHaveBeenCalledTimes(4);
 });
 
 test('updates a mailbox icon with administrator access and rejects non-image payloads', async () => {
@@ -403,7 +408,7 @@ test('template API validates and reconstructs a saved block layout', async () =>
 	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
 		const parsed = new URL(url);
 		expect(parsed.hostname).toBe('database.invalid');
-		if (parsed.pathname.endsWith('/supportos_mailbox_members')) return Response.json([{ user_id: userId }]);
+		if (parsed.pathname.endsWith('/supportos_mailbox_access')) return Response.json([{ user_id: userId }]);
 		if (parsed.pathname.endsWith('/supportos_mailboxes')) return Response.json([{ id: mailboxId }]);
 		const record = JSON.parse(options.body);
 		expect(record.owner_id).toBe(userId);
@@ -487,7 +492,7 @@ test('template actions use mailbox membership and reject overwriting a newer ver
 		const parsed = new URL(url);
 		expect(parsed.hostname).toBe('database.invalid');
 		const params = parsed.searchParams;
-		if (parsed.pathname.endsWith('/supportos_mailbox_members'))
+		if (parsed.pathname.endsWith('/supportos_mailbox_access'))
 			return Response.json(params.get('mailbox_id') === `eq.${mailboxId}` ? [{ user_id: userId }] : []);
 		if (parsed.pathname.endsWith('/supportos_mailboxes')) return Response.json([{ id: mailboxId }]);
 		expect(parsed.pathname).toBe('/rest/v1/supportos_mail_templates');
@@ -543,7 +548,7 @@ test('personal templates follow the signed-in owner across mailboxes and are inv
 		const parsed = new URL(url);
 		expect(parsed.hostname).toBe('database.invalid');
 		const params = parsed.searchParams;
-		if (parsed.pathname.endsWith('/supportos_mailbox_members')) return Response.json([{ user_id: identities.actor.id }]);
+		if (parsed.pathname.endsWith('/supportos_mailbox_access')) return Response.json([{ user_id: identities.actor.id }]);
 		if (parsed.pathname.endsWith('/supportos_mailboxes')) return Response.json([{ id: params.get('id').slice(3) }]);
 		expect(parsed.pathname).toBe('/rest/v1/supportos_mail_templates');
 		if (options.method === 'POST') {
@@ -663,7 +668,7 @@ test('thread state: a taken thread answers 409 with its current assignee and a t
 			return Response.json([{ status: 'open', assignee_id: other, conflict: true }]);
 		}
 		if (parsed.pathname.endsWith('/supportos_users')) return Response.json([{ id: other, display_name: 'Айдар', email: 'a@example.test' }]);
-		if (parsed.pathname.endsWith('/supportos_mailbox_members')) {
+		if (parsed.pathname.endsWith('/supportos_mailbox_access')) {
 			const member = parsed.searchParams.get('user_id')?.slice(3);
 			return Response.json(member === userId ? [{ user_id: userId }] : []);
 		}
@@ -701,7 +706,8 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 				return Response.json([{ mailbox_id: boxes[1].id, gmail_thread_id: 'b-old', status: 'open', assignee_id: colleague }]);
 			if (table === 'supportos_users') return Response.json([{ id: colleague, display_name: 'Айдар' }]);
 			if (table === 'supportos_mail_senders') return Response.json([]);
-			return Response.json(boxes.map((mailbox) => ({ mailbox })));
+			if (table === 'supportos_mailbox_access') return Response.json(boxes.map(({ id }) => ({ mailbox_id: id })));
+			return Response.json(boxes);
 		}
 		if (parsed.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: options.body.get('refresh_token'), expires_in: 3600 });
 		const token = options.headers.Authorization.slice(7);
@@ -726,4 +732,81 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 2 });
 	expect((await call('GET', 'queue', '&filter=bogus')).status).toBe(400);
 	expect((await call('GET', 'queue', '&boxes=not-a-box')).status).toBe(400);
+});
+
+test('a password change or 2FA reset in Google marks the mailbox for reconnection until it works again', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work', 'users.manage'] } };
+	const cfg = googleConfig(testEnv);
+	const box = '40000000-0000-4000-8000-0000000000a1';
+	let status = 'ok';
+	let revoked = true;
+	const patches = [];
+	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+		const parsed = new URL(url);
+		if (parsed.hostname === 'database.invalid') {
+			if (options?.method === 'PATCH') {
+				const change = JSON.parse(options.body);
+				patches.push(change.auth_status);
+				status = change.auth_status;
+				return new Response(null, { status: 204 });
+			}
+			return Response.json([{ id: box, address, auth_status: status, encrypted_token: seal(cfg, 'refresh', `gmail:${address}`) }]);
+		}
+		if (parsed.hostname === 'oauth2.googleapis.com')
+			return revoked ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'access', expires_in: 3600 });
+		return Response.json({ labels: [] });
+	}));
+	const failed = await call('GET', 'labels', `&box=${box}`);
+	expect(failed).toMatchObject({ status: 409, body: { code: 'reconnect' } });
+	await call('GET', 'labels', `&box=${box}`);
+	expect(patches).toEqual(['reconnect']);
+	revoked = false;
+	expect((await call('GET', 'labels', `&box=${box}`)).status).toBe(200);
+	expect(patches).toEqual(['reconnect', 'ok']);
+	revoked = true;
+	status = 'ok';
+	const check = await call('POST', 'health-check', '', {});
+	expect(check.body.mailboxes).toEqual([{ id: box, auth_status: 'reconnect' }]);
+	expect(patches).toEqual(['reconnect', 'ok', 'reconnect']);
+});
+
+test('mailbox access lists group members, leaves out exclusions and lets admins exclude one person', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work', 'users.manage'] } };
+	const group = '50000000-0000-4000-8000-000000000001';
+	const people = ['40000000-0000-4000-8000-0000000000b1', '40000000-0000-4000-8000-0000000000b2', '40000000-0000-4000-8000-0000000000b3'];
+	const excluded = new Set([people[1]]);
+	const direct = new Set([people[2]]);
+	const writes = [];
+	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+		const parsed = new URL(url);
+		const table = parsed.pathname.split('/').at(-1);
+		const method = options?.method ?? 'GET';
+		if (method !== 'GET') {
+			writes.push(`${method} ${table}`);
+			const user = method === 'POST' ? JSON.parse(options.body).user_id : parsed.searchParams.get('user_id')?.slice(3);
+			if (table === 'supportos_mailbox_exclusions') method === 'POST' ? excluded.add(user) : excluded.delete(user);
+			if (table === 'supportos_mailbox_members' && method === 'DELETE') direct.delete(user);
+			return method === 'POST' ? Response.json([{}]) : new Response(null, { status: 204 });
+		}
+		if (table === 'supportos_mailboxes') return Response.json([{ id: mailboxId, address, encrypted_token: 'sealed' }]);
+		if (table === 'supportos_mailbox_members') return Response.json([...direct].map((user_id) => ({ user_id })));
+		if (table === 'supportos_mailbox_group_access') return Response.json([{ group_id: group, group: { id: group, name: 'VIP-команда' } }]);
+		if (table === 'supportos_mailbox_exclusions') return Response.json([...excluded].map((user_id) => ({ user_id })));
+		if (table === 'supportos_mail_group_members') return Response.json(people.slice(0, 2).map((user_id) => ({ group_id: group, user_id })));
+		if (table === 'supportos_users') return Response.json(people.map((id, n) => ({ id, display_name: `Агент ${n + 1}`, email: `agent${n + 1}@example.test` })));
+		throw new Error(`Unexpected request ${table}`);
+	}));
+	const listed = await call('GET', 'members', `&box=${mailboxId}`);
+	expect(listed.body.members.map(({ id, direct: own, groups }) => [id, own, groups.map(({ name }) => name)])).toEqual([
+		[people[0], false, ['VIP-команда']], [people[2], true, []]]);
+	expect(listed.body.excluded.map(({ id, groups }) => [id, groups.map(({ name }) => name)])).toEqual([[people[1], ['VIP-команда']]]);
+	expect(listed.body.groups).toEqual([{ id: group, name: 'VIP-команда', size: 2 }]);
+	const after = await call('POST', 'exclude', `&box=${mailboxId}`, { userId: people[0] });
+	expect(writes).toEqual(['POST supportos_mailbox_exclusions', 'DELETE supportos_mailbox_members']);
+	expect(after.body.members.map(({ id }) => id)).toEqual([people[2]]);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
+	expect((await call('POST', 'exclude', `&box=${mailboxId}`, { userId: people[0] })).status).toBe(403);
+	expect((await call('POST', 'group-save', '', { name: 'Финансы' })).status).toBe(403);
 });
