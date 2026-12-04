@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	Mail,
 	MessageSquare,
@@ -428,6 +429,20 @@ export function TicketsPage() {
 	const activeScope: Scope = scope ?? (inTeam ? "team" : "mine");
 	const [state, setState] = useState<"open" | "done">("open");
 	const [selected, setSelected] = useState<string>();
+	const navigate = useNavigate();
+	const destination = useRouterState({
+		select: (route) => route.location.state.workspaceSearch,
+	});
+	// A notification opens its ticket directly, whichever list is showing.
+	useEffect(() => {
+		if (!destination || !("ticketId" in destination)) return;
+		setSelected(destination.ticketId);
+		void navigate({
+			to: "/tickets",
+			replace: true,
+			state: (previous) => ({ ...previous, workspaceSearch: undefined }),
+		});
+	}, [destination, navigate]);
 	const list = useQuery({
 		queryKey: ["tickets", "list", activeScope, state],
 		queryFn: ({ signal }) =>

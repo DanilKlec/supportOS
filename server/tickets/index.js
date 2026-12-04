@@ -1,7 +1,7 @@
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
-import { openTicketStatuses, ticketPriorities, ticketStatuses, ticketType, ticketTypes } from '../../shared/ticket-types.js';
+import { openTicketStatuses, ticketNumber, ticketPriorities, ticketStatuses, ticketType, ticketTypes } from '../../shared/ticket-types.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const teamId = /^[a-z][a-z0-9_-]{1,39}$/;
@@ -147,6 +147,38 @@ export default async function handler(req, res) {
 			} else throw fail('Неизвестный список.');
 			const rows = await db(env, `supportos_tickets?${params}`);
 			return send(200, { tickets: (rows ?? []).map(shape) });
+		}
+
+		if (action === 'feed') {
+			// Ticket events meant for this person, after the last event id the client saw.
+			const after = url.searchParams.get('after');
+			if (after == null || after === '') {
+				const [last] = await db(env, 'supportos_ticket_events?select=id&order=id.desc&limit=1') ?? [];
+				return send(200, { cursor: last?.id ?? 0, events: [] });
+			}
+			const cursor = Number(after);
+			if (!Number.isSafeInteger(cursor) || cursor < 0) throw fail('Некорректный курсор.');
+			const mine = [`author_id.eq.${user.id}`, `assignee_id.eq.${user.id}`, ...(ctx.teams.size ? [`team_id.in.(${[...ctx.teams].join(',')})`] : [])];
+			const params = new URLSearchParams({
+				select: 'id,kind,data,created_at,actor:supportos_users!supportos_ticket_events_actor_id_fkey(id,display_name,email),ticket:supportos_tickets!inner(id,number,title,team_id,author_id,assignee_id)',
+				// A long absence brings back the last three days, not the whole history.
+				id: `gt.${cursor}`, created_at: `gt.${new Date(Date.now() - 3 * 86_400_000).toISOString()}`, actor_id: `neq.${user.id}`, 'ticket.or': `(${mine.join(',')})`, order: 'id', limit: '50',
+			});
+			const rows = await db(env, `supportos_ticket_events?${params}`) ?? [];
+			const events = [];
+			for (const row of rows) {
+				const ticket = row.ticket;
+				const involved = ticket.author_id === user.id || ticket.assignee_id === user.id;
+				const number = ticketNumber(ticket.number);
+				const who = name(row.actor)?.name ?? 'Сотрудник';
+				let title = '';
+				if (row.kind === 'created' && ctx.teams.has(ticket.team_id)) title = `Новый тикет ${number} в очереди команды`;
+				else if (row.kind === 'comment' && involved) title = `${who} ответил(а) в тикете ${number}`;
+				else if (row.kind === 'status' && involved) title = `Тикет ${number}: ${ticketStatuses[row.data?.to] ?? 'статус изменён'}`;
+				else if (row.kind === 'assignee' && row.data?.to === user.id) title = `Вам назначен тикет ${number}`;
+				if (title) events.push({ id: row.id, ticketId: ticket.id, title, detail: ticket.title, createdAt: row.created_at });
+			}
+			return send(200, { cursor: rows.at(-1)?.id ?? cursor, events, more: rows.length === 50 });
 		}
 
 		if (action === 'player') {

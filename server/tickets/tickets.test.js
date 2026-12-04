@@ -76,3 +76,40 @@ test('only the receiving team changes a ticket; the author can read and comment'
 	expect((await call('GET', 'list', undefined, '&scope=team&team=vip')).status).toBe(403);
 	expect((await call('POST', 'team-add', { team: 'vip', email: 'a@example.test' })).status).toBe(403);
 });
+
+test('the ticket feed tells each person only about events meant for them', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
+	const other = '50000000-0000-4000-8000-000000000003';
+	const ticket = (extra) => ({ id: ticketId, number: 12, title: 'Закрыть аккаунт', team_id: 'vip', author_id: agent, assignee_id: vipManager, ...extra });
+	const requests = [];
+	vi.stubGlobal('fetch', vi.fn(async (url) => {
+		const parsed = new URL(url);
+		const table = parsed.pathname.split('/').at(-1);
+		requests.push(parsed);
+		if (table === 'supportos_ticket_team_members') return Response.json([]);
+		if (table === 'supportos_ticket_events' && !parsed.searchParams.has('id')) return Response.json([{ id: 40 }]);
+		if (table === 'supportos_ticket_events') return Response.json([
+			{ id: 41, kind: 'comment', data: {}, created_at: '2026-12-04T10:00:00Z', actor: { id: vipManager, display_name: 'Мария' }, ticket: ticket() },
+			{ id: 42, kind: 'status', data: { from: 'in_progress', to: 'need_info' }, created_at: '2026-12-04T10:01:00Z', actor: null, ticket: ticket() },
+			{ id: 43, kind: 'priority', data: { to: 'urgent' }, created_at: '2026-12-04T10:02:00Z', actor: null, ticket: ticket() },
+			{ id: 44, kind: 'created', data: {}, created_at: '2026-12-04T10:03:00Z', actor: null, ticket: ticket({ id: other, author_id: other, assignee_id: null }) },
+			{ id: 45, kind: 'assignee', data: { to: agent }, created_at: '2026-12-04T10:04:00Z', actor: null, ticket: ticket({ assignee_id: agent }) },
+		]);
+		throw new Error(`Unexpected request ${table}`);
+	}));
+	const start = await call('GET', 'feed');
+	expect(start.body).toEqual({ cursor: 40, events: [] });
+	const next = await call('GET', 'feed', undefined, '&after=40');
+	expect(next.status).toBe(200);
+	expect(next.body.cursor).toBe(45);
+	expect(next.body.events.map(({ id, title }) => [id, title])).toEqual([
+		[41, 'Мария ответил(а) в тикете T-12'],
+		[42, 'Тикет T-12: Нужна информация'],
+		[45, 'Вам назначен тикет T-12'],
+	]);
+	const query = requests.at(-1).searchParams;
+	expect(query.get('actor_id')).toBe(`neq.${agent}`);
+	expect(query.get('ticket.or')).toBe(`(author_id.eq.${agent},assignee_id.eq.${agent})`);
+	expect((await call('GET', 'feed', undefined, '&after=-1')).status).toBe(400);
+});

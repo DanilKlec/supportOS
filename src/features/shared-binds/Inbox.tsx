@@ -9,6 +9,7 @@ import {
 	Megaphone,
 	MessagesSquare,
 	Settings2,
+	Ticket,
 	Volume2,
 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -77,10 +78,18 @@ type CenterItem = TeamItem | MaterialItem | ActivityNotice;
 const sources = {
 	chat: { label: "Чаты", icon: MessagesSquare },
 	mail: { label: "Почта", icon: Mail },
+	ticket: { label: "Тикеты", icon: Ticket },
 	team: { label: "Команда", icon: Megaphone },
 	material: { label: "Материалы", icon: BookOpen },
 } as const;
-const filters = ["all", "chat", "mail", "team", "material"] as const;
+const filters = [
+	"all",
+	"chat",
+	"mail",
+	"ticket",
+	"team",
+	"material",
+] as const;
 const timeFormat = new Intl.DateTimeFormat("ru", {
 	dateStyle: "short",
 	timeStyle: "short",
@@ -235,6 +244,11 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 				await navigate({
 					to: "/inbox",
 					state: { workspaceSearch: { chatId: item.conversationId } },
+				});
+			} else if (item.source === "ticket") {
+				await navigate({
+					to: "/tickets",
+					state: { workspaceSearch: { ticketId: item.ticketId } },
 				});
 			} else if (item.source === "mail") {
 				await navigate({
@@ -538,6 +552,9 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 											{item.source === "chat" && (
 												<p>Диалог #{item.conversationId}</p>
 											)}
+											{item.source === "ticket" && item.detail && (
+												<p>{item.detail}</p>
+											)}
 											{item.source === "mail" && item.address && (
 												<p>{item.address}</p>
 											)}
@@ -555,6 +572,8 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 																? "Открыть чат"
 																: item.source === "mail"
 																	? "Открыть ящик"
+																	: item.source === "ticket"
+																		? "Открыть тикет"
 																	: "Открыть бинд"}
 													</Button>
 												)}
