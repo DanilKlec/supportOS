@@ -50,7 +50,8 @@ export const PALETTE_OPTIONS = [
 	{
 		name: "Графитовое стекло",
 		value: "glass",
-		description: "Полупрозрачные панели и мягкий свет на графитовых поверхностях.",
+		description:
+			"Полупрозрачные панели и мягкий свет на графитовых поверхностях.",
 	},
 	{
 		name: "Нейтральный",
@@ -103,6 +104,7 @@ export const FONT_SCALE_OPTIONS = [
 
 const THEME_MODE_KEY = "supportos-theme-mode";
 const LEGACY_THEME_KEY = "supportos-theme";
+const STARTUP_COLORS_KEY = "supportos-startup-colors";
 const DENSITY_KEY = "supportos-density";
 const ACCENT_KEY = "supportos-accent:v3";
 const LEGACY_ACCENT_KEY = "supportos-accent:v2";
@@ -389,9 +391,10 @@ export function getAppearanceSettings(): AppearanceSettings {
 		themeMode: isThemeMode(themeMode)
 			? themeMode
 			: DEFAULT_APPEARANCE.themeMode,
-		accent: isHexColor(accent) && accent.toLowerCase() !== RETIRED_ACCENT
-			? accent
-			: DEFAULT_APPEARANCE.accent,
+		accent:
+			isHexColor(accent) && accent.toLowerCase() !== RETIRED_ACCENT
+				? accent
+				: DEFAULT_APPEARANCE.accent,
 		density: isDensityMode(density) ? density : DEFAULT_APPEARANCE.density,
 		palette: isPaletteMode(palette) ? palette : DEFAULT_APPEARANCE.palette,
 		customPalette,
@@ -441,6 +444,19 @@ export function applyAppearance(settings = getAppearanceSettings()) {
 
 	if (typeof window !== "undefined") {
 		window.localStorage.setItem(LEGACY_THEME_KEY, resolvedTheme);
+		// public/theme-init.js paints the start card with these before the bundle
+		// loads, so it matches the palette instead of flashing the default one.
+		window.localStorage.setItem(
+			STARTUP_COLORS_KEY,
+			JSON.stringify({
+				theme: resolvedTheme,
+				"--color-background": palette.background,
+				"--color-foreground": palette.foreground,
+				"--color-surface": palette.surface,
+				"--color-border": palette.border,
+				"--color-muted": palette.muted,
+			}),
+		);
 	}
 }
 

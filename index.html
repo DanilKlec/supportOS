@@ -10,13 +10,18 @@
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>SupportOS</title>
     <style>
-      #startup-screen { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #eeeeef; color: #202024; font: 14px/1.6 system-ui, sans-serif; }
-      .dark #startup-screen { background: #101014; color: #fafafc; }
-      #startup-screen section { width: min(100%, 336px); text-align: center; }
-      #startup-screen img { display: block; margin: 0 auto; }
-      #startup-screen h1 { font-size: 20px; margin: 16px 0 8px; }
-      #startup-message { opacity: .86; }
-      #startup-retry { margin-top: 16px; padding: 10px 18px; border: 1px solid transparent; border-radius: 10px; background: #55555e; color: #ffffff; cursor: pointer; font: inherit; }
+      /* Mirrors ApplicationStatus (the React start card) so the hand-over is seamless.
+         It sits outside #app and stays until React paints there (startup.js), so
+         there is no blank frame while the router resolves the first route.
+         The built stylesheet is linked above, so palette variables already apply. */
+      #startup-screen { position: fixed; inset: 0; z-index: 2147483000; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--color-background, #eeeeef); color: var(--color-foreground, #202024); font: 14px/1.5 var(--font-sans, system-ui, sans-serif); }
+      .dark #startup-screen { background: var(--color-background, #101014); color: var(--color-foreground, #fafafc); }
+      #startup-screen section { box-sizing: border-box; width: 100%; max-width: 384px; padding: 24px; text-align: center; border: 1px solid var(--color-border, #c8c8cd); border-radius: 16px; background: var(--color-surface, #fafafb); }
+      .dark #startup-screen section { border-color: var(--color-border, #474954); background: var(--color-surface, #1c1d22); }
+      #startup-screen img { display: block; margin: 0 auto 20px; }
+      #startup-screen h1 { font-size: 18px; line-height: 28px; font-weight: 600; margin: 0; }
+      #startup-message { margin: 12px 0 0; font-size: 14px; line-height: 24px; color: var(--color-muted, #585861); }
+      #startup-retry { margin-top: 20px; padding: 10px 18px; border: 1px solid transparent; border-radius: 10px; background: #55555e; color: #ffffff; cursor: pointer; font: inherit; }
       .dark #startup-retry { background: #c4c4cb; color: #101014; }
     </style>
 
@@ -24,17 +29,16 @@
   </head>
 
   <body class="bg-background text-foreground antialiased">
-    <div id="app">
-      <main id="startup-screen" aria-label="Загрузка SupportOS">
-        <section>
-          <img src="/icon.svg" width="40" height="40" alt="" />
-          <h1>Открываем SupportOS</h1>
-          <p id="startup-message" role="status">Загружаем рабочее пространство…</p>
-          <button id="startup-retry" type="button" hidden>Загрузить заново</button>
-          <noscript><p>Для работы SupportOS включите JavaScript в браузере.</p></noscript>
-        </section>
-      </main>
-    </div>
+    <div id="app"></div>
+    <main id="startup-screen" aria-label="Загрузка SupportOS">
+      <section>
+        <img src="/icon.svg" width="40" height="40" alt="" />
+        <h1>Открываем SupportOS</h1>
+        <p id="startup-message" role="status">Загружаем рабочее пространство и проверяем доступ…</p>
+        <button id="startup-retry" type="button" hidden>Загрузить заново</button>
+        <noscript><p>Для работы SupportOS включите JavaScript в браузере.</p></noscript>
+      </section>
+    </main>
     <script src="/startup.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

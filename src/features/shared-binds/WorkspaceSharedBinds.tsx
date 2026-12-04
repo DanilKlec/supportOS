@@ -8,7 +8,10 @@ import { MoreActions } from "@/components/MoreActions";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeTreeNode } from "@/entities/knowledge";
 import { knowledgeService } from "@/services/knowledge.service";
-import { type BindBranches, sharedBindsService } from "@/services/shared-binds.service";
+import {
+	type BindBranches,
+	sharedBindsService,
+} from "@/services/shared-binds.service";
 import { useBindHotkeys } from "@/shared/hooks/useBindHotkeys";
 import { useToast } from "@/shared/hooks/useToast";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -18,10 +21,13 @@ import type { LanguageCode } from "@/store/knowledge.store";
 import { Tree } from "@/widgets/Sidebar/Tree";
 import { BindLinkEditor } from "./BindLinkEditor";
 import { BindProposals } from "./BindProposals";
+import { buildLibraryTree } from "./library-tree";
 import { SharedBindEditor } from "./SharedBindEditor";
 import { ShareRecipientPicker } from "./ShareRecipientPicker";
-import { buildLibraryTree } from "./library-tree";
-import { resolveBranch, useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
+import {
+	resolveBranch,
+	useWorkspaceSharedBinds,
+} from "./useWorkspaceSharedBinds";
 import { workspaceTreeBinds } from "./workspace-tree";
 
 export function matchLocalBind(base: Bind, locals: Bind[]) {
@@ -87,7 +93,16 @@ export function WorkspaceTree({
 				</p>
 			)}
 			{common.isPending && (
-				<p className="p-2 text-xs text-muted">Загрузка биндов…</p>
+				<output aria-busy="true" className="workspace-tree-skeleton">
+					<span className="sr-only">Загружаем бинды…</span>
+					{[72, 56, 84, 64, 48].map((width) => (
+						<span
+							key={width}
+							aria-hidden="true"
+							style={{ width: `${width}%` }}
+						/>
+					))}
+				</output>
 			)}
 			<Tree
 				nodes={nodes}

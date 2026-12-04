@@ -282,7 +282,8 @@
 	.workspace-tree-row:is(:hover, :focus-within, :has(.is-open)) {
 		padding-right: 30px;
 	}
-	.workspace-tree-row:is(:hover, :focus-within, :has(.is-open)) .workspace-tree-actions {
+	.workspace-tree-row:is(:hover, :focus-within, :has(.is-open))
+		.workspace-tree-actions {
 		pointer-events: auto;
 	}
 }
@@ -290,5 +291,28 @@
 	.workspace-tree-more,
 	.workspace-tree-check {
 		transition: opacity 0.12s;
+	}
+}
+/* Placeholder rows while the bind tree loads, instead of a bare text line. */
+.workspace-tree-skeleton {
+	display: grid;
+	gap: 10px;
+	padding: 10px 8px;
+}
+.workspace-tree-skeleton > span[aria-hidden] {
+	display: block;
+	height: 12px;
+	border-radius: 6px;
+	background: var(--color-surface-elevated);
+	animation: workspace-tree-pulse 1.4s ease-in-out infinite;
+}
+@keyframes workspace-tree-pulse {
+	50% {
+		opacity: 0.45;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.workspace-tree-skeleton > span[aria-hidden] {
+		animation: none;
 	}
 }

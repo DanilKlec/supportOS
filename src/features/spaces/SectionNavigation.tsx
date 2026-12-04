@@ -29,6 +29,8 @@ export function SectionNavigation({
 						key={key(item)}
 						to={item.to}
 						hash={item.hash ?? ""}
+						// Our aria-current decides; the router would also mark same-path links with another hash.
+						activeOptions={{ exact: true, includeHash: true }}
 						className="space-tab"
 						aria-current={key(item) === selected ? "page" : undefined}
 					>
