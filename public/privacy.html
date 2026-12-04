@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Privacy Policy · SupportOS</title>
+		<link rel="icon" href="/icon.svg" type="image/svg+xml">
+		<style>
+			:root {
+				color-scheme: dark;
+				font-family: system-ui, sans-serif;
+				background: #111b29;
+				color: #e8f1ff;
+				--surface: #1c2c41;
+				--border: #3a5370;
+				--muted: #bacbe2;
+				--accent: #82bcff;
+			}
+			* { box-sizing: border-box; }
+			body { margin: 0; background: radial-gradient(ellipse at 50% 0%, #253c58, transparent 680px); }
+			main { width: min(100% - 32px, 760px); margin: auto; padding-block: 28px 48px; }
+			a { color: var(--accent); text-underline-offset: 3px; }
+			a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+			h1 { margin: 12px 0 6px; font-size: clamp(28px, 5vw, 42px); line-height: 1.12; }
+			h2 { margin: 0 0 8px; font-size: 19px; }
+			p, li { color: var(--muted); line-height: 1.6; }
+			p { margin: 0; }
+			ol { margin: 0; padding-inline-start: 24px; }
+			li + li { margin-top: 18px; }
+			li strong { color: #e8f1ff; }
+			section { margin-top: 18px; padding: clamp(16px, 4vw, 24px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+			.links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+			.links a { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; }
+			dl, dd { margin: 0; }
+			dt { margin-top: 12px; font-weight: 650; }
+			dd { color: var(--muted); line-height: 1.6; }
+			footer { margin-top: 20px; font-size: 14px; }
+		</style>
+	</head>
+	<body>
+		<main>
+			<header>
+				<a href="/" aria-label="SupportOS home">SupportOS</a>
+				<h1>Privacy Policy</h1>
+				<p>Last updated: December 4, 2026. <a href="#ru">Русская версия ниже.</a></p>
+			</header>
+			<section aria-labelledby="about">
+				<h2 id="about">What SupportOS is</h2>
+				<p>SupportOS is an internal workspace for our customer support team. Only invited staff can sign in. It is not offered to the public.</p>
+			</section>
+			<section aria-labelledby="gmail">
+				<h2 id="gmail">Gmail data we access</h2>
+				<p>An administrator connects a company support mailbox with Google sign-in. SupportOS then uses the Gmail API (scope <code>gmail.modify</code>) to show that mailbox to authorized support staff: list and read conversations, send replies and drafts, and manage labels, read status, archive and trash.</p>
+			</section>
+			<section aria-labelledby="use">
+				<h2 id="use">How we use and store it</h2>
+				<ul>
+					<li>Gmail data is used only to let support staff read and answer customer email inside SupportOS.</li>
+					<li>Message bodies and attachments stay in Gmail and are loaded on request. SupportOS stores the encrypted access token, conversation identifiers, status, assignee and which staff member sent a reply.</li>
+					<li>Access to each mailbox is limited to staff granted access by an administrator.</li>
+					<li>We do not sell Gmail data, do not use it for advertising, and do not use it to train general AI models.</li>
+				</ul>
+				<p>SupportOS's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+			</section>
+			<section aria-labelledby="remove">
+				<h2 id="remove">Disconnecting and deletion</h2>
+				<p>An administrator can disconnect a mailbox in SupportOS, which deletes its stored token. Access can also be revoked at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>. For questions, contact the SupportOS administrator of your organization.</p>
+			</section>
+			<section id="ru" aria-labelledby="ru-title" lang="ru">
+				<h2 id="ru-title">Политика конфиденциальности (кратко)</h2>
+				<p>SupportOS — внутреннее рабочее пространство службы поддержки, вход только для приглашённых сотрудников. Администратор подключает рабочий почтовый ящик через вход Google, и SupportOS через Gmail API показывает его сотрудникам с доступом: чтение писем, ответы, черновики, ярлыки, архив и корзина. Тексты писем и вложения остаются в Gmail. SupportOS хранит зашифрованный токен доступа, идентификаторы веток, статус, исполнителя и автора ответа. Данные Gmail не продаются, не используются для рекламы и обучения ИИ-моделей. Отключить ящик можно в SupportOS или на странице <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">разрешений Google-аккаунта</a>.</p>
+			</section>
+		</main>
+	</body>
+</html>
