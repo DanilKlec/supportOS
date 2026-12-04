@@ -40,6 +40,33 @@ export async function addThreadStates(env, boxId, rows) {
 	}
 }
 
+/** Fresh states for rows from many mailboxes (`row.boxId`), queried in chunks to keep URLs short. */
+export async function addQueueStates(env, rows) {
+	const valid = rows.filter((row) => uuid.test(row.boxId ?? '') && threadId.test(row.threadId ?? ''));
+	const states = [];
+	try {
+	for (let offset = 0; offset < valid.length; offset += 120) {
+		const chunk = valid.slice(offset, offset + 120);
+		const query = new URLSearchParams({
+			select: 'mailbox_id,gmail_thread_id,status,assignee_id',
+			mailbox_id: `in.(${[...new Set(chunk.map((row) => row.boxId))].join(',')})`,
+			gmail_thread_id: `in.(${[...new Set(chunk.map((row) => row.threadId))].join(',')})`,
+		});
+		const found = await db(env, `${table}?${query}`);
+		if (Array.isArray(found)) states.push(...found.filter((row) => typeof row?.gmail_thread_id === 'string'));
+	}
+	} catch (error) {
+		console.error('Mail queue state lookup failed', error.storageCode ?? error.name);
+		return rows;
+	}
+	const people = await names(env, states.map((row) => row.assignee_id)).catch(() => new Map());
+	const byKey = new Map(states.map((row) => [`${row.mailbox_id}:${row.gmail_thread_id}`, view(row.status, row.assignee_id, people)]));
+	return rows.map(({ state: _old, ...row }) => {
+		const state = byKey.get(`${row.boxId}:${row.threadId}`);
+		return state ? { ...row, state } : row;
+	});
+}
+
 async function isMember(env, boxId, userId) {
 	const [row] = await db(env, `supportos_mailbox_members?select=user_id&mailbox_id=eq.${boxId}&user_id=eq.${userId}&limit=1`) ?? [];
 	return Boolean(row);

@@ -1095,3 +1095,61 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 		mail.getByText("Черновик сохранён", { exact: true }),
 	).toBeVisible();
 });
+
+test("see new mail from every mailbox in one queue and take a letter", async ({ context, page }, info) => {
+	const boxes = [
+		{ id: "40000000-0000-4000-8000-0000000000b1", address: "vip@example.invalid", provider: "gmail" },
+		{ id: "40000000-0000-4000-8000-0000000000b2", address: "help@example.invalid", provider: "gmail" },
+	];
+	const row = (boxId: string, threadId: string, subject: string, hour: number, state?: unknown) => ({
+		id: threadId, threadId, boxId, date: Date.UTC(2026, 11, 4, hour), labels: ["INBOX", "UNREAD"], from: `${threadId}@player.invalid`,
+		to: "", cc: "", bcc: "", subject, snippet: "Текст письма", count: 1, replyTo: null, messageId: null, ...(state ? { state } : {}),
+	});
+	const rows = [
+		row(boxes[0].id, "closure", "Прошу закрыть аккаунт", 11),
+		row(boxes[1].id, "deposit", "Не пришёл депозит", 10, { status: "pending", assignee: { id: "someone", name: "Айдар" } }),
+	];
+	const queueFilters: string[] = [];
+	let taken: unknown;
+	await context.route("**/api/binds?action=workspace", (route) =>
+		route.fulfill({ json: { ...knowledge, branches: { choices: {}, incoming: [], outgoing: [] } } }),
+	);
+	await context.route("**/api/mail?**", async (route) => {
+		const url = new URL(route.request().url());
+		switch (url.searchParams.get("action")) {
+			case "list": return route.fulfill({ json: { configured: true, admin: false, mailboxes: boxes } });
+			case "folder": return route.fulfill({ json: { rows: [], next: null } });
+			case "queue":
+				queueFilters.push(url.searchParams.get("filter") ?? "");
+				expect(url.searchParams.get("boxes")?.split(",").sort()).toEqual(boxes.map(({ id }) => id).sort());
+				return route.fulfill({ json: { rows, failed: [] } });
+			case "thread": return route.fulfill({ json: { messages: [{ ...rows[0], text: "Закройте аккаунт", html: "", attachments: [] }], before: null } });
+			case "change-thread": return route.fulfill({ json: { ok: true } });
+			case "thread-state":
+				taken = route.request().postDataJSON();
+				return route.fulfill({ json: { state: { status: "open", assignee: { id: "me", name: "Вы" } } } });
+			case "labels": return route.fulfill({ json: { labels: [] } });
+			case "folder-counts": return route.fulfill({ json: { counts: {} } });
+			case "stats": return route.fulfill({ json: { stats: [] } });
+			default: return route.fallback();
+		}
+	});
+	await context.route("**/api/mail?action=change-thread**", (route) => route.fulfill({ json: { ok: true } }));
+	await page.goto("/mail");
+	await page.getByRole("button", { name: "Общий входящий" }).click();
+	const queue = page.getByRole("region", { name: "Общая очередь писем" });
+	await expect(queue.getByText("Прошу закрыть аккаунт")).toBeVisible();
+	await expect(queue.getByText("Не пришёл депозит")).toBeVisible();
+	await expect(queue.getByText("Айдар")).toBeVisible();
+	await expect(queue.getByText("vip@example.invalid")).toBeVisible();
+	expect(queueFilters).toEqual(["attention"]);
+	await queue.getByText("Прошу закрыть аккаунт").click();
+	const thread = page.getByRole("region", { name: "Переписка" });
+	await expect(thread.getByText("Закройте аккаунт")).toBeVisible();
+	await page.screenshot({ path: info.outputPath("mail-queue.png") });
+	await thread.getByRole("button", { name: "Взять в работу" }).click();
+	await expect.poll(() => taken).toMatchObject({ id: "closure", assignee: "me", expected: null });
+	if (!(await queue.isVisible())) await page.getByRole("button", { name: "К списку писем" }).first().click();
+	await queue.getByRole("button", { name: "Мои" }).click();
+	await expect.poll(() => queueFilters).toContain("mine");
+});

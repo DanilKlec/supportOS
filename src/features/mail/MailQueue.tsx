@@ -1,0 +1,227 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Inbox, UserRound } from "lucide-react";
+import { useState } from "react";
+import {
+	type Mailbox,
+	type MailDraft,
+	type MailQueueFilter,
+	type MailRow,
+	mailService,
+} from "@/services/mail.service";
+import { MailboxMark } from "./MailboxIcon";
+import { MailThread, mailDate } from "./MailThread";
+import { mailStatusLabels } from "./MailThreadOwner";
+
+export const queueFilters: { id: MailQueueFilter; title: string }[] = [
+	{ id: "attention", title: "Требуют ответа" },
+	{ id: "mine", title: "Мои" },
+	{ id: "unassigned", title: "Без исполнителя" },
+	{ id: "all", title: "Все" },
+];
+
+/**
+ * One list over the inboxes of every mailbox in scope: what the agent used to
+ * scan tab by tab in Rambox. Open, mine and free threads come first.
+ */
+export function MailQueue({
+	mailboxes,
+	userId,
+	onCompose,
+	onOpenChange,
+}: {
+	mailboxes: Mailbox[];
+	userId?: string;
+	/** Tells the workspace a thread is open, for the one-pane mobile layout. */
+	onOpenChange?: (open: boolean) => void;
+	onCompose: (box: Mailbox, draft: MailDraft) => void;
+}) {
+	const client = useQueryClient();
+	const [filter, setFilter] = useState<MailQueueFilter>("attention");
+	const [open, setOpenRow] = useState<MailRow>();
+	const setOpen = (row?: MailRow) => {
+		setOpenRow(row);
+		onOpenChange?.(Boolean(row));
+	};
+	const ids = mailboxes.map(({ id }) => id).sort();
+	const queue = useQuery({
+		queryKey: ["mail", "queue", ids.join(","), filter],
+		queryFn: ({ signal }) => mailService.queue(ids, filter, signal),
+		enabled: ids.length > 0,
+		refetchInterval: 45_000,
+		staleTime: 20_000,
+	});
+	const byId = new Map(mailboxes.map((box) => [box.id, box]));
+	const rows = queue.data?.rows ?? [];
+	const selected = open
+		? (rows.find(
+				(row) => row.boxId === open.boxId && row.threadId === open.threadId,
+			) ?? open)
+		: undefined;
+	const selectedBox = selected?.boxId ? byId.get(selected.boxId) : undefined;
+	const failed = queue.data?.failed.length ?? 0;
+	return (
+		<>
+			<section className="mail-list" aria-label="Общая очередь писем">
+				<header className="mail-list-header">
+					<div>
+						<h2>Общий входящий</h2>
+						<p className="mail-muted mail-queue-scope">
+							{mailboxes.length} ящ. · новые письма из «Входящих»
+						</p>
+					</div>
+				</header>
+				<nav className="mail-categories" aria-label="Фильтр очереди">
+					{queueFilters.map(({ id, title }) => (
+						<button
+							key={id}
+							type="button"
+							className="mail-category"
+							aria-pressed={id === filter}
+							onClick={() => {
+								setFilter(id);
+								setOpen(undefined);
+							}}
+						>
+							{title}
+						</button>
+					))}
+				</nav>
+				<div className="mail-list-scroll supportos-scroll">
+					{queue.isPending ? (
+						<p className="mail-empty">Собираем письма из всех ящиков…</p>
+					) : queue.error ? (
+						<div className="mail-empty">
+							<p role="alert" className="mail-error">
+								{queue.error.message}
+							</p>
+							<button
+								type="button"
+								className="mail-button"
+								onClick={() => void queue.refetch()}
+							>
+								Повторить
+							</button>
+						</div>
+					) : rows.length === 0 ? (
+						<p className="mail-empty">
+							{filter === "mine"
+								? "У вас нет писем в работе"
+								: "Все письма разобраны"}
+						</p>
+					) : (
+						<ul>
+							{rows.map((row) => {
+								const box = row.boxId ? byId.get(row.boxId) : undefined;
+								return (
+									<li key={`${row.boxId}:${row.threadId}`}>
+										<button
+											type="button"
+											className="mail-row mail-queue-row"
+											data-unread={row.labels.includes("UNREAD")}
+											aria-pressed={
+												selected?.threadId === row.threadId &&
+												selected.boxId === row.boxId
+											}
+											onClick={() => {
+												setOpen(row);
+												if (row.boxId && row.labels.includes("UNREAD"))
+													void mailService
+														.change(row.boxId, row.threadId, "read")
+														.then(() =>
+															client.invalidateQueries({
+																queryKey: ["mail", "queue"],
+															}),
+														)
+														.catch(() => undefined);
+											}}
+										>
+											<span className="mail-row-top">
+												<span className="mail-queue-from">
+													{box && (
+														<MailboxMark
+															address={box.address}
+															icon={box.icon}
+														/>
+													)}
+													<span>{row.from || "Без отправителя"}</span>
+												</span>
+												<time>{mailDate(row.date)}</time>
+											</span>
+											<span className="mail-row-details">
+												<span className="mail-row-subject">
+													{row.subject || "Без темы"}
+													{row.count > 1 && <small>{row.count}</small>}
+												</span>
+												{row.labels.includes("UNREAD") && (
+													<span className="mail-row-unread">Непрочитано</span>
+												)}
+											</span>
+											<span className="mail-row-preview">{row.snippet}</span>
+											<span className="mail-row-state">
+												{box && (
+													<span className="mail-queue-box">{box.address}</span>
+												)}
+												{row.state?.assignee && (
+													<span
+														className="mail-staff-sender"
+														data-mine={row.state.assignee.id === userId}
+													>
+														<UserRound size={12} aria-hidden="true" />
+														<span>
+															{row.state.assignee.id === userId
+																? "Моё"
+																: row.state.assignee.name}
+														</span>
+													</span>
+												)}
+												{row.state && row.state.status !== "open" && (
+													<span
+														className="mail-tag"
+														data-status={row.state.status}
+													>
+														{mailStatusLabels[row.state.status]}
+													</span>
+												)}
+											</span>
+										</button>
+									</li>
+								);
+							})}
+						</ul>
+					)}
+				</div>
+				{failed > 0 && (
+					<footer className="mail-pagination">
+						<span className="mail-error">
+							Не удалось прочитать ящиков: {failed}
+						</span>
+					</footer>
+				)}
+			</section>
+			{selected && selectedBox ? (
+				<MailThread
+					key={`${selectedBox.id}-${selected.threadId}`}
+					box={selectedBox.id}
+					address={selectedBox.address}
+					row={selected}
+					userId={userId}
+					onBack={() => setOpen(undefined)}
+					onCompose={(draft) => onCompose(selectedBox, draft)}
+					organizer={null}
+					toolbar={
+						<span className="mail-queue-box" title="Ящик письма">
+							{selectedBox.address}
+						</span>
+					}
+				/>
+			) : (
+				<div className="mail-empty mail-thread-placeholder">
+					<span className="mail-empty-icon">
+						<Inbox size={23} aria-hidden="true" />
+					</span>
+					<h2>Выберите письмо</h2>
+				</div>
+			)}
+		</>
+	);
+}
