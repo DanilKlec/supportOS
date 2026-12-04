@@ -1,6 +1,7 @@
 import { Plus, Search } from "lucide-react";
 import type { FormEvent } from "react";
 import type { BonusProject } from "@/entities/bonus";
+import { t } from "@/shared/i18n";
 import { pluralRu } from "@/shared/lib/plural";
 import {
 	buildBonusSearchText,
@@ -51,21 +52,21 @@ export function ProjectSelector({
 				className="min-w-0 rounded-xl border border-border bg-surface p-3"
 			>
 				<fieldset disabled={!canEdit} className="min-w-0">
-					<div className="mb-3 text-sm font-semibold">Проекты</div>
+					<div className="mb-3 text-sm font-semibold">{t("Проекты")}</div>
 					<div className="grid min-w-0 grid-cols-1 gap-2">
 						<div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
 							<input
 								value={newProjectName}
 								onChange={(event) => setNewProjectName(event.target.value)}
 								className="ui-input w-full min-w-0 border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-								placeholder="Название проекта"
+								placeholder={t("Название проекта")}
 							/>
 							<button
 								type="submit"
 								className="ui-button ui-button--primary inline-flex w-full items-center justify-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90 sm:w-auto"
 							>
 								<Plus size={16} />
-								Добавить
+								{t("Добавить")}
 							</button>
 						</div>
 						<select
@@ -74,9 +75,9 @@ export function ProjectSelector({
 								setNewProjectCurrencyGroup(event.target.value)
 							}
 							className="ui-input w-full min-w-0 border border-border bg-background text-muted outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-							aria-label="Группа валют нового проекта"
+							aria-label={t("Группа валют нового проекта")}
 						>
-							<option value="">Автоматический выбор группы валют</option>
+							<option value="">{t("Автоматический выбор группы валют")}</option>
 							{currencyGroupOptions.map((group) => (
 								<option key={group.name} value={group.name}>
 									{formatCurrencyGroupLabel(group.name, group.currencies)}
@@ -98,7 +99,7 @@ export function ProjectSelector({
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
 							className="ui-input w-full border border-border bg-surface pl-10 pr-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-							placeholder="Поиск проектов или бонусов…"
+							placeholder={t("Поиск проектов или бонусов…")}
 						/>
 					</div>
 
@@ -148,7 +149,7 @@ export function ProjectSelector({
 							})
 						) : (
 							<div className="px-2 py-6 text-sm text-muted">
-								Проектов пока нет
+								{t("Проектов пока нет")}
 							</div>
 						)}
 					</div>

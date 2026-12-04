@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { t } from "@/shared/i18n";
 import {
 	getAppearanceSettings,
 	restoreWorkspaceDensity,
@@ -168,14 +169,14 @@ export function WorkspaceContinuity() {
 						setFocus(false);
 					}}
 				>
-					Выйти из фокуса
+					{t("Выйти из фокуса")}
 				</button>
 			)}
 			{view && (
-				<BaseModal title="Рабочий вид" onClose={() => setView(false)}>
+				<BaseModal title={t("Рабочий вид")} onClose={() => setView(false)}>
 					<div className="space-y-5">
 						<label className="block">
-							Ширина дерева: {sidebarPixels}px
+							{t("Ширина дерева:")} {sidebarPixels}px
 							<input
 								className="block w-full"
 								type="range"
@@ -187,7 +188,7 @@ export function WorkspaceContinuity() {
 							/>
 						</label>
 						<label className="ui-field ">
-							Плотность
+							{t("Плотность")}
 							<select
 								className="ui-input ml-3 border border-border bg-background"
 								defaultValue={getAppearanceSettings().density}
@@ -199,8 +200,8 @@ export function WorkspaceContinuity() {
 									})
 								}
 							>
-								<option value="comfortable">Комфортная</option>
-								<option value="compact">Компактная</option>
+								<option value="comfortable">{t("Комфортная")}</option>
+								<option value="compact">{t("Компактная")}</option>
 							</select>
 						</label>
 						<button
@@ -212,38 +213,39 @@ export function WorkspaceContinuity() {
 								setView(false);
 							}}
 						>
-							Сфокусироваться на материале
+							{t("Сфокусироваться на материале")}
 						</button>
 					</div>
 				</BaseModal>
 			)}
 			{!online && (
 				<output className="bg-amber-100 px-4 py-2 text-sm text-amber-950">
-					Нет сети. Локальный черновик сохранён; общие данные могут быть
-					неактуальны.
+					{t(
+						"Нет сети. Локальный черновик сохранён; общие данные могут быть неактуальны.",
+					)}
 				</output>
 			)}
 			{help && (
-				<BaseModal title="Горячие клавиши" onClose={() => setHelp(false)}>
+				<BaseModal title={t("Горячие клавиши")} onClose={() => setHelp(false)}>
 					<dl className="space-y-3">
 						{[
-							["Ctrl / ⌘ K или /", "Поиск"],
-							["Ctrl / ⌘ C или C", "Копировать открытый бинд"],
-							["E", "Редактировать бинд / свою версию"],
-							["D", "Дублировать бинд"],
-							["F", "Добавить / убрать из избранного"],
-							["P", "Закрепить / открепить"],
-							["← / →", "Переключить язык ответа"],
-							["Alt 1 / 2 / 3 / 4", "Бинды / Почты / Бонусы / Калькулятор"],
-							["Ctrl / ⌘ Enter", "Выполнить в помощнике, отправить письмо"],
-							["Alt ↓ / Alt ↑", "Чаты: следующий / предыдущий в списке"],
-							["Alt N", "Чаты: взять самый старый из очереди"],
-							["Alt R", "Чаты: завершить и открыть следующий"],
-							["Alt T", "Чаты: передать"],
-							["Alt M", "Чаты: ответ / заметка"],
-							["Ctrl / ⌘ /", "Чаты: поиск бинда в ответе"],
-							["?", "Эта подсказка"],
-							["Esc", "Закрыть верхний диалог"],
+							[t("Ctrl / ⌘ K или /"), t("Поиск")],
+							[t("Ctrl / ⌘ C или C"), t("Копировать открытый бинд")],
+							["E", t("Редактировать бинд / свою версию")],
+							["D", t("Дублировать бинд")],
+							["F", t("Добавить / убрать из избранного")],
+							["P", t("Закрепить / открепить")],
+							["← / →", t("Переключить язык ответа")],
+							["Alt 1 / 2 / 3 / 4", t("Бинды / Почты / Бонусы / Калькулятор")],
+							["Ctrl / ⌘ Enter", t("Выполнить в помощнике, отправить письмо")],
+							["Alt ↓ / Alt ↑", t("Чаты: следующий / предыдущий в списке")],
+							["Alt N", t("Чаты: взять самый старый из очереди")],
+							["Alt R", t("Чаты: завершить и открыть следующий")],
+							["Alt T", t("Чаты: передать")],
+							["Alt M", t("Чаты: ответ / заметка")],
+							["Ctrl / ⌘ /", t("Чаты: поиск бинда в ответе")],
+							["?", t("Эта подсказка")],
+							["Esc", t("Закрыть верхний диалог")],
 						].map(([key, label]) => (
 							<div key={key} className="flex justify-between gap-4">
 								<dt>
@@ -254,10 +256,9 @@ export function WorkspaceContinuity() {
 						))}
 					</dl>
 					<p className="mt-4 text-sm text-muted">
-						Клавиши бинда и переходы Alt 1–4 не срабатывают при вводе текста или
-						в открытом диалоге. Клавиши чатов работают и во время набора ответа.
-						Ctrl / ⌘ C при выделении копирует только выделенный текст. Доступные
-						действия зависят от ваших прав.
+						{t(
+							"Клавиши бинда и переходы Alt 1–4 не срабатывают при вводе текста или в открытом диалоге. Клавиши чатов работают и во время набора ответа. Ctrl / ⌘ C при выделении копирует только выделенный текст. Доступные действия зависят от ваших прав.",
+						)}
 					</p>
 				</BaseModal>
 			)}

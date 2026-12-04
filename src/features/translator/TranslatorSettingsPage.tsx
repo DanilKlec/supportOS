@@ -2,6 +2,7 @@ import { CheckCircle2, Loader2, PlugZap, RotateCcw } from "lucide-react";
 import { useState } from "react";
 
 import { translatorService } from "@/services/translator.service";
+import { t } from "@/shared/i18n";
 import {
 	DEFAULT_LINGVA_ENDPOINT,
 	DEFAULT_TRANSLATOR_ENDPOINT,
@@ -46,11 +47,11 @@ export function TranslatorSettingsPage({
 			await translatorService.testConnection();
 
 			setStatus("ok");
-			setMessage("Подключено. Провайдер перевода готов к работе.");
+			setMessage(t("Подключено. Провайдер перевода готов к работе."));
 		} catch (error) {
 			setStatus("error");
 			setMessage(
-				error instanceof Error ? error.message : "Не удалось подключиться.",
+				error instanceof Error ? error.message : t("Не удалось подключиться."),
 			);
 		} finally {
 			setChecking(false);
@@ -65,9 +66,9 @@ export function TranslatorSettingsPage({
 		>
 			<div className={embedded ? "max-w-3xl" : "mx-auto max-w-3xl p-6"}>
 				<div className="mb-6">
-					<h1 className="text-2xl font-bold">Настройки переводчика</h1>
+					<h1 className="text-2xl font-bold">{t("Настройки переводчика")}</h1>
 					<p className="mt-1 text-sm text-muted">
-						Выберите провайдера перевода для SupportOS.
+						{t("Выберите провайдера перевода для SupportOS.")}
 					</p>
 				</div>
 
@@ -82,10 +83,13 @@ export function TranslatorSettingsPage({
 									: "border-border bg-background text-muted hover:bg-surface-elevated hover:text-foreground"
 							}`}
 						>
-							<div className="text-sm font-semibold">Умный бесплатный</div>
+							<div className="text-sm font-semibold">
+								{t("Умный бесплатный")}
+							</div>
 							<div className="mt-1 text-xs text-muted">
-								Бесплатный перевод в стиле Google через Lingva. API-ключ не
-								нужен.
+								{t(
+									"Бесплатный перевод в стиле Google через Lingva. API-ключ не нужен.",
+								)}
 							</div>
 						</button>
 
@@ -100,8 +104,9 @@ export function TranslatorSettingsPage({
 						>
 							<div className="text-sm font-semibold">MyMemory</div>
 							<div className="mt-1 text-xs text-muted">
-								Простой бесплатный резервный вариант. Адрес почты и API-ключ
-								необязательны.
+								{t(
+									"Простой бесплатный резервный вариант. Адрес почты и API-ключ необязательны.",
+								)}
 							</div>
 						</button>
 
@@ -116,7 +121,7 @@ export function TranslatorSettingsPage({
 						>
 							<div className="text-sm font-semibold">LibreTranslate</div>
 							<div className="mt-1 text-xs text-muted">
-								Для собственного сервера или прокси Vercel.
+								{t("Для собственного сервера или прокси Vercel.")}
 							</div>
 						</button>
 					</div>
@@ -126,7 +131,7 @@ export function TranslatorSettingsPage({
 							<div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2">
 								<div>
 									<div className="text-sm font-medium">
-										Бесплатная конечная точка
+										{t("Бесплатная конечная точка")}
 									</div>
 									<div className="text-xs text-muted">
 										{lingvaEndpoint.trim() || DEFAULT_LINGVA_ENDPOINT}
@@ -143,13 +148,13 @@ export function TranslatorSettingsPage({
 									className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border font-medium text-muted hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
 								>
 									<RotateCcw size={16} />
-									Использовать стандартную
+									{t("Использовать стандартную")}
 								</button>
 							</div>
 
 							<label className="ui-field ">
 								<span className="text-sm font-medium">
-									Конечная точка Lingva
+									{t("Конечная точка Lingva")}
 								</span>
 								<input
 									value={lingvaEndpoint}
@@ -160,39 +165,41 @@ export function TranslatorSettingsPage({
 							</label>
 
 							<div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted">
-								Этот провайдер не использует OpenAI или платные API-ключи. Если
-								общедоступная конечная точка недоступна, переключитесь на другой
-								экземпляр Lingva или используйте MyMemory.
+								{t(
+									"Этот провайдер не использует OpenAI или платные API-ключи. Если общедоступная конечная точка недоступна, переключитесь на другой экземпляр Lingva или используйте MyMemory.",
+								)}
 							</div>
 						</div>
 					) : provider === "mymemory" ? (
 						<div className="space-y-4">
 							<label className="ui-field ">
-								<span className="text-sm font-medium">Контактная почта</span>
+								<span className="text-sm font-medium">
+									{t("Контактная почта")}
+								</span>
 								<input
 									type="email"
 									value={email}
 									onChange={(event) => setEmail(event.target.value)}
 									className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-									placeholder="Необязательно"
+									placeholder={t("Необязательно")}
 								/>
 							</label>
 
 							<label className="ui-field ">
-								<span className="text-sm font-medium">API-ключ</span>
+								<span className="text-sm font-medium">{t("API-ключ")}</span>
 								<input
 									type="password"
 									value={apiKey}
 									onChange={(event) => setApiKey(event.target.value)}
 									className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-									placeholder="Необязательно"
+									placeholder={t("Необязательно")}
 								/>
 							</label>
 
 							<div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted">
-								Анонимное использование MyMemory ограничено. Добавление
-								контактного адреса почты увеличивает бесплатный дневной лимит
-								символов их API.
+								{t(
+									"Анонимное использование MyMemory ограничено. Добавление контактного адреса почты увеличивает бесплатный дневной лимит символов их API.",
+								)}
 							</div>
 						</div>
 					) : (
@@ -200,12 +207,12 @@ export function TranslatorSettingsPage({
 							<div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2">
 								<div>
 									<div className="text-sm font-medium">
-										Режим конечной точки
+										{t("Режим конечной точки")}
 									</div>
 									<div className="text-xs text-muted">
 										{isBuiltIn
-											? "Встроенная конечная точка"
-											: "Собственная конечная точка"}
+											? t("Встроенная конечная точка")
+											: t("Собственная конечная точка")}
 									</div>
 								</div>
 
@@ -216,13 +223,13 @@ export function TranslatorSettingsPage({
 									className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border font-medium text-muted hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
 								>
 									<RotateCcw size={16} />
-									Использовать встроенную
+									{t("Использовать встроенную")}
 								</button>
 							</div>
 
 							<label className="ui-field ">
 								<span className="text-sm font-medium">
-									Конечная точка LibreTranslate
+									{t("Конечная точка LibreTranslate")}
 								</span>
 								<input
 									value={endpoint}
@@ -233,13 +240,13 @@ export function TranslatorSettingsPage({
 							</label>
 
 							<label className="ui-field ">
-								<span className="text-sm font-medium">API-ключ</span>
+								<span className="text-sm font-medium">{t("API-ключ")}</span>
 								<input
 									type="password"
 									value={apiKey}
 									onChange={(event) => setApiKey(event.target.value)}
 									className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-									placeholder="Необязательно"
+									placeholder={t("Необязательно")}
 								/>
 							</label>
 						</div>
@@ -257,7 +264,7 @@ export function TranslatorSettingsPage({
 							) : (
 								<PlugZap size={16} />
 							)}
-							Проверить подключение
+							{t("Проверить подключение")}
 						</button>
 
 						{status === "ok" && (

@@ -5,6 +5,7 @@ import {
 	type ChatwootContact,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { localeTag, t } from "@/shared/i18n";
 import { ChatSearch } from "./ChatFilters";
 
 export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
@@ -70,7 +71,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 					aria-expanded={tab === "notes"}
 					onClick={() => setTab(tab === "notes" ? undefined : "notes")}
 				>
-					<StickyNote size={13} /> Заметки
+					<StickyNote size={13} /> {t("Заметки")}
 				</button>
 				<button
 					type="button"
@@ -81,22 +82,24 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 						setTab(tab === "merge" ? undefined : "merge");
 					}}
 				>
-					<GitMerge size={13} /> Объединить дубли
+					<GitMerge size={13} /> {t("Объединить дубли")}
 				</button>
 			</div>
 			{merged && (
-				<output className="text-xs text-accent">Контакты объединены</output>
+				<output className="text-xs text-accent">
+					{t("Контакты объединены")}
+				</output>
 			)}
 			{tab === "notes" && (
-				<section aria-label="Заметки к контакту" className="space-y-2">
+				<section aria-label={t("Заметки к контакту")} className="space-y-2">
 					{notes.isPending ? (
-						<p className="text-xs text-muted">Загружаем заметки…</p>
+						<p className="text-xs text-muted">{t("Загружаем заметки…")}</p>
 					) : notes.error ? (
 						<p role="alert" className="text-xs chat-text-danger">
 							{notes.error.message}
 						</p>
 					) : !notes.data.notes.length ? (
-						<p className="text-xs text-muted">Заметок пока нет.</p>
+						<p className="text-xs text-muted">{t("Заметок пока нет.")}</p>
 					) : (
 						<ul className="supportos-scroll max-h-48 space-y-1.5 overflow-auto">
 							{notes.data.notes.map((note) => (
@@ -111,7 +114,9 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 										{[
 											note.author,
 											note.created_at
-												? new Date(note.created_at * 1000).toLocaleString("ru")
+												? new Date(note.created_at * 1000).toLocaleString(
+														localeTag(),
+													)
 												: "",
 										]
 											.filter(Boolean)
@@ -130,7 +135,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 					>
 						<textarea
 							className="w-full rounded-lg border border-border bg-background p-2 text-xs"
-							aria-label="Новая заметка к контакту"
+							aria-label={t("Новая заметка к контакту")}
 							value={text}
 							maxLength={2000}
 							onChange={(event) => setText(event.target.value)}
@@ -145,19 +150,21 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 							className="chat-contact-button"
 							disabled={!text.trim() || save.isPending}
 						>
-							Добавить заметку
+							{t("Добавить заметку")}
 						</button>
 					</form>
 				</section>
 			)}
 			{tab === "merge" && (
-				<section aria-label="Объединение контактов" className="space-y-2">
+				<section aria-label={t("Объединение контактов")} className="space-y-2">
 					{duplicate ? (
 						<>
 							<p className="text-xs [overflow-wrap:anywhere]">
-								Сохранится контакт #{contact.id} {contact.name || contact.email}
-								. История будет перенесена из #{duplicate.id}{" "}
-								{duplicate.email || duplicate.name}. Дубль будет удалён.
+								{t("Сохранится контакт #")}
+								{contact.id} {contact.name || contact.email}
+								{t(". История будет перенесена из #")}
+								{duplicate.id} {duplicate.email || duplicate.name}
+								{t(". Дубль будет удалён.")}
 							</p>
 							<div className="flex flex-wrap gap-1.5">
 								<button
@@ -166,7 +173,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 									disabled={merge.isPending}
 									onClick={() => merge.mutate(duplicate.id)}
 								>
-									Подтвердить объединение
+									{t("Подтвердить объединение")}
 								</button>
 								<button
 									type="button"
@@ -174,15 +181,15 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 									disabled={merge.isPending}
 									onClick={() => setDuplicate(undefined)}
 								>
-									Отмена
+									{t("Отмена")}
 								</button>
 							</div>
 						</>
 					) : (
 						<>
 							<ChatSearch
-								label="Найти дубль"
-								placeholder="Имя или почта дубля"
+								label={t("Найти дубль")}
+								placeholder={t("Имя или почта дубля")}
 								maxLength={160}
 								value={search}
 								onChange={setSearch}
@@ -194,7 +201,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 							)}
 							{results.isSuccess && query.length > 1 && !choices.length && (
 								<p className="text-xs text-muted">
-									Подходящие контакты не найдены.
+									{t("Подходящие контакты не найдены.")}
 								</p>
 							)}
 							<ul className="supportos-scroll max-h-44 space-y-1 overflow-auto">

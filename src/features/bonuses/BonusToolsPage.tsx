@@ -34,6 +34,7 @@ import {
 import { useProjectCatalog } from "@/services/project-catalog.service";
 import { useModalFocus } from "@/shared/hooks/useModalFocus";
 import { useToast } from "@/shared/hooks/useToast";
+import { localeTag, t } from "@/shared/i18n";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { useBonusStore } from "@/store/bonus.store";
 import { useBonusToolsStore } from "@/store/bonus-tools.store";
@@ -128,14 +129,14 @@ export function BonusToolsPage({
 				setSelectedRuleId(selectedRuleId || nextData.rules[0]?.id || "");
 				setStoredSourceUrl(nextData.sourceUrl);
 				if (showSuccess) {
-					showToast("Инструменты бонусов обновлены из Google-таблицы");
+					showToast(t("Инструменты бонусов обновлены из Google-таблицы"));
 					setSourceOpen(false);
 				}
 			} catch (loadError) {
 				setError(
 					loadError instanceof Error
 						? loadError.message
-						: "Не удалось загрузить инструменты бонусов",
+						: t("Не удалось загрузить инструменты бонусов"),
 				);
 			} finally {
 				setLoading(false);
@@ -238,7 +239,7 @@ export function BonusToolsPage({
 	const copyText = async (value: string, successMessage: string) => {
 		const copied = await copyToClipboard(value);
 
-		showToast(copied ? successMessage : "Не удалось скопировать");
+		showToast(copied ? successMessage : t("Не удалось скопировать"));
 	};
 
 	const openCreateRule = () => {
@@ -270,7 +271,7 @@ export function BonusToolsPage({
 		setRuleFormError("");
 
 		if (!ruleDraft.site.trim()) {
-			setRuleFormError("Укажите название проекта");
+			setRuleFormError(t("Укажите название проекта"));
 			return;
 		}
 
@@ -305,7 +306,9 @@ export function BonusToolsPage({
 		setRuleDraft(toRuleDraft());
 		setQuery("");
 		showToast(
-			editingRule ? "Правило бонуса сохранено" : "Правило бонуса добавлено",
+			editingRule
+				? t("Правило бонуса сохранено")
+				: t("Правило бонуса добавлено"),
 		);
 	};
 
@@ -317,15 +320,18 @@ export function BonusToolsPage({
 				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div>
 						<div className="text-xs font-semibold uppercase text-muted">
-							Быстрый поиск правил
+							{t("Быстрый поиск правил")}
 						</div>
 						<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-							Инструменты бонусов
+							{t("Инструменты бонусов")}
 						</h1>
 						<div className="mt-1 text-sm text-muted">
 							{data
-								? `Проекты: ${data.rules.length} · Таблицы валют: ${data.currencyTables.length}`
-								: "Правила бонусов и таблицы валют"}
+								? t("Проекты: {length} · Таблицы валют: {length2}", {
+										length: data.rules.length,
+										length2: data.currencyTables.length,
+									})
+								: t("Правила бонусов и таблицы валют")}
 						</div>
 					</div>
 
@@ -338,7 +344,7 @@ export function BonusToolsPage({
 							className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
 						>
 							<Plus size={16} />
-							Добавить правило
+							{t("Добавить правило")}
 						</button>
 
 						<button
@@ -353,7 +359,7 @@ export function BonusToolsPage({
 							) : (
 								<RefreshCw size={16} />
 							)}
-							Обновить
+							{t("Обновить")}
 						</button>
 
 						<button
@@ -364,7 +370,7 @@ export function BonusToolsPage({
 							className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border bg-surface font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 						>
 							<Upload size={16} />
-							Источник
+							{t("Источник")}
 						</button>
 						{headerAction}
 					</div>
@@ -374,15 +380,16 @@ export function BonusToolsPage({
 					<div className="rounded-xl border border-border bg-surface p-4">
 						<div className="mb-3 flex items-center gap-2 text-sm font-semibold">
 							<FileSpreadsheet size={16} />
-							Google-таблица
+							{t("Google-таблица")}
 						</div>
 
 						{data && (
 							<div className="mb-3 rounded-md border border-border bg-background px-3 py-2 text-xs text-muted">
-								Сохранено локально: {new Date(data.loadedAt).toLocaleString()}.
-								Используйте «Обновить», когда таблица изменится. Локальные
-								правки могут быть заменены следующим обновлением из
-								Google-таблицы.
+								{t("Сохранено локально:")}{" "}
+								{new Date(data.loadedAt).toLocaleString(localeTag())}
+								{t(
+									". Используйте «Обновить», когда таблица изменится. Локальные правки могут быть заменены следующим обновлением из Google-таблицы.",
+								)}
 							</div>
 						)}
 
@@ -404,7 +411,7 @@ export function BonusToolsPage({
 								) : (
 									<FileSpreadsheet size={16} />
 								)}
-								Обновить
+								{t("Обновить")}
 							</button>
 						</div>
 
@@ -434,12 +441,12 @@ export function BonusToolsPage({
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
 							className="ui-input w-full border border-border bg-surface pl-10 pr-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-							placeholder="Поиск проекта, вейджера или примечания…"
+							placeholder={t("Поиск проекта, вейджера или примечания…")}
 						/>
 					</div>
 
 					<select
-						aria-label="Проект"
+						aria-label={t("Проект")}
 						value={selectedRule?.id ?? ""}
 						onChange={(event) => {
 							const nextRule = data?.rules.find(
@@ -465,7 +472,7 @@ export function BonusToolsPage({
 					</select>
 
 					<select
-						aria-label="Валюта"
+						aria-label={t("Валюта")}
 						value={selectedCurrency}
 						onChange={(event) => setSelectedCurrency(event.target.value)}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -478,7 +485,7 @@ export function BonusToolsPage({
 					</select>
 
 					<select
-						aria-label="Таблица валют"
+						aria-label={t("Таблица валют")}
 						value={selectedTableName || activeTable?.name || ""}
 						onChange={(event) => setSelectedTableName(event.target.value)}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -496,7 +503,7 @@ export function BonusToolsPage({
 						<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
 							<div className="min-w-0 [overflow-wrap:anywhere]">
 								<div className="font-semibold">
-									{projectName(selectedRule) || "Проект не выбран"}
+									{projectName(selectedRule) || t("Проект не выбран")}
 								</div>
 								<div className="mt-1 text-xs text-muted">
 									{selectedRule?.group ?? "-"} - {activeTable?.name ?? "-"}
@@ -512,19 +519,19 @@ export function BonusToolsPage({
 										className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 									>
 										<Pencil size={15} />
-										Изменить
+										{t("Изменить")}
 									</button>
 								)}
 								{quickBind && (
 									<button
 										type="button"
 										onClick={() =>
-											void copyText(quickBind, "Правила бонуса скопированы")
+											void copyText(quickBind, t("Правила бонуса скопированы"))
 										}
 										className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
 									>
 										<Copy size={15} />
-										Копировать правила
+										{t("Копировать правила")}
 									</button>
 								)}
 							</div>
@@ -560,12 +567,15 @@ export function BonusToolsPage({
 											<button
 												type="button"
 												onClick={() =>
-													void copyText(value, `Скопировано: ${column.label}`)
+													void copyText(
+														value,
+														t("Скопировано: {label}", { label: column.label }),
+													)
 												}
 												className="ui-button ui-button--secondary ui-button--small mt-3 inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 											>
 												<Copy size={13} />
-												Копировать
+												{t("Копировать")}
 											</button>
 										)}
 									</div>
@@ -577,12 +587,12 @@ export function BonusToolsPage({
 					<section className="min-w-0 rounded-xl border border-border bg-surface">
 						<div className="flex items-center gap-2 border-b border-border px-4 py-3 font-semibold">
 							<Table2 size={16} />
-							Валюта
+							{t("Валюта")}
 						</div>
 
 						<div className="space-y-3 p-4">
 							<select
-								aria-label="Базовая сумма"
+								aria-label={t("Базовая сумма")}
 								value={selectedBaseAmount}
 								onChange={(event) => setSelectedBaseAmount(event.target.value)}
 								className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -596,7 +606,7 @@ export function BonusToolsPage({
 
 							<div className="rounded-lg bg-background p-3">
 								<div className="text-xs font-semibold uppercase text-muted">
-									Выбрано
+									{t("Выбрано")}
 								</div>
 								<div className="mt-2 text-2xl font-semibold">
 									{selectedAmount || "-"}
@@ -607,13 +617,13 @@ export function BonusToolsPage({
 										onClick={() =>
 											void copyText(
 												selectedAmount,
-												"Значение валюты скопировано",
+												t("Значение валюты скопировано"),
 											)
 										}
 										className="ui-button ui-button--secondary ui-button--small mt-3 inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 									>
 										<Copy size={13} />
-										Копировать
+										{t("Копировать")}
 									</button>
 								)}
 							</div>
@@ -665,14 +675,14 @@ export function BonusToolsPage({
 
 				<section className="rounded-xl border border-border bg-surface">
 					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-						<div className="font-semibold">Правила бонусов</div>
+						<div className="font-semibold">{t("Правила бонусов")}</div>
 						<div className="text-sm text-muted">
-							Строк: {filteredRules.length}
+							{t("Строк:")} {filteredRules.length}
 						</div>
 					</div>
 
 					<section
-						aria-label="Таблица правил бонусов"
+						aria-label={t("Таблица правил бонусов")}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable so keyboard users can scroll the wide table (axe scrollable-region-focusable).
 						tabIndex={0}
 						className="supportos-scroll overflow-x-auto"
@@ -680,14 +690,14 @@ export function BonusToolsPage({
 						<table className="min-w-[72rem] text-left text-sm">
 							<thead className="bg-surface-elevated text-xs uppercase tracking-wide text-muted">
 								<tr>
-									<th className="px-3 py-2 font-semibold">Проект</th>
-									<th className="px-3 py-2 font-semibold">Группа</th>
+									<th className="px-3 py-2 font-semibold">{t("Проект")}</th>
+									<th className="px-3 py-2 font-semibold">{t("Группа")}</th>
 									{RULE_COLUMNS.map((column) => (
 										<th key={column.key} className="px-3 py-2 font-semibold">
 											{column.label}
 										</th>
 									))}
-									<th className="px-3 py-2 font-semibold">Действия</th>
+									<th className="px-3 py-2 font-semibold">{t("Действия")}</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-border">
@@ -752,20 +762,22 @@ export function BonusToolsPage({
 														className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 													>
 														<Pencil size={13} />
-														Изменить
+														{t("Изменить")}
 													</button>
 													<button
 														type="button"
 														onClick={() =>
 															void copyText(
 																bind,
-																`Правила проекта ${rule.site} скопированы`,
+																t("Правила проекта {site} скопированы", {
+																	site: rule.site,
+																}),
 															)
 														}
 														className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 													>
 														<Copy size={13} />
-														Копировать
+														{t("Копировать")}
 													</button>
 												</div>
 											</td>
@@ -803,19 +815,20 @@ export function BonusToolsPage({
 									className="text-base font-semibold"
 								>
 									{editingRuleId
-										? "Изменить правило бонуса"
-										: "Добавить правило бонуса"}
+										? t("Изменить правило бонуса")
+										: t("Добавить правило бонуса")}
 								</h2>
 								<p className="mt-1 text-xs text-muted">
-									Сохранено локально и доступно для поиска, копирования и
-									сопоставления валют.
+									{t(
+										"Сохранено локально и доступно для поиска, копирования и сопоставления валют.",
+									)}
 								</p>
 							</div>
 							<button
 								type="button"
 								onClick={() => setRuleEditorOpen(false)}
 								className="ui-button ui-button--secondary ui-button--icon inline-flex shrink-0 items-center justify-center border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
-								aria-label="Закрыть редактор"
+								aria-label={t("Закрыть редактор")}
 							>
 								<X size={16} />
 							</button>
@@ -874,14 +887,14 @@ export function BonusToolsPage({
 								onClick={() => setRuleEditorOpen(false)}
 								className="ui-button ui-button--secondary inline-flex items-center border border-border font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 							>
-								Отмена
+								{t("Отмена")}
 							</button>
 							<button
 								type="submit"
 								className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
 							>
 								{editingRuleId ? <Pencil size={16} /> : <Plus size={16} />}
-								{editingRuleId ? "Сохранить правило" : "Добавить правило"}
+								{editingRuleId ? t("Сохранить правило") : t("Добавить правило")}
 							</button>
 						</div>
 					</form>

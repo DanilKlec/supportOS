@@ -15,8 +15,8 @@ import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { AIFeedback } from "@/features/admin/AIFeedback";
 import { usePreference } from "@/features/productivity/preferences";
 import {
-	answerLanguageCodes,
 	AssistantSettingsPanel,
+	answerLanguageCodes,
 } from "@/features/spaces/AssistantSettingsPanel";
 import {
 	type AnswerSource,
@@ -30,6 +30,7 @@ import { getTeamGlossary } from "@/services/team-glossary.service";
 import { translatorService } from "@/services/translator.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { useViewState } from "@/shared/hooks/useViewState";
+import { t } from "@/shared/i18n";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { isKeyboardCode } from "@/shared/lib/keyboard";
@@ -39,11 +40,11 @@ import { useBonusStore } from "@/store/bonus.store";
 import { can } from "../../../shared/access.js";
 
 const modes = [
-	["answer", "Ответ"],
-	["translate", "Перевод"],
-	["rewrite", "Переписать"],
-	["check", "Проверить"],
-	["sources", "Источники"],
+	["answer", t("Ответ")],
+	["translate", t("Перевод")],
+	["rewrite", t("Переписать")],
+	["check", t("Проверить")],
+	["sources", t("Источники")],
 ];
 
 const checkGroups: Array<{
@@ -51,13 +52,13 @@ const checkGroups: Array<{
 	title: string;
 	className: string;
 }> = [
-	{ severity: "error", title: "Критично", className: "border-danger/40" },
+	{ severity: "error", title: t("Критично"), className: "border-danger/40" },
 	{
 		severity: "warning",
-		title: "Требует внимания",
+		title: t("Требует внимания"),
 		className: "border-warning/40",
 	},
-	{ severity: "ok", title: "Всё хорошо", className: "border-success/40" },
+	{ severity: "ok", title: t("Всё хорошо"), className: "border-success/40" },
 ];
 
 type AIStatus = {
@@ -66,8 +67,8 @@ type AIStatus = {
 };
 
 function getAIStatusLabel(status: AIStatus | undefined, unavailable: boolean) {
-	if (unavailable) return "AI недоступен";
-	if (!status?.configured) return "Локальный режим";
+	if (unavailable) return t("AI недоступен");
+	if (!status?.configured) return t("Локальный режим");
 	return status.provider === "openai" ? "AI · OpenAI" : "AI · Gemini";
 }
 
@@ -95,10 +96,10 @@ function getBindLocation(
 }
 
 const sourceTypeLabel: Record<AnswerSource["type"], string> = {
-	material: "Материал",
-	rule: "Правило",
-	project_instruction: "Инструкция проекта",
-	glossary: "Глоссарий",
+	material: t("Материал"),
+	rule: t("Правило"),
+	project_instruction: t("Инструкция проекта"),
+	glossary: t("Глоссарий"),
 };
 
 export function SupportComposer() {
@@ -295,7 +296,7 @@ export function SupportComposer() {
 			);
 			if (activeMode === "translate") {
 				if (!can(access, "translator.use"))
-					throw new Error("Нет доступа к переводчику");
+					throw new Error(t("Нет доступа к переводчику"));
 				const result = await translatorService.translate({
 					text: input,
 					fromLanguage,
@@ -359,7 +360,9 @@ export function SupportComposer() {
 			}
 		} catch (e) {
 			if (version !== requestVersion.current) return;
-			setError(e instanceof Error ? e.message : "Не удалось подготовить ответ");
+			setError(
+				e instanceof Error ? e.message : t("Не удалось подготовить ответ"),
+			);
 		} finally {
 			if (version === requestVersion.current) setBusy(false);
 		}
@@ -368,8 +371,8 @@ export function SupportComposer() {
 		if (!output.trim()) return;
 		showToast(
 			(await copyToClipboard(output))
-				? "Ответ скопирован"
-				: "Не удалось скопировать",
+				? t("Ответ скопирован")
+				: t("Не удалось скопировать"),
 		);
 	};
 	const copyFromShortcut = useEffectEvent(copyAnswer);
@@ -418,13 +421,13 @@ export function SupportComposer() {
 					void run();
 				}
 			}}
-			aria-label="Помощник ответа"
+			aria-label={t("Помощник ответа")}
 			className="composer-panel mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col sm:my-4 sm:rounded-2xl sm:border sm:border-border"
 		>
 			<header className="flex min-w-0 flex-col gap-2 p-3">
 				<div className="flex min-w-0 items-center gap-2">
 					<h1 className="min-w-0 flex-1 text-xl font-semibold sm:text-2xl">
-						Помощник ответа
+						{t("Помощник ответа")}
 					</h1>
 					{aiStatusLabel && (
 						<span
@@ -445,21 +448,23 @@ export function SupportComposer() {
 							aria-controls="composer-how-it-works"
 							onClick={() => setHowItWorksOpen((open) => !open)}
 						>
-							Как это работает
+							{t("Как это работает")}
 						</Button>
 						{howItWorksOpen && (
 							<div
 								id="composer-how-it-works"
 								role="dialog"
-								aria-label="Как работает Помощник"
+								aria-label={t("Как работает Помощник")}
 								className="absolute left-0 top-full z-40 mt-2 w-72 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg"
 							>
 								<ol className="list-decimal space-y-1 pl-5">
-									<li>Вставьте сообщение клиента.</li>
-									<li>Выберите проект.</li>
-									<li>Добавьте подходящие материалы.</li>
-									<li>Помощник применит подтверждённые правила и источники.</li>
-									<li>Проверьте результат перед отправкой.</li>
+									<li>{t("Вставьте сообщение клиента.")}</li>
+									<li>{t("Выберите проект.")}</li>
+									<li>{t("Добавьте подходящие материалы.")}</li>
+									<li>
+										{t("Помощник применит подтверждённые правила и источники.")}
+									</li>
+									<li>{t("Проверьте результат перед отправкой.")}</li>
 								</ol>
 							</div>
 						)}
@@ -480,11 +485,14 @@ export function SupportComposer() {
 							setLiveTranslate(false);
 						}}
 					>
-						Новый кейс
+						{t("Новый кейс")}
 					</Button>
 				</div>
 			</header>
-			<nav className="flex overflow-auto px-2" aria-label="Режим помощника">
+			<nav
+				className="flex overflow-auto px-2"
+				aria-label={t("Режим помощника")}
+			>
 				{modes.map(([id, label]) => (
 					<button
 						type="button"
@@ -507,7 +515,7 @@ export function SupportComposer() {
 					htmlFor={`${controlId}-project`}
 					className="composer-setting block text-sm"
 				>
-					Проект
+					{t("Проект")}
 					<Select
 						id={`${controlId}-project`}
 						className="max-w-full bg-background"
@@ -518,7 +526,7 @@ export function SupportComposer() {
 								.setActiveProject(e.target.value || undefined)
 						}
 					>
-						<option value="">Все проекты</option>
+						<option value="">{t("Все проекты")}</option>
 						{projects.map((p) => (
 							<option key={p.id} value={p.id}>
 								{p.name}
@@ -538,8 +546,8 @@ export function SupportComposer() {
 					showIntegrationSettings={can(access, "technical")}
 				/>
 				<p className="text-xs text-muted">
-					{project?.name ?? "Проект не выбран"} · выбранных материалов:{" "}
-					{selectedSources.length}
+					{project?.name ?? t("Проект не выбран")}{" "}
+					{t("· выбранных материалов:")} {selectedSources.length}
 				</p>
 				{activeMode === "sources" ? (
 					<div>
@@ -554,13 +562,14 @@ export function SupportComposer() {
 								className="w-full"
 								onClick={() => activeTab && addSource(activeTab)}
 							>
-								Использовать открытый материал
+								{t("Использовать открытый материал")}
 							</Button>
 						</div>
 						<div className="mt-3 rounded-lg border border-border p-3">
 							<div className="ui-actions justify-between">
 								<h3 className="min-w-0 flex-1 text-sm font-semibold">
-									Выбранные материалы ({selectedSources.length}/5)
+									{t("Выбранные материалы (")}
+									{selectedSources.length}/5)
 								</h3>
 								<Button
 									type="button"
@@ -569,7 +578,7 @@ export function SupportComposer() {
 									disabled={!selectedSources.length}
 									onClick={() => setSelectedSourceIds([])}
 								>
-									Очистить
+									{t("Очистить")}
 								</Button>
 							</div>
 							{selectedSources.length ? (
@@ -586,22 +595,27 @@ export function SupportComposer() {
 												type="button"
 												size="small"
 												variant="ghost"
-												aria-label={`Убрать ${getBindTitle(bind, bindLanguage)}`}
+												aria-label={t("Убрать {getBindTitle}", {
+													getBindTitle: getBindTitle(bind, bindLanguage),
+												})}
 												onClick={() => removeSource(bind.id)}
 											>
-												Убрать
+												{t("Убрать")}
 											</Button>
 										</li>
 									))}
 								</ul>
 							) : (
 								<p className="mt-2 text-sm text-muted">
-									Добавьте до пяти материалов. Открытый материал и рекомендации
-									не используются автоматически.
+									{t(
+										"Добавьте до пяти материалов. Открытый материал и рекомендации не используются автоматически.",
+									)}
 								</p>
 							)}
 						</div>
-						<h3 className="mt-4 text-sm font-semibold">Подходящие материалы</h3>
+						<h3 className="mt-4 text-sm font-semibold">
+							{t("Подходящие материалы")}
+						</h3>
 						{suggestions.length ? (
 							suggestions.map((b) => (
 								<div
@@ -613,26 +627,29 @@ export function SupportComposer() {
 											{getBindTitle(b, bindLanguage)}
 										</p>
 										<p className="break-words text-xs text-muted">
-											{getBindLocation(b, categories, folders) || "Без папки"}
+											{getBindLocation(b, categories, folders) ||
+												t("Без папки")}
 										</p>
 									</div>
 									<Button
 										type="button"
 										size="small"
-										aria-label={`Использовать ${getBindTitle(b, bindLanguage)}`}
+										aria-label={t("Использовать {getBindTitle}", {
+											getBindTitle: getBindTitle(b, bindLanguage),
+										})}
 										disabled={
 											selectedSourceIds.includes(b.id) ||
 											selectedSourceIds.length >= 5
 										}
 										onClick={() => addSource(b.id)}
 									>
-										Использовать
+										{t("Использовать")}
 									</Button>
 								</div>
 							))
 						) : (
 							<p className="py-3 text-sm text-muted">
-								Введите вопрос клиента для поиска источников.
+								{t("Введите вопрос клиента для поиска источников.")}
 							</p>
 						)}
 					</div>
@@ -642,7 +659,9 @@ export function SupportComposer() {
 							htmlFor={`${controlId}-input`}
 							className="composer-setting block text-sm"
 						>
-							{activeMode === "answer" ? "Сообщение клиента" : "Исходный текст"}
+							{activeMode === "answer"
+								? t("Сообщение клиента")
+								: t("Исходный текст")}
 							<Textarea
 								id={`${controlId}-input`}
 								className="mt-2 w-full min-h-32 bg-background"
@@ -656,10 +675,10 @@ export function SupportComposer() {
 									htmlFor={`${controlId}-source-language`}
 									className="flex min-w-0 items-center justify-between gap-2 text-sm"
 								>
-									Исходный язык
+									{t("Исходный язык")}
 									<Input
 										id={`${controlId}-source-language`}
-										aria-label="Исходный язык"
+										aria-label={t("Исходный язык")}
 										className="w-24 shrink-0 bg-background"
 										value={fromLanguage}
 										onChange={(e) => setFromLanguage(e.target.value)}
@@ -678,7 +697,7 @@ export function SupportComposer() {
 										checked={liveTranslate}
 										onChange={(e) => setLiveTranslate(e.target.checked)}
 									/>
-									Автоперевод
+									{t("Автоперевод")}
 								</label>
 								<div className="ui-actions">
 									<Button
@@ -694,7 +713,7 @@ export function SupportComposer() {
 											);
 										}}
 									>
-										Поменять местами
+										{t("Поменять местами")}
 									</Button>
 								</div>
 							</div>
@@ -715,7 +734,7 @@ export function SupportComposer() {
 									htmlFor={controlId + "-output"}
 									className="font-semibold"
 								>
-									Готовый ответ
+									{t("Готовый ответ")}
 								</label>
 								<Button
 									type="button"
@@ -723,10 +742,10 @@ export function SupportComposer() {
 									size="small"
 									disabled={!output.trim()}
 									onClick={() => void copyAnswer()}
-									title="Копировать (Alt+Shift+C)"
+									title={t("Копировать (Alt+Shift+C)")}
 									aria-keyshortcuts="Alt+Shift+C"
 								>
-									<Copy size={15} aria-hidden="true" /> Копировать
+									<Copy size={15} aria-hidden="true" /> {t("Копировать")}
 								</Button>
 							</div>
 							<div className="p-3">
@@ -741,9 +760,11 @@ export function SupportComposer() {
 						{answerSources.length > 0 && (
 							<section
 								className="rounded-lg border border-border p-3"
-								aria-label="Источники ответа"
+								aria-label={t("Источники ответа")}
 							>
-								<h3 className="text-sm font-semibold">Источники ответа</h3>
+								<h3 className="text-sm font-semibold">
+									{t("Источники ответа")}
+								</h3>
 								<ul className="mt-2 space-y-2 text-sm">
 									{answerSources.map((source) => (
 										<li key={`${source.type}:${source.id}`}>
@@ -752,7 +773,9 @@ export function SupportComposer() {
 												{sourceTypeLabel[source.type]}
 												{source.project ? ` · ${source.project}` : ""}
 												{source.version
-													? ` · Версия публикации: ${source.version}`
+													? t(" · Версия публикации: {version}", {
+															version: source.version,
+														})
 													: ""}
 												{source.ref ? ` · ${source.ref}` : ""}
 											</p>
@@ -763,7 +786,10 @@ export function SupportComposer() {
 						)}
 
 						{checked && (
-							<section className="space-y-3" aria-label="Результат проверки">
+							<section
+								className="space-y-3"
+								aria-label={t("Результат проверки")}
+							>
 								{checkGroups.map((group) => {
 									const grouped = issues.filter(
 										(issue) => issue.severity === group.severity,
@@ -825,14 +851,14 @@ export function SupportComposer() {
 						className="w-full"
 					>
 						{busy
-							? "Подготовка…"
+							? t("Подготовка…")
 							: activeMode === "check"
-								? "Проверить ответ"
+								? t("Проверить ответ")
 								: activeMode === "translate"
-									? "Перевести"
+									? t("Перевести")
 									: activeMode === "rewrite"
-										? "Переписать"
-										: "Подготовить ответ"}
+										? t("Переписать")
+										: t("Подготовить ответ")}
 					</Button>
 				</div>
 			)}

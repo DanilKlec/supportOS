@@ -1,5 +1,6 @@
 import { Copy, Loader2, RefreshCw, Upload } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { pluralRu } from "@/shared/lib/plural";
 import { BONUS_LANGUAGES } from "./bonus-presentation";
 
@@ -39,15 +40,15 @@ export function DepositBonusesHeader({
 		<div className="flex flex-wrap items-start justify-between gap-4">
 			<div>
 				<div className="text-xs font-semibold uppercase text-muted">
-					База бонусов
+					{t("База бонусов")}
 				</div>
 				<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-					Приветственные бонусы
+					{t("Приветственные бонусы")}
 				</h1>
 				<p className="mt-1 text-sm text-muted">
 					{pluralRu(projectCount, "проект", "проекта", "проектов")} /{" "}
-					{pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")} готовы к
-					копированию.
+					{pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")}{" "}
+					{t("готовы к копированию.")}
 				</p>
 			</div>
 
@@ -70,7 +71,7 @@ export function DepositBonusesHeader({
 				</div>
 
 				<select
-					aria-label="Валюта бонусов"
+					aria-label={t("Валюта бонусов")}
 					value={selectedCurrency}
 					onChange={(event) => onSelectCurrency(event.target.value)}
 					className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
@@ -93,7 +94,7 @@ export function DepositBonusesHeader({
 					) : (
 						<RefreshCw size={16} />
 					)}
-					Курсы валют
+					{t("Курсы валют")}
 				</button>
 
 				<button
@@ -104,7 +105,7 @@ export function DepositBonusesHeader({
 					className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border bg-surface font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
 				>
 					<Upload size={16} />
-					Импорт
+					{t("Импорт")}
 				</button>
 
 				{onCopyPackage && (
@@ -114,7 +115,7 @@ export function DepositBonusesHeader({
 						className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
 					>
 						<Copy size={16} />
-						Скопировать пакет
+						{t("Скопировать пакет")}
 					</button>
 				)}
 				{headerAction}

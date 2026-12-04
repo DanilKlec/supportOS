@@ -5,6 +5,7 @@ import {
 	useEffect,
 	useState,
 } from "react";
+import { t } from "@/shared/i18n";
 
 const ChatClock = createContext(0);
 const millisecondsPerSecond = 1000;
@@ -45,13 +46,15 @@ export function chatElapsedTime(timestamp: number, now: number) {
 	const since =
 		timestamp > 1e12 ? timestamp : timestamp * millisecondsPerSecond;
 	const total = Math.max(0, Math.floor((now - since) / millisecondsPerSecond));
-	if (total < 60) return `${total} с`;
+	if (total < 60) return t("{total} с", { total });
 	const seconds = String(total % 60).padStart(2, "0");
 	const minutes = Math.floor(total / 60);
-	if (minutes < 60) return `${minutes} мин ${seconds} с`;
+	if (minutes < 60) return t("{minutes} мин {seconds} с", { minutes, seconds });
 	const hours = Math.floor(minutes / 60);
 	const elapsed = `${hours % 24}:${String(minutes % 60).padStart(2, "0")}:${seconds}`;
-	return hours < 24 ? elapsed : `${Math.floor(hours / 24)} д ${elapsed}`;
+	return hours < 24
+		? elapsed
+		: t("{floor} д {elapsed}", { floor: Math.floor(hours / 24), elapsed });
 }
 
 export function WaitingTime({
@@ -73,15 +76,17 @@ export function WaitingTime({
 			className={`${className} tabular-nums${overdue ? " chat-reply-overdue" : ""}`}
 			title={
 				firstReply
-					? `Первый ответ за ${firstReplyTargetSeconds} с`
-					: "Время ожидания ответа"
+					? t("Первый ответ за {firstReplyTargetSeconds} с", {
+							firstReplyTargetSeconds,
+						})
+					: t("Время ожидания ответа")
 			}
 		>
-			Ждёт {chatElapsedTime(timestamp, now)}
+			{t("Ждёт")} {chatElapsedTime(timestamp, now)}
 			{firstReply && (
 				<span className="chat-reply-target">
 					{" "}
-					/ {firstReplyTargetSeconds} с
+					/ {firstReplyTargetSeconds} {t("с")}
 				</span>
 			)}
 		</span>

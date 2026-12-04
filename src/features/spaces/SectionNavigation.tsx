@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { t } from "@/shared/i18n";
 
 export type SectionItem = { label: string; to: string; hash?: string };
 const key = (item: SectionItem) => `${item.to}#${item.hash ?? ""}`;
@@ -39,7 +40,7 @@ export function SectionNavigation({
 				))}
 				{secondary.length > 0 && (
 					<select
-						aria-label={`Ещё: ${label}`}
+						aria-label={t("Ещё: {label}", { label })}
 						className="ui-input section-select"
 						value={
 							secondary.some((item) => key(item) === selected) ? selected : ""
@@ -47,7 +48,7 @@ export function SectionNavigation({
 						onChange={(event) => go(event.target.value)}
 					>
 						<option value="" disabled>
-							Ещё…
+							{t("Ещё…")}
 						</option>
 						{secondary.map((item) => (
 							<option key={key(item)} value={key(item)}>
@@ -59,13 +60,13 @@ export function SectionNavigation({
 			</div>
 			<select
 				className="ui-input section-select section-navigation-mobile"
-				aria-label={`Страница: ${label}`}
+				aria-label={t("Страница: {label}", { label })}
 				value={selected}
 				onChange={(event) => go(event.target.value)}
 			>
 				{!active && (
 					<option value="" disabled>
-						Выберите страницу
+						{t("Выберите страницу")}
 					</option>
 				)}
 				{items.map((item) => (

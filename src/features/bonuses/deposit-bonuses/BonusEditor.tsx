@@ -2,6 +2,7 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { BonusProject } from "@/entities/bonus";
 import type { BonusCurrencyContext } from "@/services/bonus-currency-registry.service";
+import { t } from "@/shared/i18n";
 import {
 	type BonusDraft,
 	type CurrencyGroupOption,
@@ -54,11 +55,11 @@ export function BonusEditor({
 				<div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
 					<div className="min-w-0 flex-1">
 						<div className="mb-2 text-xs font-semibold uppercase text-muted">
-							Выбранный проект
+							{t("Выбранный проект")}
 						</div>
 						<div className="ui-actions items-center flex max-w-xl gap-2">
 							<input
-								aria-label="Название проекта"
+								aria-label={t("Название проекта")}
 								value={renameValue}
 								onChange={(event) => setRenameValue(event.target.value)}
 								className="ui-input min-w-0 flex-1 border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
@@ -70,7 +71,7 @@ export function BonusEditor({
 								className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 							>
 								<Pencil size={15} />
-								Применить
+								{t("Применить")}
 							</button>
 						</div>
 						<div className="mt-3 grid min-w-0 max-w-xl grid-cols-1 gap-1">
@@ -78,7 +79,7 @@ export function BonusEditor({
 								htmlFor="active-project-currency-group"
 								className="text-xs font-medium text-muted"
 							>
-								Группа валют
+								{t("Группа валют")}
 							</label>
 							<select
 								id="active-project-currency-group"
@@ -88,7 +89,7 @@ export function BonusEditor({
 								}
 								className="ui-input border border-border bg-background text-muted outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
 							>
-								<option value="">Определять по названию проекта</option>
+								<option value="">{t("Определять по названию проекта")}</option>
 								{currencyGroupOptions.map((group) => (
 									<option key={group.name} value={group.name}>
 										{formatCurrencyGroupLabel(group.name, group.currencies)}
@@ -97,8 +98,16 @@ export function BonusEditor({
 							</select>
 							<div className="text-xs text-muted [overflow-wrap:anywhere]">
 								{activeCurrencyContext
-									? `${activeCurrencyContext.source === "manual" ? "Вручную" : "Автоматически"} использует таблицу ${activeCurrencyContext.table.name}.`
-									: "Таблица валют не найдена. Выберите группу вручную или настройте общую базу."}
+									? t("{value} использует таблицу {name}.", {
+											value:
+												activeCurrencyContext.source === "manual"
+													? t("Вручную")
+													: t("Автоматически"),
+											name: activeCurrencyContext.table.name,
+										})
+									: t(
+											"Таблица валют не найдена. Выберите группу вручную или настройте общую базу.",
+										)}
 							</div>
 						</div>
 					</div>
@@ -109,8 +118,8 @@ export function BonusEditor({
 							disabled={!canEdit}
 							onClick={() => setDeleteProjectId(activeProject.id)}
 							className="ui-button ui-button--danger-quiet ui-button--icon inline-flex items-center justify-center border border-border text-muted hover:bg-surface-elevated hover:text-red-400"
-							title="Удалить проект"
-							aria-label="Удалить проект"
+							title={t("Удалить проект")}
+							aria-label={t("Удалить проект")}
 						>
 							<Trash2 size={16} />
 						</button>
@@ -123,7 +132,7 @@ export function BonusEditor({
 					<fieldset disabled={!canEdit} className="min-w-0">
 						<div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_8rem_7rem]">
 							<input
-								aria-label="Название бонуса"
+								aria-label={t("Название бонуса")}
 								value={bonusDraft.name}
 								onChange={(event) =>
 									setBonusDraft((current) => ({
@@ -132,10 +141,10 @@ export function BonusEditor({
 									}))
 								}
 								className="ui-input border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-								placeholder="Название бонуса"
+								placeholder={t("Название бонуса")}
 							/>
 							<input
-								aria-label="Минимальный депозит"
+								aria-label={t("Минимальный депозит")}
 								value={bonusDraft.minDepositAmount}
 								onChange={(event) =>
 									setBonusDraft((current) => ({
@@ -144,10 +153,10 @@ export function BonusEditor({
 									}))
 								}
 								className="ui-input border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-								placeholder="Мин. депозит"
+								placeholder={t("Мин. депозит")}
 							/>
 							<input
-								aria-label="Валюта депозита"
+								aria-label={t("Валюта депозита")}
 								value={bonusDraft.minDepositCurrency}
 								list="deposit-bonus-currencies"
 								onChange={(event) =>
@@ -181,7 +190,7 @@ export function BonusEditor({
 									className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 								>
 									<X size={15} />
-									Отмена
+									{t("Отмена")}
 								</button>
 							)}
 							<button
@@ -189,7 +198,9 @@ export function BonusEditor({
 								className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
 							>
 								<Plus size={16} />
-								{editingBonusId ? "Применить изменения" : "Добавить бонус"}
+								{editingBonusId
+									? t("Применить изменения")
+									: t("Добавить бонус")}
 							</button>
 						</div>
 					</fieldset>

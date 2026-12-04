@@ -1,6 +1,7 @@
+import { localeTag } from "@/shared/i18n";
 export function dateLabel(timestamp?: number) {
 	if (!timestamp) return "";
-	return new Date(timestampMs(timestamp)).toLocaleTimeString("ru-RU", {
+	return new Date(timestampMs(timestamp)).toLocaleTimeString(localeTag(), {
 		hour: "2-digit",
 		minute: "2-digit",
 	});

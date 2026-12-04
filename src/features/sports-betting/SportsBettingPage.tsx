@@ -18,6 +18,7 @@ import {
 	sportsBettingService,
 } from "@/services/sports-betting.service";
 import { useToast } from "@/shared/hooks/useToast";
+import { localeTag, t } from "@/shared/i18n";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 
 type Movement = "new" | "up" | "down" | "flat";
@@ -29,48 +30,54 @@ const DEFAULT_SOURCE_ID = "football-world-cup";
 const SPORT_SOURCE_OPTIONS = [
 	{
 		id: DEFAULT_SOURCE_ID,
-		label: "Футбол / FIFA World Cup",
+		label: t("Футбол / FIFA World Cup"),
 		sports: "soccer_fifa_world_cup",
 	},
 	{
 		id: "football-club-world-cup",
-		label: "Футбол / Club World Cup",
+		label: t("Футбол / Club World Cup"),
 		sports: "soccer_fifa_club_world_cup",
 	},
 	{
 		id: "football-champions-league",
-		label: "Футбол / Champions League",
+		label: t("Футбол / Champions League"),
 		sports: "soccer_uefa_champs_league",
 	},
 	{
 		id: "football-epl",
-		label: "Футбол / English Premier League",
+		label: t("Футбол / English Premier League"),
 		sports: "soccer_epl",
 	},
 	{
 		id: "football-spain",
-		label: "Футбол / Spain La Liga",
+		label: t("Футбол / Spain La Liga"),
 		sports: "soccer_spain_la_liga",
 	},
 	{
 		id: "mixed-upcoming",
-		label: "Смешанные / Предстоящие",
+		label: t("Смешанные / Предстоящие"),
 		sports: "upcoming",
 	},
 ];
 
 const QUICK_SNIPPETS = [
 	{
-		title: "Коэффициенты изменились",
-		text: "Коэффициенты могут измениться до подтверждения ставки. Для расчёта используется цена принятого купона.",
+		title: t("Коэффициенты изменились"),
+		text: t(
+			"Коэффициенты могут измениться до подтверждения ставки. Для расчёта используется цена принятого купона.",
+		),
 	},
 	{
-		title: "Условия промоакции",
-		text: "Перед ставкой проверьте минимальный коэффициент, доступные рынки, размер ставки, срок действия и местные ограничения.",
+		title: t("Условия промоакции"),
+		text: t(
+			"Перед ставкой проверьте минимальный коэффициент, доступные рынки, размер ставки, срок действия и местные ограничения.",
+		),
 	},
 	{
-		title: "Ответственная игра",
-		text: "Спортивные ставки предназначены только для взрослых. Устанавливайте лимиты, не отыгрывайтесь и используйте самоисключение, если ситуация выходит из-под контроля.",
+		title: t("Ответственная игра"),
+		text: t(
+			"Спортивные ставки предназначены только для взрослых. Устанавливайте лимиты, не отыгрывайтесь и используйте самоисключение, если ситуация выходит из-под контроля.",
+		),
 	},
 ];
 
@@ -93,7 +100,7 @@ function formatDateTime(value?: string) {
 
 	if (Number.isNaN(date.getTime())) return value;
 
-	return new Intl.DateTimeFormat("ru-RU", {
+	return new Intl.DateTimeFormat(localeTag(), {
 		month: "short",
 		day: "2-digit",
 		hour: "2-digit",
@@ -108,7 +115,7 @@ function formatTime(value?: string) {
 
 	if (Number.isNaN(date.getTime())) return value;
 
-	return new Intl.DateTimeFormat("ru-RU", {
+	return new Intl.DateTimeFormat(localeTag(), {
 		hour: "2-digit",
 		minute: "2-digit",
 		second: "2-digit",
@@ -126,10 +133,10 @@ function formatDurationMs(value: number) {
 	const minutes = Math.max(1, Math.round(value / 60_000));
 
 	if (minutes >= 60 && minutes % 60 === 0) {
-		return `${minutes / 60} ч`;
+		return t("{value} ч", { value: minutes / 60 });
 	}
 
-	return `${minutes} мин`;
+	return t("{minutes} мин", { minutes });
 }
 
 function formatOutcomeLabel(outcome: SportsBettingOutcome) {
@@ -143,9 +150,9 @@ function formatOutcomeLabel(outcome: SportsBettingOutcome) {
 function getStatusLabel(status: SportsBettingEvent["status"]) {
 	return (
 		{
-			Live: "В эфире",
-			Upcoming: "Предстоит",
-			Settling: "Расчёт",
+			Live: t("В эфире"),
+			Upcoming: t("Предстоит"),
+			Settling: t("Расчёт"),
 		}[status] ?? status
 	);
 }
@@ -166,11 +173,11 @@ function getMovementClass(movement?: Movement) {
 }
 
 function getMovementLabel(movement?: Movement) {
-	if (movement === "up") return "Рост";
-	if (movement === "down") return "Снижение";
-	if (movement === "new") return "Новый";
+	if (movement === "up") return t("Рост");
+	if (movement === "down") return t("Снижение");
+	if (movement === "new") return t("Новый");
 
-	return "Без изменений";
+	return t("Без изменений");
 }
 
 function buildEventSearchText(event: SportsBettingEvent) {
@@ -207,10 +214,14 @@ function buildEventSummary(event: SportsBettingEvent) {
 
 	return [
 		`${event.sportTitle} | ${event.matchup}`,
-		`Начало: ${formatDateTime(event.commenceTime)}`,
-		`Статус: ${getStatusLabel(event.status)}`,
-		`Букмекеры: ${event.bookmakerCount}`,
-		"Лучшие коэффициенты:",
+		t("Начало: {formatDateTime}", {
+			formatDateTime: formatDateTime(event.commenceTime),
+		}),
+		t("Статус: {getStatusLabel}", {
+			getStatusLabel: getStatusLabel(event.status),
+		}),
+		t("Букмекеры: {bookmakerCount}", { bookmakerCount: event.bookmakerCount }),
+		t("Лучшие коэффициенты:"),
 		odds || "-",
 	].join("\n");
 }
@@ -272,16 +283,18 @@ export function SportsBettingPage() {
 
 				applyFeed(nextFeed);
 				if (showSuccess) {
-					showToast("Данные спортивных ставок обновлены");
+					showToast(t("Данные спортивных ставок обновлены"));
 				}
 			} catch (loadError) {
 				// A dropped connection surfaces as the browser's English "Failed to fetch".
 				setError(
 					loadError instanceof TypeError
-						? "Нет соединения с сервером. Проверьте интернет и нажмите «Обновить»."
+						? t(
+								"Нет соединения с сервером. Проверьте интернет и нажмите «Обновить».",
+							)
 						: loadError instanceof Error
 							? loadError.message
-							: "Не удалось загрузить данные спортивных ставок",
+							: t("Не удалось загрузить данные спортивных ставок"),
 				);
 			} finally {
 				setLoading(false);
@@ -318,7 +331,7 @@ export function SportsBettingPage() {
 	);
 	const marketOptions = useMemo(
 		() => [
-			[ALL_FILTER, "Все рынки"] as const,
+			[ALL_FILTER, t("Все рынки")] as const,
 			...Array.from(
 				new Map(
 					(feed?.events ?? []).flatMap((event) =>
@@ -367,7 +380,7 @@ export function SportsBettingPage() {
 	const copyText = async (value: string, successMessage: string) => {
 		const copied = await copyToClipboard(value);
 
-		showToast(copied ? successMessage : "Не удалось скопировать");
+		showToast(copied ? successMessage : t("Не удалось скопировать"));
 	};
 
 	const selectSource = (nextSourceId: string) => {
@@ -388,20 +401,21 @@ export function SportsBettingPage() {
 					<div>
 						<div className="mb-2 inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold uppercase text-muted">
 							<Trophy size={14} />
-							Сначала футбол
+							{t("Сначала футбол")}
 						</div>
 						<h1 className="text-xl font-semibold sm:text-2xl">
-							Спортивные ставки
+							{t("Спортивные ставки")}
 						</h1>
 						<p className="mt-1 max-w-3xl text-sm text-muted">
-							Коэффициенты в реальном времени для футбольных турниров, крупных
-							лиг, букмекеров и быстрого копирования для поддержки.
+							{t(
+								"Коэффициенты в реальном времени для футбольных турниров, крупных лиг, букмекеров и быстрого копирования для поддержки.",
+							)}
 						</p>
 					</div>
 
 					<div className="ui-actions items-center flex flex-wrap  gap-2">
 						<div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
-							Автообновление каждые {formatDurationMs(pollMs)}
+							{t("Автообновление каждые")} {formatDurationMs(pollMs)}
 						</div>
 						<button
 							type="button"
@@ -413,7 +427,7 @@ export function SportsBettingPage() {
 								size={16}
 								className={refreshing ? "animate-spin" : undefined}
 							/>
-							Обновить
+							{t("Обновить")}
 						</button>
 					</div>
 				</div>
@@ -444,12 +458,15 @@ export function SportsBettingPage() {
 						<div className="flex items-start gap-3">
 							<AlertTriangle size={18} className="mt-0.5 shrink-0" />
 							<div>
-								<div className="font-semibold">Источник данных недоступен</div>
+								<div className="font-semibold">
+									{t("Источник данных недоступен")}
+								</div>
 								<div className="mt-1">{error}</div>
 								{error.includes("SPORTS_BETTING_API_KEY") && (
 									<div className="mt-2 text-red-100/80">
-										Добавьте `SPORTS_BETTING_API_KEY` или `THE_ODDS_API_KEY` в
-										переменные окружения сервера.
+										{t(
+											"Добавьте `SPORTS_BETTING_API_KEY` или `THE_ODDS_API_KEY` в переменные окружения сервера.",
+										)}
 									</div>
 								)}
 							</div>
@@ -463,11 +480,13 @@ export function SportsBettingPage() {
 							<ShieldCheck size={18} />
 						</div>
 						<div className="min-w-0 flex-1">
-							<div className="font-semibold">Правила ответственной игры</div>
+							<div className="font-semibold">
+								{t("Правила ответственной игры")}
+							</div>
 							<div className="mt-0.5 text-muted">
-								Указывайте возраст 18+, требования региона, лимиты,
-								самоисключение и предупреждения о рисках в промоматериалах и
-								ответах поддержки.
+								{t(
+									"Указывайте возраст 18+, требования региона, лимиты, самоисключение и предупреждения о рисках в промоматериалах и ответах поддержки.",
+								)}
 							</div>
 						</div>
 					</div>
@@ -477,28 +496,28 @@ export function SportsBettingPage() {
 					<div className="flex min-h-10 items-center gap-2 rounded-lg bg-background px-3">
 						<div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted">
 							<BarChart3 size={15} />
-							События
+							{t("События")}
 						</div>
 						<div className="text-sm font-semibold">{stats.events}</div>
 					</div>
 					<div className="flex min-h-10 items-center gap-2 rounded-lg bg-background px-3">
 						<div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted">
 							<Activity size={15} />
-							Сейчас в эфире
+							{t("Сейчас в эфире")}
 						</div>
 						<div className="text-sm font-semibold">{stats.live}</div>
 					</div>
 					<div className="flex min-h-10 items-center gap-2 rounded-lg bg-background px-3">
 						<div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted">
 							<Trophy size={15} />
-							Букмекеры
+							{t("Букмекеры")}
 						</div>
 						<div className="text-sm font-semibold">{stats.bookmakers}</div>
 					</div>
 					<div className="flex min-h-10 items-center gap-2 rounded-lg bg-background px-3">
 						<div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted">
 							<Clock3 size={15} />
-							Обновлено
+							{t("Обновлено")}
 						</div>
 						<div className="text-sm font-semibold">
 							{formatTime(feed?.loadedAt)}
@@ -516,7 +535,7 @@ export function SportsBettingPage() {
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
 							className="ui-input w-full border border-border bg-surface pl-10 pr-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-							placeholder="Поиск по спорту, команде, рынку или букмекеру…"
+							placeholder={t("Поиск по спорту, команде, рынку или букмекеру…")}
 						/>
 					</div>
 
@@ -527,7 +546,7 @@ export function SportsBettingPage() {
 					>
 						{sportOptions.map((sport) => (
 							<option key={sport} value={sport}>
-								{sport === ALL_FILTER ? "Все виды спорта" : sport}
+								{sport === ALL_FILTER ? t("Все виды спорта") : sport}
 							</option>
 						))}
 					</select>
@@ -549,20 +568,20 @@ export function SportsBettingPage() {
 					<section className="rounded-xl border border-border bg-surface">
 						<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
 							<div>
-								<div className="font-semibold">Лента коэффициентов</div>
+								<div className="font-semibold">{t("Лента коэффициентов")}</div>
 								<div className="mt-1 text-xs text-muted">
-									Видимых событий: {visibleEvents.length}
+									{t("Видимых событий:")} {visibleEvents.length}
 								</div>
 							</div>
 							<div className="rounded-lg border border-border px-2 py-1 text-xs text-muted">
-								{feed?.provider ?? "Данные API"}
+								{feed?.provider ?? t("Данные API")}
 							</div>
 						</div>
 
 						<div className="divide-y divide-border">
 							{loading && !feed ? (
 								<div className="px-4 py-12 text-center text-sm text-muted">
-									Загрузка данных спортивных ставок…
+									{t("Загрузка данных спортивных ставок…")}
 								</div>
 							) : visibleEvents.length > 0 ? (
 								visibleEvents.map((event) => (
@@ -581,16 +600,20 @@ export function SportsBettingPage() {
 														{getStatusLabel(event.status)}
 													</span>
 													<span className="rounded-lg border border-border px-2 py-0.5 text-xs text-muted">
-														Букмекеры: {event.bookmakerCount}
+														{t("Букмекеры:")} {event.bookmakerCount}
 													</span>
 												</div>
 												<h2 className="mt-2 text-lg font-semibold">
 													{event.matchup}
 												</h2>
 												<div className="mt-1 text-sm text-muted">
-													Начало: {formatDateTime(event.commenceTime)}
+													{t("Начало:")} {formatDateTime(event.commenceTime)}
 													{event.lastUpdate
-														? ` — коэффициенты ${formatDateTime(event.lastUpdate)}`
+														? t(" — коэффициенты {formatDateTime}", {
+																formatDateTime: formatDateTime(
+																	event.lastUpdate,
+																),
+															})
 														: ""}
 												</div>
 											</div>
@@ -600,13 +623,13 @@ export function SportsBettingPage() {
 												onClick={() =>
 													void copyText(
 														buildEventSummary(event),
-														"Сводка события скопирована",
+														t("Сводка события скопирована"),
 													)
 												}
 												className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
 											>
 												<Copy size={15} />
-												Копировать
+												{t("Копировать")}
 											</button>
 										</div>
 
@@ -621,12 +644,18 @@ export function SportsBettingPage() {
 														type="button"
 														onClick={() =>
 															void copyText(
-																`${event.matchup}: ${outcome.marketLabel} ${formatOutcomeLabel(
-																	outcome,
-																)} ${formatPrice(outcome.price)} у ${
-																	outcome.bookmakerTitle
-																}`,
-																"Коэффициент скопирован",
+																t(
+																	"{matchup}: {marketLabel} {formatOutcomeLabel} {formatPrice} у {bookmakerTitle}",
+																	{
+																		matchup: event.matchup,
+																		marketLabel: outcome.marketLabel,
+																		formatOutcomeLabel:
+																			formatOutcomeLabel(outcome),
+																		formatPrice: formatPrice(outcome.price),
+																		bookmakerTitle: outcome.bookmakerTitle,
+																	},
+																),
+																t("Коэффициент скопирован"),
 															)
 														}
 														className="rounded-lg bg-background p-3 text-left transition hover:bg-surface-elevated"
@@ -664,8 +693,10 @@ export function SportsBettingPage() {
 								))
 							) : (
 								<div className="px-4 py-12 text-center text-sm text-muted">
-									Нет событий для {selectedSource.label}. Попробуйте другую
-									футбольную лигу или вариант «Смешанные / Предстоящие».
+									{t("Нет событий для")} {selectedSource.label}
+									{t(
+										". Попробуйте другую футбольную лигу или вариант «Смешанные / Предстоящие».",
+									)}
 								</div>
 							)}
 						</div>
@@ -674,41 +705,41 @@ export function SportsBettingPage() {
 					<div className="space-y-4">
 						<section className="rounded-xl border border-border bg-surface">
 							<div className="border-b border-border px-4 py-3 font-semibold">
-								Источник данных
+								{t("Источник данных")}
 							</div>
 							<div className="space-y-3 p-4 text-sm">
 								<div className="flex justify-between gap-3">
-									<span className="text-muted">Провайдер</span>
+									<span className="text-muted">{t("Провайдер")}</span>
 									<span className="font-medium">{feed?.provider ?? "-"}</span>
 								</div>
 								<div className="flex justify-between gap-3">
-									<span className="text-muted">Виды спорта</span>
+									<span className="text-muted">{t("Виды спорта")}</span>
 									<span className="max-w-44 truncate text-right font-medium">
 										{feed?.config.sports.join(", ") ?? "-"}
 									</span>
 								</div>
 								<div className="flex justify-between gap-3">
-									<span className="text-muted">Выбрано</span>
+									<span className="text-muted">{t("Выбрано")}</span>
 									<span className="max-w-44 truncate text-right font-medium">
 										{selectedSource.label}
 									</span>
 								</div>
 								<div className="flex justify-between gap-3">
-									<span className="text-muted">Рынки</span>
+									<span className="text-muted">{t("Рынки")}</span>
 									<span className="font-medium">
 										{feed?.config.markets ?? "-"}
 									</span>
 								</div>
 								<div className="flex justify-between gap-3">
 									<span className="text-muted">
-										{feed?.config.bookmakers ? "Букмекеры" : "Регионы"}
+										{feed?.config.bookmakers ? t("Букмекеры") : t("Регионы")}
 									</span>
 									<span className="font-medium">
 										{feed?.config.bookmakers || feed?.config.regions || "-"}
 									</span>
 								</div>
 								<div className="flex justify-between gap-3">
-									<span className="text-muted">Осталось запросов</span>
+									<span className="text-muted">{t("Осталось запросов")}</span>
 									<span className="font-medium">
 										{feed?.quota?.requestsRemaining ?? "-"}
 									</span>
@@ -723,7 +754,7 @@ export function SportsBettingPage() {
 
 						<section className="rounded-xl border border-border bg-surface">
 							<div className="border-b border-border px-4 py-3 font-semibold">
-								Быстрое копирование
+								{t("Быстрое копирование")}
 							</div>
 							<div className="space-y-2 p-4">
 								{QUICK_SNIPPETS.map((snippet) => (
@@ -733,7 +764,7 @@ export function SportsBettingPage() {
 										onClick={() =>
 											void copyText(
 												snippet.text,
-												`${snippet.title} скопировано`,
+												t("{title} скопировано", { title: snippet.title }),
 											)
 										}
 										className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-background px-3 py-2 text-left text-sm text-muted hover:bg-surface-elevated hover:text-foreground"

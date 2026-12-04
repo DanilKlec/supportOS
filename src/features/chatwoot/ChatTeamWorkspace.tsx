@@ -1,12 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import {
-	UsersRound,
 	Activity,
 	Headphones,
-	MessagesSquare,
-	UserRound,
-	Plus,
 	LoaderCircle,
+	MessagesSquare,
+	Plus,
+	UserRound,
+	UsersRound,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
@@ -15,8 +15,9 @@ import {
 	type ChatwootTeam,
 	chatwootService,
 } from "@/services/chatwoot.service";
-import { ChatSearch } from "./ChatFilters";
+import { t } from "@/shared/i18n";
 import { ChatAvatar } from "./ChatAvatar";
+import { ChatSearch } from "./ChatFilters";
 import { ChatwootCapacityPanel } from "./ChatwootCapacityPanel";
 
 export function TeamWorkspace({
@@ -73,30 +74,30 @@ export function TeamWorkspace({
 	);
 	return (
 		<section
-			aria-label="Команда чатов"
+			aria-label={t("Команда чатов")}
 			className="chat-secondary-workspace supportos-scroll min-h-0 min-w-0 flex-1 overflow-auto p-2.5 sm:p-6"
 		>
 			<div className="mx-auto max-w-5xl">
 				<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-3">
 					<StatCard
-						label="Агенты"
+						label={t("Агенты")}
 						value={agents.length}
 						icon={<UsersRound size={16} />}
 					/>
 					<StatCard
-						label="В сети в SupportOS"
+						label={t("В сети в SupportOS")}
 						value={online.size}
 						icon={<Activity size={16} />}
 					/>
 					<StatCard
-						label="Принимают чаты"
+						label={t("Принимают чаты")}
 						value={
 							[...online.values()].filter((agent) => agent.accepting).length
 						}
 						icon={<Headphones size={16} />}
 					/>
 					<StatCard
-						label="Команды"
+						label={t("Команды")}
 						value={teams.length}
 						icon={<MessagesSquare size={16} />}
 					/>
@@ -105,7 +106,7 @@ export function TeamWorkspace({
 					<div className="flex flex-wrap items-center gap-2 border-b border-border p-2.5 sm:p-3">
 						<div
 							role="group"
-							aria-label="Справочник команды"
+							aria-label={t("Справочник команды")}
 							className="chat-menu-tabs flex"
 						>
 							<button
@@ -116,7 +117,7 @@ export function TeamWorkspace({
 									setSearch("");
 								}}
 							>
-								Агенты
+								{t("Агенты")}
 							</button>
 							<button
 								type="button"
@@ -126,14 +127,18 @@ export function TeamWorkspace({
 									setSearch("");
 								}}
 							>
-								Команды
+								{t("Команды")}
 							</button>
 						</div>
 						<div className="order-last min-w-0 basis-full sm:order-0 sm:ml-auto sm:max-w-xs sm:flex-1">
 							<ChatSearch
-								label={tab === "agents" ? "Найти агента" : "Найти команду"}
+								label={
+									tab === "agents" ? t("Найти агента") : t("Найти команду")
+								}
 								placeholder={
-									tab === "agents" ? "Имя или почта агента" : "Название команды"
+									tab === "agents"
+										? t("Имя или почта агента")
+										: t("Название команды")
 								}
 								value={search}
 								onChange={setSearch}
@@ -145,7 +150,7 @@ export function TeamWorkspace({
 								onClick={onEditProfile}
 								className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-surface-elevated"
 							>
-								<UserRound size={13} /> Имя и фото в чате
+								<UserRound size={13} /> {t("Имя и фото в чате")}
 							</button>
 						)}
 						{tab === "agents" && canInvite && (
@@ -155,7 +160,7 @@ export function TeamWorkspace({
 								onClick={() => setInviteOpen(!inviteOpen)}
 								className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-xs font-semibold text-accent-foreground"
 							>
-								<Plus size={14} /> Добавить агента
+								<Plus size={14} /> {t("Добавить агента")}
 							</button>
 						)}
 						{tab === "teams" && onManageTeams && (
@@ -164,7 +169,7 @@ export function TeamWorkspace({
 								onClick={onManageTeams}
 								className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-surface-elevated"
 							>
-								<UsersRound size={14} /> Управлять командами
+								<UsersRound size={14} /> {t("Управлять командами")}
 							</button>
 						)}
 					</div>
@@ -179,9 +184,12 @@ export function TeamWorkspace({
 									checked={acceptingOnly}
 									onChange={(event) => setAcceptingOnly(event.target.checked)}
 								/>{" "}
-								Только принимающие
+								{t("Только принимающие")}
 							</label>
-							<span className="shrink-0 tabular-nums" title="Показано агентов">
+							<span
+								className="shrink-0 tabular-nums"
+								title={t("Показано агентов")}
+							>
 								{filteredAgents.length} / {agents.length}
 							</span>
 						</div>
@@ -192,12 +200,12 @@ export function TeamWorkspace({
 								const isOnline = state != null;
 								const status =
 									state?.accepting && isOnline
-										? "Принимает"
+										? t("Принимает")
 										: isOnline
-											? "В SupportOS"
+											? t("В SupportOS")
 											: agent.availability_status === "online"
-												? "В Chatwoot"
-												: "Не в сети";
+												? t("В Chatwoot")
+												: t("Не в сети");
 								return (
 									<div
 										key={agent.id}
@@ -217,7 +225,7 @@ export function TeamWorkspace({
 												{agent.name}
 												{agent.id === currentAgentId && (
 													<span className="ml-2 text-[10px] text-accent">
-														Вы
+														{t("Вы")}
 													</span>
 												)}
 											</div>
@@ -225,20 +233,20 @@ export function TeamWorkspace({
 												className="truncate text-xs text-muted"
 												title={agent.email}
 											>
-												{agent.email || "Почта не указана"}
+												{agent.email || t("Почта не указана")}
 											</div>
 											{agent.available_name &&
 												agent.available_name !== agent.name && (
 													<div className="truncate text-xs text-muted">
-														В чате · {agent.available_name}
+														{t("В чате ·")} {agent.available_name}
 													</div>
 												)}
 										</div>
 										<div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-2">
 											<span className="hidden rounded-full bg-background px-2 py-1 text-[11px] text-muted lg:block">
 												{agent.role === "administrator"
-													? "Администратор"
-													: "Агент"}
+													? t("Администратор")
+													: t("Агент")}
 											</span>
 											<span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted">
 												<i
@@ -268,15 +276,17 @@ export function TeamWorkspace({
 										<div className="text-xs text-muted">
 											{team.description ||
 												(team.agents
-													? `Участников: ${team.agents.length}`
+													? t("Участников: {length}", {
+															length: team.agents.length,
+														})
 													: "")}
 										</div>
 									</div>
 									{typeof team.allow_auto_assign === "boolean" && (
 										<span className="rounded-full bg-background px-2.5 py-1 text-[11px] text-muted">
 											{team.allow_auto_assign
-												? "Автоназначение"
-												: "Ручное назначение"}
+												? t("Автоназначение")
+												: t("Ручное назначение")}
 										</span>
 									)}
 								</div>
@@ -284,7 +294,7 @@ export function TeamWorkspace({
 					{loading && (
 						<div role="status" className="p-7 text-center text-sm text-muted">
 							<LoaderCircle className="mr-2 inline animate-spin" size={15} />
-							Загружаем команду…
+							{t("Загружаем команду…")}
 						</div>
 					)}
 					{error && (
@@ -298,7 +308,7 @@ export function TeamWorkspace({
 								onClick={onRetry}
 								className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground"
 							>
-								Повторить
+								{t("Повторить")}
 							</button>
 						</div>
 					)}
@@ -309,12 +319,12 @@ export function TeamWorkspace({
 							: filteredTeams.length === 0) && (
 							<div className="p-7 text-center text-sm text-muted">
 								{query
-									? "По запросу ничего не найдено"
+									? t("По запросу ничего не найдено")
 									: tab === "agents"
 										? acceptingOnly
-											? "Сейчас никто не принимает чаты"
-											: "Нет доступных агентов"
-										: "Команд пока нет"}
+											? t("Сейчас никто не принимает чаты")
+											: t("Нет доступных агентов")
+										: t("Команд пока нет")}
 							</div>
 						)}
 				</div>
@@ -342,7 +352,7 @@ function InviteAgentForm({ onAdded }: { onAdded: () => void }) {
 			}}
 		>
 			<label className="text-xs text-muted">
-				Рабочая почта в SupportOS
+				{t("Рабочая почта в SupportOS")}
 				<input
 					type="email"
 					required
@@ -356,7 +366,7 @@ function InviteAgentForm({ onAdded }: { onAdded: () => void }) {
 				/>
 			</label>
 			<label className="text-xs text-muted">
-				Имя в Chatwoot
+				{t("Имя в Chatwoot")}
 				<input
 					value={name}
 					maxLength={100}
@@ -372,7 +382,7 @@ function InviteAgentForm({ onAdded }: { onAdded: () => void }) {
 				disabled={invite.isPending || invite.isSuccess}
 				className="h-9 rounded-lg border border-border px-3 text-xs font-medium hover:bg-surface-elevated disabled:opacity-50"
 			>
-				{invite.isPending ? "Добавляем…" : "Добавить в Chatwoot"}
+				{invite.isPending ? t("Добавляем…") : t("Добавить в Chatwoot")}
 			</button>
 			{invite.isError && (
 				<p role="alert" className="text-xs chat-text-danger sm:col-span-3">
@@ -382,8 +392,10 @@ function InviteAgentForm({ onAdded }: { onAdded: () => void }) {
 			{invite.isSuccess && (
 				<output className="text-xs chat-text-success sm:col-span-3">
 					{invite.data.alreadyLinked
-						? "Пользователь уже связан с агентом Chatwoot по рабочей почте."
-						: "Агент добавлен в Chatwoot. Доступ к проектам можно выдать в настройках источников."}
+						? t("Пользователь уже связан с агентом Chatwoot по рабочей почте.")
+						: t(
+								"Агент добавлен в Chatwoot. Доступ к проектам можно выдать в настройках источников.",
+							)}
 				</output>
 			)}
 		</form>
@@ -406,7 +418,7 @@ function AgentCapacityField({
 	if (!editable)
 		return (
 			<span className="rounded-lg border border-border px-2 py-1.5 text-[11px] text-muted">
-				Лимит SupportOS · {limit}
+				{t("Лимит SupportOS ·")} {limit}
 			</span>
 		);
 	const number = value === null ? limit : Number(value);
@@ -422,13 +434,13 @@ function AgentCapacityField({
 				try {
 					await onSave(agent.id, number);
 					setValue(null);
-					setMessage({ text: "Лимит сохранён", error: false });
+					setMessage({ text: t("Лимит сохранён"), error: false });
 				} catch (error) {
 					setMessage({
 						text:
 							error instanceof Error
 								? error.message
-								: "Не удалось сохранить лимит",
+								: t("Не удалось сохранить лимит"),
 						error: true,
 					});
 				} finally {
@@ -437,9 +449,9 @@ function AgentCapacityField({
 			}}
 		>
 			<label className="flex items-center gap-1.5 text-[11px] text-muted">
-				<span>Лимит SupportOS</span>
+				<span>{t("Лимит SupportOS")}</span>
 				<input
-					aria-label={`Максимум чатов для ${agent.name}`}
+					aria-label={t("Максимум чатов для {name}", { name: agent.name })}
 					value={value ?? limit}
 					type="number"
 					min={1}
@@ -459,11 +471,13 @@ function AgentCapacityField({
 					disabled={!valid || saving}
 					className="min-h-8 rounded-md border border-border px-2 text-[11px] font-medium text-accent hover:bg-surface-elevated disabled:opacity-50"
 				>
-					{saving ? "Сохраняем…" : "Сохранить"}
+					{saving ? t("Сохраняем…") : t("Сохранить")}
 				</button>
 			)}
 			{!valid && (
-				<span className="text-[11px] chat-text-warning">От 1 до 250</span>
+				<span className="text-[11px] chat-text-warning">
+					{t("От 1 до 250")}
+				</span>
 			)}
 			{message && (
 				<span

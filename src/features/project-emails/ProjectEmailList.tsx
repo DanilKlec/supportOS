@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import type { ProjectEmailRecord } from "@/entities/project-email";
+import { t } from "@/shared/i18n";
 import { emailAddresses } from "../../../shared/project-emails.js";
 import { EmptyState } from "./ProjectEmailDetails";
 
@@ -31,11 +32,11 @@ export function ProjectEmailList({
 						value={query}
 						onChange={(event) => onQueryChange(event.target.value)}
 						className="ui-input w-full border border-border bg-background pl-10 pr-3 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
-						placeholder="Поиск проекта или почты…"
+						placeholder={t("Поиск проекта или почты…")}
 					/>
 				</div>
 				<div className="mt-2 text-xs text-muted">
-					{filteredRecords.length} из {totalCount} проектов
+					{filteredRecords.length} {t("из")} {totalCount} {t("проектов")}
 				</div>
 				{query && (
 					<button
@@ -43,7 +44,7 @@ export function ProjectEmailList({
 						className="ui-button ui-button--secondary ui-button--compact mt-2"
 						onClick={() => onQueryChange("")}
 					>
-						Сбросить поиск
+						{t("Сбросить поиск")}
 					</button>
 				)}
 			</div>
@@ -70,7 +71,8 @@ export function ProjectEmailList({
 											{record.projectName}
 										</span>
 										<span className="mt-0.5 block truncate text-xs text-muted">
-											{emailAddresses(record)[0]?.email || "Почта не указана"}
+											{emailAddresses(record)[0]?.email ||
+												t("Почта не указана")}
 										</span>
 									</span>
 									<span className="shrink-0 rounded-md bg-background px-2 py-1 text-xs text-muted">
@@ -82,11 +84,11 @@ export function ProjectEmailList({
 					</div>
 				) : (
 					<EmptyState
-						title={totalCount ? "Ничего не найдено" : "Проектов пока нет"}
+						title={totalCount ? t("Ничего не найдено") : t("Проектов пока нет")}
 						description={
 							totalCount
-								? "Попробуйте другое название или почту."
-								: "Данные публикуются через общую базу команды."
+								? t("Попробуйте другое название или почту.")
+								: t("Данные публикуются через общую базу команды.")
 						}
 					/>
 				)}

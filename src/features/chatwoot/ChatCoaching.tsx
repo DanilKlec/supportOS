@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import "./chat-coaching.css";
+import { t } from "@/shared/i18n";
 
 export type CoachingRecipient = { id: number; name: string | null };
 
@@ -29,7 +30,7 @@ export function ObservationHeader({
 	onClose: () => void;
 }) {
 	const mode = useRef<HTMLDivElement>(null);
-	const closeLabel = preview ? "Закрыть просмотр" : "Закрыть наблюдение";
+	const closeLabel = preview ? t("Закрыть просмотр") : t("Закрыть наблюдение");
 	useEffect(() => {
 		mode.current?.focus({ preventScroll: true });
 	}, []);
@@ -39,14 +40,14 @@ export function ObservationHeader({
 				type="button"
 				className="chat-observation-icon xl:hidden"
 				aria-label={closeLabel}
-				title="К активным чатам"
+				title={t("К активным чатам")}
 				onClick={onClose}
 			>
 				<ArrowLeft size={17} />
 			</button>
 			<div ref={mode} tabIndex={-1} className="chat-observation-mode">
 				{preview ? <MessageSquareText size={17} /> : <Eye size={17} />}
-				<span>{preview ? "Просмотр диалога" : "Наблюдение"}</span>
+				<span>{preview ? t("Просмотр диалога") : t("Наблюдение")}</span>
 			</div>
 			<div className="chat-observation-actions">
 				{watching && (
@@ -54,8 +55,8 @@ export function ObservationHeader({
 						type="button"
 						className="chat-observation-icon inline-grid"
 						disabled={watchPending}
-						aria-label="Прекратить наблюдение"
-						title="Убрать из наблюдаемых"
+						aria-label={t("Прекратить наблюдение")}
+						title={t("Убрать из наблюдаемых")}
 						onClick={onStop}
 					>
 						<EyeOff size={16} />
@@ -65,7 +66,7 @@ export function ObservationHeader({
 					type="button"
 					className="chat-observation-icon hidden xl:inline-grid"
 					aria-label={closeLabel}
-					title="Закрыть панель"
+					title={t("Закрыть панель")}
 					onClick={onClose}
 				>
 					<X size={17} />
@@ -100,7 +101,7 @@ export function CoachingComposer({
 }) {
 	const editorId = useId();
 	const visibilityId = useId();
-	const name = recipient?.name || "Назначенный агент";
+	const name = recipient?.name || t("Назначенный агент");
 	return (
 		<footer className="chat-coaching-footer">
 			<form
@@ -117,16 +118,16 @@ export function CoachingComposer({
 					<div className="min-w-0">
 						{recipient ? (
 							<label htmlFor={editorId} className="block text-sm font-semibold">
-								Подсказка агенту
+								{t("Подсказка агенту")}
 							</label>
 						) : (
-							<p className="text-sm font-semibold">Подсказка агенту</p>
+							<p className="text-sm font-semibold">{t("Подсказка агенту")}</p>
 						)}
 						<p
 							id={visibilityId}
 							className="text-[11px] leading-snug chat-text-hint"
 						>
-							Лично назначенному агенту
+							{t("Лично назначенному агенту")}
 						</p>
 					</div>
 					{recipient && (
@@ -157,13 +158,13 @@ export function CoachingComposer({
 								event.preventDefault();
 								onSend();
 							}}
-							placeholder="Напишите подсказку…"
+							placeholder={t("Напишите подсказку…")}
 						/>
 						{previousRecipient && (
 							<div className="chat-coaching-retarget">
 								<output>
-									Агент сменился. Черновик был для{" "}
-									{previousRecipient.name || "предыдущего агента"}.
+									{t("Агент сменился. Черновик был для")}{" "}
+									{previousRecipient.name || t("предыдущего агента")}.
 								</output>
 								<button
 									type="button"
@@ -171,7 +172,7 @@ export function CoachingComposer({
 									disabled={pending}
 									onClick={onRetarget}
 								>
-									Выбрать нового агента
+									{t("Выбрать нового агента")}
 								</button>
 							</div>
 						)}
@@ -183,11 +184,11 @@ export function CoachingComposer({
 						<div className="chat-coaching-controls">
 							{sent ? (
 								<output className="inline-flex items-center gap-1 text-[11px] chat-text-success">
-									<Check size={14} /> Подсказка отправлена
+									<Check size={14} /> {t("Подсказка отправлена")}
 								</output>
 							) : (
 								<span className="chat-coaching-shortcut">
-									Enter — отправить
+									{t("Enter — отправить")}
 								</span>
 							)}
 							{!sent && (
@@ -203,7 +204,7 @@ export function CoachingComposer({
 									) : (
 										<Send size={15} />
 									)}
-									{pending ? "Отправляем…" : "Отправить агенту"}
+									{pending ? t("Отправляем…") : t("Отправить агенту")}
 								</button>
 							)}
 						</div>
@@ -211,9 +212,11 @@ export function CoachingComposer({
 				) : (
 					<p className="text-xs leading-relaxed text-muted">
 						{inactive
-							? "Диалог закрыт или отложен. История подсказок доступна в переписке."
-							: "Подсказку можно отправить, когда у диалога появится агент."}
-						{text.trim() && " Черновик сохранён."}
+							? t(
+									"Диалог закрыт или отложен. История подсказок доступна в переписке.",
+								)
+							: t("Подсказку можно отправить, когда у диалога появится агент.")}
+						{text.trim() && t(" Черновик сохранён.")}
 					</p>
 				)}
 			</form>
@@ -231,20 +234,20 @@ export function CoachingThreadTabs({
 	onChange: (privateOnly: boolean) => void;
 }) {
 	return (
-		<fieldset className="chat-thread-tabs" aria-label="Показать сообщения">
+		<fieldset className="chat-thread-tabs" aria-label={t("Показать сообщения")}>
 			<button
 				type="button"
 				aria-pressed={!privateOnly}
 				onClick={() => onChange(false)}
 			>
-				<MessageSquareText size={14} /> Переписка
+				<MessageSquareText size={14} /> {t("Переписка")}
 			</button>
 			<button
 				type="button"
 				aria-pressed={privateOnly}
 				onClick={() => onChange(true)}
 			>
-				<LockKeyhole size={13} /> Подсказки{" "}
+				<LockKeyhole size={13} /> {t("Подсказки")}{" "}
 				<span className="chat-thread-tab-count">{count}</span>
 			</button>
 		</fieldset>

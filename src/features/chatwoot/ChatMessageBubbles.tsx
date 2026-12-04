@@ -4,6 +4,7 @@ import type {
 	ChatwootCoachingNote,
 	ChatwootMessage,
 } from "@/services/chatwoot.service";
+import { localeTag, t } from "@/shared/i18n";
 import { ChatAvatar } from "./ChatAvatar";
 import { chatElapsedTime, useChatClock } from "./ChatClock";
 import { dateLabel, timestampMs } from "./chat-dates";
@@ -11,10 +12,10 @@ import { dateLabel, timestampMs } from "./chat-dates";
 function ReplyTime({ timestamp }: { timestamp?: number }) {
 	const now = useChatClock();
 	return timestamp ? (
-		<time title={new Date(timestampMs(timestamp)).toLocaleString("ru-RU")}>
+		<time title={new Date(timestampMs(timestamp)).toLocaleString(localeTag())}>
 			{dateLabel(timestamp)}{" "}
 			<span className="tabular-nums opacity-80">
-				· {chatElapsedTime(timestamp, now)} назад
+				· {chatElapsedTime(timestamp, now)} {t("назад")}
 			</span>
 		</time>
 	) : null;
@@ -25,16 +26,16 @@ export function CoachingBubble({ note }: { note: ChatwootCoachingNote }) {
 		<div className={`flex ${note.own ? "justify-end" : "justify-start"}`}>
 			<article
 				data-thread-bubble
-				aria-label="Личная подсказка"
+				aria-label={t("Личная подсказка")}
 				className="chat-coaching-message min-w-0 max-w-[min(88%,42rem)]"
 			>
 				<div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
 					<span className="inline-flex items-center gap-1.5 text-xs font-semibold chat-text-hint">
 						<LockKeyhole size={12} aria-hidden="true" />{" "}
-						{note.own ? "Лично агенту" : "Подсказка от супервайзера"}
+						{note.own ? t("Лично агенту") : t("Подсказка от супервайзера")}
 					</span>
 					<span className="text-[11px] text-muted">
-						{note.own ? "Вы" : note.author}
+						{note.own ? t("Вы") : note.author}
 					</span>
 				</div>
 				<p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
@@ -59,7 +60,7 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 				<div className="max-w-[min(90%,42rem)] rounded-full border border-border/70 bg-surface-elevated/70 px-3 py-1.5 text-center text-[11px] leading-relaxed text-muted">
 					{message.content
 						? renderMessageContent(message.content)
-						: "Событие диалога"}
+						: t("Событие диалога")}
 					{message.created_at ? (
 						<span className="ml-2 whitespace-nowrap text-[10px] opacity-70">
 							{dateLabel(message.created_at)}
@@ -80,7 +81,7 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 			>
 				{message.private && (
 					<div className="mb-1 text-[10px] font-semibold uppercase tracking-wide chat-text-warning">
-						Внутренняя заметка
+						{t("Внутренняя заметка")}
 					</div>
 				)}
 				{(!outgoing ||
@@ -95,7 +96,9 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 								/>
 							</span>
 						)}
-						{message.sender?.available_name || message.sender?.name || "Игрок"}
+						{message.sender?.available_name ||
+							message.sender?.name ||
+							t("Игрок")}
 					</div>
 				)}
 				{message.content && (
@@ -119,15 +122,17 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 						rel="noreferrer"
 						className={`mt-2 block text-xs ${file.data_url && /^https?:\/\//i.test(file.data_url) ? "text-accent underline" : "text-muted"}`}
 					>
-						{file.file_name || "Открыть вложение"}
+						{file.file_name || t("Открыть вложение")}
 					</a>
 				))}
 				{outgoing && !message.private && translation?.translation_pending && (
-					<p className="mt-1 text-xs text-muted">Переводим на язык игрока…</p>
+					<p className="mt-1 text-xs text-muted">
+						{t("Переводим на язык игрока…")}
+					</p>
 				)}
 				{outgoing && !message.private && translation?.translation_failed && (
 					<p className="mt-1 text-xs chat-text-warning">
-						Перевод не удался. Игроку отправлен исходный текст.
+						{t("Перевод не удался. Игроку отправлен исходный текст.")}
 					</p>
 				)}
 				<div className="mt-1 text-right text-[10px] text-muted">

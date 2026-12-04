@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import "./chat-filters.css";
+import { t } from "@/shared/i18n";
 
 export type FilterChip = {
 	key: string;
@@ -46,8 +47,8 @@ export function ChatSearch({
 			{value && (
 				<button
 					type="button"
-					aria-label="Очистить поиск"
-					title="Очистить поиск"
+					aria-label={t("Очистить поиск")}
+					title={t("Очистить поиск")}
 					onClick={() => onChange("")}
 				>
 					<X size={13} aria-hidden="true" />
@@ -78,11 +79,11 @@ export function ChatFilterToggle({
 			onClick={onToggle}
 		>
 			<SlidersHorizontal size={15} aria-hidden="true" />
-			Фильтры
+			{t("Фильтры")}
 			{count > 0 && (
 				<span
 					className="chat-filter-count"
-					title={`Применено фильтров: ${count}`}
+					title={t("Применено фильтров: {count}", { count })}
 				>
 					{count}
 				</span>
@@ -117,12 +118,12 @@ export function ChatFilterPanel({
 				close();
 			}}
 		>
-			<legend className="sr-only">Параметры фильтрации</legend>
+			<legend className="sr-only">{t("Параметры фильтрации")}</legend>
 			<div className="chat-filter-panel-heading">
-				<span>Параметры фильтрации</span>
+				<span>{t("Параметры фильтрации")}</span>
 				<button
 					type="button"
-					aria-label="Закрыть фильтры"
+					aria-label={t("Закрыть фильтры")}
 					className="chat-filter-icon"
 					onClick={close}
 				>
@@ -188,13 +189,13 @@ export function ChatFilterSummary({
 	if (!chips.length) return null;
 	return (
 		<fieldset className="chat-filter-summary">
-			<legend className="sr-only">Применённые фильтры</legend>
+			<legend className="sr-only">{t("Применённые фильтры")}</legend>
 			{chips.map(({ key, label, value, remove }) => (
 				<button
 					key={key}
 					type="button"
 					className="chat-filter-chip"
-					aria-label={`Убрать фильтр «${label}»`}
+					aria-label={t("Убрать фильтр «{label}»", { label })}
 					title={`${label} · ${value}`}
 					onClick={remove}
 				>
@@ -206,10 +207,10 @@ export function ChatFilterSummary({
 			<button
 				type="button"
 				className="chat-filter-reset"
-				aria-label="Сбросить фильтры"
+				aria-label={t("Сбросить фильтры")}
 				onClick={onReset}
 			>
-				<RotateCcw size={12} aria-hidden="true" /> Сбросить
+				<RotateCcw size={12} aria-hidden="true" /> {t("Сбросить")}
 			</button>
 		</fieldset>
 	);
