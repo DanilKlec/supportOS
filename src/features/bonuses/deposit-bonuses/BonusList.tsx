@@ -1,6 +1,7 @@
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import type { BonusProject, DepositBonus } from "@/entities/bonus";
 import type { CurrencyRates } from "@/services/currency.service";
+import { pluralRu } from "@/shared/lib/plural";
 import { BonusFreshnessControls } from "./BonusFreshnessControls";
 import {
 	formatDeposit,
@@ -49,11 +50,10 @@ export function BonusList({
 					{activeProject.name}
 				</div>
 				<div className="mt-1 text-xs text-muted">
-					{visibleBonuses.length}
+					{pluralRu(visibleBonuses.length, "бонус", "бонуса", "бонусов")}
 					{visibleBonuses.length !== activeProject.bonuses.length
-						? ` of ${activeProject.bonuses.length}`
-						: ""}{" "}
-					бонусов
+						? ` из ${activeProject.bonuses.length}`
+						: ""}
 				</div>
 			</div>
 
