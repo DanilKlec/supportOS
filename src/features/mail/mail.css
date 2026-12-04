@@ -1997,3 +1997,37 @@
 .mail-tag[data-status="closed"] {
 	--mail-tag-fg: var(--color-muted);
 }
+.mail-queue-nav {
+	margin-bottom: 0.35rem;
+	font-weight: 650;
+}
+.mail-queue-scope {
+	margin: 0.1rem 0 0;
+	font-size: 0.7rem;
+}
+.mail-queue-from {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.mail-queue-from .mail-mailbox-mark {
+	width: 1.15rem;
+	height: 1.15rem;
+	flex: none;
+	border-radius: 0.3rem;
+	font-size: 0.5rem;
+}
+.mail-queue-from > span:last-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.mail-queue-box {
+	max-width: 100%;
+	overflow: hidden;
+	color: var(--color-muted);
+	font-size: 0.68rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

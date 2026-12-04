@@ -11,6 +11,7 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	Inbox,
+	Layers,
 	Mail,
 	Pencil,
 	RefreshCw,
@@ -34,6 +35,7 @@ import { emptyMailDraft, MailComposer } from "./MailComposer";
 import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
 import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
+import { MailQueue } from "./MailQueue";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
 import { mailStatusLabels } from "./MailThreadOwner";
@@ -71,6 +73,8 @@ export function MailWorkspace() {
 	const [query, setQuery] = useState("");
 	const [pages, setPages] = useState<string[]>([""]);
 	const [openRow, setOpenRow] = useState<{ boxId: string; row: MailRow }>();
+	const [queueMode, setQueueMode] = useState(false);
+	const [queueThread, setQueueThread] = useState(false);
 	const [composer, setComposer] = useState<OpenComposer>();
 	const [notice, setNotice] = useState("");
 	const lastDates = useRef(new Map<string, number>());
@@ -203,11 +207,13 @@ export function MailWorkspace() {
 		setOpenRow(undefined);
 	}, []);
 	const changeFolder = (value: string) => {
+		setQueueMode(false);
 		setLabel(value);
 		reset();
 	};
 	const chooseBox = useCallback(
 		(value: string) => {
+			setQueueMode(false);
 			setSelectedBox(value);
 			setLabel("INBOX");
 			setQuery("");
@@ -379,7 +385,9 @@ export function MailWorkspace() {
 		setLabel("INBOX");
 	}, [list.data, selectedBox]);
 	const permissionsChanged = list.data ? box : undefined;
-	const active = Boolean(permissionsChanged && selected);
+	const active = queueMode
+		? queueThread
+		: Boolean(permissionsChanged && selected);
 	const moveSource = userLabels.some((item) => item.id === label)
 		? label
 		: selected?.labels.includes("INBOX")
@@ -551,6 +559,22 @@ export function MailWorkspace() {
 										Переподключение ящика
 									</Link>
 								)}
+								{scopedMailboxes.length > 1 && (
+									<button
+										type="button"
+										className="mail-nav mail-queue-nav"
+										aria-pressed={queueMode}
+										title="Новые письма из всех ящиков в одном списке"
+										onClick={() => {
+											setQueueMode(true);
+											setQueueThread(false);
+											setOpenRow(undefined);
+										}}
+									>
+										<Layers size={15} aria-hidden="true" />
+										<span>Общий входящий</span>
+									</button>
+								)}
 								<nav
 									aria-label="Папки Gmail"
 									className="mail-folders"
@@ -562,7 +586,9 @@ export function MailWorkspace() {
 											key={id}
 											className="mail-nav"
 											data-extra={index >= 5}
-											aria-pressed={id === "INBOX" ? isInbox : id === label}
+											aria-pressed={
+												!queueMode && (id === "INBOX" ? isInbox : id === label)
+											}
 											onClick={() => changeFolder(id)}
 										>
 											<Icon size={15} aria-hidden="true" />
@@ -635,7 +661,15 @@ export function MailWorkspace() {
 							</aside>
 						)}
 					</div>
-					{box && (
+					{queueMode && (
+						<MailQueue
+							mailboxes={scopedMailboxes}
+							userId={userId}
+							onOpenChange={setQueueThread}
+							onCompose={(target, draft) => setComposer({ box: target, draft })}
+						/>
+					)}
+					{box && !queueMode && (
 						<section className="mail-list" aria-label="Список писем">
 							<header className="mail-list-header">
 								<div>
@@ -875,6 +909,7 @@ export function MailWorkspace() {
 						</section>
 					)}
 					{box &&
+						!queueMode &&
 						(selected ? (
 							<MailThread
 								key={`${boxId}-${selected.threadId}`}

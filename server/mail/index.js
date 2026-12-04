@@ -4,7 +4,7 @@ import { can } from '../../shared/access.js';
 import { addressOf, completeGoogle, composeRaw, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
 import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
-import { addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
+import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
 const mailboxFields = 'id,address,provider,updated_at';
 const decoratedMailboxFields = `${mailboxFields},icon`;
@@ -15,6 +15,8 @@ const senderTable = 'supportos_mail_senders';
 const statsCache = new Map();
 const labelColorCache = new Map();
 const folderPages = new Map();
+const queuePages = new Map();
+const queueFilters = new Set(['attention', 'mine', 'unassigned', 'all']);
 const snapshotWaiters = [];
 const snapshotConcurrency = 8;
 let runningSnapshots = 0;
@@ -99,7 +101,7 @@ async function addStaffSenders(env, boxId, messages) {
 	}
 }
 
-async function folder(env, boxId, g, url) {
+async function folder(env, boxId, g, url, withStates = true) {
 	const label = url.searchParams.get('label') ?? 'INBOX';
 	const search = (url.searchParams.get('q') ?? '').trim();
 	const token = url.searchParams.get('page');
@@ -142,7 +144,8 @@ async function folder(env, boxId, g, url) {
 			} : null;
 		} catch (error) { if (error.status === 404) return null; throw error; }
 	});
-	const messages = await addThreadStates(env, boxId, await addStaffSenders(env, boxId, rows.filter(Boolean)));
+	const senders = await addStaffSenders(env, boxId, rows.filter(Boolean));
+	const messages = withStates ? await addThreadStates(env, boxId, senders) : senders;
 	return { rows: messages.map(({ threadLabels, ...row }) => ({ ...row, labels: threadLabels })), next: result.nextPageToken ?? null };
 }
 
@@ -174,6 +177,31 @@ function folderPage(env, cfg, box, url) {
 	});
 	pages.set(label, entry);
 	return entry.promise;
+}
+
+// Inbox page of one mailbox for the shared queue. One cheap probe per poll:
+// the page is read again only when the newest inbox message changed.
+async function queueRows(env, cfg, box) {
+	const token = await mailboxToken(cfg, box);
+	const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
+	const probe = await g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id)');
+	const latest = probe.messages?.[0]?.id ?? '';
+	const cached = queuePages.get(box.id);
+	if (cached?.version === box.encrypted_token && cached.latest === latest && Date.now() - cached.at < 120_000) return cached.rows;
+	const { rows } = await folder(env, box.id, g, new URL('http://localhost/?label=INBOX'), false);
+	const page = rows.filter((row) => !row.draftId).map((row) => ({ ...row, boxId: box.id }));
+	if (!cached && queuePages.size >= 300) queuePages.delete(queuePages.keys().next().value);
+	queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, at: Date.now() });
+	return page;
+}
+
+export function queueMatches(row, filter, actor) {
+	const state = row.state ?? { status: 'open', assignee: null };
+	if (filter === 'all') return true;
+	if (state.status === 'closed') return false;
+	if (filter === 'mine') return state.assignee?.id === actor;
+	if (filter === 'unassigned') return !state.assignee;
+	return !state.assignee || state.assignee.id === actor;
 }
 
 async function withSnapshotSlot(read) {
@@ -301,6 +329,28 @@ export default async function handler(req, res) {
 		if (action === 'stats') {
 			const mailboxes = await accessMailboxes(env, user.id, admin, true);
 			return send(200, { stats: await Promise.all(mailboxes.map((mailbox) => unreadSnapshot(cfg, mailbox))) });
+		}
+		if (action === 'queue') {
+			const filter = url.searchParams.get('filter') ?? 'attention';
+			if (!queueFilters.has(filter)) throw mailError('Неизвестный фильтр очереди.');
+			const wanted = new Set((url.searchParams.get('boxes') ?? '').split(',').filter(Boolean));
+			if (wanted.size > 150 || [...wanted].some((id) => !uuid.test(id))) throw mailError('Выберите до 150 ящиков.');
+			const boxes = (await accessMailboxes(env, user.id, admin, true)).filter(({ id }) => !wanted.size || wanted.has(id));
+			const failed = [];
+			const pages = await collect(boxes, async (mailbox) => {
+				try {
+					return await queueRows(env, cfg, mailbox);
+				} catch (error) {
+					failed.push(mailbox.id);
+					if (error.status !== 401 && error.status !== 403) console.error('Mail queue page failed', error.status ?? error.name);
+					return [];
+				}
+			}, 8);
+			const rows = (await addQueueStates(env, pages.flat()))
+				.filter((row) => queueMatches(row, filter, user.id))
+				.sort((a, b) => b.date - a.date)
+				.slice(0, 300);
+			return send(200, { rows, failed });
 		}
 		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'));
 		if (action === 'import-template-html') return send(200, importTemplateHtml(body.html));
@@ -480,6 +530,7 @@ export default async function handler(req, res) {
 			invalidateFolderCounts(box.id, affected);
 			statsCache.delete(box.id);
 			folderPages.delete(box.id);
+			queuePages.delete(box.id);
 			return send(200, { ok: true });
 		}
 		if (action === 'delete-draft') {
@@ -525,6 +576,7 @@ export default async function handler(req, res) {
 				}
 			} finally {
 				folderPages.delete(box.id);
+				queuePages.delete(box.id);
 			}
 			return send(200, result);
 		}

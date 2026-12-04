@@ -681,3 +681,49 @@ test('thread state: a taken thread answers 409 with its current assignee and a t
 	expect((await call('POST', 'thread-state', `&box=${mailboxId}`, { id: 'thread-1', status: 'archived' })).status).toBe(400);
 	expect((await call('GET', 'thread-state', `&box=${mailboxId}`)).status).toBe(405);
 });
+
+test('the shared queue merges inboxes, keeps assignments fresh and reads a page again only after new mail', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
+	const cfg = googleConfig(testEnv);
+	const colleague = '40000000-0000-4000-8000-000000000009';
+	const boxes = [1, 2].map((n) => {
+		const id = `40000000-0000-4000-8200-00000000000${n}`;
+		return { id, address: `queue-${n}@example.invalid`, encrypted_token: seal(cfg, `token-${n}`, `gmail:queue-${n}@example.invalid`) };
+	});
+	const latest = { 'token-1': 'm1', 'token-2': 'm2' };
+	const listed = { 'token-1': 0, 'token-2': 0 };
+	vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+		const parsed = new URL(url);
+		if (parsed.hostname === 'database.invalid') {
+			const table = parsed.pathname.split('/').at(-1);
+			if (table === 'supportos_mail_threads')
+				return Response.json([{ mailbox_id: boxes[1].id, gmail_thread_id: 'b-old', status: 'open', assignee_id: colleague }]);
+			if (table === 'supportos_users') return Response.json([{ id: colleague, display_name: 'Айдар' }]);
+			if (table === 'supportos_mail_senders') return Response.json([]);
+			return Response.json(boxes.map((mailbox) => ({ mailbox })));
+		}
+		if (parsed.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: options.body.get('refresh_token'), expires_in: 3600 });
+		const token = options.headers.Authorization.slice(7);
+		const path = parsed.pathname.replace('/gmail/v1/users/me', '');
+		const prefix = token === 'token-1' ? 'a' : 'b';
+		if (path === '/messages') return Response.json({ messages: [{ id: latest[token] }] });
+		if (path === '/threads') { listed[token]++; return Response.json({ threads: [{ id: `${prefix}-new` }, { id: `${prefix}-old` }] }); }
+		const id = path.split('/').at(-1);
+		const date = { 'a-new': 4000, 'b-new': 3000, 'a-old': 2000, 'b-old': 1000 }[id];
+		return Response.json({ messages: [{ id, threadId: id, internalDate: String(date), labelIds: ['INBOX'] }] });
+	}));
+	const all = await call('GET', 'queue', '&filter=all');
+	expect(all.status).toBe(200);
+	expect(all.body.rows.map(({ threadId, boxId }) => [threadId, boxId])).toEqual([
+		['a-new', boxes[0].id], ['b-new', boxes[1].id], ['a-old', boxes[0].id], ['b-old', boxes[1].id]]);
+	expect(all.body.rows.at(-1).state).toEqual({ status: 'open', assignee: { id: colleague, name: 'Айдар' } });
+	const attention = await call('GET', 'queue', '&filter=attention');
+	expect(attention.body.rows.map(({ threadId }) => threadId)).toEqual(['a-new', 'b-new', 'a-old']);
+	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
+	latest['token-2'] = 'm3';
+	await call('GET', 'queue', '&filter=all');
+	expect(listed).toEqual({ 'token-1': 1, 'token-2': 2 });
+	expect((await call('GET', 'queue', '&filter=bogus')).status).toBe(400);
+	expect((await call('GET', 'queue', '&boxes=not-a-box')).status).toBe(400);
+});

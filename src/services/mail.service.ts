@@ -60,7 +60,10 @@ export type MailThreadStateChange = {
 	expected?: string | null;
 	force?: boolean;
 };
+export type MailQueueFilter = "attention" | "mine" | "unassigned" | "all";
 export type MailRow = {
+	/** Set on rows of the shared queue, which mixes mailboxes. */
+	boxId?: string;
 	state?: MailThreadState;
 	id: string;
 	threadId: string;
@@ -136,12 +139,12 @@ async function request<T>(
 
 export const mailService = {
 	list: (signal?: AbortSignal) =>
-		request<{ configured: boolean; admin: boolean; canManageFolders: boolean; mailboxes: Mailbox[] }>(
-			"list",
-			{},
-			undefined,
-			signal,
-		),
+		request<{
+			configured: boolean;
+			admin: boolean;
+			canManageFolders: boolean;
+			mailboxes: Mailbox[];
+		}>("list", {}, undefined, signal),
 	stats: (signal?: AbortSignal) =>
 		request<{ stats: MailStats[] }>("stats", {}, undefined, signal),
 	folderCounts: (box: string, ids: string, signal?: AbortSignal) =>
@@ -255,6 +258,13 @@ export const mailService = {
 			"send",
 			{ box },
 			draft,
+		),
+	queue: (boxes: string[], filter: MailQueueFilter, signal?: AbortSignal) =>
+		request<{ rows: MailRow[]; failed: string[] }>(
+			"queue",
+			{ boxes: boxes.join(","), filter },
+			undefined,
+			signal,
 		),
 	assignees: (box: string, signal?: AbortSignal) =>
 		request<{ assignees: { id: string; name: string }[] }>(
