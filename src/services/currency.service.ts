@@ -84,17 +84,26 @@ class CurrencyService {
 			return cached;
 		}
 
-		try {
-			const rates = await this.loadFrankfurterRates(DEFAULT_BASE);
+		for (const load of [
+			() => this.loadFrankfurterRates(DEFAULT_BASE),
+			() => this.loadOpenExchangeRates(DEFAULT_BASE),
+		]) {
+			try {
+				const rates = await load();
 
-			writeCache(rates);
-			return rates;
-		} catch {
-			const rates = await this.loadOpenExchangeRates(DEFAULT_BASE);
-
-			writeCache(rates);
-			return rates;
+				writeCache(rates);
+				return rates;
+			} catch {
+				// Try the next source.
+			}
 		}
+
+		// Both sources are down: older rates beat no conversion at all.
+		if (cached) return cached;
+
+		throw new Error(
+			"Не удалось загрузить курсы валют. Проверьте соединение и попробуйте ещё раз.",
+		);
 	}
 
 	convert({
