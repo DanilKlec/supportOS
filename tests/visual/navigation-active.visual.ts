@@ -1,5 +1,16 @@
 import { expect, test } from "./fixture";
 
+// The bonus page loads live currency rates from public APIs.
+test.beforeEach(async ({ page }) => {
+	await page.route(
+		/^https:\/\/(api\.frankfurter\.dev|open\.er-api\.com)\//,
+		(route) =>
+			route.fulfill({
+				json: { base: "USD", result: "success", rates: { USD: 1 } },
+			}),
+	);
+});
+
 // Bonuses and the calculator share /bonuses and differ only by hash: exactly
 // one of them may be marked as the current page.
 for (const [path, current] of [
@@ -10,14 +21,6 @@ for (const [path, current] of [
 		page,
 		network: _network,
 	}) => {
-		// The bonus page loads live currency rates from public APIs.
-		await page.route(
-			/^https:\/\/(api\.frankfurter\.dev|open\.er-api\.com)\//,
-			(route) =>
-				route.fulfill({
-					json: { base: "USD", result: "success", rates: { USD: 1 } },
-				}),
-		);
 		await page.goto(path);
 		const dock = page.getByRole("navigation", { name: "Рабочие справочники" });
 		await expect(dock.getByRole("link", { name: current })).toHaveAttribute(
