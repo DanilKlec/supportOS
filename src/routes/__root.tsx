@@ -49,6 +49,11 @@ const MainLayout = lazy(() =>
 		default: module.MainLayout,
 	})),
 );
+const TicketNotifications = lazy(() =>
+	import("@/features/tickets/TicketNotifications").then((module) => ({
+		default: module.TicketNotifications,
+	})),
+);
 const ChatNotifications = lazy(() =>
 	import("@/features/chatwoot/ChatNotifications").then((module) => ({
 		default: module.ChatNotifications,
@@ -159,6 +164,14 @@ function RootComponent() {
 									chatWorkspaceOpen={pathname === "/inbox"}
 								/>
 							</Suspense>
+							{canAccessPage(session.user.access, "/tickets") && (
+								<Suspense fallback={null}>
+									<TicketNotifications
+										key={session.user.id}
+										userId={session.user.id}
+									/>
+								</Suspense>
+							)}
 						</>
 					)}
 				{!loading && session?.mfaRequired ? (

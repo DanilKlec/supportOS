@@ -5,6 +5,7 @@ import { addressOf, completeGoogle, composeRaw, forgetMailboxToken, gmail, googl
 import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
+import { chatContact, threadAddresses } from './player.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at';
@@ -443,6 +444,18 @@ export default async function handler(req, res) {
 		}
 		const token = await mailboxAccessToken(env, cfg, box);
 		const g = (path, options) => gmail(token, path, options);
+		if (action === 'player') {
+			// Only a person on this thread; the agent already sees the letters, the card adds who they are in chats.
+			const email = addressOf(url.searchParams.get('email'));
+			const addresses = await threadAddresses(g, safeId(url.searchParams.get('id')));
+			if (!validAddress(email) || !addresses.has(email) || email === addressOf(box.address)) throw mailError('Этого адреса нет в переписке.', 404);
+			try {
+				return send(200, await chatContact(email));
+			} catch (error) {
+				console.error('Mail player lookup failed', error.status ?? error.name);
+				return send(200, { chats: true, contact: null, unavailable: true });
+			}
+		}
 		if (action === 'labels') return send(200, await g('/labels?fields=labels(id,name,type)'));
 		if (action === 'folder-counts') {
 			const ids = [...new Set((url.searchParams.get('ids') ?? '').split(',').filter(Boolean))].map(safeId);

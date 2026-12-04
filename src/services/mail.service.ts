@@ -57,6 +57,24 @@ export type MailboxAccess = {
 };
 export type MailGroup = MailGroupRef & { members: StaffMember[]; mailboxes: string[] };
 export type MailThreadStatus = "open" | "pending" | "closed";
+export type MailPlayerContact = {
+	id: number;
+	name: string | null;
+	email: string;
+	login: string | null;
+	phone: string | null;
+	blocked: boolean;
+	labels: string[];
+	attributes: Record<string, string>;
+	lastActivityAt: number | null;
+};
+export type MailPlayerCard = {
+	/** False when chats are not connected on the server. */
+	chats: boolean;
+	contact: MailPlayerContact | null;
+	unavailable?: boolean;
+};
+
 export type MailThreadState = {
 	status: MailThreadStatus;
 	assignee: { id: string; name: string } | null;
@@ -299,6 +317,8 @@ export const mailService = {
 			undefined,
 			signal,
 		),
+	player: (box: string, id: string, email: string, signal?: AbortSignal) =>
+		request<MailPlayerCard>("player", { box, id, email }, undefined, signal),
 	assignees: (box: string, signal?: AbortSignal) =>
 		request<{ assignees: { id: string; name: string }[] }>(
 			"assignees",

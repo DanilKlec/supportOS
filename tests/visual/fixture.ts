@@ -210,6 +210,13 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 						},
 					],
 				});
+			// Side widgets of the workspace: the ticket feed and the player card start empty.
+			if (path === "/api/tickets" && action === "feed")
+				return json({ cursor: 0, events: [] });
+			if (path === "/api/tickets" && action === "player")
+				return json({ tickets: [] });
+			if (path === "/api/mail" && action === "player")
+				return json({ chats: true, contact: null });
 			if (path === "/api/ai/status")
 				return json({
 					configured: true,

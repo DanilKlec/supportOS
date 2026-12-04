@@ -1,0 +1,190 @@
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import {
+	ChevronDown,
+	History,
+	MessagesSquare,
+	Ticket as TicketIcon,
+	UserRound,
+} from "lucide-react";
+import { useState } from "react";
+import { depositTags, totalDepositFrom } from "@/features/chatwoot/chat-tags";
+import { mailService } from "@/services/mail.service";
+import { ticketsService } from "@/services/tickets.service";
+import { useAuthStore } from "@/store/auth.store";
+import { canAccessPage } from "../../../shared/access.js";
+import { ticketNumber, ticketStatuses } from "../../../shared/ticket-types.js";
+import { mailPlayer, mailPlayerKey } from "./MailThreadOwner";
+
+/** Who wrote the letter: their chat profile, deposits and open tickets, beside the thread. */
+export function MailPlayerCard({
+	box,
+	threadId,
+	from,
+	onLetters,
+}: {
+	box: string;
+	threadId: string;
+	from: string;
+	/** Show every letter from this address in the mailbox. */
+	onLetters?: (email: string) => void;
+}) {
+	const navigate = useNavigate();
+	const access = useAuthStore((state) => state.session?.user.access);
+	const [open, setOpen] = useState(false);
+	const sender = mailPlayer(from);
+	const email = sender.email ?? "";
+	const card = useQuery({
+		queryKey: mailPlayerKey(box, threadId, email),
+		queryFn: ({ signal }) => mailService.player(box, threadId, email, signal),
+		enabled: Boolean(email),
+		staleTime: 5 * 60_000,
+		retry: false,
+	});
+	const contact = card.data?.contact ?? null;
+	const tickets = useQuery({
+		queryKey: ["tickets", "player", contact?.login ?? "", email],
+		queryFn: ({ signal }) =>
+			ticketsService.player(
+				{ email, ...(contact?.login ? { login: contact.login } : {}) },
+				signal,
+			),
+		enabled: Boolean(email) && !card.isPending,
+		staleTime: 60_000,
+		retry: false,
+	});
+	if (!email) return null;
+	const name = contact?.name || sender.name || email;
+	const deposit = contact ? totalDepositFrom(contact.attributes) : undefined;
+	const deposits = contact ? depositTags(contact.labels) : [];
+	const openTickets = tickets.data?.tickets ?? [];
+	const canChats = canAccessPage(access, "/inbox");
+	return (
+		<section className="mail-player" aria-label="Карточка игрока">
+			<button
+				type="button"
+				className="mail-player-summary"
+				aria-expanded={open}
+				onClick={() => setOpen((value) => !value)}
+			>
+				<UserRound size={14} aria-hidden="true" />
+				<span className="mail-player-name">{name}</span>
+				{contact?.login && (
+					<span className="mail-player-chip">Логин {contact.login}</span>
+				)}
+				{deposit && (
+					<span className="mail-player-chip">Депозиты {deposit}</span>
+				)}
+				{contact?.blocked && (
+					<span className="mail-player-chip" data-tone="danger">
+						Заблокирован в чатах
+					</span>
+				)}
+				{openTickets.length > 0 && (
+					<span className="mail-player-chip" data-tone="accent">
+						<TicketIcon size={12} aria-hidden="true" />
+						Открытых тикетов: {openTickets.length}
+					</span>
+				)}
+				{card.isPending && (
+					<span className="mail-player-muted">Ищем в чатах…</span>
+				)}
+				<ChevronDown
+					size={14}
+					aria-hidden="true"
+					className="mail-player-toggle"
+				/>
+			</button>
+			{open && (
+				<div className="mail-player-details">
+					<dl>
+						<dt>Email</dt>
+						<dd>{email}</dd>
+						{contact?.phone && (
+							<>
+								<dt>Телефон</dt>
+								<dd>{contact.phone}</dd>
+							</>
+						)}
+						{deposits.length > 0 && (
+							<>
+								<dt>Теги депозитов</dt>
+								<dd>{deposits.join(" · ")}</dd>
+							</>
+						)}
+					</dl>
+					{card.data && !card.data.chats && (
+						<p className="mail-player-muted">Чаты не подключены.</p>
+					)}
+					{card.data?.unavailable && (
+						<p className="mail-player-muted">
+							Чаты сейчас не ответили, данные игрока появятся позже.
+						</p>
+					)}
+					{card.data?.chats && !card.data.unavailable && !contact && (
+						<p className="mail-player-muted">
+							В чатах нет контакта с этим email.
+						</p>
+					)}
+					{card.error && (
+						<p role="alert" className="mail-error">
+							{card.error.message}
+						</p>
+					)}
+					{openTickets.length > 0 && (
+						<ul className="mail-player-tickets" aria-label="Открытые тикеты">
+							{openTickets.map((ticket) => (
+								<li key={ticket.id}>
+									<button
+										type="button"
+										disabled={!ticket.title}
+										title={
+											ticket.title
+												? "Открыть тикет"
+												: "Тикет другой команды, открыть его может она"
+										}
+										onClick={() =>
+											void navigate({
+												to: "/tickets",
+												state: { workspaceSearch: { ticketId: ticket.id } },
+											})
+										}
+									>
+										{ticketNumber(ticket.number)} ·{" "}
+										{ticketStatuses[ticket.status]}
+										{ticket.title ? ` · ${ticket.title}` : ""}
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+					<div className="mail-player-actions">
+						{onLetters && (
+							<button
+								type="button"
+								className="mail-button"
+								onClick={() => onLetters(email)}
+							>
+								<History size={13} aria-hidden="true" /> Письма игрока
+							</button>
+						)}
+						{canChats && (
+							<button
+								type="button"
+								className="mail-button"
+								onClick={() =>
+									void navigate({
+										to: "/inbox",
+										state: { workspaceSearch: { archiveEmail: email } },
+									})
+								}
+							>
+								<MessagesSquare size={13} aria-hidden="true" /> Чаты игрока
+							</button>
+						)}
+					</div>
+				</div>
+			)}
+		</section>
+	);
+}

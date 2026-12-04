@@ -7,6 +7,7 @@ export type ActivityNotice = Notice &
 	(
 		| { source: "chat"; conversationId: number }
 		| { source: "mail"; mailboxId: string; address?: string }
+		| { source: "ticket"; ticketId: string; detail?: string }
 	);
 export type DeliveredNotice = ActivityNotice | (Notice & { source: "team" });
 

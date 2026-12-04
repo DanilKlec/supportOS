@@ -39,6 +39,11 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 						to: "/inbox",
 						state: { workspaceSearch: { chatId: first.conversationId } },
 					});
+				} else if (first.source === "ticket") {
+					void navigate({
+						to: "/tickets",
+						state: { workspaceSearch: { ticketId: first.ticketId } },
+					});
 				} else {
 					void navigate({
 						to: "/mail",

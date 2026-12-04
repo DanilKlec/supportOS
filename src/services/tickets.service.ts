@@ -83,6 +83,14 @@ export type PlayerTicket = Pick<
 	title: string | null;
 };
 
+export type TicketFeedEvent = {
+	id: number;
+	ticketId: string;
+	title: string;
+	detail: string;
+	createdAt: string;
+};
+
 async function request<T>(
 	action: string,
 	query: Record<string, string> = {},
@@ -120,6 +128,17 @@ export const ticketsService = {
 		request<{ tickets: Ticket[] }>(
 			"list",
 			{ scope, state, ...(team ? { team } : {}) },
+			undefined,
+			signal,
+		),
+	feed: (after: number | null, signal?: AbortSignal) =>
+		request<{
+			cursor: number;
+			events: TicketFeedEvent[];
+			more?: boolean;
+		}>(
+			"feed",
+			after === null ? {} : { after: String(after) },
 			undefined,
 			signal,
 		),

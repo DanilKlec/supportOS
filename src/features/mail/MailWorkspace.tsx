@@ -933,6 +933,15 @@ export function MailWorkspace() {
 								userId={userId}
 								onBack={() => setOpenRow(undefined)}
 								onCompose={(draft) => setComposer({ box, draft })}
+								onPlayerLetters={(email) => {
+									const text = `from:${email} OR to:${email}`;
+									// Every letter with this player: their own and the team's answers.
+									setQueueMode(false);
+									setLabel("ALL");
+									setSearch(text);
+									setQuery(text);
+									reset();
+								}}
 								organizer={
 									<MailLabelControls
 										canManage={canManageFolders}

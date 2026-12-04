@@ -128,6 +128,9 @@
 .notification-entry-icon[data-source="mail"] {
 	color: var(--color-success);
 }
+.notification-entry-icon[data-source="ticket"] {
+	color: var(--color-accent);
+}
 .notification-entry-icon[data-source="team"] {
 	color: var(--color-warning);
 }
