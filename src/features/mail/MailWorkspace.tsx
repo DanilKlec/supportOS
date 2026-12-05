@@ -42,7 +42,7 @@ import {
 import { MailQueue } from "./MailQueue";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
-import { mailStatusLabels } from "./MailThreadOwner";
+import { mailAssigneesShown, mailStatusLabels } from "./MailThreadOwner";
 import { mailHotkey, runMailHotkey } from "./mail-hotkeys";
 import { mailPeople } from "./mail-people";
 import {
@@ -849,10 +849,10 @@ export function MailWorkspace() {
 															</span>
 														)}
 														{row.state &&
-															(row.state.assignee ||
+															((mailAssigneesShown && row.state.assignee) ||
 																row.state.status !== "open") && (
 																<span className="mail-row-state">
-																	{row.state.assignee && (
+																	{mailAssigneesShown && row.state.assignee && (
 																		<span
 																			className="mail-staff-sender"
 																			data-mine={

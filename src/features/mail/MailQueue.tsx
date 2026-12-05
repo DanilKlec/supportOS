@@ -11,15 +11,24 @@ import {
 import { t } from "@/shared/i18n";
 import { MailboxMark } from "./MailboxIcon";
 import { MailThread, mailDate } from "./MailThread";
-import { mailStatusLabels } from "./MailThreadOwner";
+import { mailAssigneesShown, mailStatusLabels } from "./MailThreadOwner";
 import { mailPeople } from "./mail-people";
 
-export const queueFilters: { id: MailQueueFilter; title: string }[] = [
+const allQueueFilters: { id: MailQueueFilter; title: string }[] = [
 	{ id: "attention", title: t("Требуют ответа") },
 	{ id: "mine", title: t("Мои") },
 	{ id: "unassigned", title: t("Без исполнителя") },
 	{ id: "all", title: t("Все") },
 ];
+
+/** Without assignment there is no "Мои" or "Без исполнителя": a letter needs an answer until it is closed. */
+export const queueFilters: { id: MailQueueFilter; title: string }[] =
+	mailAssigneesShown
+		? allQueueFilters
+		: [
+				{ id: "open", title: t("Требуют ответа") },
+				{ id: "all", title: t("Все") },
+			];
 
 /**
  * One list over the inboxes of every mailbox in scope: what the agent used to
@@ -38,7 +47,7 @@ export function MailQueue({
 	onCompose: (box: Mailbox, draft: MailDraft) => void;
 }) {
 	const client = useQueryClient();
-	const [filter, setFilter] = useState<MailQueueFilter>("attention");
+	const [filter, setFilter] = useState<MailQueueFilter>(queueFilters[0].id);
 	const [open, setOpenRow] = useState<MailRow>();
 	const setOpen = (row?: MailRow) => {
 		setOpenRow(row);
@@ -180,7 +189,7 @@ export function MailQueue({
 												{box && (
 													<span className="mail-queue-box">{box.address}</span>
 												)}
-												{row.state?.assignee && (
+												{mailAssigneesShown && row.state?.assignee && (
 													<span
 														className="mail-staff-sender"
 														data-mine={row.state.assignee.id === userId}

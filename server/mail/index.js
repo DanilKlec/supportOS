@@ -25,7 +25,7 @@ const statsCache = new Map();
 const labelColorCache = new Map();
 const folderPages = new Map();
 const queuePages = new Map();
-const queueFilters = new Set(['attention', 'mine', 'unassigned', 'all']);
+const queueFilters = new Set(['attention', 'open', 'mine', 'unassigned', 'all']);
 const snapshotWaiters = [];
 const snapshotConcurrency = 8;
 let runningSnapshots = 0;
@@ -279,6 +279,8 @@ export function queueMatches(row, filter, actor) {
 	const state = row.state ?? { status: 'open', assignee: null };
 	if (filter === 'all') return true;
 	if (state.status === 'closed') return false;
+	// Every letter that is not closed, whoever took it: for teams that do not assign letters.
+	if (filter === 'open') return true;
 	if (filter === 'mine') return state.assignee?.id === actor;
 	if (filter === 'unassigned') return !state.assignee;
 	return !state.assignee || state.assignee.id === actor;

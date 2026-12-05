@@ -770,6 +770,9 @@ test('the shared queue merges inboxes, keeps assignments fresh and reads a page 
 	expect(all.body.rows.at(-1).state).toEqual({ status: 'open', assignee: { id: colleague, name: 'Айдар' } });
 	const attention = await call('GET', 'queue', '&filter=attention');
 	expect(attention.body.rows.map(({ threadId }) => threadId)).toEqual(['a-new', 'b-new', 'a-old']);
+	// "open" keeps a colleague's letter: teams without assignment see every unclosed thread.
+	const open = await call('GET', 'queue', '&filter=open');
+	expect(open.body.rows.map(({ threadId }) => threadId)).toEqual(['a-new', 'b-new', 'a-old', 'b-old']);
 	expect(listed).toEqual({ 'token-1': 1, 'token-2': 1 });
 	latest['token-2'] = 'm3';
 	history['b-new'] = '2';
