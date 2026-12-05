@@ -1,3 +1,4 @@
+import { ScreenSpinner } from "@/components/ui/Spinner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { projectCatalogQueryKey } from "@/services/project-catalog.service";
@@ -214,6 +215,20 @@ export function useSharedPublication<Row>(
 			if (run === generation.current) setBusy(false);
 		}
 	};
+	// First load: the same loading screen as the rest of the app, not a card
+	// with text that flashes in after it. A failed first load keeps the card
+	// below, with the error and a retry.
+	if (!ready && !error)
+		return {
+			ready,
+			canEdit: false,
+			banner: (
+				<ScreenSpinner
+					label={t("Подготавливаем справочник…")}
+					cover={false}
+				/>
+			),
+		};
 	if (!management)
 		return {
 			ready,
