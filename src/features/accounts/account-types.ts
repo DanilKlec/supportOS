@@ -24,6 +24,7 @@ export type User = {
 	/** Number of individual permissions, in the users list. */
 	overrides?: number;
 	created_at?: string;
+	avatar_path?: string | null;
 };
 export type Overrides = { grant: string[]; deny: string[] };
 export type ProfileSection =

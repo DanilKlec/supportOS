@@ -12,7 +12,7 @@ import {
 	Ticket,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { AvatarContent, Button } from "@/components/ui";
 import { LoadingState } from "@/components/ui/LoadingState";
 import type { Bind } from "@/entities/bind";
 import { sharedBindsService } from "@/services/shared-binds.service";
@@ -65,8 +65,16 @@ const sectionIcons: Record<ProfileSection, ReactNode> = {
 
 const profileKey = (id: string) => ["accounts", "profile", id] as const;
 
-export function StaffProfilePage({ userId }: { userId: string }) {
-	const hash = useRouterState({ select: (s) => s.location.hash });
+export function StaffProfilePage({
+	userId,
+	embedded = false,
+}: {
+	userId: string;
+	/** Inside My account: no back link, and tabs don't use the page address. */
+	embedded?: boolean;
+}) {
+	const routeHash = useRouterState({ select: (s) => s.location.hash });
+	const hash = embedded ? "" : routeHash;
 	const profile = useQuery({
 		queryKey: profileKey(userId),
 		queryFn: ({ signal }) =>
@@ -88,8 +96,14 @@ export function StaffProfilePage({ userId }: { userId: string }) {
 	);
 
 	return (
-		<div className="supportos-page-scroll staff-profile min-h-0 flex-1 overflow-auto py-4 sm:py-6">
-			{manage && (
+		<div
+			className={
+				embedded
+					? "staff-profile staff-profile--embedded"
+					: "supportos-page-scroll staff-profile min-h-0 flex-1 overflow-auto py-4 sm:py-6"
+			}
+		>
+			{manage && !embedded && (
 				<Link to="/admin" hash="users" className="staff-profile-back">
 					<ArrowLeft size={14} /> {t("Все сотрудники")}
 				</Link>
@@ -120,7 +134,8 @@ export function StaffProfilePage({ userId }: { userId: string }) {
 								data-active={active === id || undefined}
 								onClick={() => {
 									setSection(id);
-									window.history.replaceState(null, "", `#${id}`);
+									if (!embedded)
+										window.history.replaceState(null, "", `#${id}`);
 								}}
 							>
 								{sectionIcons[id]}
@@ -164,7 +179,10 @@ function ProfileHeader({ profile }: { profile: StaffProfile }) {
 	return (
 		<header className="staff-profile-card staff-profile-header">
 			<div className="staff-profile-avatar" aria-hidden="true">
-				{name.slice(0, 2).toUpperCase()}
+				<AvatarContent
+					path={user.avatar_path}
+					initials={name.slice(0, 2).toUpperCase()}
+				/>
 				{online !== undefined && <span data-online={online || undefined} />}
 			</div>
 			<div className="min-w-0 flex-1">
@@ -567,6 +585,7 @@ const accessActions: Record<string, string> = {
 	"bind.reset": t("Сброс бинда"),
 	"bind.proposal.reject": t("Отклонено предложение бинда"),
 	"telegram.link.approve": t("Подключён Telegram"),
+	"profile.update": t("Изменил(а) своё имя или аватар"),
 };
 const ticketActions: Record<string, string> = {
 	created: t("Создал(а) тикет"),

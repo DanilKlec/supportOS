@@ -711,3 +711,45 @@
 .account-event-list {
 	max-height: 300px;
 }
+
+/* Own name and avatar in My account. */
+.own-profile-row {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-top: 16px;
+}
+.own-profile-actions {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.own-profile-actions small {
+	flex-basis: 100%;
+}
+.own-profile-name {
+	display: grid;
+	gap: 6px;
+	margin-top: 18px;
+}
+.own-profile-name label {
+	font-size: 13px;
+	color: var(--color-muted);
+}
+.own-profile-name > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.own-profile-name input {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+.own-profile-editor [role="alert"],
+.own-profile-editor output {
+	display: block;
+	margin-top: 10px;
+}

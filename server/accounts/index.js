@@ -11,6 +11,7 @@ import {criticalAction,criticalSpec,executeCritical} from '../critical-confirmat
 import {randomUUID} from 'node:crypto';
 import {securityMetadata} from '../security-metadata.js';
 import {profileScope} from './profile-scope.js';
+import {updateOwnProfile} from './own-profile.js';
 import {getInvitationSettings,lastCustomInvitation,loadInvitationSettings,saveInvitationSettings,sendCustomInvitation} from './invitation.js';
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 export function adminClient(env=process.env) {
@@ -96,6 +97,10 @@ export default async function handler(req,res) {
    if(req.method==='GET')return send(200,await getInvitationSettings(env));
    return send(200,await saveInvitationSettings(env,typeof req.body==='string'?JSON.parse(req.body):req.body??{}));
   }
+  if(action==='own-profile') {
+   if(req.method!=='POST')throw fail('Используйте POST',405);
+   return send(200,await updateOwnProfile(env,actor,typeof req.body==='string'?JSON.parse(req.body):req.body??{}));
+  }
   if(action==='critical') {
    if(req.method!=='POST')throw fail('Используйте POST',405);
    return send(200,await criticalAction(req,actor,typeof req.body==='string'?JSON.parse(req.body):req.body??{},env));
@@ -139,7 +144,7 @@ export default async function handler(req,res) {
    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(target))throw fail('Некорректный сотрудник');
    const scope=profileScope(actor.access,target===actor.id);
    if(!scope)throw fail('Нет доступа к профилю сотрудника',403);
-   const [user]=await db(env,`supportos_users?select=id,email,display_name,status,version,created_at&id=eq.${target}&limit=1`);
+   const [user]=await db(env,`supportos_users?select=id,email,display_name,status,version,created_at,avatar_path&id=eq.${target}&limit=1`);
    if(!user)throw fail('Сотрудник не найден',404);
    const [access,stats,chats]=await Promise.all([
     loadAccess(target,env),

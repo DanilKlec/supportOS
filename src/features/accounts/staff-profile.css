@@ -428,3 +428,6 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 .staff-profile-chips .employee-status {
 	margin: 0;
 }
+.staff-profile--embedded {
+	max-width: none;
+}

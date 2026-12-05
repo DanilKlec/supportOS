@@ -94,4 +94,31 @@ export const profile: Record<string, string> = {
 	"Сброс бинда": "Bind reset",
 	"Отклонено предложение бинда": "Bind proposal rejected",
 	"Подключён Telegram": "Telegram connected",
+	"Изменил(а) своё имя или аватар": "Changed their name or avatar",
+	"Рабочую почту и роли меняет администратор команды.":
+		"Your work email and roles are changed by a team administrator.",
+	"Не удалось прочитать изображение. Выберите другой файл.":
+		"Couldn't read the image. Choose another file.",
+	"Аватар обновлён": "Avatar updated",
+	"Имя и аватар": "Name and avatar",
+	"Так вас видят коллеги в SupportOS.":
+		"This is how teammates see you in SupportOS.",
+	"Выбрать изображение для аватара": "Choose an image for your avatar",
+	"Сменить аватар": "Change avatar",
+	"Загрузить аватар": "Upload avatar",
+	"Аватар удалён": "Avatar removed",
+	"PNG, JPEG или WebP. Картинка обрежется до квадрата.":
+		"PNG, JPEG or WebP. The picture is cropped to a square.",
+	"Имя сохранено": "Name saved",
+	"Сохранить имя": "Save name",
+	"Загрузите изображение в формате WebP, PNG или JPEG":
+		"Upload a WebP, PNG or JPEG image",
+	"Аватар должен быть не больше 256 КБ": "The avatar must be 256 KB or smaller",
+	"Файл не похож на изображение": "The file doesn't look like an image",
+	"Не удалось загрузить аватар. Повторите попытку.":
+		"Couldn't upload the avatar. Try again.",
+	"Имя должно содержать от 1 до 120 символов":
+		"The name must be 1 to 120 characters long",
+	"Некорректные данные профиля": "Invalid profile data",
+	"Нет изменений": "Nothing to change",
 };
