@@ -4,8 +4,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	max-width: 1180px;
-	margin-inline: auto;
 	width: 100%;
 }
 .staff-profile-back {
@@ -309,7 +307,7 @@
 	color: var(--color-muted);
 }
 .staff-profile-access {
-	max-width: 880px;
+	min-width: 0;
 }
 .staff-profile-access .employee-info {
 	margin-bottom: 16px;
@@ -433,12 +431,23 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 .staff-profile-chips .employee-status {
 	margin: 0;
 }
-.staff-profile--embedded {
-	max-width: none;
-}
 .staff-profile-edit {
 	align-self: flex-start;
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
+}
+
+.staff-profile-pager {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+	font-size: 0.75rem;
+	color: var(--color-muted);
+}
+
+.staff-profile-login-meta {
+	overflow-wrap: anywhere;
 }

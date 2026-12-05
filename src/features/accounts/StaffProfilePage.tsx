@@ -36,7 +36,7 @@ import type {
 	ProfileSection,
 	StaffProfile,
 } from "./account-types";
-import { LoginHistoryPanel } from "./LoginHistoryPanel";
+import { deviceLabels, LoginHistoryPanel } from "./LoginHistoryPanel";
 import { OwnProfileEditor } from "./OwnProfileEditor";
 import { permissionGroup, permissionGroupLabels } from "./PermissionsEditor";
 import { UserAccountActions } from "./UserAccountActions";
@@ -97,12 +97,10 @@ export function StaffProfilePage({
 		"users.manage",
 	);
 
-	return (
+	const page = (
 		<div
 			className={
-				embedded
-					? "staff-profile staff-profile--embedded"
-					: "supportos-page-scroll staff-profile min-h-0 flex-1 overflow-auto py-4 sm:py-6"
+				embedded ? "staff-profile staff-profile--embedded" : "staff-profile"
 			}
 		>
 			{manage && !embedded && (
@@ -173,6 +171,14 @@ export function StaffProfilePage({
 					)}
 				</>
 			)}
+		</div>
+	);
+	// The whole page scrolls, so the scrollbar sits at the window edge.
+	return embedded ? (
+		page
+	) : (
+		<div className="supportos-page-scroll min-h-0 w-full flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-6">
+			{page}
 		</div>
 	);
 }
@@ -654,11 +660,19 @@ function describe(item: ProfileActivity) {
 			title: mailActions[item.action] ?? item.action,
 			detail: String(detail.mailbox ?? ""),
 		};
-	if (item.kind === "login")
+	if (item.kind === "login") {
+		const device = deviceLabels[detail.device as keyof typeof deviceLabels];
 		return {
 			title: loginActions[item.action] ?? item.action,
-			detail: [detail.browser, detail.os].filter(Boolean).join(" · "),
+			detail: [device, detail.browser, detail.os].filter(Boolean).join(" · "),
+			extra: [
+				detail.ip ? t("IP-адрес: {ip}", { ip: String(detail.ip) }) : "",
+				detail.source
+					? t("Откуда вход: {source}", { source: String(detail.source) })
+					: "",
+			].filter(Boolean),
 		};
+	}
 	return {
 		title: accessActions[item.action] ?? item.action,
 		detail: detail.self
@@ -674,6 +688,8 @@ const activityIcons: Record<ProfileActivity["kind"], ReactNode> = {
 	login: <ShieldCheck size={14} />,
 };
 
+const HISTORY_PAGE = 10;
+
 function ActivityList({
 	items,
 	compact = false,
@@ -681,9 +697,15 @@ function ActivityList({
 	items: ProfileActivity[];
 	compact?: boolean;
 }) {
+	const [page, setPage] = useState(0);
+	const pages = Math.max(1, Math.ceil(items.length / HISTORY_PAGE));
+	const current = Math.min(page, pages - 1);
+	const shown = compact
+		? items
+		: items.slice(current * HISTORY_PAGE, (current + 1) * HISTORY_PAGE);
 	const list = items.length ? (
 		<ol className="staff-profile-timeline">
-			{items.map((item) => {
+			{shown.map((item) => {
 				const text = describe(item);
 				return (
 					<li
@@ -696,6 +718,12 @@ function ActivityList({
 						<span className="staff-profile-list-main">
 							<strong>{text.title}</strong>
 							{text.detail && <small>{text.detail}</small>}
+							{"extra" in text &&
+								text.extra?.map((line) => (
+									<small key={line} className="staff-profile-login-meta">
+										{line}
+									</small>
+								))}
 						</span>
 						<time dateTime={item.at}>
 							{formatDateTime(item.at, {
@@ -713,7 +741,28 @@ function ActivityList({
 	return compact ? (
 		list
 	) : (
-		<SectionCard title={t("История")}>{list}</SectionCard>
+		<SectionCard title={t("История")}>
+			{list}
+			{pages > 1 && (
+				<nav className="staff-profile-pager" aria-label={t("Страницы истории")}>
+					<Button
+						size="small"
+						disabled={current === 0}
+						onClick={() => setPage(current - 1)}
+					>
+						{t("Назад")}
+					</Button>
+					<span>{t("{page} из {pages}", { page: current + 1, pages })}</span>
+					<Button
+						size="small"
+						disabled={current >= pages - 1}
+						onClick={() => setPage(current + 1)}
+					>
+						{t("Дальше")}
+					</Button>
+				</nav>
+			)}
+		</SectionCard>
 	);
 }
 

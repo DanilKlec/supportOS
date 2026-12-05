@@ -122,4 +122,8 @@ export const profile: Record<string, string> = {
 	"Некорректные данные профиля": "Invalid profile data",
 	"Нет изменений": "Nothing to change",
 	Готово: "Done",
+	"Страницы истории": "History pages",
+	"{page} из {pages}": "{page} of {pages}",
+	"IP-адрес: {ip}": "IP address: {ip}",
+	"Откуда вход: {source}": "Signed in from: {source}",
 };
