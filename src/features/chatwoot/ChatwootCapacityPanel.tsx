@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { type ChatwootInbox, chatwootService } from "@/services/chatwoot.service";
@@ -19,7 +20,7 @@ export function ChatwootCapacityPanel({ inboxes }: { inboxes: ChatwootInbox[] })
 	return <details className="chat-support-panel mt-3 p-3 text-sm sm:mt-5 sm:p-4" onToggle={(event) => setOpen(event.currentTarget.open)}>
 		<summary className="cursor-pointer font-medium">{t("Лимиты Chatwoot по источникам")}</summary>
 		{open && <div className="mt-3">
-			{policies.isPending && <output className="text-xs text-muted">{t("Загружаем политики Chatwoot…")}</output>}
+			{policies.isPending && <LoadingState message={t("Загружаем политики Chatwoot…")} />}
 			{policies.isError && <p role="alert" className="text-xs chat-text-danger">{policies.error.message}</p>}
 			{policies.data?.unavailable && <p className="text-xs text-muted">{t("Подключённый Chatwoot не предоставляет API политик лимитов.")}</p>}
 			{policies.data && !policies.data.unavailable && policies.data.policies.length === 0 && <p className="text-xs text-muted">{t("Сначала создайте и назначьте агентам политику лимитов в Chatwoot.")}</p>}

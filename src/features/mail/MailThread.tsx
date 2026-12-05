@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import {
 	ArrowLeft,
@@ -289,7 +290,7 @@ export function MailThread({
 			)}
 			<div className="mail-messages supportos-scroll">
 				{thread.isPending ? (
-					<p className="mail-empty">{t("Загружаем переписку…")}</p>
+					<LoadingState message={t("Загружаем переписку…")} />
 				) : thread.error && !messages.length ? (
 					<p role="alert" className="mail-empty mail-error">
 						{thread.error.message}

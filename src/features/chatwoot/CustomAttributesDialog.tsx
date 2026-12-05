@@ -1,5 +1,6 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle, Plus, Save, Trash2, X } from "lucide-react";
+import { Plus, Save, Trash2, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import {
 	type ChatwootCustomAttributeDefinition,
@@ -99,7 +100,7 @@ export function CustomAttributesDialog({ onClose }: { onClose: () => void }) {
 							{([[0, t("Поля диалога")], [1, t("Поля игрока")]] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setModel(value)} className={`flex-1 rounded-lg px-2 py-2 text-xs ${model === value ? "bg-surface-elevated text-foreground" : "text-muted hover:text-foreground"}`}>{label}</button>)}
 						</div>
 						<button type="button" onClick={() => { setDraft(emptyDraft(model)); setDeleteId(null); }} className="mb-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-surface-elevated"><Plus size={14} /> {t("Добавить поле")}</button>
-						{definitions.isLoading ? <div className="flex items-center gap-2 p-4 text-xs text-muted"><LoaderCircle size={14} className="animate-spin" />{t("Загружаем поля…")}</div> : definitions.isError ? <p role="alert" className="p-3 text-xs chat-text-danger">{definitions.error instanceof Error ? definitions.error.message : t("Не удалось загрузить поля")}</p> : items.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted">{t("Пока нет пользовательских полей")}</p> : <div className="space-y-1">{items.map((item) => <div key={item.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${draft?.id === item.id ? "border-accent/50 bg-accent/5" : "border-transparent hover:bg-surface-elevated"}`}>
+						{definitions.isLoading ? <LoadingState message={t("Загружаем поля…")} /> : definitions.isError ? <p role="alert" className="p-3 text-xs chat-text-danger">{definitions.error instanceof Error ? definitions.error.message : t("Не удалось загрузить поля")}</p> : items.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted">{t("Пока нет пользовательских полей")}</p> : <div className="space-y-1">{items.map((item) => <div key={item.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${draft?.id === item.id ? "border-accent/50 bg-accent/5" : "border-transparent hover:bg-surface-elevated"}`}>
 							<button type="button" onClick={() => { setDraft(fromDefinition(item)); setDeleteId(null); }} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-medium">{item.attribute_display_name}</span><span className="mt-0.5 block truncate font-mono text-[10px] text-muted">{item.attribute_key} · {displayTypes.find(([value]) => value === item.attribute_display_type)?.[1] ?? t("Тип поля")}</span></button>
 							<button type="button" aria-label={t("Удалить поле {attribute_display_name}", { attribute_display_name: item.attribute_display_name })} onClick={() => { setDeleteId(item.id); setDraft(null); }} className="rounded-md p-1.5 text-muted hover:bg-red-500/10 hover:text-red-300"><Trash2 size={13} /></button>
 						</div>)}</div>}

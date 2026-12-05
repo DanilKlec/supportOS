@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Search, UserMinus, UserPlus, X } from "lucide-react";
 import { useState } from "react";
@@ -55,7 +56,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 		groups.data?.groups.filter(({ id }) => !granted.has(id)) ?? [];
 	return (
 		<div className="mail-admin-body">
-			{access.isPending && <p className="mail-muted">{t("Загрузка…")}</p>}
+			{access.isPending && <LoadingState message={t("Загрузка…")} />}
 			{access.error && (
 				<p role="alert" className="mail-error">
 					{access.error.message}

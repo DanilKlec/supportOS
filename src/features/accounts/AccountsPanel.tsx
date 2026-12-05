@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import "./accounts-registry.css";
 import { useEffect, useState } from "react";
 import { Button, Panel, Tabs } from "@/components/ui";
@@ -367,7 +368,7 @@ export function AccountsPanel({
 					{t("Обновить")}
 				</Button>
 			)}
-			{busy && <output>{t("Загрузка…")}</output>}
+			{busy && <LoadingState message={t("Загрузка…")} />}
 			{error && !create && (!userEdit || embedded) && (
 				<p role="alert" className="text-red-400">
 					{error}

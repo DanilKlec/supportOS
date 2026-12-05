@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Settings2, X } from "lucide-react";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export function ChatDirectorySettingsDialog({ agents, nativeProfiles, onClose }:
 					<aside className="supportos-scroll max-h-[32dvh] space-y-1 overflow-y-auto border-b border-border p-3 sm:max-h-none sm:border-b-0 sm:border-r">
 						<button type="button" className={`${button} w-full`} disabled={busy} onClick={() => choose(null)}><Plus size={13} /> {kind === "chat-team" ? t("Новая команда") : t("Новый тег")}</button>
 						<input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={kind === "chat-team" ? t("Поиск команд") : t("Поиск тегов")} placeholder={t("Поиск")} className={`${control} w-full`} />
-						{list.isPending && <p className="p-2 text-xs text-muted">{t("Загрузка…")}</p>}
+						{list.isPending && <LoadingState message={t("Загрузка…")} />}
 						{list.isSuccess && !items.length && <p className="p-2 text-xs text-muted">{search.trim() ? t("Совпадений нет") : kind === "chat-team" ? t("Команд пока нет") : t("Тегов пока нет")}</p>}
 						{items.map((item) => <button type="button" disabled={busy} key={item.id} aria-pressed={selected?.id === item.id} onClick={() => choose(item)} className={`block w-full truncate rounded-lg px-3 py-2 text-left text-xs hover:bg-surface-elevated ${selected?.id === item.id ? "bg-accent/10 text-accent" : ""}`}>{item.title ?? item.name ?? `#${item.id}`}</button>)}
 					</aside>

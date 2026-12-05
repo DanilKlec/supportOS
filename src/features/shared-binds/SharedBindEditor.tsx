@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	Bold,
 	Check,
@@ -402,9 +403,9 @@ export function SharedBindEditor({
 					</section>
 				)}
 				{conflictLoading && (
-					<output className="text-xs text-muted">
-						{tr("Загружаем актуальную версию для сравнения…")}
-					</output>
+					<LoadingState
+						message={tr("Загружаем актуальную версию для сравнения…")}
+					/>
 				)}
 				{recovery && (
 					<section className="rounded-xl border border-border bg-surface-elevated p-4">

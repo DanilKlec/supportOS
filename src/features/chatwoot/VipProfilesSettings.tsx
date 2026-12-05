@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui";
@@ -92,9 +93,7 @@ export function VipProfilesSettings({
 				</p>
 			)}
 			{settings.isPending && (
-				<output className="text-xs text-muted">
-					{t("Загружаем профили…")}
-				</output>
+				<LoadingState message={t("Загружаем профили…")} />
 			)}
 			{settings.data && (
 				<>

@@ -1,8 +1,8 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ChevronRight,
 	ContactRound,
-	LoaderCircle,
 	MessageSquare,
 	X,
 } from "lucide-react";
@@ -112,14 +112,7 @@ export function ChatContactsWorkspace({
 							/>
 						</div>
 						{contacts.isPending ? (
-							<output className="flex justify-center gap-2 p-6 text-xs text-muted">
-								<LoaderCircle
-									size={15}
-									className="animate-spin"
-									aria-hidden="true"
-								/>{" "}
-								{t("Загружаем контакты")}
-							</output>
+							<LoadingState message={t("Загружаем контакты")} />
 						) : contacts.isError && !contacts.data ? (
 							<div className="space-y-2 p-4 text-sm">
 								<p role="alert" className="chat-text-danger">
@@ -298,9 +291,7 @@ export function ChatContactsWorkspace({
 									{t("Недавние диалоги")}
 								</h4>
 								{history.isPending ? (
-									<output className="text-xs text-muted">
-										{t("Загружаем диалоги")}
-									</output>
+									<LoadingState message={t("Загружаем диалоги")} />
 								) : history.isError ? (
 									<div className="space-y-1.5 text-xs">
 										<p role="alert" className="chat-text-danger">

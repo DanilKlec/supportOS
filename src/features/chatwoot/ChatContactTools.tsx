@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitMerge, StickyNote } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -93,7 +94,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 			{tab === "notes" && (
 				<section aria-label={t("Заметки к контакту")} className="space-y-2">
 					{notes.isPending ? (
-						<p className="text-xs text-muted">{t("Загружаем заметки…")}</p>
+						<LoadingState message={t("Загружаем заметки…")} />
 					) : notes.error ? (
 						<p role="alert" className="text-xs chat-text-danger">
 							{notes.error.message}

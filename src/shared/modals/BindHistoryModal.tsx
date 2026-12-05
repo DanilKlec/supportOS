@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { knowledgeService } from "@/services/knowledge.service";
@@ -79,9 +80,7 @@ export function BindHistoryModal({
 		<BaseModal title={t("История")} onClose={onClose} size="lg">
 			<div className="space-y-3">
 				{query.isFetching && (
-					<output className="text-sm text-muted">
-						{t("Загружаем историю этого бинда…")}
-					</output>
+					<LoadingState message={t("Загружаем историю этого бинда…")} />
 				)}
 				{query.error && (
 					<p role="alert" className="text-sm text-red-400">

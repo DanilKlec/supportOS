@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Pencil, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -94,16 +95,7 @@ export function WorkspaceTree({
 				</p>
 			)}
 			{common.isPending && (
-				<output aria-busy="true" className="workspace-tree-skeleton">
-					<span className="sr-only">{tr("Загружаем бинды…")}</span>
-					{[72, 56, 84, 64, 48].map((width) => (
-						<span
-							key={width}
-							aria-hidden="true"
-							style={{ width: `${width}%` }}
-						/>
-					))}
-				</output>
+				<LoadingState message={tr("Загружаем бинды…")} />
 			)}
 			<Tree
 				nodes={nodes}
@@ -559,7 +551,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 							{tr("История основной и моей веток · последние 50 версий")}
 						</h2>
 						{history.isPending && (
-							<p className="text-xs text-muted">{tr("Загрузка…")}</p>
+							<LoadingState message={tr("Загрузка…")} />
 						)}
 						{history.error && (
 							<p role="alert" className="text-red-400">

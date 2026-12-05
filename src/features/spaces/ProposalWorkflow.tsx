@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { BindProposals } from "@/features/shared-binds/BindProposals";
@@ -42,7 +43,7 @@ export function ProposalWorkflow() {
 						{t("Результаты ваших предложений, доступные в журнале.")}
 					</p>
 					{results.isPending ? (
-						<p>{t("Загрузка…")}</p>
+						<LoadingState message={t("Загрузка…")} />
 					) : results.error ? (
 						<p role="alert">
 							{t("Не удалось загрузить результаты.")}{" "}

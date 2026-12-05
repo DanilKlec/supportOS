@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { lazy, Suspense } from "react";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "./BaseModal";
@@ -15,7 +16,7 @@ export function LazyModalRoot() {
 		<Suspense
 			fallback={
 				<BaseModal title={t("Открываем окно…")} onClose={close}>
-					<output className="text-sm text-muted">{t("Загрузка…")}</output>
+					<LoadingState message={t("Загрузка…")} />
 				</BaseModal>
 			}
 		>

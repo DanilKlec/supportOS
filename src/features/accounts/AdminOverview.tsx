@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery } from "@tanstack/react-query";
 import { BindProposals } from "@/features/shared-binds/BindProposals";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
@@ -156,7 +157,7 @@ export function AdminOverview({
 					</p>
 				)}
 				{accounts.isPending && (
-					<p className="text-sm text-muted">{t("Загрузка…")}</p>
+					<LoadingState message={t("Загрузка…")} />
 				)}
 				{!accounts.error && accounts.data && !pending.length && (
 					<p className="text-sm text-muted">

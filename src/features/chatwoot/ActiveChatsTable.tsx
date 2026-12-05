@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowDown,
@@ -614,11 +615,7 @@ export function ActiveChatsTable({
 									colSpan={8 + visibleExtras.length}
 									className="p-10 text-center text-muted"
 								>
-									<LoaderCircle
-										size={15}
-										className="mr-2 inline animate-spin"
-									/>
-									{t("Загружаем чаты…")}
+									<LoadingState message={t("Загружаем чаты…")} />
 								</td>
 							</tr>
 						) : query.isError && !rows.length ? (
