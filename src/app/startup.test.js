@@ -40,7 +40,7 @@ it("renders and recovers when the JS bundle never starts, preserving account and
 	window.localStorage.setItem("draft", "unsaved-text");
 	window.eval(startup);
 	// The start screen is just the spinner; its message is for screen readers.
-	expect(window.document.querySelector(".startup-spinner")).toBeTruthy();
+	expect(window.document.querySelector(".app-loader")).toBeTruthy();
 	expect(
 		window.document
 			.getElementById("startup-message")

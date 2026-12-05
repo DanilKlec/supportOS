@@ -19,6 +19,28 @@ export function Spinner({ size = 28, className }: SpinnerProps) {
 	);
 }
 
+/** The full-screen loader: the logo in a glowing silver orbit, wordmark below.
+ *  Same markup as the start screen in index.html (styles: public/loader.css). */
+export function BrandLoader() {
+	return (
+		<div className="app-loader" aria-hidden="true">
+			<div className="app-loader-orbit">
+				<span className="app-loader-glow" />
+				<span className="app-loader-track" />
+				<span className="app-loader-ring" />
+				<img
+					className="app-loader-logo"
+					src="/icon.svg"
+					width={46}
+					height={46}
+					alt=""
+				/>
+			</div>
+			<div className="app-loader-word">SupportOS</div>
+		</div>
+	);
+}
+
 /**
  * Full-screen loading: the ring in the middle of the viewport, at exactly the
  * place where the start screen shows it, so loading reads as one continuous
@@ -44,7 +66,7 @@ export function ScreenSpinner({
 				cover ? "app-loading-screen bg-background" : "pointer-events-none",
 			)}
 		>
-			<Spinner />
+			<BrandLoader />
 			<span className="sr-only">{label}</span>
 		</div>,
 		document.body,

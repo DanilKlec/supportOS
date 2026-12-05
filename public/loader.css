@@ -1,0 +1,93 @@
+/* SupportOS loading visuals: one source for the start screen (index.html,
+   before the app bundle runs) and the React loaders that continue it. */
+:root {
+  --loader-ink: #2a2c33;
+  --loader-ink-soft: rgb(42 44 51 / 0.1);
+  --loader-glow: rgb(70 74 88 / 0.22);
+}
+.dark {
+  --loader-ink: #f4f5f8;
+  --loader-ink-soft: rgb(255 255 255 / 0.07);
+  --loader-glow: rgb(200 206 224 / 0.2);
+}
+
+/* Full-screen loader: logo in a glowing silver orbit, wordmark below. */
+.app-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  animation: app-loader-in 0.5s ease-out both;
+}
+.app-loader-orbit {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+.app-loader-glow {
+  position: absolute;
+  inset: -18px;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, var(--loader-glow), transparent 72%);
+  animation: app-loader-breathe 2.4s ease-in-out infinite;
+}
+.app-loader-track,
+.app-loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+}
+.app-loader-track { background: var(--loader-ink-soft); }
+.app-loader-ring {
+  background: conic-gradient(from 0deg, transparent 0 40%, color-mix(in srgb, var(--loader-ink) 18%, transparent) 62%, var(--loader-ink) 100%);
+  animation: app-spin 1.1s linear infinite;
+}
+.app-loader-logo {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.6);
+  animation: app-loader-float 2.4s ease-in-out infinite;
+}
+.app-loader-word {
+  font: 600 13px/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  text-transform: uppercase;
+  color: transparent;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--loader-ink) 35%, transparent) 0%, color-mix(in srgb, var(--loader-ink) 35%, transparent) 40%, var(--loader-ink) 50%, color-mix(in srgb, var(--loader-ink) 35%, transparent) 60%, color-mix(in srgb, var(--loader-ink) 35%, transparent) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: app-loader-shimmer 2.2s linear infinite;
+}
+
+/* Small ring for loaders inside a section: the same silver arc. */
+.app-spinner {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--spinner-size, 28px);
+  height: var(--spinner-size, 28px);
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 30%, color-mix(in srgb, var(--loader-ink) 15%, transparent) 55%, var(--loader-ink) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation: app-spin 0.9s linear infinite;
+}
+
+@keyframes app-spin { to { transform: rotate(360deg); } }
+@keyframes app-loader-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes app-loader-breathe { 50% { opacity: 0.55; transform: scale(0.92); } }
+@keyframes app-loader-float { 50% { transform: translateY(-2px); } }
+@keyframes app-loader-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loader, .app-loader-glow, .app-loader-logo, .app-loader-word { animation: none; }
+  .app-loader-ring, .app-spinner { animation-duration: 2.4s; }
+}
