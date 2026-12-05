@@ -189,6 +189,26 @@ it("shows statistics and only the sections the server allows", async () => {
 	).toBe(true);
 });
 
+it("shows only the header and the history inside My account", async () => {
+	profile = base({
+		viewer: {
+			self: true,
+			manage: false,
+			sections: ["overview", "mail", "activity"],
+		},
+	});
+	render(
+		<QueryClientProvider client={client}>
+			<StaffProfilePage userId="user" embedded />
+		</QueryClientProvider>,
+	);
+	await screen.findByText("Это вы");
+	expect(screen.getByRole("heading", { name: "История" })).toBeTruthy();
+	expect(screen.queryByRole("tablist")).toBeNull();
+	expect(screen.queryByText("Отправлено писем")).toBeNull();
+	expect(screen.getByRole("button", { name: "Имя и аватар" })).toBeTruthy();
+});
+
 it("grants and denies individual permissions on top of the roles in one confirmed update", async () => {
 	view();
 	await screen.findByRole("heading", { name: "Employee" });

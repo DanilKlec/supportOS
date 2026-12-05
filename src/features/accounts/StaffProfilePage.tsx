@@ -72,7 +72,7 @@ export function StaffProfilePage({
 	embedded = false,
 }: {
 	userId: string;
-	/** Inside My account: no back link, and tabs don't use the page address. */
+	/** Inside My account: only the header and the history, no back link or tabs. */
 	embedded?: boolean;
 }) {
 	const routeHash = useRouterState({ select: (s) => s.location.hash });
@@ -122,45 +122,55 @@ export function StaffProfilePage({
 			{profile.data && (
 				<>
 					<ProfileHeader profile={profile.data} />
-					<div
-						className="staff-profile-tabs"
-						aria-label={t("Разделы профиля")}
-						role="tablist"
-					>
-						{sections.map((id) => (
-							<button
-								key={id}
-								type="button"
-								role="tab"
-								aria-selected={active === id}
-								data-active={active === id || undefined}
-								onClick={() => {
-									setSection(id);
-									if (!embedded)
-										window.history.replaceState(null, "", `#${id}`);
-								}}
+					{embedded ? (
+						<ActivityList items={profile.data.activity} />
+					) : (
+						<>
+							<div
+								className="staff-profile-tabs"
+								aria-label={t("Разделы профиля")}
+								role="tablist"
 							>
-								{sectionIcons[id]}
-								{sectionLabels[id]}
-							</button>
-						))}
-					</div>
-					<div role="tabpanel" aria-label={sectionLabels[active]}>
-						{active === "overview" && (
-							<Overview profile={profile.data} onOpen={setSection} />
-						)}
-						{active === "chats" && <ChatsSection profile={profile.data} />}
-						{active === "mail" && <MailSection profile={profile.data} />}
-						{active === "tickets" && <TicketsSection profile={profile.data} />}
-						{active === "activity" && (
-							<ActivityList items={profile.data.activity} />
-						)}
-						{active === "access" && <AccessSection profile={profile.data} />}
-						{active === "security" && (
-							<SecuritySection profile={profile.data} />
-						)}
-						{active === "binds" && <BindsSection userId={userId} />}
-					</div>
+								{sections.map((id) => (
+									<button
+										key={id}
+										type="button"
+										role="tab"
+										aria-selected={active === id}
+										data-active={active === id || undefined}
+										onClick={() => {
+											setSection(id);
+											if (!embedded)
+												window.history.replaceState(null, "", `#${id}`);
+										}}
+									>
+										{sectionIcons[id]}
+										{sectionLabels[id]}
+									</button>
+								))}
+							</div>
+							<div role="tabpanel" aria-label={sectionLabels[active]}>
+								{active === "overview" && (
+									<Overview profile={profile.data} onOpen={setSection} />
+								)}
+								{active === "chats" && <ChatsSection profile={profile.data} />}
+								{active === "mail" && <MailSection profile={profile.data} />}
+								{active === "tickets" && (
+									<TicketsSection profile={profile.data} />
+								)}
+								{active === "activity" && (
+									<ActivityList items={profile.data.activity} />
+								)}
+								{active === "access" && (
+									<AccessSection profile={profile.data} />
+								)}
+								{active === "security" && (
+									<SecuritySection profile={profile.data} />
+								)}
+								{active === "binds" && <BindsSection userId={userId} />}
+							</div>
+						</>
+					)}
 				</>
 			)}
 		</div>
