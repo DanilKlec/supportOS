@@ -417,7 +417,8 @@ export const mail: Record<string, string> = {
 	"Пароль меняется в аккаунте Google. После смены нажмите «Переподключить».":
 		"The password is changed in the Google account. After changing it, click “Reconnect”.",
 	Пароль: "Password",
-	"Действует для всех писем и сохраняется для вас": "Applies to all letters and is saved for you",
+	"Действует для всех писем и сохраняется для вас":
+		"Applies to all letters and is saved for you",
 	"SupportOS не хранит пароли ящиков: вход идёт через Google. Чтобы сменить пароль, нажмите «Пароль» у ящика и смените его в Google, затем «Переподключить» и войдите заново. Чтобы подключить другой аккаунт, нажмите «Переподключить» и выберите его.":
 		"SupportOS doesn't store mailbox passwords: sign-in goes through Google. To change a password, click “Password” next to the mailbox and change it in Google, then click “Reconnect” and sign in again. To connect a different account, click “Reconnect” and choose it.",
 	"В отделе нет доступных ящиков": "No mailboxes available in the department",
@@ -515,6 +516,33 @@ export const mail: Record<string, string> = {
 	"Что сделано. Агент увидит это и ответит игроку":
 		"What was done. The agent will see this and reply to the player",
 	"Отметить решённым": "Mark as solved",
+	"по типу тикета": "from ticket type",
+	"Вся команда (возьмёт свободный)": "Whole team (whoever is free takes it)",
+	"{hours} ч": "{hours} h",
+	"{days} д {hours} ч": "{days} d {hours} h",
+	"SLA на паузе": "SLA paused",
+	"Реакция просрочена на {time}": "Response overdue by {time}",
+	"Реакция через {time}": "Response due in {time}",
+	"Решение просрочено на {time}": "Resolution overdue by {time}",
+	"Решение через {time}": "Resolution due in {time}",
+	"Ждём ответа автора, время решения не идёт":
+		"Waiting for the author; the resolution clock is stopped",
+	"Срок: {date}": "Due: {date}",
+	МБ: "MB",
+	"Файл «{name}» больше 2,5 МБ.": "The file “{name}” is larger than 2.5 MB.",
+	Файлы: "Files",
+	Скачать: "Download",
+	"Скриншоты, выписки, документы до 2,5 МБ":
+		"Screenshots, statements, documents up to 2.5 MB",
+	"прикрепил(а) файл «{name}»": "attached the file “{name}”",
+	"Срок реакции": "Response due",
+	"отреагировали {date}": "responded {date}",
+	"Срок решения": "Resolution due",
+	"решён в срок": "resolved on time",
+	"решён с опозданием": "resolved late",
+	"Открытые тикеты с просроченным SLA в ваших очередях":
+		"Open tickets past their SLA in your queues",
+	"Просрочено: {count}": "Overdue: {count}",
 	"Итог:": "Summary:",
 	"Ответьте команде — тикет вернётся в работу":
 		"Reply to the team and the ticket goes back into work",

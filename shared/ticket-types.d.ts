@@ -14,3 +14,26 @@ export const ticketPriorities: Record<TicketPriority, string>;
 export const openTicketStatuses: TicketStatus[];
 export function ticketType(id: string): TicketType | null;
 export function ticketNumber(number: number): string;
+export const ticketSla: Record<TicketPriority, { response: number; resolve: number }>;
+export function ticketSlaDeadlines(
+	priority: TicketPriority,
+	createdAt: string | Date,
+	pausedMs?: number,
+): { responseDueAt: string; resolveDueAt: string };
+export type TicketSlaState = {
+	kind: 'response' | 'resolve' | 'paused';
+	dueAt: string | null;
+	leftMs: number | null;
+	level: 'ok' | 'warning' | 'breached' | 'paused';
+};
+export function ticketSlaState(
+	ticket: {
+		status: TicketStatus;
+		priority: TicketPriority;
+		firstResponseAt?: string | null;
+		responseDueAt?: string | null;
+		resolveDueAt?: string | null;
+		slaPausedAt?: string | null;
+	},
+	now?: number,
+): TicketSlaState | null;

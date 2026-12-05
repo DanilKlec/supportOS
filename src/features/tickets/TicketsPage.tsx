@@ -1,17 +1,23 @@
-import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	ArrowLeft,
+	Clock,
+	Download,
+	FileText,
+	Image as ImageIcon,
 	Mail,
 	MessageSquare,
+	Paperclip,
 	Ticket as TicketIcon,
 	UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
+import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	type Ticket,
+	type TicketAttachment,
 	type TicketChange,
 	type TicketEvent,
 	type TicketMeta,
@@ -25,6 +31,7 @@ import type {
 import {
 	ticketNumber,
 	ticketPriorities,
+	ticketSlaState,
 	ticketStatuses,
 	ticketType,
 } from "../../../shared/ticket-types.js";
@@ -38,6 +45,194 @@ const dateFormat = new Intl.DateTimeFormat(localeTag(), {
 });
 const when = (value: string | null) =>
 	value ? dateFormat.format(new Date(value)) : "";
+
+/** The current time, refreshed every half minute for SLA countdowns. */
+function useNow() {
+	const [now, setNow] = useState(() => Date.now());
+	useEffect(() => {
+		const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+		return () => window.clearInterval(timer);
+	}, []);
+	return now;
+}
+
+function duration(ms: number) {
+	const minutes = Math.max(1, Math.round(Math.abs(ms) / 60_000));
+	if (minutes < 60) return t("{count} мин", { count: minutes });
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24)
+		return minutes % 60
+			? t("{hours} ч {minutes} мин", { hours, minutes: minutes % 60 })
+			: t("{hours} ч", { hours });
+	return t("{days} д {hours} ч", {
+		days: Math.floor(hours / 24),
+		hours: hours % 24,
+	});
+}
+
+/** Time left before the team must react or resolve, or how late it already is. */
+function SlaBadge({ ticket, now }: { ticket: Ticket; now: number }) {
+	const state = ticketSlaState(ticket, now);
+	if (!state) return null;
+	let label: string;
+	if (state.kind === "paused") label = t("SLA на паузе");
+	else {
+		const left = state.leftMs ?? 0;
+		const time = duration(left);
+		if (state.kind === "response")
+			label =
+				left < 0
+					? t("Реакция просрочена на {time}", { time })
+					: t("Реакция через {time}", { time });
+		else
+			label =
+				left < 0
+					? t("Решение просрочено на {time}", { time })
+					: t("Решение через {time}", { time });
+	}
+	return (
+		<span
+			className="ticket-sla"
+			data-level={state.level}
+			title={
+				state.kind === "paused"
+					? t("Ждём ответа автора, время решения не идёт")
+					: t("Срок: {date}", { date: when(state.dueAt) })
+			}
+		>
+			<Clock size={11} aria-hidden="true" /> {label}
+		</span>
+	);
+}
+
+function fileSize(bytes: number) {
+	return bytes < 1024 * 1024
+		? `${Math.max(1, Math.round(bytes / 1024))} ${t("КБ")}`
+		: `${(bytes / 1024 / 1024).toFixed(1)} ${t("МБ")}`;
+}
+
+const ATTACHMENT_LIMIT = 2.5 * 1024 * 1024;
+
+function readBase64(file: File) {
+	return new Promise<string>((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
+		reader.onerror = () => reject(new Error(t("Не удалось прочитать файл.")));
+		reader.readAsDataURL(file);
+	});
+}
+
+/** Files on the ticket: anyone who sees the ticket can add and open them. */
+function TicketFiles({
+	ticketId,
+	files,
+	onChange,
+}: {
+	ticketId: string;
+	files: TicketAttachment[];
+	onChange: () => void;
+}) {
+	const input = useRef<HTMLInputElement>(null);
+	const upload = useMutation({
+		mutationFn: async (list: File[]) => {
+			for (const file of list) {
+				if (file.size > ATTACHMENT_LIMIT)
+					throw new Error(
+						t("Файл «{name}» больше 2,5 МБ.", { name: file.name }),
+					);
+				await ticketsService.attach(
+					ticketId,
+					file.name,
+					await readBase64(file),
+				);
+			}
+		},
+		onSettled: onChange,
+	});
+	const open = useMutation({
+		mutationFn: async (file: TicketAttachment) => {
+			const image = file.mime.startsWith("image/");
+			// Open the tab while the click still counts, so the popup blocker lets it through.
+			const tab = image ? window.open("about:blank", "_blank") : null;
+			try {
+				const { url } = await ticketsService.attachmentUrl(file.id, !image);
+				if (tab) {
+					tab.opener = null;
+					tab.location.href = url;
+				} else window.location.assign(url);
+			} catch (error) {
+				tab?.close();
+				throw error;
+			}
+		},
+	});
+	return (
+		<section className="ticket-files" aria-label={t("Файлы")}>
+			<div className="ticket-files-head">
+				<h3>{t("Файлы")}</h3>
+				<input
+					ref={input}
+					type="file"
+					multiple
+					hidden
+					accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log,.csv,.xlsx,.docx,.zip"
+					onChange={(event) => {
+						const list = [...(event.target.files ?? [])];
+						event.target.value = "";
+						if (list.length) upload.mutate(list);
+					}}
+				/>
+				<Button
+					size="small"
+					variant="secondary"
+					disabled={upload.isPending}
+					onClick={() => input.current?.click()}
+				>
+					<Paperclip size={13} aria-hidden="true" />{" "}
+					{upload.isPending ? t("Загружаем…") : t("Прикрепить файл")}
+				</Button>
+			</div>
+			{files.length > 0 ? (
+				<ul>
+					{files.map((file) => (
+						<li key={file.id}>
+							<button
+								type="button"
+								className="ticket-file"
+								disabled={open.isPending}
+								onClick={() => open.mutate(file)}
+								title={
+									file.mime.startsWith("image/") ? t("Открыть") : t("Скачать")
+								}
+							>
+								{file.mime.startsWith("image/") ? (
+									<ImageIcon size={14} aria-hidden="true" />
+								) : (
+									<FileText size={14} aria-hidden="true" />
+								)}
+								<span className="ticket-file-name">{file.name}</span>
+								<span className="ticket-muted">
+									{fileSize(file.size)} · {file.uploadedBy?.name ?? "—"} ·{" "}
+									{when(file.createdAt)}
+								</span>
+								<Download size={13} aria-hidden="true" />
+							</button>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p className="ticket-muted">
+					{t("Скриншоты, выписки, документы до 2,5 МБ")}
+				</p>
+			)}
+			{(upload.error || open.error) && (
+				<p role="alert" className="ticket-error">
+					{(upload.error ?? open.error)?.message}
+				</p>
+			)}
+		</section>
+	);
+}
 
 function teamName(meta: TicketMeta | undefined, id: string) {
 	return meta?.teams.find((team) => team.id === id)?.name ?? id;
@@ -59,6 +254,8 @@ function eventText(event: TicketEvent, meta: TicketMeta | undefined) {
 		});
 	if (event.kind === "assignee")
 		return to ? t("назначил(а) исполнителя") : t("снял(а) исполнителя");
+	if (event.kind === "attachment")
+		return t("прикрепил(а) файл «{name}»", { name: event.body });
 	void meta;
 	return "";
 }
@@ -129,6 +326,7 @@ function TicketDetail({
 		enabled: Boolean(detail.data?.canWork),
 		staleTime: 5 * 60_000,
 	});
+	const now = useNow();
 	const [comment, setComment] = useState("");
 	const [resolution, setResolution] = useState("");
 	const ticket = detail.data?.ticket;
@@ -150,8 +348,7 @@ function TicketDetail({
 			refresh();
 		},
 	});
-	if (detail.isPending)
-		return <LoadingState message={t("Загружаем тикет…")} />;
+	if (detail.isPending) return <LoadingState message={t("Загружаем тикет…")} />;
 	if (detail.error || !ticket)
 		return (
 			<p role="alert" className="ticket-empty ticket-error">
@@ -184,6 +381,7 @@ function TicketDetail({
 					<span className="ticket-chip" data-priority={ticket.priority}>
 						{tv(ticketPriorities[ticket.priority])}
 					</span>
+					<SlaBadge ticket={ticket} now={now} />
 					<TicketSourceLine ticket={ticket} />
 				</div>
 			</header>
@@ -227,6 +425,32 @@ function TicketDetail({
 				</dd>
 				<dt>{t("Исполнитель")}</dt>
 				<dd>{ticket.assignee?.name ?? t("Не назначен")}</dd>
+				{ticket.responseDueAt && (
+					<>
+						<dt>{t("Срок реакции")}</dt>
+						<dd>
+							{when(ticket.responseDueAt)}
+							{ticket.firstResponseAt &&
+								` · ${t("отреагировали {date}", { date: when(ticket.firstResponseAt) })}`}
+						</dd>
+					</>
+				)}
+				{ticket.resolveDueAt && (
+					<>
+						<dt>{t("Срок решения")}</dt>
+						<dd>
+							{when(ticket.resolveDueAt)}
+							{ticket.slaPausedAt && ` · ${t("SLA на паузе")}`}
+							{ticket.resolvedAt &&
+								` · ${
+									Date.parse(ticket.resolvedAt) <=
+									Date.parse(ticket.resolveDueAt)
+										? t("решён в срок")
+										: t("решён с опозданием")
+								}`}
+						</dd>
+					</>
+				)}
 			</dl>
 			{ticket.details && <p className="ticket-details">{ticket.details}</p>}
 			{canWork && (
@@ -335,6 +559,11 @@ function TicketDetail({
 					{(update.error ?? note.error)?.message}
 				</p>
 			)}
+			<TicketFiles
+				ticketId={ticket.id}
+				files={detail.data.attachments ?? []}
+				onChange={refresh}
+			/>
 			<section className="ticket-events" aria-label={t("История")}>
 				<h3>{t("История")}</h3>
 				<ol>
@@ -501,7 +730,19 @@ export function TicketsPage() {
 		...(inTeam ? [{ id: "assigned" as const, label: t("Назначены мне") }] : []),
 		{ id: "mine", label: t("Мои запросы") },
 	];
-	const tickets = list.data?.tickets ?? [];
+	const now = useNow();
+	// Open tickets: the nearest deadline first; paused ones wait at the end.
+	const tickets = useMemo(() => {
+		const rows = list.data?.tickets ?? [];
+		if (state !== "open") return rows;
+		const due = (ticket: Ticket) => {
+			const sla = ticketSlaState(ticket, now);
+			return sla?.dueAt && sla.kind !== "paused"
+				? Date.parse(sla.dueAt)
+				: Number.POSITIVE_INFINITY;
+		};
+		return [...rows].sort((a, b) => due(a) - due(b));
+	}, [list.data, state, now]);
 	return (
 		<div className="tickets-page">
 			<header className="tickets-header">
@@ -510,6 +751,16 @@ export function TicketsPage() {
 					{meta.data && meta.data.waiting > 0 && (
 						<span className="ticket-count" title={t("Новые тикеты в очереди")}>
 							{meta.data.waiting}
+						</span>
+					)}
+					{meta.data && meta.data.overdue > 0 && (
+						<span
+							className="ticket-sla"
+							data-level="breached"
+							title={t("Открытые тикеты с просроченным SLA в ваших очередях")}
+						>
+							<Clock size={11} aria-hidden="true" />{" "}
+							{t("Просрочено: {count}", { count: meta.data.overdue })}
 						</span>
 					)}
 				</h1>
@@ -605,6 +856,7 @@ export function TicketsPage() {
 													{tv(ticketPriorities[ticket.priority])}
 												</span>
 											)}
+											<SlaBadge ticket={ticket} now={now} />
 											<span className="ticket-muted">
 												{ticket.player.login || ticket.player.email}
 											</span>

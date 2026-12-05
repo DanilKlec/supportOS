@@ -17,6 +17,13 @@ beforeAll(async () => {
 	await pg.exec(`insert into public.supportos_users(id,email,display_name,status)
 		select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'f'||n||'@example.test','Agent '||n,'active' from generate_series(1,2) n
 		on conflict (id) do nothing`);
+	// Tickets that existed before the SLA migration, to check its backfill.
+	await pg.exec(`insert into public.supportos_tickets(id,type,team_id,title,priority,status,author_id,created_at)
+		values ('00000000-0000-4000-8000-0000000000a1','payment','finance','До SLA','urgent','new','${user(1)}','2026-12-01T10:00:00Z'),
+		       ('00000000-0000-4000-8000-0000000000a2','other','vip','С ответом','normal','in_progress','${user(1)}','2026-12-01T10:00:00Z');
+		insert into public.supportos_ticket_events(ticket_id,actor_id,kind,created_at)
+		values ('00000000-0000-4000-8000-0000000000a2','${user(2)}','assignee','2026-12-01T10:30:00Z')`);
+	await pg.exec(await readFile(new URL('../../supabase/migrations/20261205200000_ticket_sla_and_attachments.sql', import.meta.url), 'utf8'));
 });
 afterAll(() => pg.close());
 
@@ -42,4 +49,29 @@ it('keeps ticket tables closed to browser roles and events append-only', async (
 	expect(grants.every(({ grantee }) => grantee === 'service_role')).toBe(true);
 	expect(grants.filter(({ table_name }) => table_name === 'supportos_ticket_events').map(({ privilege_type }) => privilege_type))
 		.toEqual(['INSERT', 'SELECT']);
+});
+
+it('gives existing tickets SLA deadlines and the first reaction from their history', async () => {
+	const rows = (await pg.query(`select title, response_due_at, resolve_due_at, first_response_at from public.supportos_tickets
+		where id::text like '%0000000000a_' order by title`)).rows;
+	expect(rows.map(({ title, response_due_at, resolve_due_at, first_response_at }) => [title,
+		response_due_at.toISOString(), resolve_due_at.toISOString(), first_response_at?.toISOString() ?? null])).toEqual([
+		['До SLA', '2026-12-01T10:15:00.000Z', '2026-12-01T12:00:00.000Z', null],
+		['С ответом', '2026-12-01T14:00:00.000Z', '2026-12-02T10:00:00.000Z', '2026-12-01T10:30:00.000Z'],
+	]);
+});
+
+it('stores attachments under the ticket and accepts attachment events', async () => {
+	const ticket = '00000000-0000-4000-8000-0000000000a1';
+	const file = '00000000-0000-4000-8000-0000000000f1';
+	await pg.query(`insert into public.supportos_ticket_attachments(id,ticket_id,name,mime,size,path,uploaded_by)
+		values ($1,$2,'чек.png','image/png',10,$4,$3)`, [file, ticket, user(1), `${ticket}/${file}`]);
+	await pg.query(`insert into public.supportos_ticket_events(ticket_id,actor_id,kind,body) values ($1,$2,'attachment','чек.png')`, [ticket, user(1)]);
+	await expect(pg.query(`insert into public.supportos_ticket_attachments(ticket_id,name,mime,size,path)
+		values ($1,'big.zip','application/zip',2621441,'00000000-0000-4000-8000-0000000000a1/00000000-0000-4000-8000-0000000000f2')`, [ticket])).rejects.toThrow();
+	await expect(pg.query(`insert into public.supportos_ticket_attachments(ticket_id,name,mime,size,path)
+		values ($1,'x.png','image/png',1,'../etc/passwd')`, [ticket])).rejects.toThrow();
+	const grants = (await pg.query(`select grantee, privilege_type from information_schema.role_table_grants
+		where table_name = 'supportos_ticket_attachments' and grantee in ('anon','authenticated','service_role') order by 1,2`)).rows;
+	expect(grants).toEqual([{ grantee: 'service_role', privilege_type: 'INSERT' }, { grantee: 'service_role', privilege_type: 'SELECT' }]);
 });

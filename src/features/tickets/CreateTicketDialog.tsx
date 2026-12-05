@@ -55,6 +55,20 @@ export function CreateTicketDialog({
 	const [priority, setPriority] = useState<TicketPriority | "">("");
 	const [fields, setFields] = useState<Record<string, string>>({});
 	const [player, setPlayer] = useState<TicketPlayer>(initialPlayer);
+	const [teamChoice, setTeamChoice] = useState("");
+	const team = teamChoice || type.team;
+	const [assignee, setAssignee] = useState("");
+	const meta = useQuery({
+		queryKey: ["tickets", "meta"],
+		queryFn: ({ signal }) => ticketsService.meta(signal),
+		staleTime: 60_000,
+	});
+	const teams = meta.data?.teams ?? [];
+	const members = useQuery({
+		queryKey: ["tickets", "team", team],
+		queryFn: ({ signal }) => ticketsService.team(team, signal),
+		staleTime: 5 * 60_000,
+	});
 	const existing = useQuery({
 		queryKey: ["tickets", "player", player.login ?? "", player.email ?? ""],
 		queryFn: ({ signal }) => ticketsService.player(player, signal),
@@ -71,6 +85,8 @@ export function CreateTicketDialog({
 				title,
 				details,
 				priority: priority || undefined,
+				team,
+				assignee: assignee || undefined,
 				fields,
 				player,
 				sourceKind,
@@ -120,6 +136,8 @@ export function CreateTicketDialog({
 							onChange={(event) => {
 								setTypeId(event.target.value);
 								setFields({});
+								setTeamChoice("");
+								setAssignee("");
 							}}
 						>
 							{ticketTypes.map(({ id, name }) => (
@@ -140,6 +158,43 @@ export function CreateTicketDialog({
 							{Object.entries(ticketPriorities).map(([id, label]) => (
 								<option key={id} value={id}>
 									{tv(label)}
+								</option>
+							))}
+						</select>
+					</Field>
+				</div>
+				<div className="ticket-form-row">
+					<Field label={t("Команда")}>
+						<select
+							className={input}
+							value={team}
+							onChange={(event) => {
+								setTeamChoice(event.target.value);
+								setAssignee("");
+							}}
+						>
+							{!teams.some(({ id }) => id === team) && (
+								<option value={team}>{team}</option>
+							)}
+							{teams.map(({ id, name }) => (
+								<option key={id} value={id}>
+									{tv(name)}
+									{id === type.team ? ` · ${t("по типу тикета")}` : ""}
+								</option>
+							))}
+						</select>
+					</Field>
+					<Field label={t("Исполнитель")}>
+						<select
+							className={input}
+							value={assignee}
+							disabled={!members.data}
+							onChange={(event) => setAssignee(event.target.value)}
+						>
+							<option value="">{t("Вся команда (возьмёт свободный)")}</option>
+							{members.data?.members.map((member) => (
+								<option key={member.id} value={member.id}>
+									{member.name}
 								</option>
 							))}
 						</select>
