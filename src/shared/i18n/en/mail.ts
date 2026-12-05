@@ -417,6 +417,7 @@ export const mail: Record<string, string> = {
 	"Пароль меняется в аккаунте Google. После смены нажмите «Переподключить».":
 		"The password is changed in the Google account. After changing it, click “Reconnect”.",
 	Пароль: "Password",
+	"Действует для всех писем и сохраняется для вас": "Applies to all letters and is saved for you",
 	"SupportOS не хранит пароли ящиков: вход идёт через Google. Чтобы сменить пароль, нажмите «Пароль» у ящика и смените его в Google, затем «Переподключить» и войдите заново. Чтобы подключить другой аккаунт, нажмите «Переподключить» и выберите его.":
 		"SupportOS doesn't store mailbox passwords: sign-in goes through Google. To change a password, click “Password” next to the mailbox and change it in Google, then click “Reconnect” and sign in again. To connect a different account, click “Reconnect” and choose it.",
 	"В отделе нет доступных ящиков": "No mailboxes available in the department",

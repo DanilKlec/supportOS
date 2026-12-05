@@ -363,7 +363,7 @@ const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['save-settings', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 export default async function handler(req, res) {
 	res.setHeader('Cache-Control', 'private, no-store');
@@ -389,6 +389,18 @@ export default async function handler(req, res) {
 		const env = config();
 		currentEnv = env;
 		const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});
+		if (action === 'settings') {
+			// Personal reading settings; images show until the agent turns them off.
+			const [row] = await db(env, `supportos_mail_user_settings?select=show_images&user_id=eq.${user.id}&limit=1`) ?? [];
+			return send(200, { showImages: row?.show_images ?? true });
+		}
+		if (action === 'save-settings') {
+			if (typeof body?.showImages !== 'boolean') throw mailError('Некорректные настройки почты.');
+			const change = { show_images: body.showImages, updated_at: new Date().toISOString() };
+			const updated = await db(env, `supportos_mail_user_settings?user_id=eq.${user.id}`, change, 'PATCH', { returnRows: true });
+			if (!updated?.length) await db(env, 'supportos_mail_user_settings', { user_id: user.id, ...change });
+			return send(200, { showImages: body.showImages });
+		}
 		if (action === 'list') {
 			const mailboxes = await accessMailboxes(env, user.id, admin);
 			return send(200, { configured: true, admin, canManageFolders, mailboxes, departments: await mailDepartments(env, mailboxes, canManageFolders) });

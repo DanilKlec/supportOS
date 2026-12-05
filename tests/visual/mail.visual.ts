@@ -6,6 +6,7 @@ test("expand an HTML email in the reading pane and load its photo only on reques
 	const mailbox = { id: "reader", address: "reader@example.invalid", provider: "gmail" };
 	const photo = "https://media.example.invalid/reader-photo.svg";
 	let photoRequests = 0;
+	let showImages = true;
 	let finishPhoto = () => {};
 	const photoReady = new Promise<void>((resolve) => { finishPhoto = resolve; });
 	const message = {
@@ -43,6 +44,10 @@ test("expand an HTML email in the reading pane and load its photo only on reques
 			case "folder-counts": return route.fulfill({ json: { counts: {} } });
 			case "changes": return route.fulfill({ json: { push: false, at: null } });
 			case "stats": return route.fulfill({ json: { stats: [] } });
+			case "settings": return route.fulfill({ json: { showImages } });
+			case "save-settings":
+				showImages = route.request().postDataJSON().showImages;
+				return route.fulfill({ json: { showImages } });
 			default: return route.fallback();
 		}
 	});
@@ -76,14 +81,20 @@ test("expand an HTML email in the reading pane and load its photo only on reques
 		await end.scrollIntoViewIfNeeded();
 		await expect(end).toBeInViewport();
 		expect(await frame.locator("html").evaluate((doc) => doc.scrollHeight - doc.clientHeight)).toBeLessThanOrEqual(1);
-		expect(photoRequests).toBe(0);
-		await thread.getByRole("button", { name: "Показать изображения" }).click();
+		// Images show by default, like Gmail; the photo only arrives after the text is laid out.
 		await expect.poll(() => photoRequests).toBe(1);
 		await expect(frame.getByRole("heading", { name: "Начало письма" })).toBeVisible();
 		finishPhoto();
 		await expect.poll(() => frame.getByRole("img", { name: "Фотография" }).evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(250);
 		await expect.poll(() => preview.evaluate((iframe) => iframe.clientHeight)).toBeGreaterThan(dimensions.height + 80);
 		await page.screenshot({ path: info.outputPath("full-html-email.png"), animations: "disabled" });
+		// Turning images off is the agent's own saved choice: it survives a reload.
+		await thread.getByRole("button", { name: "Скрыть изображения" }).click();
+		await expect.poll(() => showImages).toBe(false);
+		await page.reload();
+		await page.getByRole("region", { name: "Список писем" }).getByText(message.subject).click();
+		await expect(page.getByRole("region", { name: "Переписка" }).getByRole("button", { name: "Показать изображения" })).toHaveAttribute("aria-pressed", "false");
+		expect(photoRequests).toBe(1);
 	} finally {
 		finishPhoto();
 	}
@@ -1131,6 +1142,7 @@ test("see new mail from every mailbox in one queue and take a letter", async ({ 
 				expect(url.searchParams.get("boxes")?.split(",").sort()).toEqual(boxes.map(({ id }) => id).sort());
 				return route.fulfill({ json: { rows, failed: [] } });
 			case "thread": return route.fulfill({ json: { messages: [{ ...rows[0], text: "Закройте аккаунт", html: "", attachments: [] }], before: null } });
+			case "settings": return route.fulfill({ json: { showImages: true } });
 			case "change-thread": return route.fulfill({ json: { ok: true } });
 			case "thread-state":
 				taken = route.request().postDataJSON();

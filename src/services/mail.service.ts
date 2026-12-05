@@ -187,6 +187,11 @@ export const mailService = {
 		request<{ id: string }>("department-save", {}, department),
 	deleteDepartment: (id: string) =>
 		request<{ ok: true }>("department-delete", {}, { id }),
+	/** Personal reading settings: images in letters are shown by default. */
+	settings: (signal?: AbortSignal) =>
+		request<{ showImages: boolean }>("settings", {}, undefined, signal),
+	saveSettings: (settings: { showImages: boolean }) =>
+		request<{ showImages: boolean }>("save-settings", {}, settings),
 	/** Время последнего push от Gmail по доступным ящикам (если push включён). */
 	changes: (signal?: AbortSignal) =>
 		request<{ push: boolean; at: string | null }>(
