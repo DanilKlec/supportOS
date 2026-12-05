@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-	Bell,
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
@@ -20,7 +19,6 @@ import {
 	UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import {
 	type Mailbox,
 	type MailDraft,
@@ -34,13 +32,17 @@ import { MailAccountPicker } from "./MailAccountPicker";
 import { emptyMailDraft, MailComposer } from "./MailComposer";
 import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
-import { MailProjectFolders, useMailProjects } from "./MailProjectFolders";
+import {
+	defaultMailProject,
+	MailProjectFolders,
+	useMailProjects,
+} from "./MailProjectFolders";
 import { MailQueue } from "./MailQueue";
-import { useMailPushRefresh } from "./useMailPushRefresh";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
 import { mailStatusLabels } from "./MailThreadOwner";
 import { mailHotkey, runMailHotkey } from "./mail-hotkeys";
+import { mailPeople } from "./mail-people";
 import {
 	applyLabelChanges,
 	categories,
@@ -51,6 +53,7 @@ import {
 	threadClosingActions,
 	threadLeavesFolder,
 } from "./mail-workspace-model";
+import { useMailPushRefresh } from "./useMailPushRefresh";
 import "./mail.css";
 import "./mail-projects.css";
 import { t } from "@/shared/i18n";
@@ -100,7 +103,7 @@ export function MailWorkspace() {
 		project?.id ??
 		(projectId === "" && projects.folders.length && projects.groups.has("")
 			? ""
-			: null);
+			: defaultMailProject(projects, selectedBox));
 	const scopedMailboxes =
 		projectScope === null
 			? mailboxes
@@ -433,45 +436,7 @@ export function MailWorkspace() {
 			aria-label={t("Почтовые ящики")}
 			data-thread={active}
 		>
-			<header className="mail-top">
-				<div className="mail-title">
-					<span className="mail-title-icon">
-						<Mail size={20} aria-hidden="true" />
-					</span>
-					<h1>{t("Почта")}</h1>
-				</div>
-				<div className="mail-top-actions">
-					{box && (
-						<button
-							type="button"
-							className="mail-icon"
-							title={t("Обновить письма")}
-							aria-label={t("Обновить письма")}
-							onClick={() => {
-								void folder.refetch();
-								void stats.refetch();
-								void client.invalidateQueries({
-									queryKey: ["mail", "folder-counts", boxId],
-								});
-							}}
-						>
-							<RefreshCw size={17} />
-						</button>
-					)}
-
-					<button
-						type="button"
-						className="mail-icon"
-						aria-label={t("Уведомления")}
-						title={t("Уведомления")}
-						onClick={() =>
-							window.dispatchEvent(new Event(openNotificationCenterEvent))
-						}
-					>
-						<Bell size={18} aria-hidden="true" />
-					</button>
-				</div>
-			</header>
+			<h1 className="sr-only">{t("Почта")}</h1>
 			{notice && (
 				<output className="mail-banner">
 					<span>{notice}</span>
@@ -730,6 +695,22 @@ export function MailWorkspace() {
 										<ChevronRight size={16} />
 									</button>
 								</form>
+								<button
+									type="button"
+									className="mail-icon mail-refresh"
+									title={t("Обновить письма")}
+									aria-label={t("Обновить письма")}
+									data-busy={folder.isFetching}
+									onClick={() => {
+										void folder.refetch();
+										void stats.refetch();
+										void client.invalidateQueries({
+											queryKey: ["mail", "folder-counts", boxId],
+										});
+									}}
+								>
+									<RefreshCw size={16} aria-hidden="true" />
+								</button>
 							</header>
 							{isInbox && (
 								<nav
@@ -815,11 +796,20 @@ export function MailWorkspace() {
 														}}
 													>
 														<span className="mail-row-top">
-															<span>
-																{label === "SENT" || label === "DRAFT"
-																	? row.to || t("Без адресата")
-																	: row.from || t("Без отправителя")}
-															</span>
+															{(() => {
+																const people =
+																	label === "SENT" || label === "DRAFT"
+																		? row.to
+																		: row.from;
+																return (
+																	<span title={people || undefined}>
+																		{mailPeople(people) ||
+																			(label === "SENT" || label === "DRAFT"
+																				? t("Без адресата")
+																				: t("Без отправителя"))}
+																	</span>
+																);
+															})()}
 															<time>{mailDate(row.date)}</time>
 														</span>
 														<span className="mail-row-details">
@@ -1010,7 +1000,7 @@ export function MailWorkspace() {
 								}
 							/>
 						) : (
-							<div className="mail-empty mail-thread-placeholder">
+							<div className="mail-thread mail-empty mail-thread-placeholder">
 								<span className="mail-empty-icon">
 									<Mail size={23} aria-hidden="true" />
 								</span>
@@ -1026,7 +1016,7 @@ export function MailWorkspace() {
 								className="mail-button"
 								onClick={() => chooseProject(null)}
 							>
-								{t("Все ящики")}
+								{t("Открыть отдел с ящиками")}
 							</button>
 						</div>
 					)}

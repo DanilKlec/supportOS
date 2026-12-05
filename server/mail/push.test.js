@@ -106,3 +106,11 @@ describe('Gmail push', () => {
 		expect(calls).toHaveLength(2);
 	});
 });
+
+describe('Gmail snippets', () => {
+	it('are shown as plain text', async () => {
+		const { plainSnippet } = await import('./google.js');
+		expect(plainSnippet('You&#39;ve been invited &lt;a@b.c&gt; &amp; more&#x21; &bogus;')).toBe("You've been invited <a@b.c> & more! &bogus;");
+		expect(plainSnippet(undefined)).toBe('');
+	});
+});

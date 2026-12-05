@@ -121,13 +121,25 @@ export async function gmail(token, path, { method = 'GET', body, signal } = {}) 
 
 const headersOf = (payload) => Object.fromEntries((payload?.headers ?? []).map(({name, value}) => [name.toLowerCase(), value]));
 
+const namedEntities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+
+/** Gmail returns snippets HTML-escaped ("You&#39;ve"); the screens show plain text. */
+export function plainSnippet(value) {
+	if (typeof value !== 'string') return '';
+	return value.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,6});/gi, (match, code) => {
+		if (code[0] !== '#') return namedEntities[code.toLowerCase()] ?? match;
+		const point = code[1] === 'x' || code[1] === 'X' ? Number.parseInt(code.slice(2), 16) : Number(code.slice(1));
+		return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : match;
+	});
+}
+
 export function mailMetadata(message) {
 	const headers = headersOf(message?.payload);
 	return {
 		id: message.id, threadId: message.threadId, date: Number(message.internalDate), labels: message.labelIds ?? [],
 		from: headers.from ?? '', to: headers.to ?? '', cc: headers.cc ?? '', bcc: headers.bcc ?? '', subject: headers.subject ?? '',
 		replyTo: headers['reply-to'] ?? null, messageId: headers['message-id'] ?? null, inReplyTo: headers['in-reply-to'] ?? null,
-		snippet: message.snippet ?? '',
+		snippet: plainSnippet(message.snippet),
 	};
 }
 

@@ -1,7 +1,7 @@
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
-import { addressOf, completeGoogle, composeRaw, forgetMailboxToken, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
+import { addressOf, completeGoogle, composeRaw, plainSnippet, forgetMailboxToken, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
 import { importTemplateHtml, mailTemplates } from './templates.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
@@ -168,7 +168,7 @@ async function threadRow(g, item, label) {
 		return message ? {
 			...mailMetadata(message), count: messages.length,
 			customerLast: label !== 'SENT' && !message.labelIds?.some((id) => id === 'SENT' || id === 'DRAFT'),
-			snippet: label === 'SENT' ? message.snippet ?? '' : item.snippet ?? message.snippet ?? '',
+			snippet: plainSnippet(label === 'SENT' ? message.snippet : item.snippet ?? message.snippet),
 			threadLabels: [...new Set(messages.flatMap(({ labelIds }) => labelIds ?? []))],
 		} : null;
 	} catch (error) { if (error.status === 404) return null; throw error; }

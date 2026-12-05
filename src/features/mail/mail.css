@@ -169,18 +169,46 @@
 .mail-list-header form {
 	flex: 1 1 10rem;
 }
+.mail-list-header > div:first-child {
+	flex: 1 1 auto;
+}
+.mail-refresh[data-busy="true"] svg {
+	animation: mail-refresh-spin 0.9s linear infinite;
+}
+@keyframes mail-refresh-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.mail-refresh[data-busy="true"] svg {
+		animation: none;
+	}
+}
 .mail-list-scroll,
 .mail-messages {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
 }
+/* Rows truncate their text: the list never scrolls sideways. */
+.mail-list-scroll {
+	overflow-x: hidden;
+}
 .mail-categories {
 	display: flex;
+	flex: none;
 	gap: 0.2rem;
 	padding: 0 0.65rem;
 	overflow-x: auto;
+	overflow-y: hidden;
+	/* Tabs that don't fit stay reachable by swipe or wheel, without a scrollbar. */
+	scrollbar-width: none;
 	border-bottom: 1px solid var(--mail-line);
+	mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+}
+.mail-categories::-webkit-scrollbar {
+	display: none;
 }
 .mail-category {
 	flex-shrink: 0;
@@ -868,6 +896,7 @@
 }
 .mail-list-scroll > ul {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.2rem;
 	padding: 0.35rem 0.45rem;
 }
@@ -1051,6 +1080,12 @@
 	gap: 0.8rem;
 	padding: clamp(0.7rem, 2vw, 1.5rem);
 	overscroll-behavior: contain;
+}
+/* A comfortable reading width on wide screens, like a mail client column. */
+.mail-messages > * {
+	width: 100%;
+	max-width: 62rem;
+	margin-inline: auto;
 }
 .mail-message {
 	width: 100%;
