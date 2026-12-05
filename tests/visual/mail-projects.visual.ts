@@ -126,7 +126,9 @@ test("group accessible mailboxes into shared departments", async ({ context, isM
 	await visibleMailboxes(1);
 	await expect(mailbox(second)).toHaveCount(0);
 	if (isMobile) await mobilePicker.click();
-	await shortcut(/^Все ящики$/).click();
+	// With departments in place there is no "all mailboxes" shortcut.
+	await expect(shortcut(/^Все ящики$/)).toHaveCount(0);
+	await shortcut(/^Без отдела/).click();
 	await rail.getByRole("button", { name: "Управление отделами" }).click();
 	await page.getByRole("button", { name: "Редактировать отдел «VIP-поддержка»" }).click();
 	const editor = page.getByRole("dialog", { name: "Настроить отдел" });
@@ -147,13 +149,12 @@ test("group accessible mailboxes into shared departments", async ({ context, isM
 	if (isMobile) await mobilePicker.click();
 	await expect(shortcut(/^Первый проект/)).toHaveCount(0);
 	await expect(shortcut(/^Вторая линия · 5 непрочитанных$/)).toBeVisible();
-	await shortcut(/^Все ящики$/).click();
-	await visibleMailboxes(50);
-	if (isMobile) await mobilePicker.click();
+	await expect(shortcut(/^Все ящики$/)).toHaveCount(0);
 	await newFolder("Пустой отдел", []);
 	await expect(page.getByRole("heading", { name: "В отделе нет доступных ящиков" })).toBeVisible();
 	await expect(page.getByRole("region", { name: "Список писем" })).toHaveCount(0);
-	await shortcut(/^Все ящики$/).click();
+	await page.getByRole("button", { name: "Открыть отдел с ящиками" }).click();
+	await expect(shortcut(/^Вторая линия/)).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("region", { name: "Список писем" })).toBeVisible();
 	const navigation = page.getByRole("navigation", { name: "Папки ящика" });
 	if (isMobile) await navigation.getByRole("button", { name: "Папки", exact: true }).click();

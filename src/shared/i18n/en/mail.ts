@@ -413,6 +413,7 @@ export const mail: Record<string, string> = {
 	"Следующая страница": "Next page",
 	"Выберите письмо": "Choose an email",
 	"В отделе нет доступных ящиков": "No mailboxes available in the department",
+	"Открыть отдел с ящиками": "Open a department with mailboxes",
 	"Требуют ответа": "Need a reply",
 	"Общая очередь писем": "Shared email queue",
 	"ящ. · новые письма из «Входящих»": "mailboxes · new emails from “Inbox”",

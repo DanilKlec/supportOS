@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Inbox, UserRound } from "lucide-react";
+import { Inbox, RefreshCw, UserRound } from "lucide-react";
 import { useState } from "react";
 import {
 	type Mailbox,
@@ -12,6 +12,7 @@ import { t } from "@/shared/i18n";
 import { MailboxMark } from "./MailboxIcon";
 import { MailThread, mailDate } from "./MailThread";
 import { mailStatusLabels } from "./MailThreadOwner";
+import { mailPeople } from "./mail-people";
 
 export const queueFilters: { id: MailQueueFilter; title: string }[] = [
 	{ id: "attention", title: t("Требуют ответа") },
@@ -73,6 +74,16 @@ export function MailQueue({
 							{mailboxes.length} {t("ящ. · новые письма из «Входящих»")}
 						</p>
 					</div>
+					<button
+						type="button"
+						className="mail-icon mail-refresh"
+						title={t("Обновить письма")}
+						aria-label={t("Обновить письма")}
+						data-busy={queue.isFetching}
+						onClick={() => void queue.refetch()}
+					>
+						<RefreshCw size={16} aria-hidden="true" />
+					</button>
 				</header>
 				<nav className="mail-categories" aria-label={t("Фильтр очереди")}>
 					{queueFilters.map(({ id, title }) => (
@@ -147,7 +158,9 @@ export function MailQueue({
 															icon={box.icon}
 														/>
 													)}
-													<span>{row.from || t("Без отправителя")}</span>
+													<span title={row.from || undefined}>
+														{mailPeople(row.from) || t("Без отправителя")}
+													</span>
 												</span>
 												<time>{mailDate(row.date)}</time>
 											</span>

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Folder, FolderCog, FolderPlus, Pencil } from "lucide-react";
+import { Folder, FolderCog, FolderPlus, FolderX, Pencil } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { usePreference } from "@/features/productivity/preferences";
 import {
@@ -97,6 +97,36 @@ export function useMailProjects(
 	return { folders, owners, groups, save, remove };
 }
 
+/**
+ * Once mailboxes are split into departments there is no "all mailboxes" view:
+ * the rail opens the department of the current mailbox, else the first one with mailboxes.
+ */
+export function defaultMailProject(
+	projects: Pick<
+		ReturnType<typeof useMailProjects>,
+		"folders" | "owners" | "groups"
+	>,
+	mailboxId: string,
+): string | null {
+	const { folders, owners, groups } = projects;
+	if (!folders.length) return null;
+	const owner = owners.get(mailboxId);
+	if (owner) return owner.id;
+	if (mailboxId && groups.get("")?.some(({ id }) => id === mailboxId))
+		return "";
+	const sorted = sortProjects(folders);
+	return (
+		sorted.find(({ id }) => groups.get(id)?.length)?.id ??
+		(groups.has("") ? "" : sorted[0].id)
+	);
+}
+
+function sortProjects(folders: MailProjectFolder[]) {
+	return folders.toSorted((left, right) =>
+		left.name.localeCompare(right.name, "ru", { numeric: true }),
+	);
+}
+
 function markText(name: string) {
 	const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
 	const first = words[0] ?? "";
@@ -146,9 +176,7 @@ export function MailProjectFolders({
 	const [editing, setEditing] = useState<{ folder?: MailProjectFolder }>();
 	const [managing, setManaging] = useState(false);
 	const project = folders.find(({ id }) => id === selected);
-	const sorted = folders.toSorted((left, right) =>
-		left.name.localeCompare(right.name, "ru", { numeric: true }),
-	);
+	const sorted = sortProjects(folders);
 
 	const saveFolder = (draft: MailProjectFolder) => {
 		const accessible = new Set(mailboxes.map(({ id }) => id));
@@ -190,21 +218,23 @@ export function MailProjectFolders({
 				className="mail-project-shortcuts supportos-scroll"
 				aria-label={t("Список отделов")}
 			>
-				<button
-					type="button"
-					className="mail-project-shortcut"
-					aria-label={t("Все ящики")}
-					title={t("Все ящики")}
-					aria-pressed={selected === null}
-					data-active={selected === null}
-					onClick={() => {
-						if (selected !== null) onSelect(null);
-					}}
-				>
-					<span className="mail-project-mark" aria-hidden="true">
-						{t("Все")}
-					</span>
-				</button>
+				{folders.length === 0 && (
+					<button
+						type="button"
+						className="mail-project-shortcut"
+						aria-label={t("Все ящики")}
+						title={t("Все ящики")}
+						aria-pressed={selected === null}
+						data-active={selected === null}
+						onClick={() => {
+							if (selected !== null) onSelect(null);
+						}}
+					>
+						<span className="mail-project-mark" aria-hidden="true">
+							{t("Все")}
+						</span>
+					</button>
+				)}
 				{(sorted.length && groups.has("")
 					? [undefined, ...sorted]
 					: sorted
@@ -243,8 +273,11 @@ export function MailProjectFolders({
 							{folder ? (
 								<ProjectMark folder={folder} />
 							) : (
-								<span className="mail-project-unassigned">
-									{t("Без отдела")}
+								<span
+									className="mail-project-mark mail-project-unassigned"
+									aria-hidden="true"
+								>
+									<FolderX size={15} />
 								</span>
 							)}
 							{unread > 0 ? (
