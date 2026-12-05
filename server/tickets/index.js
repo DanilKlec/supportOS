@@ -318,6 +318,13 @@ export default async function handler(req, res) {
 			const priority = Object.hasOwn(ticketPriorities, body.priority) ? body.priority : type.priority;
 			const player = playerInput(body.player);
 			if (!player.login && !player.email) throw fail('Укажите логин или email игрока.');
+			// The author may hand the ticket straight to one person on the receiving team.
+			let assignee = null;
+			if (body.assignee != null && body.assignee !== '') {
+				if (typeof body.assignee !== 'string' || !uuid.test(body.assignee)) throw fail('Выберите сотрудника.');
+				if (!await isTeamMember(env, type.team, body.assignee)) throw fail('Сотрудник не состоит в команде.', 409);
+				assignee = body.assignee;
+			}
 			const created = new Date().toISOString();
 			const due = ticketSlaDeadlines(priority, created);
 			const [row] = await db(env, `supportos_tickets?select=${ticketSelect}`, {
@@ -325,9 +332,10 @@ export default async function handler(req, res) {
 				response_due_at: due.responseDueAt, resolve_due_at: due.resolveDueAt,
 				title: text(body.title, 200, 'Суть запроса', true), details: text(body.details, 8000, 'Подробности'),
 				fields: fieldsInput(type, body.fields), player, source_kind: sourceKind, source: sourceInput(sourceKind, body.source),
-				author_id: user.id,
+				author_id: user.id, assignee_id: assignee,
 			}, 'POST', { returnRows: true });
 			await addEvent(env, row.id, user.id, 'created');
+			if (assignee) await addEvent(env, row.id, user.id, 'assignee', '', { from: null, to: assignee });
 			return send(201, { ticket: shape(row) });
 		}
 
@@ -428,8 +436,9 @@ export default async function handler(req, res) {
 		}
 
 		if (action === 'team') {
+			// Anyone who creates tickets may see who is on a team, to hand a ticket to one person.
 			const team = url.searchParams.get('team') ?? '';
-			if (!teamId.test(team) || (!ctx.admin && !ctx.teams.has(team))) throw fail('Нет доступа к команде.', 403);
+			if (!teamId.test(team)) throw fail('Выберите команду.');
 			const rows = await db(env, `supportos_ticket_team_members?select=user:supportos_users!supportos_ticket_team_members_user_id_fkey(id,display_name,email)&team_id=eq.${team}&order=created_at`);
 			return send(200, { members: (rows ?? []).map(({ user: member }) => name(member)).filter(Boolean) });
 		}

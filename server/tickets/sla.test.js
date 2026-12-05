@@ -140,3 +140,20 @@ test('a team member taking the ticket stops the reaction clock', async () => {
 	expect((await call('POST', 'update', { id: ticketId, assignee: 'me' })).status).toBe(200);
 	expect(writes.find(({ method }) => method === 'PATCH').body).toMatchObject({ assignee_id: vipManager, first_response_at: expect.any(String) });
 });
+
+test('the author can hand a new ticket to one person on the receiving team', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
+	let writes = backend({ teams: ['finance'] });
+	const created = await call('POST', 'create', { type: 'payment', title: 'Вывод завис', player: { login: 'P1' }, fields: {}, assignee: vipManager });
+	expect(created.status).toBe(201);
+	expect(writes.find(({ table, method }) => table === 'supportos_tickets' && method === 'POST').body).toMatchObject({ assignee_id: vipManager, team_id: 'finance' });
+	// The assignee hears about it through the usual "assigned to you" event.
+	expect(writes.filter(({ table }) => table === 'supportos_ticket_events').map(({ body }) => [body.kind, body.data]))
+		.toEqual([['created', {}], ['assignee', { from: null, to: vipManager }]]);
+
+	writes = backend({ teams: [] });
+	expect((await call('POST', 'create', { type: 'payment', title: 'x', player: { login: 'P1' }, fields: {}, assignee: vipManager })).status).toBe(409);
+	expect((await call('POST', 'create', { type: 'payment', title: 'x', player: { login: 'P1' }, fields: {}, assignee: 'boss' })).status).toBe(400);
+	expect(writes.some(({ table }) => table === 'supportos_tickets')).toBe(false);
+});

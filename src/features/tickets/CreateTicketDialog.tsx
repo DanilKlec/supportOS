@@ -55,6 +55,12 @@ export function CreateTicketDialog({
 	const [priority, setPriority] = useState<TicketPriority | "">("");
 	const [fields, setFields] = useState<Record<string, string>>({});
 	const [player, setPlayer] = useState<TicketPlayer>(initialPlayer);
+	const [assignee, setAssignee] = useState("");
+	const members = useQuery({
+		queryKey: ["tickets", "team", type.team],
+		queryFn: ({ signal }) => ticketsService.team(type.team, signal),
+		staleTime: 5 * 60_000,
+	});
 	const existing = useQuery({
 		queryKey: ["tickets", "player", player.login ?? "", player.email ?? ""],
 		queryFn: ({ signal }) => ticketsService.player(player, signal),
@@ -71,6 +77,7 @@ export function CreateTicketDialog({
 				title,
 				details,
 				priority: priority || undefined,
+				assignee: assignee || undefined,
 				fields,
 				player,
 				sourceKind,
@@ -120,6 +127,7 @@ export function CreateTicketDialog({
 							onChange={(event) => {
 								setTypeId(event.target.value);
 								setFields({});
+								setAssignee("");
 							}}
 						>
 							{ticketTypes.map(({ id, name }) => (
@@ -145,6 +153,21 @@ export function CreateTicketDialog({
 						</select>
 					</Field>
 				</div>
+				<Field label={t("Исполнитель")}>
+					<select
+						className={input}
+						value={assignee}
+						disabled={!members.data}
+						onChange={(event) => setAssignee(event.target.value)}
+					>
+						<option value="">{t("Вся команда (возьмёт свободный)")}</option>
+						{members.data?.members.map((member) => (
+							<option key={member.id} value={member.id}>
+								{member.name}
+							</option>
+						))}
+					</select>
+				</Field>
 				{sameType.length > 0 && (
 					<p className="ticket-warning" role="status">
 						{t("У игрока уже есть открытый тикет этого типа:")}{" "}
