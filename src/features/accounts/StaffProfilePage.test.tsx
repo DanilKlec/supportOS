@@ -172,7 +172,8 @@ const view = () =>
 it("shows statistics and only the sections the server allows", async () => {
 	view();
 	await screen.findByRole("heading", { name: "Employee" });
-	expect(screen.getByText("Отправлено писем")).toBeTruthy();
+	expect(screen.getByText("отправлено писем")).toBeTruthy();
+	expect(screen.queryByText("Последние действия")).toBeNull();
 	expect(screen.queryByRole("tab", { name: /Чаты/ })).toBeNull();
 	expect(screen.queryByRole("tab", { name: /Личные бинды/ })).toBeNull();
 	fireEvent.click(screen.getByRole("tab", { name: /Почта/ }));
@@ -205,7 +206,7 @@ it("shows only the header and the history inside My account", async () => {
 	await screen.findByText("Это вы");
 	expect(screen.getByRole("heading", { name: "История" })).toBeTruthy();
 	expect(screen.queryByRole("tablist")).toBeNull();
-	expect(screen.queryByText("Отправлено писем")).toBeNull();
+	expect(screen.queryByText("отправлено писем")).toBeNull();
 	expect(screen.getByRole("button", { name: "Имя и аватар" })).toBeTruthy();
 });
 
@@ -233,10 +234,9 @@ it("pages the history by ten entries", async () => {
 	);
 	await screen.findByText("1 из 3");
 	expect(screen.getByText("Компьютер · B0 · Windows")).toBeTruthy();
-	expect(screen.getByText("IP-адрес: 203.0.113.7")).toBeTruthy();
-	expect(
-		screen.getByText("Откуда вход: https://app.example/login"),
-	).toBeTruthy();
+	expect(screen.getAllByText("IP-адрес")[0]).toBeTruthy();
+	expect(screen.getByText("203.0.113.7")).toBeTruthy();
+	expect(screen.getByText("https://app.example/login")).toBeTruthy();
 	expect(document.querySelectorAll(".staff-profile-timeline li")).toHaveLength(
 		10,
 	);

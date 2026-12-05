@@ -139,6 +139,25 @@ export default async function handler(req,res) {
     source:typeof event.source==='string'&&/^https?:\/\//.test(event.source)?event.source:null,
    })),nextCursor:optionalText(result.nextCursor)});
   }
+  if(req.method==='GET'&&action==='login-report') {
+   if(!can(actor.access,'users.manage'))throw fail('Нет доступа к журналу входов',403);
+   if(!actor.sessionId)throw fail('Сессия недействительна. Войдите снова.',401);
+   const subject=url.searchParams.get('target');
+   if(subject!==null&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(subject))throw fail('Некорректный пользователь');
+   const before=url.searchParams.get('before');
+   if(before!==null&&(!/^[1-9][0-9]{0,18}$/.test(before)||BigInt(before)>9223372036854775807n))throw fail('Некорректный курсор');
+   const result=await db(env,'rpc/supportos_login_report',{actor:actor.id,actor_session:actor.sessionId,subject,before_id:before});
+   if(result?.error==='invalid_session')throw fail('Сессия недействительна. Войдите снова.',401);
+   if(result?.error==='forbidden')throw fail('Нет доступа к журналу входов',403);
+   if(!Array.isArray(result?.events))throw fail('Не удалось загрузить журнал входов',502);
+   const text=value=>typeof value==='string'?value:null;
+   return send(200,{events:result.events.map(event=>({
+    id:String(event.id),user_id:text(event.user_id),name:text(event.name),email:text(event.email),
+    event_type:text(event.event_type),created_at:text(event.created_at),browser:text(event.browser),os:text(event.os),
+    ip:text(event.ip),device:['desktop','mobile','tablet'].includes(event.device)?event.device:null,
+    source:typeof event.source==='string'&&/^https?:\/\//.test(event.source)?event.source:null,
+   })),nextCursor:text(result.nextCursor)});
+  }
   if(req.method==='GET'&&action==='profile') {
    const target=url.searchParams.get('target')||actor.id;
    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(target))throw fail('Некорректный сотрудник');
