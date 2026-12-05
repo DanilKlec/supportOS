@@ -151,6 +151,18 @@ it('requires users.manage to read another user history, regardless of role label
  const allowed=response();await handler({...req(),method:'GET',url:'/api/accounts?action=login-history&target='+historyOther},allowed);
  expect(allowed.statusCode).toBe(200);expect(mock.db.mock.calls[0][2].target).toBe(historyOther);
 });
+it('serves the sign-in report to users.manage only, with safe fields',async()=>{
+ mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'verified-session',access:{status:'active',roles:[],permissions:['work']}});
+ const denied=response();await handler({...req(),method:'GET',url:'/api/accounts?action=login-report'},denied);
+ expect(denied.statusCode).toBe(403);expect(mock.db).not.toHaveBeenCalled();
+ mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'verified-session',access:{status:'active',roles:[],permissions:['users.manage']}});
+ mock.db.mockResolvedValue({events:[{id:'7',user_id:historyOther,name:'Анна',email:'anna@example.test',event_type:'login_approved',created_at:'2026-12-05T10:00:00Z',browser:'Chrome',os:'Windows',ip:'192.0.2.4',device:'desktop',source:'javascript:alert(1)',ip_hash:'b'.repeat(64)}],nextCursor:null});
+ const res=response();await handler({...req(),method:'GET',url:'/api/accounts?action=login-report&target='+historyOther+'&before=9'},res);
+ expect(res.statusCode).toBe(200);
+ expect(mock.db).toHaveBeenCalledWith(expect.anything(),'rpc/supportos_login_report',{actor:historyUser,actor_session:'verified-session',subject:historyOther,before_id:'9'});
+ expect(res.body.events[0]).toMatchObject({name:'Анна',ip:'192.0.2.4',device:'desktop',source:null});
+ expect(JSON.stringify(res.body)).not.toMatch(/ip_hash/);
+});
 it.each(['','-1','nope','9223372036854775808'])('rejects invalid history cursor %s before reading the database',async(before)=>{
  mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'verified-session',access:{status:'active',roles:[],permissions:['work']}});
  const res=response();await handler({...req(),method:'GET',url:'/api/accounts?action=login-history&before='+before},res);
