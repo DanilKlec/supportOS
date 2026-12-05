@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -594,13 +595,14 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									</article>
 								);
 							})}
-							{!visible.length && (
+							{!visible.length && loading && (
+								<LoadingState message={t("Загружаем уведомления…")} />
+							)}
+							{!visible.length && !loading && (
 								<p className="notification-empty">
-									{loading
-										? t("Загружаем уведомления…")
-										: unreadOnly
-											? t("Новых уведомлений нет")
-											: t("Здесь пока пусто")}
+									{unreadOnly
+										? t("Новых уведомлений нет")
+										: t("Здесь пока пусто")}
 								</p>
 							)}
 						</div>

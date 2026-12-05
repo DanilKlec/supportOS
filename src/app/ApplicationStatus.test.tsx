@@ -90,7 +90,9 @@ it("keeps the router visible while its initial access check is pending", async (
 	});
 	render(<RouterProvider router={router} />);
 	expect(
-		await screen.findByRole("heading", { name: "Открываем SupportOS" }),
+		await screen.findByText(
+			"Загружаем рабочее пространство и проверяем доступ…",
+		),
 	).toBeTruthy();
 	await act(async () => {
 		release();

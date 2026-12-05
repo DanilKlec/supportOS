@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -22,7 +23,7 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 	const onSaving = (value: boolean) => { editing.current = value; };
 
 	const primaryProfile = <>
-		{profile.isPending && <output className="block p-5 text-sm text-muted">{t("Загружаем профиль…")}</output>}
+		{profile.isPending && <LoadingState message={t("Загружаем профиль…")} />}
 		{profile.isError && <div className="space-y-3 p-5 text-sm">
 			<p role="alert" className="chat-text-danger">{profile.error.message}</p>
 			<button type="button" onClick={() => void profile.refetch()} className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-surface-elevated">{t("Повторить")}</button>
@@ -48,7 +49,7 @@ export function AgentProfileDialog({ onClose, profileUrl }: { onClose: () => voi
 			</div>
 			<button type="button" aria-label={t("Закрыть профиль")} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-elevated" onClick={close}><X size={16} /></button>
 		</header>
-		{vip.isPending && <output className="block p-5 text-sm text-muted">{t("Загружаем профили для чатов…")}</output>}
+		{vip.isPending && <LoadingState message={t("Загружаем профили для чатов…")} />}
 		{vip.isError && <div className="space-y-3 p-5 text-sm">
 			<p role="alert" className="chat-text-danger">{t("Не удалось загрузить VIP-профили.")}</p>
 			<button type="button" onClick={() => void vip.refetch()} className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-surface-elevated">{t("Повторить")}</button>

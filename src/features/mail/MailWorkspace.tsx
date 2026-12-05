@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	useMutation,
 	useQueries,
@@ -455,7 +456,7 @@ export function MailWorkspace() {
 				</p>
 			)}
 			{list.isPending ? (
-				<p className="mail-empty">{t("Загружаем доступные ящики…")}</p>
+				<LoadingState message={t("Загружаем доступные ящики…")} />
 			) : list.error ? (
 				<div className="mail-empty">
 					<p role="alert" className="mail-error">
@@ -732,7 +733,7 @@ export function MailWorkspace() {
 							)}
 							<div className="mail-list-scroll supportos-scroll">
 								{folder.isPending ? (
-									<p className="mail-empty">{t("Загружаем письма…")}</p>
+									<LoadingState message={t("Загружаем письма…")} />
 								) : folder.error && !folder.data ? (
 									<div className="mail-empty">
 										<p role="alert" className="mail-error">

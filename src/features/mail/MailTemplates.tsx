@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	useInfiniteQuery,
 	useMutation,
@@ -396,7 +397,7 @@ function TemplateCollection({
 							aria-label={t("Список шаблонов")}
 						>
 							{list.isPending ? (
-								<p className="mail-muted">{t("Загружаем шаблоны…")}</p>
+								<LoadingState message={t("Загружаем шаблоны…")} />
 							) : list.isError ? (
 								<p className="mail-error" role="alert">
 									{list.error.message}
@@ -447,7 +448,7 @@ function TemplateCollection({
 						{selected ? (
 							<div className="mail-template-preview">
 								{detail.isPending ? (
-									<p className="mail-muted">{t("Загружаем шаблон…")}</p>
+									<LoadingState message={t("Загружаем шаблон…")} />
 								) : detail.isError ? (
 									<p className="mail-error" role="alert">
 										{detail.error.message}

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRightLeft, Check, Search, UsersRound } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -126,9 +127,7 @@ export function ChatTransferDialog({
 		>
 			<div className="chat-transfer">
 				{roster.isPending && (
-					<output className="chat-transfer-state">
-						{t("Загружаем агентов проекта…")}
-					</output>
+					<LoadingState message={t("Загружаем агентов проекта…")} />
 				)}
 				{roster.isError && (
 					<div className="chat-transfer-state">

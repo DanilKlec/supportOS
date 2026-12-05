@@ -1,8 +1,8 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation } from "@tanstack/react-query";
 import {
 	Activity,
 	Headphones,
-	LoaderCircle,
 	MessagesSquare,
 	Plus,
 	UserRound,
@@ -292,10 +292,7 @@ export function TeamWorkspace({
 								</div>
 							))}
 					{loading && (
-						<div role="status" className="p-7 text-center text-sm text-muted">
-							<LoaderCircle className="mr-2 inline animate-spin" size={15} />
-							{t("Загружаем команду…")}
-						</div>
+						<LoadingState message={t("Загружаем команду…")} className="p-7" />
 					)}
 					{error && (
 						<div

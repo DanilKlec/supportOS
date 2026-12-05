@@ -39,12 +39,21 @@ it("renders and recovers when the JS bundle never starts, preserving account and
 	window.localStorage.setItem("session", "synthetic-session");
 	window.localStorage.setItem("draft", "unsaved-text");
 	window.eval(startup);
-	expect(window.document.querySelector("h1")?.textContent).toBe(
-		"Открываем SupportOS",
-	);
+	// The start screen is just the spinner; its message is for screen readers.
+	expect(window.document.querySelector(".startup-spinner")).toBeTruthy();
+	expect(
+		window.document
+			.getElementById("startup-message")
+			?.classList.contains("startup-sr"),
+	).toBe(true);
 	window.dispatchEvent(new window.Event("error"));
 	const button = window.document.getElementById("startup-retry");
 	expect(button.hidden).toBe(false);
+	expect(
+		window.document
+			.getElementById("startup-message")
+			?.classList.contains("startup-sr"),
+	).toBe(false);
 	// jsdom cannot navigate, but all recovery side effects before reload are real.
 	await window.supportosRecover();
 	expect(unregister).toHaveBeenCalledOnce();

@@ -59,7 +59,9 @@ html.dark[data-palette="glass"] {
 /* ---------- Scene ---------- */
 html.dark[data-palette="glass"] body,
 html.dark[data-palette="glass"] .app-shell,
-html.dark[data-palette="glass"] .login-scene {
+html.dark[data-palette="glass"] .login-scene,
+html.dark[data-palette="glass"] .app-loading-screen,
+html.dark[data-palette="glass"] #startup-screen {
 	background: var(--g-scene);
 	background-attachment: fixed;
 }

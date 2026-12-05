@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -150,7 +151,7 @@ function TicketDetail({
 		},
 	});
 	if (detail.isPending)
-		return <p className="ticket-empty">{t("Загружаем тикет…")}</p>;
+		return <LoadingState message={t("Загружаем тикет…")} />;
 	if (detail.error || !ticket)
 		return (
 			<p role="alert" className="ticket-empty ticket-error">
@@ -561,7 +562,7 @@ export function TicketsPage() {
 							</Button>
 						</div>
 					) : list.isPending ? (
-						<p className="ticket-empty">{t("Загружаем…")}</p>
+						<LoadingState message={t("Загружаем…")} />
 					) : list.error ? (
 						<p role="alert" className="ticket-empty ticket-error">
 							{list.error.message}

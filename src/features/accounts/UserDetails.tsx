@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { type ReactNode, useEffect, useState } from "react";
 import { Button, Input, Select, Tabs } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
@@ -253,7 +254,7 @@ function UserDetailsContent({
 					)}
 				</div>
 			)}
-			{loading && <p>{t("Загрузка…")}</p>}
+			{loading && <LoadingState message={t("Загрузка…")} />}
 			{error && <p role="alert">{error}</p>}
 			{tab === "activity" && !loading && (
 				<div>
@@ -542,9 +543,7 @@ export function CreateUser({
 									)}
 								</div>
 							) : (
-								<p role="status" className="text-xs text-muted">
-									{t("Загружаем проекты и группы…")}
-								</p>
+								<LoadingState message={t("Загружаем проекты и группы…")} />
 							)}
 						</>
 					)}

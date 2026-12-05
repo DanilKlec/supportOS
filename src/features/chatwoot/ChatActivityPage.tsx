@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Activity,
@@ -123,7 +124,7 @@ export function ChatActivityPage({ team }: { team?: ChatTeamStatus }) {
 								<tr>
 									<td colSpan={4} className="px-4 py-8 text-center text-muted">
 										{activity.isPending ? (
-											t("Загружаем активность…")
+											<LoadingState message={t("Загружаем активность…")} />
 										) : activity.isError ? (
 											<button
 												type="button"

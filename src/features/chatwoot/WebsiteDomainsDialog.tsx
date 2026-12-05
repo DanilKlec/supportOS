@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeft,
@@ -319,10 +320,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 						</div>
 						<div className="supportos-scroll min-h-0 flex-1 overflow-y-auto px-3 sm:px-5">
 							{query.isLoading || directory.isLoading ? (
-								<div className="flex min-h-56 items-center justify-center text-xs text-muted">
-									<LoaderCircle size={15} className="mr-2 animate-spin" />{" "}
-									{t("Загружаем источники")}
-								</div>
+								<LoadingState message={t("Загружаем источники")} className="min-h-56" />
 							) : query.isError || directory.isError ? (
 								<div
 									role="alert"
@@ -793,10 +791,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										</div>
 									</div>
 									{members.isLoading || directory.isLoading ? (
-										<div className="flex min-h-40 items-center justify-center text-xs text-muted">
-											<LoaderCircle size={15} className="mr-2 animate-spin" />{" "}
-											{t("Загружаем операторов")}
-										</div>
+										<LoadingState message={t("Загружаем операторов")} className="min-h-40" />
 									) : members.isError || directory.isError ? (
 										<div
 											role="alert"

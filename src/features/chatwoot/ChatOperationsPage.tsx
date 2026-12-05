@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Clock3, Headphones, ListFilter, RefreshCw } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -62,7 +63,7 @@ export function ChatOperationsPage({ agents, inboxes, canEdit, onOpen }: {
 					<button type="button" aria-label={t("Обновить данные")} title={t("Обновить данные")} className={button} disabled={tab === "overview" ? snapshot.isFetching : settings.isFetching} onClick={() => void (tab === "overview" ? snapshot.refetch() : settings.refetch())}><RefreshCw size={14} /></button>
 				</header>
 				{tab === "overview" ? <>
-					{snapshot.isPending && <p className="text-sm text-muted">{t("Загружаем состояние очереди…")}</p>}
+					{snapshot.isPending && <LoadingState message={t("Загружаем состояние очереди…")} />}
 					{snapshot.isError && <p role="alert" className="text-sm chat-text-danger">{snapshot.error.message}</p>}
 					{data && <>
 						<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -107,7 +108,7 @@ export function ChatOperationsPage({ agents, inboxes, canEdit, onOpen }: {
 					</>}
 				</> : <>
 					{(settings.isError || save.isError) && <p role="alert" className="text-sm chat-text-danger">{save.error?.message ?? settings.error?.message}</p>}
-					{settings.isPending && <p className="text-sm text-muted">{t("Загружаем настройки…")}</p>}
+					{settings.isPending && <LoadingState message={t("Загружаем настройки…")} />}
 					{settings.data && <div className="chat-support-panel max-w-2xl p-4">
 						<label className="flex flex-col gap-2 text-xs font-medium">{tab === "shifts" ? t("Агент") : t("Проект")}
 							<select className={field} value={activeId ?? 0} onChange={(event) => { setSelected(Number(event.target.value)); save.reset(); }}>

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/LoadingState";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -38,6 +39,7 @@ import {
 	X,
 } from "lucide-react";
 import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { ScreenSpinner } from "@/components/ui/Spinner";
 import type { Bind } from "@/entities/bind";
 import { useBonusToolsData } from "@/features/bonuses/useBonusToolsData";
 import { AgentProfileDialog } from "@/features/chatwoot/AgentProfileDialog";
@@ -695,9 +697,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	};
 	if (connection.isLoading)
 		return (
-			<div className="flex h-full items-center justify-center text-muted">
-				<LoaderCircle className="mr-2 animate-spin" size={18} /> {t("Подключаемся к Chatwoot…")}
-			</div>
+			<ScreenSpinner label={t("Подключаемся к Chatwoot…")} cover={false} />
 		);
 	if (!connection.data?.configured || connection.isError)
 		return (
@@ -837,13 +837,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 						)}
 						<div className="chat-list-results supportos-scroll min-h-0 flex-1 overflow-y-auto">
 							{conversations.isLoading ? (
-								<div className="p-6 text-center text-sm text-muted">
-									<LoaderCircle
-										className="mx-auto mb-2 animate-spin"
-										size={18}
-									/>
-									{t("Загружаем диалоги")}
-								</div>
+								<LoadingState message={t("Загружаем диалоги")} />
 							) : conversations.isError && rows.length === 0 ? (
 								<div role="alert" className="space-y-3 p-5 text-center text-sm chat-text-danger">
 									<p>
@@ -2147,10 +2141,7 @@ function ConversationPane({
 						</p>
 					)}
 					{(privateOnly ? coaching.isLoading : latestMessagesQuery.isLoading && !visibleTimeline.length) ? (
-						<div className="flex h-full items-center justify-center text-sm text-muted">
-							<LoaderCircle className="mr-2 animate-spin" size={16} />
-							{privateOnly ? t("Загружаем подсказки…") : t("Загружаем переписку…")}
-						</div>
+						<LoadingState className="h-full" message={privateOnly ? t("Загружаем подсказки…") : t("Загружаем переписку…")} />
 					) : (privateOnly ? coaching.isError : latestMessagesQuery.isError) && !visibleTimeline.length ? (
 						<div role="alert" className="m-auto space-y-2 rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-center text-sm chat-text-danger">
 							<p>{privateOnly ? t("Не удалось загрузить подсказки") : t("Не удалось загрузить переписку")}</p>
@@ -2432,7 +2423,7 @@ function ConversationPane({
 						{crmUrl && <a href={crmUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-lg border border-border px-2 py-2 font-medium hover:bg-surface-elevated"><ExternalLink size={13} /> {t("Открыть CRM проекта")}</a>}
 						<section className="space-y-1.5 rounded-lg border border-border p-2.5">
 							<h4 className="font-semibold">{t("Предыдущие диалоги")}</h4>
-							{history.isPending && contactId && <p className="text-muted">{t("Загрузка…")}</p>}
+							{history.isPending && contactId && <LoadingState message={t("Загрузка…")} />}
 							{history.isError && <p className="text-muted">{t("История недоступна")}</p>}
 							{history.data?.payload.length === 0 && <p className="text-muted">{t("Нет доступных диалогов")}</p>}
 							{history.data?.payload.map((chat) => (
