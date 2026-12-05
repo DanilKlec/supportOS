@@ -556,6 +556,90 @@
 .mail-system-more[hidden] {
 	display: none;
 }
+.mail-system-more-row {
+	display: flex;
+	align-items: center;
+	gap: 0.2rem;
+}
+.mail-system-more-row .mail-system-more {
+	flex: 1;
+}
+.mail-folder-order-trigger {
+	margin-inline-start: auto;
+	color: var(--color-muted);
+}
+.mail-folder-order {
+	display: grid;
+	gap: 0.4rem;
+	min-width: 0;
+	padding-block: 0.15rem 0.35rem;
+}
+.mail-folder-order header {
+	padding-inline: 0.5rem;
+}
+.mail-folder-order header h3 {
+	font-size: 0.78rem;
+	font-weight: 650;
+}
+.mail-folder-order header p,
+.mail-folder-order-fold {
+	color: var(--color-muted);
+	font-size: 0.7rem;
+}
+.mail-folder-order ol {
+	display: grid;
+	gap: 1px;
+}
+.mail-folder-order-fold {
+	display: block;
+	margin: 0.3rem 0 0.15rem;
+	padding: 0.25rem 0.5rem 0;
+	border-top: 1px dashed var(--mail-line);
+}
+.mail-folder-order-row {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: 2rem;
+	min-width: 0;
+	padding-inline: 0.62rem 0;
+	border-radius: 0.5rem;
+	font-size: 0.78rem;
+}
+.mail-folder-order-row span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.mail-folder-order-row[data-moved="true"] {
+	background: var(--mail-selected);
+}
+.mail-folder-order-row .mail-icon {
+	width: 1.5rem;
+	min-height: 1.6rem;
+}
+.mail-folder-order-row .mail-icon + .mail-icon {
+	margin-inline-start: -0.3rem;
+}
+.mail-folder-order-error {
+	color: var(--color-danger);
+	font-size: 0.72rem;
+}
+.mail-folder-order-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.3rem;
+	min-width: 0;
+}
+.mail-folder-order-actions .mail-button {
+	padding-inline: 0.45rem;
+}
+.mail-folder-order-actions .mail-icon:first-child {
+	margin-inline-end: auto;
+}
 @media (min-width: 781px) {
 	.mail-folders[data-show-extra="false"] [data-extra="true"] {
 		display: none;
@@ -1890,7 +1974,8 @@
 		flex-shrink: 0;
 		white-space: nowrap;
 	}
-	.mail-folders .mail-system-more {
+	.mail-folders .mail-system-more,
+	.mail-folders .mail-system-more-row {
 		display: none;
 	}
 	.mail-folders-heading h3,

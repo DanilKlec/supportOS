@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+	ArrowUpDown,
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
@@ -51,10 +52,13 @@ import {
 	folders,
 	labelChangesFor,
 	labelCountGroups,
+	orderFolders,
 	type ThreadActionRequest,
 	threadClosingActions,
 	threadLeavesFolder,
+	visibleFolderCount,
 } from "./mail-workspace-model";
+import { MailFolderOrderEditor } from "./MailFolderOrderEditor";
 import { useMailPushRefresh } from "./useMailPushRefresh";
 import "./mail.css";
 import "./mail-projects.css";
@@ -75,6 +79,7 @@ export function MailWorkspace() {
 			: "";
 	});
 	const [showMoreFolders, setShowMoreFolders] = useState(false);
+	const [orderingFolders, setOrderingFolders] = useState(false);
 	const [projectId, setProjectId] = useState<string | null>(null);
 	const [label, setLabel] = useState("INBOX");
 	const [search, setSearch] = useState("");
@@ -116,6 +121,19 @@ export function MailWorkspace() {
 	const boxId = box?.id ?? "";
 	const admin = list.data?.admin === true;
 	const canManageFolders = list.data?.canManageFolders === true;
+	const folderOrder = list.data?.folderOrder;
+	const systemFolders = useMemo(
+		() => orderFolders(folders, folderOrder),
+		[folderOrder],
+	);
+	const saveFolderOrder = useMutation({
+		mutationFn: (order: string[]) => mailService.saveFolderOrder(order),
+		onSuccess: ({ folderOrder: saved }) => {
+			client.setQueryData<typeof list.data>(["mail", "list", userId], (data) =>
+				data ? { ...data, folderOrder: saved } : data,
+			);
+		},
+	});
 	const labels = useQuery({
 		queryKey: ["mail", "labels", boxId],
 		queryFn: ({ signal }) => mailService.labels(boxId, signal),
@@ -216,7 +234,9 @@ export function MailWorkspace() {
 		userLabels.find((item) => item.id === label)?.name ??
 		t("Письма");
 	const isInbox = label === "INBOX" || label.startsWith("CATEGORY_");
-	const activeExtraFolder = folders.slice(5).some(({ id }) => id === label);
+	const activeExtraFolder = systemFolders
+		.slice(visibleFolderCount)
+		.some(({ id }) => id === label);
 	const reset = useCallback(() => {
 		setPages([""]);
 		setOpenRow(undefined);
@@ -567,48 +587,73 @@ export function MailWorkspace() {
 										<span>{t("Общий входящий")}</span>
 									</button>
 								)}
-								<nav
-									aria-label={t("Папки Gmail")}
-									className="mail-folders"
-									data-show-extra={showMoreFolders || activeExtraFolder}
-								>
-									{folders.map(({ id, title, icon: Icon }, index) => (
-										<button
-											type="button"
-											key={id}
-											className="mail-nav"
-											data-extra={index >= 5}
-											aria-pressed={
-												!queueMode && (id === "INBOX" ? isInbox : id === label)
-											}
-											onClick={() => changeFolder(id)}
-										>
-											<Icon size={15} aria-hidden="true" />
-											<span>{title}</span>
-											<MailFolderCount
-												count={
-													folderCounts[id] ??
-													(id === "INBOX"
-														? statusByMailbox.get(boxId)?.unread
-														: undefined)
-												}
-												drafts={id === "DRAFT"}
-											/>
-										</button>
-									))}
-									<button
-										type="button"
-										className="mail-nav mail-system-more"
-										aria-expanded={showMoreFolders || activeExtraFolder}
-										onClick={() => setShowMoreFolders((shown) => !shown)}
-										hidden={activeExtraFolder}
+								{orderingFolders && canManageFolders ? (
+									<MailFolderOrderEditor
+										current={systemFolders}
+										defaults={folders}
+										onSave={(order) => saveFolderOrder.mutateAsync(order)}
+										onClose={() => setOrderingFolders(false)}
+									/>
+								) : (
+									<nav
+										aria-label={t("Папки Gmail")}
+										className="mail-folders"
+										data-show-extra={showMoreFolders || activeExtraFolder}
 									>
-										<ChevronDown size={14} aria-hidden="true" />
-										<span>
-											{showMoreFolders ? t("Свернуть") : t("Ещё папки Gmail")}
-										</span>
-									</button>
-								</nav>
+										{systemFolders.map(({ id, title, icon: Icon }, index) => (
+											<button
+												type="button"
+												key={id}
+												className="mail-nav"
+												data-extra={index >= visibleFolderCount}
+												aria-pressed={
+													!queueMode &&
+													(id === "INBOX" ? isInbox : id === label)
+												}
+												onClick={() => changeFolder(id)}
+											>
+												<Icon size={15} aria-hidden="true" />
+												<span>{title}</span>
+												<MailFolderCount
+													count={
+														folderCounts[id] ??
+														(id === "INBOX"
+															? statusByMailbox.get(boxId)?.unread
+															: undefined)
+													}
+													drafts={id === "DRAFT"}
+												/>
+											</button>
+										))}
+										<div className="mail-system-more-row">
+											<button
+												type="button"
+												className="mail-nav mail-system-more"
+												aria-expanded={showMoreFolders || activeExtraFolder}
+												onClick={() => setShowMoreFolders((shown) => !shown)}
+												hidden={activeExtraFolder}
+											>
+												<ChevronDown size={14} aria-hidden="true" />
+												<span>
+													{showMoreFolders
+														? t("Свернуть")
+														: t("Ещё папки Gmail")}
+												</span>
+											</button>
+											{canManageFolders && (
+												<button
+													type="button"
+													className="mail-icon mail-folder-order-trigger"
+													title={t("Порядок папок")}
+													aria-label={t("Порядок папок")}
+													onClick={() => setOrderingFolders(true)}
+												>
+													<ArrowUpDown size={14} aria-hidden="true" />
+												</button>
+											)}
+										</div>
+									</nav>
+								)}
 								<MailFolderNavigation
 									canManage={canManageFolders}
 									key={box.id}
