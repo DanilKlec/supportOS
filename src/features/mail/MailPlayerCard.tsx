@@ -7,7 +7,7 @@ import {
 	Ticket as TicketIcon,
 	UserRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { depositTags, totalDepositFrom } from "@/features/chatwoot/chat-tags";
 import { mailService } from "@/services/mail.service";
 import { ticketsService } from "@/services/tickets.service";
@@ -33,6 +33,23 @@ export function MailPlayerCard({
 	const navigate = useNavigate();
 	const access = useAuthStore((state) => state.session?.user.access);
 	const [open, setOpen] = useState(false);
+	const root = useRef<HTMLElement>(null);
+	// The details drop down over the letter: close them on a click outside or Escape.
+	useEffect(() => {
+		if (!open) return;
+		const away = (event: PointerEvent) => {
+			if (!root.current?.contains(event.target as Node)) setOpen(false);
+		};
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setOpen(false);
+		};
+		document.addEventListener("pointerdown", away);
+		document.addEventListener("keydown", onKey);
+		return () => {
+			document.removeEventListener("pointerdown", away);
+			document.removeEventListener("keydown", onKey);
+		};
+	}, [open]);
 	const sender = mailPlayer(from);
 	const email = sender.email ?? "";
 	const card = useQuery({
@@ -61,7 +78,11 @@ export function MailPlayerCard({
 	const openTickets = tickets.data?.tickets ?? [];
 	const canChats = canAccessPage(access, "/inbox");
 	return (
-		<section className="mail-player" aria-label={t("Карточка игрока")}>
+		<section
+			ref={root}
+			className="mail-player"
+			aria-label={t("Карточка игрока")}
+		>
 			<button
 				type="button"
 				className="mail-player-summary"
@@ -70,29 +91,25 @@ export function MailPlayerCard({
 			>
 				<UserRound size={14} aria-hidden="true" />
 				<span className="mail-player-name">{name}</span>
-				{contact?.login && (
-					<span className="mail-player-chip">
-						{t("Логин")} {contact.login}
-					</span>
-				)}
-				{deposit && (
-					<span className="mail-player-chip">
-						{t("Депозиты")} {deposit}
-					</span>
-				)}
 				{contact?.blocked && (
 					<span className="mail-player-chip" data-tone="danger">
 						{t("Заблокирован в чатах")}
 					</span>
 				)}
 				{openTickets.length > 0 && (
-					<span className="mail-player-chip" data-tone="accent">
+					<span
+						className="mail-player-chip"
+						data-tone="accent"
+						title={`${t("Открытых тикетов:")} ${openTickets.length}`}
+					>
 						<TicketIcon size={12} aria-hidden="true" />
-						{t("Открытых тикетов:")} {openTickets.length}
+						{openTickets.length}
 					</span>
 				)}
 				{card.isPending && (
-					<span className="mail-player-muted">{t("Ищем в чатах…")}</span>
+					<span className="mail-player-muted mail-tool-text">
+						{t("Ищем в чатах…")}
+					</span>
 				)}
 				<ChevronDown
 					size={14}
@@ -101,10 +118,22 @@ export function MailPlayerCard({
 				/>
 			</button>
 			{open && (
-				<div className="mail-player-details">
+				<div className="mail-player-details mail-float">
 					<dl>
 						<dt>Email</dt>
 						<dd>{email}</dd>
+						{contact?.login && (
+							<>
+								<dt>{t("Логин")}</dt>
+								<dd>{contact.login}</dd>
+							</>
+						)}
+						{deposit && (
+							<>
+								<dt>{t("Депозиты")}</dt>
+								<dd>{deposit}</dd>
+							</>
+						)}
 						{contact?.phone && (
 							<>
 								<dt>{t("Телефон")}</dt>

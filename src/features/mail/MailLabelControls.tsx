@@ -617,11 +617,18 @@ export function MailLabelControls({
 					className="mail-button"
 					aria-expanded={panel === "labels"}
 					aria-controls={id}
+					aria-label={t("Ярлыки")}
+					title={t("Ярлыки")}
 					disabled={disabled && !panel}
 					onClick={() => setPanel(panel === "labels" ? undefined : "labels")}
 				>
-					<Tag size={15} aria-hidden="true" /> {t("Ярлыки")}{" "}
-					<ChevronDown size={12} aria-hidden="true" />
+					<Tag size={15} aria-hidden="true" />
+					<span className="mail-tool-text">{t("Ярлыки")}</span>
+					<ChevronDown
+						size={12}
+						aria-hidden="true"
+						className="mail-tool-text"
+					/>
 				</button>
 				{canMove && (
 					<button
@@ -629,11 +636,18 @@ export function MailLabelControls({
 						className="mail-button"
 						aria-expanded={panel === "move"}
 						aria-controls={id}
+						aria-label={t("В папку")}
+						title={t("В папку")}
 						disabled={disabled && !panel}
 						onClick={() => setPanel(panel === "move" ? undefined : "move")}
 					>
-						<FolderInput size={16} aria-hidden="true" /> {t("В папку")}{" "}
-						<ChevronDown size={12} aria-hidden="true" />
+						<FolderInput size={16} aria-hidden="true" />
+						<span className="mail-tool-text">{t("В папку")}</span>
+						<ChevronDown
+							size={12}
+							aria-hidden="true"
+							className="mail-tool-text"
+						/>
 					</button>
 				)}
 				{activeLabels.slice(0, 3).map((label) => (

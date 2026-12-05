@@ -138,9 +138,11 @@ export function MailThreadOwner({
 					className="mail-button"
 					data-mail-hotkey="ticket"
 					title={t("Создать тикет для команды (Alt + K)")}
+					aria-label={t("Тикет")}
 					onClick={() => setTicketOpen(true)}
 				>
-					<TicketIcon size={13} aria-hidden="true" /> {t("Тикет")}
+					<TicketIcon size={13} aria-hidden="true" />
+					<span className="mail-tool-text">{t("Тикет")}</span>
 				</button>
 			)}
 			{ticket && ticketOpen && (

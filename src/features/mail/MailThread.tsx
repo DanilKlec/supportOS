@@ -266,31 +266,34 @@ export function MailThread({
 				>
 					<ArrowLeft size={18} />
 				</button>
-				<h2>{row.subject || t("Без темы")}</h2>
+				<h2 title={row.subject || undefined}>{row.subject || t("Без темы")}</h2>
+				{/* Labels, folder, status, ticket and the player sit in the subject line. */}
+				<div className="mail-thread-tools">
+					{organizer}
+					{!row.draftId && (
+						<MailThreadOwner
+							box={box}
+							threadId={row.threadId}
+							initial={row.state}
+							userId={userId}
+							ticket={{
+								from: counterpart,
+								subject: row.subject,
+								address,
+							}}
+						/>
+					)}
+					{!row.draftId && (
+						<MailPlayerCard
+							box={box}
+							threadId={row.threadId}
+							from={counterpart}
+							onLetters={onPlayerLetters}
+						/>
+					)}
+				</div>
 				{toolbar}
 			</header>
-			{organizer}
-			{!row.draftId && (
-				<MailThreadOwner
-					box={box}
-					threadId={row.threadId}
-					initial={row.state}
-					userId={userId}
-					ticket={{
-						from: counterpart,
-						subject: row.subject,
-						address,
-					}}
-				/>
-			)}
-			{!row.draftId && (
-				<MailPlayerCard
-					box={box}
-					threadId={row.threadId}
-					from={counterpart}
-					onLetters={onPlayerLetters}
-				/>
-			)}
 			<div className="mail-messages supportos-scroll">
 				{thread.isPending ? (
 					<LoadingState message={t("Загружаем переписку…")} />
