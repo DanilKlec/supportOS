@@ -525,6 +525,21 @@ export const server: Record<string, string> = {
 	"Некорректный запрос.": "Invalid request.",
 	"Сервис тикетов временно недоступен.":
 		"The ticket service is temporarily unavailable.",
+	"Выберите файл.": "Choose a file.",
+	"Этот тип файла нельзя прикрепить. Подойдут изображения, PDF, TXT, CSV, XLSX, DOCX и ZIP.":
+		"This file type can't be attached. Use images, PDF, TXT, CSV, XLSX, DOCX or ZIP.",
+	"Не удалось прочитать файл.": "Couldn't read the file.",
+	"Файл пустой.": "The file is empty.",
+	"Файл больше 2,5 МБ. Сожмите его или загрузите в облако и вставьте ссылку.":
+		"The file is larger than 2.5 MB. Compress it, or upload it to cloud storage and paste the link.",
+	"Содержимое файла не совпадает с его расширением.":
+		"The file's contents don't match its extension.",
+	"Не удалось загрузить файл. Повторите попытку.":
+		"Couldn't upload the file. Try again.",
+	"Некорректный файл.": "Invalid file.",
+	"Файл не найден.": "File not found.",
+	"Не удалось открыть файл. Повторите попытку.":
+		"Couldn't open the file. Try again.",
 	"Укажите HTTPS-адрес SupportOS для приглашений":
 		"Enter the SupportOS HTTPS address for invitations",
 	"Недостаточно прав": "Not enough permissions",
@@ -838,6 +853,10 @@ export const server: Record<string, string> = {
 	"{who} ответил(а) в тикете {number}": "{who} replied in ticket {number}",
 	"Тикет {number}: {status}": "Ticket {number}: {status}",
 	"Вам назначен тикет {number}": "Ticket {number} was assigned to you",
+	"{who} прикрепил(а) файл в тикете {number}":
+		"{who} attached a file to ticket {number}",
+	"К тикету можно прикрепить не больше {max} файлов.":
+		"A ticket can have at most {max} files.",
 	"Проверьте поле «{label}» (до {limit} знаков).":
 		"Check the “{label}” field (up to {limit} characters).",
 	"Укажите ссылку на Google-таблицу": "Enter the Google Sheets link",

@@ -42,10 +42,28 @@ export type Ticket = {
 	createdAt: string;
 	updatedAt: string;
 	resolvedAt: string | null;
+	firstResponseAt: string | null;
+	responseDueAt: string | null;
+	resolveDueAt: string | null;
+	slaPausedAt: string | null;
+};
+export type TicketAttachment = {
+	id: string;
+	name: string;
+	mime: string;
+	size: number;
+	createdAt: string;
+	uploadedBy: TicketPerson | null;
 };
 export type TicketEvent = {
 	id: number;
-	kind: "created" | "status" | "assignee" | "priority" | "comment";
+	kind:
+		| "created"
+		| "status"
+		| "assignee"
+		| "priority"
+		| "comment"
+		| "attachment";
 	body: string;
 	data: { from?: string | null; to?: string | null };
 	createdAt: string;
@@ -57,6 +75,7 @@ export type TicketMeta = {
 	myTeams: string[];
 	admin: boolean;
 	waiting: number;
+	overdue: number;
 };
 export type TicketDraft = {
 	type: string;
@@ -151,18 +170,25 @@ export const ticketsService = {
 			signal,
 		),
 	get: (id: string, signal?: AbortSignal) =>
-		request<{ ticket: Ticket; events: TicketEvent[]; canWork: boolean }>(
-			"get",
-			{ id },
-			undefined,
-			signal,
-		),
+		request<{
+			ticket: Ticket;
+			events: TicketEvent[];
+			attachments: TicketAttachment[];
+			canWork: boolean;
+		}>("get", { id }, undefined, signal),
 	create: (draft: TicketDraft) =>
 		request<{ ticket: Ticket }>("create", {}, draft),
 	update: (change: TicketChange) =>
 		request<{ ticket: Ticket }>("update", {}, change),
 	comment: (id: string, body: string) =>
 		request<{ ok: true }>("comment", {}, { id, body }),
+	attach: (id: string, name: string, data: string) =>
+		request<{ attachment: TicketAttachment }>("attach", {}, { id, name, data }),
+	attachmentUrl: (id: string, download = false) =>
+		request<{ url: string }>("attachment", {
+			id,
+			...(download ? { download: "1" } : {}),
+		}),
 	team: (team: string, signal?: AbortSignal) =>
 		request<{ members: TicketPerson[] }>("team", { team }, undefined, signal),
 	teamAdd: (team: string, email: string) =>

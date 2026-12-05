@@ -1,18 +1,21 @@
-import { userId } from "./data";
+import { fixedTime, userId } from "./data";
 import { expect, test } from "./fixture";
 
 const meta = {
 	types: [{ id: "account_closure", name: "Закрытие аккаунта", team: "vip", priority: "high", fields: [{ id: "reason", label: "Причина", kind: "select", required: true, options: ["Не устраивает сервис", "Другое"] }] }],
 	statuses: { new: "Новый", in_progress: "В работе", need_info: "Нужна информация", resolved: "Решён", rejected: "Отклонён", closed: "Закрыт" },
 	priorities: { normal: "Обычный", high: "Высокий", urgent: "Срочный" },
-	teams: [{ id: "vip", name: "VIP-команда" }, { id: "finance", name: "Финансы" }], myTeams: ["vip"], admin: true, waiting: 2,
+	teams: [{ id: "vip", name: "VIP-команда" }, { id: "finance", name: "Финансы" }], myTeams: ["vip"], admin: true, waiting: 2, overdue: 1,
 };
+const minutesAgo = (minutes: number) => new Date(Date.parse(fixedTime) - minutes * 60_000).toISOString();
 const ticket = (n: number, extra = {}) => ({
 	id: `t-${n}`, number: n, type: "account_closure", teamId: "vip", status: "new", priority: "high",
 	title: n === 12 ? "Игрок просит закрыть аккаунт навсегда и удалить все персональные данные из системы" : `Запрос ${n}`, details: "Игрок написал в чат дважды, просит подтвердить закрытие по почте.",
 	fields: { reason: "Не устраивает сервис" }, player: { login: "ivan77", email: "player@example.test", project: "Тестовый проект" },
 	sourceKind: "mail", source: { mailboxId: "b", threadId: "x", subject: "Закройте аккаунт", address: "vip@example.test" }, resolution: "",
-	author: { id: "a", name: "Агент Мария" }, assignee: null, createdAt: "2026-12-04T10:00:00Z", updatedAt: "2026-12-04T10:00:00Z", resolvedAt: null, ...extra,
+	author: { id: "a", name: "Агент Мария" }, assignee: null, createdAt: "2026-12-04T10:00:00Z", updatedAt: "2026-12-04T10:00:00Z", resolvedAt: null,
+	// T-12 is past its reaction deadline; the others are still inside the SLA.
+	firstResponseAt: null, responseDueAt: minutesAgo(20), resolveDueAt: minutesAgo(-400), slaPausedAt: null, ...extra,
 });
 
 for (const state of ["data", "error"] as const) {
@@ -22,8 +25,11 @@ for (const state of ["data", "error"] as const) {
 			if (state === "error") return route.fulfill({ status: 502, json: { error: "Сервис тикетов временно недоступен." } });
 			switch (url.searchParams.get("action")) {
 				case "meta": return route.fulfill({ json: meta });
-				case "list": return route.fulfill({ json: { tickets: [ticket(12), ticket(13, { status: "in_progress", priority: "normal", assignee: { id: userId, name: "visual" } }), ticket(14, { status: "need_info" })] } });
-				case "get": return route.fulfill({ json: { ticket: ticket(12), canWork: true, events: [
+				case "list": return route.fulfill({ json: { tickets: [ticket(12), ticket(13, { status: "in_progress", priority: "normal", assignee: { id: userId, name: "visual" }, firstResponseAt: minutesAgo(30), resolveDueAt: minutesAgo(-40) }), ticket(14, { status: "need_info", firstResponseAt: minutesAgo(30), slaPausedAt: minutesAgo(10) })] } });
+				case "get": return route.fulfill({ json: { ticket: ticket(12), canWork: true, attachments: [
+					{ id: "f1", name: "скрин-баланса.png", mime: "image/png", size: 182_000, createdAt: "2026-12-04T10:04:00Z", uploadedBy: { id: "a", name: "Агент Мария" } },
+					{ id: "f2", name: "выписка.pdf", mime: "application/pdf", size: 1_400_000, createdAt: "2026-12-04T10:05:00Z", uploadedBy: { id: "a", name: "Агент Мария" } },
+				], events: [
 					{ id: 1, kind: "created", body: "", data: {}, createdAt: "2026-12-04T10:00:00Z", actor: { id: "a", name: "Агент Мария" } },
 					{ id: 2, kind: "comment", body: "Проверьте, пожалуйста, нет ли активных бонусов.", data: {}, createdAt: "2026-12-04T10:05:00Z", actor: { id: "a", name: "Агент Мария" } },
 					{ id: 3, kind: "status", body: "", data: { from: "new", to: "in_progress" }, createdAt: "2026-12-04T10:06:00Z", actor: null },
@@ -44,11 +50,18 @@ for (const state of ["data", "error"] as const) {
 			return;
 		}
 		await expect(page.getByRole("tab", { name: "Очередь команды" })).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByText("Просрочено: 1")).toBeVisible();
+		// The overdue ticket leads the queue, the paused one waits at the end.
+		await expect(list.locator(".ticket-row").first()).toContainText("T-12");
+		await expect(list.locator(".ticket-row").last()).toContainText("SLA на паузе");
 		await list.getByRole("button", { name: /T-12/ }).click();
 		const detail = page.getByRole("article", { name: "Тикет T-12" });
 		await expect(detail.getByRole("button", { name: "Взять в работу" })).toBeVisible();
 		await expect(detail.getByText("Проверьте, пожалуйста, нет ли активных бонусов.")).toBeVisible();
 		await expect(detail.getByRole("button", { name: /Письмо «Закройте аккаунт»/ })).toBeVisible();
+		await expect(detail.getByText(/Реакция просрочена на/)).toBeVisible();
+		await expect(detail.getByRole("button", { name: /выписка\.pdf/ })).toBeVisible();
+		await expect(detail.getByRole("button", { name: "Прикрепить файл" })).toBeVisible();
 		if (info.project.name === "mobile") {
 			// On a phone the open ticket replaces the list and leads back to it.
 			await expect(list).toBeHidden();

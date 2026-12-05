@@ -30,6 +30,7 @@ function storage({ teams = [], ticket } = {}) {
 		if (table === 'supportos_tickets' && options.method === 'PATCH') return Response.json([{ ...ticket, ...JSON.parse(options.body) }]);
 		if (table === 'supportos_tickets') return Response.json(ticket ? [ticket] : []);
 		if (table === 'supportos_ticket_events') return Response.json(options.method === 'POST' ? null : []);
+		if (table === 'supportos_ticket_attachments') return Response.json([]);
 		throw new Error(`Unexpected request ${table}`);
 	}));
 	return writes;

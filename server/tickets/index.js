@@ -1,16 +1,93 @@
+import { createClient } from '@supabase/supabase-js';
+import { randomUUID } from 'node:crypto';
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
-import { openTicketStatuses, ticketNumber, ticketPriorities, ticketStatuses, ticketType, ticketTypes } from '../../shared/ticket-types.js';
+import {
+	openTicketStatuses, ticketNumber, ticketPriorities, ticketSla, ticketSlaDeadlines, ticketStatuses, ticketType, ticketTypes,
+} from '../../shared/ticket-types.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const teamId = /^[a-z][a-z0-9_-]{1,39}$/;
 const person = (field) => `${field}:supportos_users!supportos_tickets_${field}_id_fkey(id,display_name,email)`;
 const ticketSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', 'title', 'details', 'fields', 'player',
-	'source_kind', 'source', 'resolution', 'created_at', 'updated_at', 'resolved_at', person('author'), person('assignee')].join(',');
+	'source_kind', 'source', 'resolution', 'created_at', 'updated_at', 'resolved_at', ...slaColumns(), person('author'), person('assignee')].join(',');
 const listSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', 'title', 'player', 'source_kind',
-	'created_at', 'updated_at', person('author'), person('assignee')].join(',');
-const postActions = new Set(['create', 'update', 'comment', 'team-add', 'team-remove']);
+	'created_at', 'updated_at', ...slaColumns(), person('author'), person('assignee')].join(',');
+const postActions = new Set(['create', 'update', 'comment', 'attach', 'team-add', 'team-remove']);
+const attachmentSelect = 'id,name,mime,size,created_at,uploaded_by:supportos_users!supportos_ticket_attachments_uploaded_by_fkey(id,display_name,email)';
+
+function slaColumns() {
+	return ['first_response_at', 'response_due_at', 'resolve_due_at', 'sla_paused_at'];
+}
+
+// Files people attach to tickets: screenshots, statements, documents.
+// Anything that a browser would run (HTML, SVG, scripts) is refused.
+export const ATTACHMENT_LIMIT = 2.5 * 1024 * 1024;
+const MAX_ATTACHMENTS = 20;
+const attachmentTypes = {
+	png: { mime: 'image/png', magic: [0x89, 0x50, 0x4e, 0x47], inline: true },
+	jpg: { mime: 'image/jpeg', magic: [0xff, 0xd8, 0xff], inline: true },
+	jpeg: { mime: 'image/jpeg', magic: [0xff, 0xd8, 0xff], inline: true },
+	webp: { mime: 'image/webp', magic: [0x52, 0x49, 0x46, 0x46], inline: true },
+	gif: { mime: 'image/gif', magic: [0x47, 0x49, 0x46, 0x38], inline: true },
+	pdf: { mime: 'application/pdf', magic: [0x25, 0x50, 0x44, 0x46] },
+	txt: { mime: 'text/plain', text: true },
+	log: { mime: 'text/plain', text: true },
+	csv: { mime: 'text/csv', text: true },
+	xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', magic: [0x50, 0x4b, 0x03, 0x04] },
+	docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', magic: [0x50, 0x4b, 0x03, 0x04] },
+	zip: { mime: 'application/zip', magic: [0x50, 0x4b, 0x03, 0x04] },
+};
+
+/** Checks an uploaded file's name, size and first bytes; returns what to store. */
+export function decodeAttachment(rawName, rawData) {
+	if (typeof rawName !== 'string' || typeof rawData !== 'string') throw fail('Выберите файл.');
+	// Keep the name readable but free of path parts and control characters.
+	const name = rawName.normalize('NFC').replace(/[\u0000-\u001f\u007f/\\]/g, '_').trim().slice(-200);
+	const ext = /\.([a-z0-9]{2,5})$/i.exec(name)?.[1]?.toLowerCase();
+	const type = ext ? attachmentTypes[ext] : null;
+	if (!name || !type) throw fail('Этот тип файла нельзя прикрепить. Подойдут изображения, PDF, TXT, CSV, XLSX, DOCX и ZIP.');
+	if (!/^[A-Za-z0-9+/]+={0,2}$/.test(rawData)) throw fail('Не удалось прочитать файл.');
+	const bytes = Buffer.from(rawData, 'base64');
+	if (!bytes.length) throw fail('Файл пустой.');
+	if (bytes.length > ATTACHMENT_LIMIT) throw fail('Файл больше 2,5 МБ. Сожмите его или загрузите в облако и вставьте ссылку.', 413);
+	if (type.magic && !type.magic.every((byte, i) => bytes[i] === byte)) throw fail('Содержимое файла не совпадает с его расширением.');
+	if (ext === 'webp' && bytes.subarray(8, 12).toString('latin1') !== 'WEBP') throw fail('Содержимое файла не совпадает с его расширением.');
+	if (type.text && bytes.subarray(0, 4096).includes(0)) throw fail('Содержимое файла не совпадает с его расширением.');
+	return { name, bytes, mime: type.mime, inline: Boolean(type.inline) };
+}
+
+function bucket(env) {
+	return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+		.storage.from('ticket-attachments');
+}
+
+const iso = (ms) => new Date(ms).toISOString();
+
+/**
+ * Moves the SLA clocks for a change made at `now`: the team's first action
+ * stops the reaction clock, "need_info" pauses the resolution clock, and a new
+ * priority recounts both deadlines from creation, keeping time already paused.
+ */
+export function applySla(row, patch, byTeam, now = Date.now()) {
+	if (byTeam && !row.first_response_at) patch.first_response_at = iso(now);
+	let resolveDue = row.resolve_due_at;
+	const to = patch.status ?? row.status;
+	if (row.sla_paused_at && to !== 'need_info') {
+		if (resolveDue) resolveDue = iso(Date.parse(resolveDue) + Math.max(0, now - Date.parse(row.sla_paused_at)));
+		patch.sla_paused_at = null;
+		if (resolveDue) patch.resolve_due_at = resolveDue;
+	} else if (!row.sla_paused_at && to === 'need_info') patch.sla_paused_at = iso(now);
+	if (patch.priority && patch.priority !== row.priority) {
+		const before = ticketSla[row.priority] ?? ticketSla.normal;
+		const pausedMs = resolveDue ? Math.max(0, Date.parse(resolveDue) - Date.parse(row.created_at) - before.resolve * 60_000) : 0;
+		const next = ticketSlaDeadlines(patch.priority, row.created_at, pausedMs);
+		patch.response_due_at = next.responseDueAt;
+		patch.resolve_due_at = next.resolveDueAt;
+	}
+	return patch;
+}
 
 const fail = (message, status = 400, code) => Object.assign(new Error(message), { status, code });
 const name = (user) => user ? { id: user.id, name: (user.display_name?.trim() || user.email?.trim() || 'Сотрудник').slice(0, 120) } : null;
@@ -34,6 +111,8 @@ function shape(row) {
 		sourceKind: row.source_kind, source: row.source ?? {}, resolution: row.resolution ?? '',
 		author: name(row.author), assignee: name(row.assignee),
 		createdAt: row.created_at, updatedAt: row.updated_at, resolvedAt: row.resolved_at ?? null,
+		firstResponseAt: row.first_response_at ?? null, responseDueAt: row.response_due_at ?? null,
+		resolveDueAt: row.resolve_due_at ?? null, slaPausedAt: row.sla_paused_at ?? null,
 	};
 }
 
@@ -116,13 +195,22 @@ export default async function handler(req, res) {
 			const teams = await db(env, 'supportos_ticket_teams?select=id,name&order=name');
 			const queue = ctx.admin ? [] : [...ctx.teams];
 			let waiting = 0;
+			let overdue = 0;
 			if (ctx.admin || queue.length) {
 				const filter = ctx.admin ? '' : `&team_id=in.(${queue.join(',')})`;
-				waiting = (await db(env, `supportos_tickets?select=id&status=eq.new${filter}&limit=200`) ?? []).length;
+				const now = new Date().toISOString();
+				const late = new URLSearchParams({
+					select: 'id', status: `in.(${openTicketStatuses.join(',')})`, sla_paused_at: 'is.null', limit: '200',
+					or: `(resolve_due_at.lt.${now},and(first_response_at.is.null,response_due_at.lt.${now}))`,
+				});
+				[waiting, overdue] = await Promise.all([
+					db(env, `supportos_tickets?select=id&status=eq.new${filter}&limit=200`),
+					db(env, `supportos_tickets?${late}${filter}`),
+				]).then((lists) => lists.map((rows) => (rows ?? []).length));
 			}
 			return send(200, {
-				types: ticketTypes, statuses: ticketStatuses, priorities: ticketPriorities,
-				teams: teams ?? [], myTeams: [...ctx.teams], admin: ctx.admin, waiting,
+				types: ticketTypes, statuses: ticketStatuses, priorities: ticketPriorities, sla: ticketSla,
+				teams: teams ?? [], myTeams: [...ctx.teams], admin: ctx.admin, waiting, overdue,
 			});
 		}
 
@@ -130,7 +218,11 @@ export default async function handler(req, res) {
 			const scope = url.searchParams.get('scope') ?? 'team';
 			const state = url.searchParams.get('state') ?? 'open';
 			const params = new URLSearchParams({ select: listSelect, order: 'created_at.desc', limit: '100' });
-			if (state === 'open') params.set('status', `in.(${openTicketStatuses.join(',')})`);
+			// Open tickets come nearest deadline first, so the limit never hides an overdue one.
+			if (state === 'open') {
+				params.set('status', `in.(${openTicketStatuses.join(',')})`);
+				params.set('order', 'resolve_due_at.asc.nullslast,created_at.desc');
+			}
 			else if (state === 'done') params.set('status', `not.in.(${openTicketStatuses.join(',')})`);
 			else if (state !== 'all') throw fail('Неизвестный фильтр.');
 			if (scope === 'mine') params.set('author_id', `eq.${user.id}`);
@@ -174,6 +266,7 @@ export default async function handler(req, res) {
 				let title = '';
 				if (row.kind === 'created' && ctx.teams.has(ticket.team_id)) title = `Новый тикет ${number} в очереди команды`;
 				else if (row.kind === 'comment' && involved) title = `${who} ответил(а) в тикете ${number}`;
+				else if (row.kind === 'attachment' && involved) title = `${who} прикрепил(а) файл в тикете ${number}`;
 				else if (row.kind === 'status' && involved) title = `Тикет ${number}: ${ticketStatuses[row.data?.to] ?? 'статус изменён'}`;
 				else if (row.kind === 'assignee' && row.data?.to === user.id) title = `Вам назначен тикет ${number}`;
 				if (title) events.push({ id: row.id, ticketId: ticket.id, title, detail: ticket.title, createdAt: row.created_at });
@@ -205,10 +298,16 @@ export default async function handler(req, res) {
 			const row = await loadTicket(env, url.searchParams.get('id'));
 			const ticket = shape(row);
 			if (!canSee(ctx, user, row)) throw fail('Нет доступа к тикету.', 403);
-			const events = await db(env, `supportos_ticket_events?select=id,kind,body,data,created_at,actor:supportos_users!supportos_ticket_events_actor_id_fkey(id,display_name,email)&ticket_id=eq.${row.id}&order=id`);
+			const [events, attachments] = await Promise.all([
+				db(env, `supportos_ticket_events?select=id,kind,body,data,created_at,actor:supportos_users!supportos_ticket_events_actor_id_fkey(id,display_name,email)&ticket_id=eq.${row.id}&order=id`),
+				db(env, `supportos_ticket_attachments?select=${attachmentSelect}&ticket_id=eq.${row.id}&order=created_at`),
+			]);
 			return send(200, {
 				ticket, canWork: canWork(ctx, row),
 				events: (events ?? []).map((event) => ({ id: event.id, kind: event.kind, body: event.body, data: event.data, createdAt: event.created_at, actor: name(event.actor) })),
+				attachments: (attachments ?? []).map((file) => ({
+					id: file.id, name: file.name, mime: file.mime, size: file.size, createdAt: file.created_at, uploadedBy: name(file.uploaded_by),
+				})),
 			});
 		}
 
@@ -219,8 +318,11 @@ export default async function handler(req, res) {
 			const priority = Object.hasOwn(ticketPriorities, body.priority) ? body.priority : type.priority;
 			const player = playerInput(body.player);
 			if (!player.login && !player.email) throw fail('Укажите логин или email игрока.');
+			const created = new Date().toISOString();
+			const due = ticketSlaDeadlines(priority, created);
 			const [row] = await db(env, `supportos_tickets?select=${ticketSelect}`, {
-				type: type.id, team_id: type.team, priority,
+				type: type.id, team_id: type.team, priority, created_at: created, updated_at: created,
+				response_due_at: due.responseDueAt, resolve_due_at: due.resolveDueAt,
 				title: text(body.title, 200, 'Суть запроса', true), details: text(body.details, 8000, 'Подробности'),
 				fields: fieldsInput(type, body.fields), player, source_kind: sourceKind, source: sourceInput(sourceKind, body.source),
 				author_id: user.id,
@@ -237,6 +339,7 @@ export default async function handler(req, res) {
 			const patch = { updated_at: new Date().toISOString() };
 			// An answer from the author brings a "need info" ticket back to the team.
 			if (row.status === 'need_info' && !canWork(ctx, row)) patch.status = 'in_progress';
+			applySla(row, patch, canWork(ctx, row));
 			await db(env, `supportos_tickets?id=eq.${row.id}`, patch, 'PATCH');
 			if (patch.status) await addEvent(env, row.id, user.id, 'status', '', { from: row.status, to: patch.status });
 			return send(200, { ok: true });
@@ -281,10 +384,47 @@ export default async function handler(req, res) {
 			const comment = body.comment ? text(body.comment, 4000, 'Комментарий') : '';
 			if (!Object.keys(patch).length && !comment) return send(200, { ticket: shape(row) });
 			patch.updated_at = new Date().toISOString();
+			applySla(row, patch, true);
 			const [saved] = await db(env, `supportos_tickets?select=${ticketSelect}&id=eq.${row.id}`, patch, 'PATCH', { returnRows: true });
 			for (const { kind, data } of events) await addEvent(env, row.id, user.id, kind, '', data);
 			if (comment) await addEvent(env, row.id, user.id, 'comment', comment);
 			return send(200, { ticket: shape(saved) });
+		}
+
+		if (action === 'attach') {
+			const row = await loadTicket(env, body.id);
+			if (!canSee(ctx, user, row)) throw fail('Нет доступа к тикету.', 403);
+			const file = decodeAttachment(body.name, body.data);
+			const existing = await db(env, `supportos_ticket_attachments?select=id&ticket_id=eq.${row.id}&limit=${MAX_ATTACHMENTS}`) ?? [];
+			if (existing.length >= MAX_ATTACHMENTS) throw fail(`К тикету можно прикрепить не больше ${MAX_ATTACHMENTS} файлов.`, 409);
+			const id = randomUUID();
+			const path = `${row.id}/${id}`;
+			const { error } = await bucket(env).upload(path, file.bytes, { contentType: file.mime, upsert: false });
+			if (error) throw fail('Не удалось загрузить файл. Повторите попытку.', 502);
+			try {
+				await db(env, 'supportos_ticket_attachments', { id, ticket_id: row.id, name: file.name, mime: file.mime, size: file.bytes.length, path, uploaded_by: user.id });
+			} catch (failure) {
+				await bucket(env).remove([path]).catch(() => {});
+				throw failure;
+			}
+			await addEvent(env, row.id, user.id, 'attachment', file.name, { attachmentId: id, size: file.bytes.length });
+			const patch = applySla(row, { updated_at: new Date().toISOString() }, canWork(ctx, row));
+			await db(env, `supportos_tickets?id=eq.${row.id}`, patch, 'PATCH');
+			return send(201, { attachment: { id, name: file.name, mime: file.mime, size: file.bytes.length, createdAt: new Date().toISOString(), uploadedBy: name({ id: user.id, display_name: user.access?.display_name, email: user.email }) } });
+		}
+
+		if (action === 'attachment') {
+			const id = url.searchParams.get('id') ?? '';
+			if (!uuid.test(id)) throw fail('Некорректный файл.');
+			const [file] = await db(env, `supportos_ticket_attachments?select=id,ticket_id,name,mime,path&id=eq.${id}&limit=1`) ?? [];
+			if (!file) throw fail('Файл не найден.', 404);
+			const row = await loadTicket(env, file.ticket_id);
+			if (!canSee(ctx, user, row)) throw fail('Нет доступа к тикету.', 403);
+			// Pictures open in the browser; every other file downloads under its own name.
+			const inline = file.mime.startsWith('image/') && url.searchParams.get('download') !== '1';
+			const { data, error } = await bucket(env).createSignedUrl(file.path, 120, inline ? undefined : { download: file.name });
+			if (error || !data?.signedUrl) throw fail('Не удалось открыть файл. Повторите попытку.', 502);
+			return send(200, { url: data.signedUrl });
 		}
 
 		if (action === 'team') {
