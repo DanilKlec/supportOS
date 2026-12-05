@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ticket as TicketIcon, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CreateTicketDialog } from "@/features/tickets/CreateTicketDialog";
@@ -55,7 +55,6 @@ export function MailThreadOwner({
 }) {
 	const client = useQueryClient();
 	const [state, setState] = useState<MailThreadState>(initial ?? freeThread);
-	const [picking, setPicking] = useState(false);
 	const [ticketOpen, setTicketOpen] = useState(false);
 	// The player card may already know the login from chats.
 	const ticketPlayer = (from: string) => {
@@ -72,12 +71,6 @@ export function MailThreadOwner({
 	useEffect(() => {
 		if (initial) setState(initial);
 	}, [initialStatus, initialAssignee]);
-	const assignees = useQuery({
-		queryKey: ["mail", "assignees", box],
-		queryFn: ({ signal }) => mailService.assignees(box, signal),
-		enabled: picking,
-		staleTime: 5 * 60_000,
-	});
 	const change = useMutation({
 		mutationFn: (next: Omit<MailThreadStateChange, "id">) =>
 			mailService.threadState(box, { id: threadId, ...next }),
@@ -113,54 +106,6 @@ export function MailThreadOwner({
 					onClick={() => change.mutate({ assignee: "me", expected })}
 				>
 					{state.assignee ? t("Забрать себе") : t("Взять в работу")}
-				</button>
-			)}
-			{picking ? (
-				<select
-					className="mail-owner-select"
-					// biome-ignore lint/a11y/noAutofocus: the list opens on the agent's own click
-					autoFocus
-					value=""
-					aria-label={t("Передать письмо")}
-					onBlur={() => setPicking(false)}
-					onChange={(event) => {
-						const value = event.target.value;
-						setPicking(false);
-						if (value)
-							change.mutate({
-								assignee: value === "none" ? null : value,
-								expected,
-							});
-					}}
-				>
-					<option value="">
-						{assignees.isPending
-							? t("Загружаем сотрудников…")
-							: assignees.error
-								? t("Не удалось загрузить список")
-								: t("Кому передать")}
-					</option>
-					{assignees.data?.assignees
-						.filter(({ id }) => id !== state.assignee?.id)
-						.map(({ id, name }) => (
-							<option key={id} value={id}>
-								{id === userId ? t("{name} (вы)", { name }) : name}
-							</option>
-						))}
-					{state.assignee && (
-						<option value="none">{t("Снять исполнителя")}</option>
-					)}
-				</select>
-			) : (
-				<button
-					type="button"
-					className="mail-button"
-					data-mail-hotkey="transfer"
-					title={t("Передать коллеге (Alt + T)")}
-					disabled={change.isPending}
-					onClick={() => setPicking(true)}
-				>
-					{t("Передать")}
 				</button>
 			)}
 			<select

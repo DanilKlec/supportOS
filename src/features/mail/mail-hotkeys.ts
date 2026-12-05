@@ -5,7 +5,6 @@ export type MailHotkey =
 	| "previous"
 	| "take"
 	| "reply"
-	| "transfer"
 	| "ticket"
 	| "compose";
 
@@ -27,7 +26,6 @@ const altKeys: Record<string, MailHotkey> = {
 	ArrowUp: "previous",
 	KeyA: "take",
 	KeyR: "reply",
-	KeyT: "transfer",
 	KeyK: "ticket",
 	KeyN: "compose",
 };
