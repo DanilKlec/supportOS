@@ -21,7 +21,7 @@ describe("mailHotkey", () => {
 		expect(mailHotkey(key("ArrowUp"))).toBe("previous");
 		expect(mailHotkey(key("KeyA"))).toBe("take");
 		expect(mailHotkey(key("KeyR"))).toBe("reply");
-		expect(mailHotkey(key("KeyT"))).toBe("transfer");
+		expect(mailHotkey(key("KeyT"))).toBeNull();
 		expect(mailHotkey(key("KeyK"))).toBe("ticket");
 		expect(mailHotkey(key("KeyN"))).toBe("compose");
 	});
