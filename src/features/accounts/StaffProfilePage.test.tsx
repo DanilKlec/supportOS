@@ -209,6 +209,49 @@ it("shows only the header and the history inside My account", async () => {
 	expect(screen.getByRole("button", { name: "Имя и аватар" })).toBeTruthy();
 });
 
+it("pages the history by ten entries", async () => {
+	profile = base({
+		viewer: { self: true, manage: false, sections: ["activity"] },
+		activity: Array.from({ length: 23 }, (_, i) => ({
+			kind: "login",
+			at: new Date(Date.UTC(2026, 0, 30 - i)).toISOString(),
+			action: "mfa_verified",
+			detail: {
+				browser: `B${i}`,
+				os: "Windows",
+				device: "desktop",
+				...(i === 0
+					? { ip: "203.0.113.7", source: "https://app.example/login" }
+					: {}),
+			},
+		})),
+	});
+	render(
+		<QueryClientProvider client={client}>
+			<StaffProfilePage userId="user" embedded />
+		</QueryClientProvider>,
+	);
+	await screen.findByText("1 из 3");
+	expect(screen.getByText("Компьютер · B0 · Windows")).toBeTruthy();
+	expect(screen.getByText("IP-адрес: 203.0.113.7")).toBeTruthy();
+	expect(
+		screen.getByText("Откуда вход: https://app.example/login"),
+	).toBeTruthy();
+	expect(document.querySelectorAll(".staff-profile-timeline li")).toHaveLength(
+		10,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
+	fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
+	expect(screen.getByText("3 из 3")).toBeTruthy();
+	expect(document.querySelectorAll(".staff-profile-timeline li")).toHaveLength(
+		3,
+	);
+	expect(
+		(screen.getByRole("button", { name: "Дальше" }) as HTMLButtonElement)
+			.disabled,
+	).toBe(true);
+});
+
 it("grants and denies individual permissions on top of the roles in one confirmed update", async () => {
 	view();
 	await screen.findByRole("heading", { name: "Employee" });

@@ -17,7 +17,7 @@ const eventLabels: Record<LoginEventType, string> = {
 	password_changed: t("Пароль изменён"),
 	sessions_revoked: t("Сессии завершены"),
 };
-const deviceLabels = {
+export const deviceLabels = {
 	desktop: t("Компьютер"),
 	mobile: t("Телефон"),
 	tablet: t("Планшет"),
