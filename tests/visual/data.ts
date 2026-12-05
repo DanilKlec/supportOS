@@ -208,3 +208,47 @@ export const bindRows = knowledge.binds.map((bind) => ({
 	created_at: fixedTime,
 	updated_at: fixedTime,
 }));
+
+/** Employee profile as the server builds it for an administrator. */
+export function visualProfile(id: string) {
+	const user = users.find((u) => u.id === id) ?? users[0];
+	const userRoles = roles.filter((r) => user.roles.includes(r.id));
+	return {
+		user: { ...user, created_at: fixedTime },
+		roles: userRoles.map(({ id, name }) => ({ id, name })),
+		permissions: [...new Set(userRoles.flatMap((r) => r.permissions))],
+		overrides: { grant: [], deny: [] },
+		viewer: {
+			self: false,
+			manage: true,
+			sections: ["overview", "mail", "tickets", "activity", "access", "security"],
+		},
+		mail: {
+			sent: 42,
+			sent30: 17,
+			open: 3,
+			pending: 2,
+			closed: 37,
+			mailboxes: [
+				{ id: "box-1", address: "support@example.test", department: "B2C", access: true, sent: 40, assigned: 3 },
+				{ id: "box-2", address: "vip@example.test", department: "VIP", access: true, sent: 2, assigned: 0 },
+			],
+		},
+		tickets: {
+			created: 6,
+			created30: 4,
+			active: 2,
+			resolved: 11,
+			resolved30: 5,
+			recent: [
+				{ id: "t-1", number: 12, title: "Проверка выплаты", status: "in_progress", priority: "high", team: "vip", updated_at: fixedTime, relation: "assignee" },
+			],
+		},
+		binds: null,
+		chats: null,
+		activity: [
+			{ kind: "mail", at: fixedTime, action: "closed", detail: { mailbox: "support@example.test" } },
+			{ kind: "ticket", at: fixedTime, action: "status", detail: { number: 12, title: "Проверка выплаты" } },
+		],
+	};
+}

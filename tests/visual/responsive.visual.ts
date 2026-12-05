@@ -434,18 +434,17 @@ for (const theme of ["dark", "light"]) {
 				await page
 					.getByRole("row")
 					.filter({ hasText: "Тестовый сотрудник" })
-					.getByRole("button", { name: "Изменить", exact: true })
+					.getByRole("button", { name: "Профиль", exact: true })
 					.click();
-				const drawer = page.getByRole("dialog", {
-					name: "Профиль и доступы сотрудника",
-				});
 				await expect(
-					drawer.getByRole("textbox", { name: "Имя сотрудника" }),
+					page.getByRole("heading", { name: "Тестовый сотрудник", level: 1 }),
 				).toBeVisible();
 				await assertLayout(page, screen);
-				await drawer
-					.locator(".employee-access-footer")
-					.scrollIntoViewIfNeeded();
+				await page.getByRole("tab", { name: "Роли и права" }).click();
+				await expect(
+					page.getByRole("textbox", { name: "Имя сотрудника" }),
+				).toBeVisible();
+				await page.locator(".employee-access-footer").scrollIntoViewIfNeeded();
 			}
 			await assertLayout(page, screen);
 			if (screen === "settings-integrations") {

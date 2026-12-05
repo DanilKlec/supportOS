@@ -1,95 +1,16 @@
 import { LoadingState } from "@/components/ui/LoadingState";
-import { type ReactNode, useEffect, useState } from "react";
-import { Button, Input, Select, Tabs } from "@/components/ui";
-import type { Bind } from "@/entities/bind";
+import { useEffect, useState } from "react";
+import { Button, Input, Select } from "@/components/ui";
 import { chatwootService } from "@/services/chatwoot.service";
-import { sharedBindsService } from "@/services/shared-binds.service";
+import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
-import { useAuthStore } from "@/store/auth.store";
-import { can } from "../../../shared/access.js";
 import { accessApi } from "./access-api";
-import type { Audit, ManagedRole, Permission, User } from "./account-types";
-import { UserAccountActions } from "./UserAccountActions";
+import { effectivePermissions } from "./access-mutation";
+import type { ManagedRole, Overrides, Permission, User } from "./account-types";
+import { permissionGroup, permissionGroupLabels } from "./PermissionsEditor";
 import "./employee-dialog.css";
-import { localeTag, t } from "@/shared/i18n";
 
-export function UserDetails({
-	user,
-	roles,
-	permissions,
-	busy,
-	editDisabled,
-	error,
-	onSave,
-	onCancel,
-}: {
-	user: User;
-	roles: ManagedRole[];
-	permissions: Permission[];
-	busy: boolean;
-	editDisabled: boolean;
-	error: string;
-	onSave: (body: unknown) => Promise<void>;
-	onCancel: () => void;
-}) {
-	const ownId = useAuthStore((state) => state.session?.user.id);
-	const protection =
-		user.id === ownId
-			? t(
-					"Управляйте своим паролем, 2FA и сессиями в личном кабинете. Админские действия над собственным аккаунтом недоступны.",
-				)
-			: user.roles.includes("creator")
-				? t(
-						"Аккаунт Creator защищён от админских действий других пользователей.",
-					)
-				: editDisabled && !busy
-					? t(
-							"Для изменения этого аккаунта нужны права не ниже прав сотрудника.",
-						)
-					: "";
-	return (
-		<BaseModal
-			title={t("Профиль и доступы сотрудника")}
-			size="xl"
-			className="employee-dialog"
-			onClose={onCancel}
-			closeDisabled={busy}
-		>
-			{error && (
-				<p role="alert" className="mb-4 text-red-400">
-					{error}
-				</p>
-			)}
-			<UserDetailsContent
-				key={user.id}
-				user={user}
-				security={
-					<>
-						{protection && <p className="employee-info mb-4">{protection}</p>}
-						{!editDisabled && <InvitationStatus user={user} onSave={onSave} />}
-						<UserAccountActions
-							user={user}
-							disabled={editDisabled}
-							onSave={onSave}
-						/>
-					</>
-				}
-			>
-				<EditUser
-					key={`${user.id}-${user.version}`}
-					user={user}
-					roles={roles}
-					permissions={permissions}
-					busy={editDisabled}
-					onSave={onSave}
-					onCancel={onCancel}
-				/>
-			</UserDetailsContent>
-		</BaseModal>
-	);
-}
-
-function InvitationStatus({
+export function InvitationStatus({
 	user,
 	onSave,
 }: {
@@ -158,118 +79,6 @@ function InvitationStatus({
 	);
 }
 
-function UserDetailsContent({
-	user,
-	children,
-	security,
-}: {
-	user: User;
-	children: ReactNode;
-	security: ReactNode;
-}) {
-	const access = useAuthStore((s) => s.session?.user.access);
-	const [personalBinds, setPersonalBinds] = useState<Bind[]>([]);
-	const [tab, setTab] = useState("profile"),
-		[rows, setRows] = useState<Audit[]>([]),
-		[error, setError] = useState(""),
-		[loading, setLoading] = useState(false);
-	useEffect(() => {
-		if (tab === "profile" || tab === "security") return;
-		const abort = new AbortController();
-		setLoading(true);
-		setError("");
-		void (async () => {
-			try {
-				if (tab === "binds" && can(access, "binds.manage")) {
-					const data = await sharedBindsService.personal(user.id);
-					if (!abort.signal.aborted) setPersonalBinds(data);
-				} else if (tab === "activity") {
-					const result = await accessApi(
-						"audit",
-						undefined,
-						{ target: user.id },
-						abort.signal,
-					);
-					if (!abort.signal.aborted) setRows(result.rows);
-				}
-			} catch (e) {
-				if (!abort.signal.aborted) setError((e as Error).message);
-			} finally {
-				if (!abort.signal.aborted) setLoading(false);
-			}
-		})();
-		return () => abort.abort();
-	}, [tab, user.id, access]);
-	return (
-		<div className="employee-content">
-			<div className="employee-identity">
-				<div className="employee-avatar" aria-hidden="true">
-					{(user.display_name || user.email).slice(0, 2).toUpperCase()}
-				</div>
-				<div>
-					<h3>{user.display_name || t("Новый сотрудник")}</h3>
-					<p>{user.email}</p>
-				</div>
-				<span className={`employee-status employee-status--${user.status}`}>
-					{user.status === "active"
-						? t("Активен")
-						: user.status === "disabled"
-							? t("Отключён")
-							: t("Ожидает доступа")}
-				</span>
-			</div>
-			<Tabs
-				ariaLabel={t("Карточка сотрудника")}
-				value={tab}
-				onValueChange={setTab}
-				items={[
-					{ value: "profile", label: t("Профиль, роли и доступ") },
-					{ value: "security", label: t("Безопасность") },
-					{ value: "activity", label: t("Активность") },
-					...(can(access, "binds.manage")
-						? [{ value: "binds", label: t("Личные бинды") }]
-						: []),
-				]}
-			/>
-			<div className="min-w-0" hidden={tab !== "profile"}>
-				{children}
-			</div>
-			<div hidden={tab !== "security"}>{security}</div>
-			{tab === "binds" && !loading && !error && (
-				<div>
-					{personalBinds.length ? (
-						personalBinds.map((bind) => (
-							<details
-								key={bind.id}
-								className="rounded-lg border border-border p-3"
-							>
-								<summary>{bind.translations[0]?.title || bind.slug}</summary>
-								<p className="whitespace-pre-wrap text-sm">
-									{bind.translations[0]?.content}
-								</p>
-							</details>
-						))
-					) : (
-						<p>{t("Личных биндов нет.")}</p>
-					)}
-				</div>
-			)}
-			{loading && <LoadingState message={t("Загрузка…")} />}
-			{error && <p role="alert">{error}</p>}
-			{tab === "activity" && !loading && (
-				<div>
-					{!rows.length && <p>{t("Изменений доступа пока нет.")}</p>}
-					{rows.map((row) => (
-						<p key={row.id} className="border-b border-border py-2 text-sm">
-							{new Date(row.created_at).toLocaleString(localeTag())} ·{" "}
-							{row.actor_label} · {row.action}
-						</p>
-					))}
-				</div>
-			)}
-		</div>
-	);
-}
 function RolesChoice({
 	roles,
 	selected,
@@ -638,10 +447,12 @@ export function CreateUser({
 		</form>
 	);
 }
-function EditUser({
+export function EditUser({
 	user,
 	roles,
 	permissions,
+	editablePermissions,
+	overrides,
 	busy,
 	onSave,
 	onCancel,
@@ -649,22 +460,23 @@ function EditUser({
 	user: User;
 	roles: ManagedRole[];
 	permissions: Permission[];
+	/** Permissions this administrator may grant or deny individually. */
+	editablePermissions: Permission[];
+	overrides: Overrides;
 	busy: boolean;
 	onSave: (body: unknown) => Promise<void>;
-	onCancel: () => void;
+	onCancel?: () => void;
 }) {
 	const [name, setName] = useState(user.display_name);
 	const [selected, setSelected] = useState(user.roles);
 	const [status, setStatus] = useState(
 		user.status === "pending" ? "active" : user.status,
 	);
-	const effective = [
-		...new Set(
-			roles
-				.filter((r) => selected.includes(r.id))
-				.flatMap((r) => r.permissions),
-		),
-	];
+	const [personal, setPersonal] = useState<Overrides>(overrides);
+	const changedOverrides =
+		[...personal.grant].sort().join() !== [...overrides.grant].sort().join() ||
+		[...personal.deny].sort().join() !== [...overrides.deny].sort().join();
+	const effective = effectivePermissions(roles, selected, personal);
 	return (
 		<form
 			className="employee-access-form"
@@ -678,6 +490,7 @@ function EditUser({
 						display_name: name,
 						roles: selected,
 						status,
+						...(changedOverrides ? { overrides: personal } : {}),
 					},
 				});
 			}}
@@ -727,6 +540,16 @@ function EditUser({
 					onChange={setSelected}
 					disabled={busy}
 				/>
+			</div>
+			<div className="employee-card">
+				<PersonalPermissions
+					permissions={editablePermissions}
+					roles={roles}
+					selectedRoles={selected}
+					value={personal}
+					onChange={setPersonal}
+					disabled={busy}
+				/>
 				<details className="employee-permissions">
 					<summary>
 						{t("Доступ после сохранения ·")}{" "}
@@ -752,10 +575,141 @@ function EditUser({
 						? t("Подтвердить и выдать роли")
 						: t("Сохранить доступ")}
 				</Button>
-				<Button type="button" disabled={busy} onClick={onCancel}>
-					{t("Отмена")}
-				</Button>
+				{onCancel && (
+					<Button type="button" disabled={busy} onClick={onCancel}>
+						{t("Сбросить изменения")}
+					</Button>
+				)}
 			</div>
 		</form>
+	);
+}
+
+type PersonalState = "role" | "grant" | "deny";
+
+/** Individual permissions on top of the roles: grant one more, or take one away. */
+export function PersonalPermissions({
+	permissions,
+	roles,
+	selectedRoles,
+	value,
+	onChange,
+	disabled,
+}: {
+	permissions: Permission[];
+	roles: ManagedRole[];
+	selectedRoles: string[];
+	value: Overrides;
+	onChange: (value: Overrides) => void;
+	disabled: boolean;
+}) {
+	const fromRoles = new Set(effectivePermissions(roles, selectedRoles));
+	const state = (id: string): PersonalState =>
+		value.grant.includes(id)
+			? "grant"
+			: value.deny.includes(id)
+				? "deny"
+				: "role";
+	const set = (id: string, next: PersonalState) =>
+		onChange({
+			grant: [
+				...value.grant.filter((p) => p !== id),
+				...(next === "grant" ? [id] : []),
+			],
+			deny: [
+				...value.deny.filter((p) => p !== id),
+				...(next === "deny" ? [id] : []),
+			],
+		});
+	const groups = permissions.reduce<Record<string, Permission[]>>((all, p) => {
+		const key = permissionGroup(p.id);
+		all[key] ??= [];
+		all[key].push(p);
+		return all;
+	}, {});
+	const count = value.grant.length + value.deny.length;
+	return (
+		<fieldset disabled={disabled} className="personal-permissions min-w-0">
+			<legend className="mb-1 text-sm font-semibold">
+				{t("Индивидуальные права")}
+				<span className="ml-2 text-xs font-normal text-muted">
+					{count ? t("Изменено: {count}", { count }) : t("Как в ролях")}
+				</span>
+			</legend>
+			<p className="mb-3 text-xs leading-5 text-muted">
+				{t(
+					"Дополняют роли только для этого сотрудника: выдайте отдельное разрешение или запретите то, что даёт роль.",
+				)}
+			</p>
+			{Object.entries(groups).map(([group, items]) => (
+				<details
+					key={group}
+					className="personal-permissions-group"
+					open={items.some((p) => state(p.id) !== "role")}
+				>
+					<summary>
+						{permissionGroupLabels[group] ?? group}
+						<span className="text-xs text-muted">
+							{items.filter((p) => state(p.id) !== "role").length || ""}
+						</span>
+					</summary>
+					<ul>
+						{items.map((p) => {
+							const current = state(p.id);
+							const has =
+								current === "grant" ||
+								(current === "role" && fromRoles.has(p.id));
+							return (
+								<li key={p.id} className="personal-permission">
+									<span className="min-w-0 flex-1">
+										<span className="block text-sm font-medium">{p.name}</span>
+										<span className="block text-xs text-muted">
+											{fromRoles.has(p.id)
+												? t("Есть в ролях")
+												: t("Нет в ролях")}
+											{" · "}
+											{has ? t("будет доступно") : t("недоступно")}
+										</span>
+									</span>
+									<span
+										className="personal-permission-choice"
+										role="radiogroup"
+										aria-label={p.name}
+									>
+										{(["role", "grant", "deny"] as const).map((option) => (
+											<label
+												key={option}
+												data-state={option}
+												data-checked={current === option || undefined}
+											>
+												<input
+													className="sr-only"
+													type="radio"
+													name={`personal-${p.id}`}
+													checked={current === option}
+													onChange={() => set(p.id, option)}
+													aria-label={`${p.name}: ${
+														option === "role"
+															? t("По роли")
+															: option === "grant"
+																? t("Выдать")
+																: t("Запретить")
+													}`}
+												/>
+												{option === "role"
+													? t("По роли")
+													: option === "grant"
+														? t("Выдать")
+														: t("Запретить")}
+											</label>
+										))}
+									</span>
+								</li>
+							);
+						})}
+					</ul>
+				</details>
+			))}
+		</fieldset>
 	);
 }

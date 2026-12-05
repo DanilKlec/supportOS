@@ -129,158 +129,7 @@ it("shows Russian permission groups without changing permission ids", () => {
 	expect(onChange).toHaveBeenCalledWith(["work", "monitor.read"]);
 });
 
-it("approves a pending registration and assigns selected roles in one request", async () => {
-	render(
-		<AccountsPanel
-			initialUser={{
-				id: "new",
-				email: "new@example.com",
-				display_name: "",
-				status: "pending",
-				roles: [],
-				version: 1,
-			}}
-		/>,
-	);
-	const approve = await screen.findByRole("button", {
-		name: "Подтвердить и выдать роли",
-	});
-	expect((approve as HTMLButtonElement).disabled).toBe(true);
-	fireEvent.click(await screen.findByRole("checkbox", { name: "Support" }));
-	fireEvent.click(screen.getByRole("checkbox", { name: "QC" }));
-	fireEvent.click(approve);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Подтвердить изменения" }),
-	);
-	await screen.findByText("Изменения сохранены");
-	const requests = mock.fetch.mock.calls.filter(
-		([, init]) => init?.method === "POST",
-	);
-	expect(requests).toHaveLength(1);
-	expect(JSON.parse(requests[0][1].body)).toEqual({
-		action: "user.update",
-		confirmed: true,
-		payload: {
-			id: "new",
-			display_name: "",
-			status: "active",
-			roles: ["support", "qc"],
-			version: 1,
-		},
-	});
-});
-it("keeps the exact edited payload and executes after ordinary approval without requesting TOTP", async () => {
-	const original = mock.fetch.getMockImplementation()!;
-	const proof = { id: "request-id", token: "one-time-permit" };
-	mock.fetch.mockImplementation(async (url, init) => {
-		const action = new URL(url, "https://app.test").searchParams.get("action");
-		if (init?.method !== "POST") return original(url, init);
-		const body = JSON.parse(init.body);
-		if (action === "critical")
-			return Response.json({
-				...proof,
-				status: body.operation === "begin" ? "pending" : "approved",
-				expiresAt: new Date(Date.now() + 300000).toISOString(),
-			});
-		if (!body.confirmed)
-			return Response.json(
-				{
-					error: "Подтвердите действие",
-				},
-				{ status: 400 },
-			);
-		return Response.json({ ok: true });
-	});
-	const client = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
-	});
-	render(
-		<QueryClientProvider client={client}>
-			<AccountsPanel
-				initialUser={{
-					id: "new",
-					email: "new@example.com",
-					display_name: "",
-					status: "pending",
-					roles: [],
-					version: 1,
-				}}
-			/>
-		</QueryClientProvider>,
-	);
-	fireEvent.click(await screen.findByRole("checkbox", { name: "Support" }));
-	fireEvent.click(
-		screen.getByRole("button", { name: "Подтвердить и выдать роли" }),
-	);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Подтвердить изменения" }),
-	);
-	await screen.findByText("Изменения сохранены");
-	expect(
-		mock.fetch.mock.calls.some(([url]) =>
-			String(url).includes("action=critical"),
-		),
-	).toBe(false);
-	expect(screen.queryByRole("button", { name: "Подтвердить код" })).toBeNull();
-	const changes = mock.fetch.mock.calls
-		.filter(
-			([url, init]) =>
-				String(url).includes("action=users") && init?.method === "POST",
-		)
-		.map(([, init]) => JSON.parse(init.body));
-	expect(changes).toHaveLength(1);
-	expect(changes[0]).toMatchObject({
-		action: "user.update",
-		confirmed: true,
-		payload: { id: "new", roles: ["support"], status: "active", version: 1 },
-	});
-	client.clear();
-});
-
-it("preserves unsaved profile fields when switching the employee drawer tabs", async () => {
-	render(<AccountsPanel />);
-	await screen.findByText("user@example.com");
-	fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
-	fireEvent.change(screen.getByLabelText("Имя сотрудника"), {
-		target: { value: "Updated employee" },
-	});
-	fireEvent.click(screen.getByRole("checkbox", { name: "QC" }));
-	fireEvent.click(screen.getByRole("tab", { name: "Активность" }));
-	await screen.findByText("Изменений доступа пока нет.");
-	expect(
-		mock.fetch.mock.calls.some(([url]) =>
-			String(url).includes("action=audit&target=user"),
-		),
-	).toBe(true);
-	fireEvent.click(screen.getByRole("tab", { name: "Профиль, роли и доступ" }));
-	expect(
-		(screen.getByLabelText("Имя сотрудника") as HTMLInputElement).value,
-	).toBe("Updated employee");
-	expect(
-		(screen.getByRole("checkbox", { name: "QC" }) as HTMLInputElement).checked,
-	).toBe(true);
-	fireEvent.click(screen.getByRole("button", { name: "Сохранить доступ" }));
-	fireEvent.click(
-		screen.getByRole("button", { name: "Подтвердить изменения" }),
-	);
-	await screen.findByText("Изменения сохранены");
-	const request = mock.fetch.mock.calls.find(
-		([, init]) => init?.method === "POST",
-	);
-	expect(JSON.parse(request![1].body)).toEqual({
-		action: "user.update",
-		confirmed: true,
-		payload: {
-			id: "user",
-			version: 4,
-			display_name: "Updated employee",
-			roles: ["support", "qc"],
-			status: "active",
-		},
-	});
-});
-
-it("keeps self, creator and out-of-scope users read-only in the extracted table", async () => {
+it("opens the profile page from every registry row, read-only rules live on the profile", async () => {
 	const previous = mock.fetch.getMockImplementation()!;
 	mock.fetch.mockImplementation(async (url, init) => {
 		const action = new URL(url, "https://app.test").searchParams.get("action");
@@ -292,7 +141,7 @@ it("keeps self, creator and out-of-scope users read-only in the extracted table"
 				{ id: "admin", roles: ["support"] },
 				{ id: "owner", roles: ["creator"] },
 				{ id: "restricted", roles: ["technical"] },
-				{ id: "employee", roles: ["support"] },
+				{ id: "employee", roles: ["support"], overrides: 2 },
 			].map((user) => ({
 				...user,
 				email: `${user.id}@example.com`,
@@ -302,14 +151,15 @@ it("keeps self, creator and out-of-scope users read-only in the extracted table"
 			})),
 		});
 	});
-	render(<AccountsPanel />);
+	const onOpenProfile = vi.fn();
+	render(<AccountsPanel onOpenProfile={onOpenProfile} />);
 	await screen.findByText("employee@example.com");
 	await waitFor(() =>
 		expect(
 			(
 				within(
 					screen.getByText("employee@example.com").closest("tr")!,
-				).getByRole("button", { name: "Изменить" }) as HTMLButtonElement
+				).getByRole("button", { name: "Профиль" }) as HTMLButtonElement
 			).disabled,
 		).toBe(false),
 	);
@@ -318,20 +168,23 @@ it("keeps self, creator and out-of-scope users read-only in the extracted table"
 		expect(
 			(
 				within(row).getByRole("button", {
-					name: "Изменить",
-				}) as HTMLButtonElement
-			).disabled,
-		).toBe(id !== "employee");
-		expect(
-			(
-				within(row).getByRole("button", {
-					name: "История входов",
+					name: "Профиль",
 				}) as HTMLButtonElement
 			).disabled,
 		).toBe(false);
 	}
+	expect(screen.getByText("Личные права: 2")).toBeTruthy();
+	fireEvent.click(
+		within(screen.getByText("owner@example.com").closest("tr")!).getByRole(
+			"button",
+			{ name: "Профиль" },
+		),
+	);
+	expect(onOpenProfile).toHaveBeenCalledWith(
+		expect.objectContaining({ id: "owner" }),
+	);
+	expect(screen.queryByRole("button", { name: "Сохранить доступ" })).toBeNull();
 });
-
 it("keeps the role matrix guards and hides permissions outside the actor scope", async () => {
 	const previous = mock.fetch.getMockImplementation()!;
 	mock.fetch.mockImplementation(async (url, init) => {
@@ -452,34 +305,6 @@ it("appends audit pages using the last row cursor and keeps before/after snapsho
 			String(url).includes("action=audit&before=20"),
 		),
 	).toBe(true);
-});
-it("assigns multiple roles with the profile version and shows success only after saving", async () => {
-	render(<AccountsPanel />);
-	await screen.findByText("user@example.com");
-	fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
-	fireEvent.click(screen.getByRole("checkbox", { name: "QC" }));
-	fireEvent.click(screen.getByRole("button", { name: "Сохранить доступ" }));
-	expect(
-		mock.fetch.mock.calls.some(([, init]) => init?.method === "POST"),
-	).toBe(false);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Подтвердить изменения" }),
-	);
-	await screen.findByText("Изменения сохранены");
-	const request = mock.fetch.mock.calls.find(
-		([, init]) => init?.method === "POST",
-	);
-	expect(JSON.parse(request![1].body)).toEqual({
-		action: "user.update",
-		confirmed: true,
-		payload: {
-			id: "user",
-			version: 4,
-			display_name: "Employee",
-			roles: ["support", "qc"],
-			status: "active",
-		},
-	});
 });
 it("creates a custom role from permission checkboxes", async () => {
 	render(<AccountsPanel />);

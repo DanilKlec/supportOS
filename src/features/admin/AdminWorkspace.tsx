@@ -85,7 +85,6 @@ export function AdminWorkspace() {
 	const navigate = useNavigate(),
 		hash = useRouterState({ select: (s) => s.location.hash });
 	const access = useAuthStore((s) => s.session?.user.access);
-	const [selectedUser, setSelectedUser] = useState<OverviewUser>();
 	const fallbackSection =
 		adminSections.find(
 			(s) => !s.hiddenFromNavigation && canAccessPage(access, "/admin", s.id),
@@ -111,9 +110,8 @@ export function AdminWorkspace() {
 		if (canAccessPage(access, "/admin", id))
 			void navigate({ to: "/admin", hash: id });
 	};
-	const onUser = (user: OverviewUser) => {
-		setSelectedUser(user);
-		select("users");
+	const onUser = (user: Pick<OverviewUser, "id">) => {
+		void navigate({ to: "/people/$userId", params: { userId: user.id } });
 	};
 	return (
 		<OperationsWorkspace
@@ -133,7 +131,7 @@ export function AdminWorkspace() {
 						standalone
 						embedded
 						initialTab={active as "users" | "roles" | "audit"}
-						initialUser={selectedUser}
+						onOpenProfile={onUser}
 					/>
 				) : active === "access" ? (
 					<AccessReviewPage onUser={onUser} />

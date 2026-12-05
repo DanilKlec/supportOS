@@ -35,6 +35,7 @@ import { Route as AiAssistantRouteImport } from './routes/ai/assistant'
 import { Route as AiKnowledgeRouteImport } from './routes/ai/knowledge'
 import { Route as AiTranslatorRouteImport } from './routes/ai/translator'
 import { Route as ImportGoogleSheetsRouteImport } from './routes/import/google-sheets'
+import { Route as PeopleUserIdRouteImport } from './routes/people.$userId'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsAiRouteImport } from './routes/settings/ai'
 import { Route as SettingsTranslatorRouteImport } from './routes/settings/translator'
@@ -170,6 +171,11 @@ const ImportGoogleSheetsRoute = ImportGoogleSheetsRouteImport.update({
   path: '/import/google-sheets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PeopleUserIdRoute = PeopleUserIdRouteImport.update({
+  id: '/people/$userId',
+  path: '/people/$userId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -218,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
   '/import/google-sheets': typeof ImportGoogleSheetsRoute
+  '/people/$userId': typeof PeopleUserIdRoute
   '/settings/ai': typeof SettingsAiRoute
   '/settings/translator': typeof SettingsTranslatorRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
   '/import/google-sheets': typeof ImportGoogleSheetsRoute
+  '/people/$userId': typeof PeopleUserIdRoute
   '/settings/ai': typeof SettingsAiRoute
   '/settings/translator': typeof SettingsTranslatorRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
   '/import/google-sheets': typeof ImportGoogleSheetsRoute
+  '/people/$userId': typeof PeopleUserIdRoute
   '/settings/ai': typeof SettingsAiRoute
   '/settings/translator': typeof SettingsTranslatorRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/ai/knowledge'
     | '/ai/translator'
     | '/import/google-sheets'
+    | '/people/$userId'
     | '/settings/ai'
     | '/settings/translator'
     | '/settings/users'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/ai/knowledge'
     | '/ai/translator'
     | '/import/google-sheets'
+    | '/people/$userId'
     | '/settings/ai'
     | '/settings/translator'
     | '/settings/users'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/ai/knowledge'
     | '/ai/translator'
     | '/import/google-sheets'
+    | '/people/$userId'
     | '/settings/ai'
     | '/settings/translator'
     | '/settings/users'
@@ -414,6 +426,7 @@ export interface RootRouteChildren {
   AiKnowledgeRoute: typeof AiKnowledgeRoute
   AiTranslatorRoute: typeof AiTranslatorRoute
   ImportGoogleSheetsRoute: typeof ImportGoogleSheetsRoute
+  PeopleUserIdRoute: typeof PeopleUserIdRoute
   SettingsAiRoute: typeof SettingsAiRoute
   SettingsTranslatorRoute: typeof SettingsTranslatorRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
@@ -604,6 +617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImportGoogleSheetsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/people/$userId': {
+      id: '/people/$userId'
+      path: '/people/$userId'
+      fullPath: '/people/$userId'
+      preLoaderRoute: typeof PeopleUserIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/': {
       id: '/settings/'
       path: '/settings'
@@ -662,6 +682,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiKnowledgeRoute: AiKnowledgeRoute,
   AiTranslatorRoute: AiTranslatorRoute,
   ImportGoogleSheetsRoute: ImportGoogleSheetsRoute,
+  PeopleUserIdRoute: PeopleUserIdRoute,
   SettingsAiRoute: SettingsAiRoute,
   SettingsTranslatorRoute: SettingsTranslatorRoute,
   SettingsUsersRoute: SettingsUsersRoute,

@@ -76,3 +76,9 @@ describe("hidden AI interface", () => {
 		expect(canAccessPage(everything, "/admin", "knowledge")).toBe(true);
 	});
 });
+it('opens employee profiles to anyone at work; the server limits what they see',()=>{
+ expect(routePermission('/people/11111111-1111-4111-8111-111111111111')).toBe('work');
+ expect(canAccessPage({status:'active',permissions:['work']},'/people/x')).toBe(true);
+ expect(canAccessPage({status:'active',permissions:['users.manage']},'/people/x')).toBe(true);
+ expect(canAccessPage({status:'active',permissions:['binds.read']},'/people/x')).toBe(false);
+});

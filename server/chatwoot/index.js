@@ -338,6 +338,38 @@ async function matchAgent(cfg, email) {
 	return (await cachedAgents(cfg)).find((agent) => agent.email?.trim().toLowerCase() === normalized) ?? null;
 }
 
+/** Chat figures for an employee profile: the last 30 days from Chatwoot reports and live presence. */
+export async function agentProfileStats(env, userId, email) {
+	const cfg = config(env);
+	if (!cfg) return { connected: false };
+	const agent = await matchAgent(cfg, email);
+	if (!agent) return { connected: false };
+	const until = Math.floor(Date.now() / 1000), since = until - 30 * 86400;
+	const number = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
+	const [report, presence, notes] = await Promise.all([
+		chatwootRequest(cfg, `/api/v2/accounts/${cfg.accountId}/summary_reports/agent?since=${since}&until=${until}`, { timeout: 8000 })
+			.then((rows) => (Array.isArray(rows) ? rows : listPayload(rows) ?? []).find((row) => Number(row?.id) === Number(agent.id)) ?? {})
+			.catch(() => null),
+		db(env, `supportos_chatwoot_presence?select=accepting,heartbeat_at&user_id=eq.${userId}&limit=1`).then((rows) => rows?.[0] ?? null).catch(() => null),
+		db(env, `supportos_chatwoot_coaching_notes?select=id&recipient_id=eq.${userId}&created_at=gte.${new Date(since * 1000).toISOString()}`).then((rows) => rows?.length ?? 0).catch(() => null),
+	]);
+	return {
+		connected: true,
+		availability: typeof agent.availability_status === 'string' ? agent.availability_status : null,
+		online: Boolean(presence?.heartbeat_at && Date.now() - Date.parse(presence.heartbeat_at) < 90000),
+		accepting: presence?.accepting === true,
+		lastSeen: typeof presence?.heartbeat_at === 'string' ? presence.heartbeat_at : null,
+		report: report ? {
+			conversations: number(report.conversations_count),
+			resolved: number(report.resolved_conversations_count),
+			firstResponse: number(report.avg_first_response_time),
+			resolution: number(report.avg_resolution_time),
+			reply: number(report.avg_reply_time),
+		} : null,
+		notes,
+	};
+}
+
 const agentTokenChecks = new Map();
 async function platformAgentCredentials(env, cfg, email, getAgentId) {
 	const platformToken = env.CHATWOOT_PLATFORM_APP_TOKEN?.trim();

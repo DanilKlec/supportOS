@@ -188,3 +188,27 @@ it('does not create an Auth account or assign initial roles without the dialog c
  const res=response();await handler(req({action:'create',email:'new@example.test',password:'synthetic-long-password',roles:['support']}),res);
  expect(res.statusCode).toBe(400);expect(mock.createUser).not.toHaveBeenCalled();expect(mock.changeAccess).not.toHaveBeenCalled();
 });
+it('builds a profile limited to what the viewer may see',async()=>{
+ mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'s',access:{status:'active',roles:[{id:'shift'}],permissions:['work','monitor.read','mail.use','tickets.use']}});
+ mock.loadAccess.mockResolvedValue({status:'active',roles:[{id:'support',name:'Support'}],permissions:['work','monitor.write'],overrides:{grant:['work'],deny:[]}});
+ mock.db.mockImplementation(async(_env,path)=>path.startsWith('supportos_users?')?[{id:historyOther,email:'agent@example.com',display_name:'Agent',status:'active',version:2,created_at:'2026-11-01'}]:{mail:{sent:3},tickets:{created:1},activity:[{kind:'mail'}]});
+ const res=response();await handler({...req(),method:'GET',url:`/api/accounts?action=profile&target=${historyOther}`},res);
+ expect(res.statusCode).toBe(200);
+ expect(mock.db).toHaveBeenCalledWith(expect.anything(),'rpc/supportos_staff_profile',{subject:historyOther,viewer:historyUser,scope:{mail:'own',tickets:'teams',binds:false,audit:false,logins:false}});
+ expect(res.body.permissions).toBeUndefined();expect(res.body.overrides).toBeUndefined();
+ expect(res.body.viewer).toEqual({self:false,manage:false,sections:['overview','mail','tickets','activity']});
+ expect(res.body.mail).toEqual({sent:3});
+});
+it('closes other profiles to agents without a lead permission and shows access to administrators',async()=>{
+ mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'s',access:{status:'active',roles:[],permissions:['work','chats.use']}});
+ const res=response();await handler({...req(),method:'GET',url:`/api/accounts?action=profile&target=${historyOther}`},res);
+ expect(res.statusCode).toBe(403);expect(mock.db).not.toHaveBeenCalled();
+ mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'s',access:{status:'active',roles:[],permissions:['work','users.manage','mail.manage']}});
+ mock.loadAccess.mockResolvedValue({status:'active',roles:[],permissions:['work','monitor.write'],overrides:{grant:['work'],deny:['tools']}});
+ mock.db.mockImplementation(async(_env,path)=>path.startsWith('supportos_users?')?[{id:historyOther,email:'a@example.com',display_name:'',status:'active',version:1,created_at:'2026-11-01'}]:{activity:[]});
+ const admin=response();await handler({...req(),method:'GET',url:`/api/accounts?action=profile&target=${historyOther}`},admin);
+ expect(admin.statusCode).toBe(200);
+ expect(admin.body.permissions).toEqual(['work']);expect(admin.body.overrides).toEqual({grant:['work'],deny:['tools']});
+ expect(admin.body.viewer.sections).toEqual(['overview','mail','activity','access','security']);
+ expect(mock.db).toHaveBeenCalledWith(expect.anything(),'rpc/supportos_staff_profile',expect.objectContaining({scope:{mail:'all',tickets:'none',binds:false,audit:true,logins:true}}));
+});
