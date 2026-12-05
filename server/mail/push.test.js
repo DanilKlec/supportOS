@@ -1,6 +1,6 @@
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import mailPush, { ensureWatch, gmailNotification, pushConfig, verifyPushToken } from './push.js';
+import mailPush, { ensureWatch, gmailNotification, pushConfig, pushProblems, verifyPushToken } from './push.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };
@@ -32,6 +32,16 @@ describe('Gmail push', () => {
 		expect(pushConfig({})).toBeNull();
 		expect(pushConfig({ ...env, MAIL_PUBSUB_TOPIC: 'gmail-push' })).toBeNull();
 		expect(pushConfig(env)).toEqual(push);
+		expect(pushProblems({ ...env, MAIL_PUBSUB_TOPIC: 'gmail-push' })).toEqual(['MAIL_PUBSUB_TOPIC']);
+		expect(pushProblems({})).toEqual(['MAIL_PUBSUB_TOPIC', 'MAIL_PUSH_AUDIENCE', 'MAIL_PUSH_SERVICE_ACCOUNT']);
+	});
+
+	it('reads values pasted with quotes, spaces or the full topic URL', () => {
+		expect(pushConfig({
+			MAIL_PUBSUB_TOPIC: ` "https://pubsub.googleapis.com/v1/${push.topic}" `,
+			MAIL_PUSH_AUDIENCE: `'${push.audience}'`,
+			MAIL_PUSH_SERVICE_ACCOUNT: ` ${push.account.toUpperCase()} `,
+		})).toEqual(push);
 	});
 
 	it('accepts only a Google-signed token for this subscription', async () => {

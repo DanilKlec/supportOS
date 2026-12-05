@@ -19,12 +19,26 @@ const renewBefore = 24 * 60 * 60_000;
 const watchAttempts = new Map();
 let certs = { keys: new Map(), expires: 0, fetchedAt: 0 };
 
+// Values pasted into a dashboard often keep quotes, spaces or the full API URL around them.
+const clean = (value) => String(value ?? '').trim().replace(/^(["'`])(.*)\1$/s, '$2').trim();
+const topicOf = (value) => /projects\/[a-z][a-z0-9-]{4,28}[a-z0-9]\/topics\/[A-Za-z][\w.~+%-]{2,254}/.exec(clean(value))?.[0] ?? '';
+
+/** Names of the push variables that are missing or unusable; empty when push is configured. */
+export function pushProblems(env = process.env) {
+	const problems = [];
+	if (!topicPattern.test(topicOf(env.MAIL_PUBSUB_TOPIC))) problems.push('MAIL_PUBSUB_TOPIC');
+	if (!/^https:\/\/\S+$/.test(clean(env.MAIL_PUSH_AUDIENCE))) problems.push('MAIL_PUSH_AUDIENCE');
+	if (!validAddress(clean(env.MAIL_PUSH_SERVICE_ACCOUNT).toLowerCase())) problems.push('MAIL_PUSH_SERVICE_ACCOUNT');
+	return problems;
+}
+
 export function pushConfig(env = process.env) {
-	const topic = env.MAIL_PUBSUB_TOPIC?.trim();
-	const audience = env.MAIL_PUSH_AUDIENCE?.trim();
-	const account = env.MAIL_PUSH_SERVICE_ACCOUNT?.trim().toLowerCase();
-	if (!topic || !topicPattern.test(topic) || !audience || !account) return null;
-	return { topic, audience, account };
+	if (pushProblems(env).length) return null;
+	return {
+		topic: topicOf(env.MAIL_PUBSUB_TOPIC),
+		audience: clean(env.MAIL_PUSH_AUDIENCE),
+		account: clean(env.MAIL_PUSH_SERVICE_ACCOUNT).toLowerCase(),
+	};
 }
 
 async function googleKeys(kid) {
