@@ -7,7 +7,7 @@ import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
 import { chatContact, threadAddresses } from './player.js';
 import { changeMailDepartment, mailDepartments } from './departments.js';
-import { ensureWatch, pushConfig } from './push.js';
+import { ensureWatch, pushConfig, pushProblems } from './push.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
@@ -447,7 +447,8 @@ export default async function handler(req, res) {
 		if (action === 'changes') {
 			// Cheap poll for the browser: the time of the newest Gmail push among the agent's mailboxes.
 			const push = Boolean(pushConfig());
-			if (!push) return send(200, { push, at: null });
+			// Administrators see which variable keeps push off; the names are not secret.
+			if (!push) return send(200, { push, at: null, ...(admin ? { problems: pushProblems() } : {}) });
 			let filter = '';
 			if (!admin) {
 				const ids = await accessibleMailboxIds(env, user.id);
