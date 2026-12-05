@@ -1069,26 +1069,21 @@
 .mail-thread-header h2 {
 	margin-inline-end: auto;
 }
+/* Letters fill the reading pane edge to edge, like Gmail: no floating cards. */
 .mail-messages {
 	display: flex;
 	flex-direction: column;
-	gap: 0.8rem;
-	padding: clamp(0.7rem, 2vw, 1.5rem);
 	overscroll-behavior: contain;
 }
-/* A comfortable reading width on wide screens, like a mail client column. */
 .mail-messages > * {
 	width: 100%;
-	max-width: 62rem;
-	margin-inline: auto;
 }
 .mail-message {
 	width: 100%;
 	min-width: 0;
-	padding: clamp(0.85rem, 2vw, 1.15rem);
-	border: 1px solid var(--mail-line);
-	border-radius: 0.85rem;
-	background: var(--color-surface);
+	padding: clamp(0.9rem, 2vw, 1.25rem) clamp(0.9rem, 2.4vw, 1.75rem);
+	border-bottom: 1px solid var(--mail-line);
+	background: transparent;
 }
 .mail-message-meta {
 	align-items: center;

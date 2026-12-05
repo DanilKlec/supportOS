@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
 	ExternalLink,
 	Image,
+	KeyRound,
 	Plus,
 	Search,
 	ShieldCheck,
@@ -26,6 +27,13 @@ import "./mail.css";
 import { localeTag, t } from "@/shared/i18n";
 
 const oauthSessionKey = "supportos:mail:oauth";
+
+/** Google's own password page, opened in the right account. SupportOS never sees mailbox passwords. */
+export const googlePasswordUrl = (address: string) =>
+	`https://accounts.google.com/AccountChooser?${new URLSearchParams({
+		Email: address,
+		continue: "https://myaccount.google.com/signinoptions/password",
+	})}`;
 type MailDialogMode = "connect" | "access" | "icon";
 type PendingMailOAuth = { state: string; icon?: MailboxIcon | null };
 
@@ -294,85 +302,115 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 									{t("Ящики не найдены. Измените поиск или отдел.")}
 								</p>
 							) : (
-								<ul
-									aria-label={t("Подключённые ящики")}
-									className="mt-3 divide-y divide-border"
-								>
-									{results.map((box) => (
-										<li
-											key={box.id}
-											className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
-										>
-											<div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-64">
-												<MailboxMark address={box.address} icon={box.icon} />
-												<span
-													className="min-w-0 truncate text-sm font-medium"
-													title={box.address}
-												>
-													{box.address}
-												</span>
-												{box.department_id &&
-													departmentNames.has(box.department_id) && (
-														<span className="mail-department-badge">
-															{departmentNames.get(box.department_id)}
+								<>
+									<p className="mt-3 text-sm text-muted">
+										{t(
+											"SupportOS не хранит пароли ящиков: вход идёт через Google. Чтобы сменить пароль, нажмите «Пароль» у ящика и смените его в Google, затем «Переподключить» и войдите заново. Чтобы подключить другой аккаунт, нажмите «Переподключить» и выберите его.",
+										)}
+									</p>
+									<ul
+										aria-label={t("Подключённые ящики")}
+										className="mt-3 divide-y divide-border"
+									>
+										{results.map((box) => (
+											<li
+												key={box.id}
+												className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
+											>
+												<div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-64">
+													<MailboxMark address={box.address} icon={box.icon} />
+													<span
+														className="min-w-0 truncate text-sm font-medium"
+														title={box.address}
+													>
+														{box.address}
+													</span>
+													{box.department_id &&
+														departmentNames.has(box.department_id) && (
+															<span className="mail-department-badge">
+																{departmentNames.get(box.department_id)}
+															</span>
+														)}
+													{box.auth_status === "reconnect" && (
+														<span
+															className="mail-auth-badge"
+															title={
+																box.auth_failed_at
+																	? t("Доступ закрыт {value}", {
+																			value: new Date(
+																				box.auth_failed_at,
+																			).toLocaleString(localeTag()),
+																		})
+																	: undefined
+															}
+														>
+															{t("Нужно переподключить")}
 														</span>
 													)}
-												{box.auth_status === "reconnect" && (
-													<span
-														className="mail-auth-badge"
-														title={
-															box.auth_failed_at
-																? t("Доступ закрыт {value}", {
-																		value: new Date(
-																			box.auth_failed_at,
-																		).toLocaleString(localeTag()),
-																	})
-																: undefined
-														}
-													>
-														{t("Нужно переподключить")}
-													</span>
-												)}
-											</div>
-											{canConnect && (
-												<div className="flex flex-wrap gap-2">
-													<Button
-														size="small"
-														aria-label={t("Настроить значок {address}", {
-															address: box.address,
-														})}
-														onClick={() => setDialog({ mode: "icon", box })}
-													>
-														<Image size={14} aria-hidden="true" /> {t("Значок")}
-													</Button>
-													<Button
-														size="small"
-														aria-label={t("Доступ к {address}", {
-															address: box.address,
-														})}
-														onClick={() => setDialog({ mode: "access", box })}
-													>
-														<Users size={14} aria-hidden="true" /> {t("Доступ")}
-													</Button>
-													<Button
-														size="small"
-														variant={
-															box.auth_status === "reconnect"
-																? "primary"
-																: "ghost"
-														}
-														aria-label={t("Переподключить {address}", {
-															address: box.address,
-														})}
-														onClick={() => setDialog({ mode: "connect", box })}
-													>
-														{t("Переподключить")}
-													</Button>
 												</div>
-											)}
-										</li>
-									))}
-								</ul>
+												{canConnect && (
+													<div className="flex flex-wrap gap-2">
+														<Button
+															size="small"
+															aria-label={t("Настроить значок {address}", {
+																address: box.address,
+															})}
+															onClick={() => setDialog({ mode: "icon", box })}
+														>
+															<Image size={14} aria-hidden="true" />{" "}
+															{t("Значок")}
+														</Button>
+														<Button
+															size="small"
+															aria-label={t("Доступ к {address}", {
+																address: box.address,
+															})}
+															onClick={() => setDialog({ mode: "access", box })}
+														>
+															<Users size={14} aria-hidden="true" />{" "}
+															{t("Доступ")}
+														</Button>
+														<a
+															className="ui-button ui-button--ghost ui-button--small"
+															href={googlePasswordUrl(box.address)}
+															target="_blank"
+															rel="noreferrer"
+															aria-label={t(
+																"Сменить пароль {address} в Google",
+																{
+																	address: box.address,
+																},
+															)}
+															title={t(
+																"Пароль меняется в аккаунте Google. После смены нажмите «Переподключить».",
+															)}
+														>
+															<KeyRound size={14} aria-hidden="true" />{" "}
+															{t("Пароль")}
+															<ExternalLink size={12} aria-hidden="true" />
+														</a>
+														<Button
+															size="small"
+															variant={
+																box.auth_status === "reconnect"
+																	? "primary"
+																	: "ghost"
+															}
+															aria-label={t("Переподключить {address}", {
+																address: box.address,
+															})}
+															onClick={() =>
+																setDialog({ mode: "connect", box })
+															}
+														>
+															{t("Переподключить")}
+														</Button>
+													</div>
+												)}
+											</li>
+										))}
+									</ul>
+								</>
 							)}
 						</>
 					)}
