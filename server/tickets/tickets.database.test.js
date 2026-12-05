@@ -23,7 +23,7 @@ beforeAll(async () => {
 		       ('00000000-0000-4000-8000-0000000000a2','other','vip','С ответом','normal','in_progress','${user(1)}','2026-12-01T10:00:00Z');
 		insert into public.supportos_ticket_events(ticket_id,actor_id,kind,created_at)
 		values ('00000000-0000-4000-8000-0000000000a2','${user(2)}','assignee','2026-12-01T10:30:00Z')`);
-	await pg.exec(await readFile(new URL('../../supabase/migrations/20261205200000_ticket_sla_and_attachments.sql', import.meta.url), 'utf8'));
+	await pg.exec(await readFile(new URL('../../supabase/migrations/20261205210655_ticket_sla_and_attachments.sql', import.meta.url), 'utf8'));
 });
 afterAll(() => pg.close());
 
