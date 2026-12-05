@@ -177,6 +177,7 @@ beforeAll(async()=>{
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014114417_admin_create_confirmation_dialog.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014114917_admin_access_confirmation_dialog.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../../supabase/migrations/20261014122016_admin_user_security.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../../supabase/migrations/20261205181000_login_history_device_ip_source.sql',import.meta.url),'utf8'));
  await pg.query('insert into auth.sessions(id,user_id) values($1,$5),($2,$5),($3,$5),($4,$6)',[current,oldA,oldB,foreignSid,actor,foreign]);
  for(const [user,sid] of [[actor,current],[actor,oldA],[actor,oldB],[foreign,foreignSid]]) {
   const factor=randomUUID();await pg.query("insert into auth.mfa_factors values($1,$2,'totp','verified')",[factor,user]);

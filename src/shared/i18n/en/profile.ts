@@ -77,4 +77,21 @@ export const profile: Record<string, string> = {
 	"Некорректные индивидуальные права": "Invalid individual permissions",
 	"Разрешение нельзя одновременно выдать и запретить":
 		"A permission can't be both granted and denied",
+	"Роль Creator и активный статус своего аккаунта снять нельзя.":
+		"You can't remove the Creator role from your own account or deactivate it.",
+	"Нельзя снять с себя роль Creator или отключить свой аккаунт":
+		"You can't remove your own Creator role or deactivate your account",
+	Компьютер: "Computer",
+	Телефон: "Phone",
+	Планшет: "Tablet",
+	"IP-адрес": "IP address",
+	"Откуда вход": "Signed in from",
+	"Сменил(а) свой пароль": "Changed their password",
+	"Завершил(а) другие свои сессии": "Ended their other sessions",
+	"Запрошено завершение других сессий": "Ending other sessions requested",
+	"Передача бинда": "Bind transferred",
+	"Сохранение бинда": "Bind saved",
+	"Сброс бинда": "Bind reset",
+	"Отклонено предложение бинда": "Bind proposal rejected",
+	"Подключён Telegram": "Telegram connected",
 };

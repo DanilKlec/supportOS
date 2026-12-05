@@ -44,3 +44,11 @@ it('hashes only trusted IP sources and uses no raw-IP fallback',()=>{
  expect(securityMetadata({headers:{},socket:{remoteAddress:'not-an-IP'}},env).ipHash).toBeNull();
  expect(securityMetadata(request,{...env,SECURITY_AUDIT_SECRET:'rotated-key'}).ipHash).not.toBe(metadata.ipHash);
 });
+
+it('keeps only the address and path of the page a request came from', async () => {
+ const { sourcePage } = await import('./security-metadata.js');
+ expect(sourcePage('https://support-os.example/login?redirect=%2Fadmin#x')).toBe('https://support-os.example/login');
+ expect(sourcePage('javascript:alert(1)')).toBeNull();
+ expect(sourcePage('not a url')).toBeNull();
+ expect(sourcePage(undefined)).toBeNull();
+});

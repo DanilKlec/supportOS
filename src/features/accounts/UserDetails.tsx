@@ -454,6 +454,7 @@ export function EditUser({
 	editablePermissions,
 	overrides,
 	busy,
+	self = false,
 	onSave,
 	onCancel,
 }: {
@@ -464,6 +465,8 @@ export function EditUser({
 	editablePermissions: Permission[];
 	overrides: Overrides;
 	busy: boolean;
+	/** A Creator editing their own account: the Creator role and the active status stay. */
+	self?: boolean;
 	onSave: (body: unknown) => Promise<void>;
 	onCancel?: () => void;
 }) {
@@ -524,7 +527,7 @@ export function EditUser({
 							aria-label={t("Статус аккаунта")}
 							value={status}
 							onChange={(e) => setStatus(e.target.value)}
-							disabled={busy}
+							disabled={busy || self}
 						>
 							<option value="active">{t("Активен")}</option>
 							<option value="disabled">{t("Отключён")}</option>
@@ -537,9 +540,18 @@ export function EditUser({
 				<RolesChoice
 					roles={roles}
 					selected={selected}
-					onChange={setSelected}
+					onChange={(next) =>
+						setSelected(
+							self && !next.includes("creator") ? [...next, "creator"] : next,
+						)
+					}
 					disabled={busy}
 				/>
+				{self && (
+					<p className="employee-info mt-3">
+						{t("Роль Creator и активный статус своего аккаунта снять нельзя.")}
+					</p>
+				)}
 			</div>
 			<div className="employee-card">
 				<PersonalPermissions

@@ -286,3 +286,64 @@ it("keeps own and higher-privileged profiles read-only", async () => {
 	await screen.findByText(/нужны права не ниже прав сотрудника/);
 	expect(screen.queryByRole("button", { name: "Сохранить доступ" })).toBeNull();
 });
+
+it("lets a Creator edit another Creator and their own access, keeping their own Creator role", async () => {
+	const session = useAuthStore.getState().session;
+	const access = session?.user.access;
+	if (!session || !access) throw new Error("no session");
+	useAuthStore.setState({
+		session: {
+			...session,
+			user: {
+				...session.user,
+				access: {
+					...access,
+					roles: [{ id: "creator", name: "Creator" }],
+				},
+			},
+		},
+	});
+	catalog.roles.push({
+		id: "creator",
+		name: "Creator",
+		description: "",
+		is_system: true,
+		version: 1,
+		permissions: ["work", "technical"],
+	});
+	try {
+		profile = base({
+			user: { ...base().user, roles: ["creator"] },
+			roles: [{ id: "creator", name: "Creator" }],
+			permissions: ["technical", "work"],
+		});
+		view();
+		await screen.findByRole("heading", { name: "Employee" });
+		fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
+		expect(
+			await screen.findByRole("button", { name: "Сохранить доступ" }),
+		).toBeTruthy();
+		expect(screen.queryByText(/Аккаунт Creator защищён/)).toBeNull();
+		cleanup();
+		profile = base({
+			user: { ...base().user, roles: ["creator"] },
+			roles: [{ id: "creator", name: "Creator" }],
+			viewer: {
+				self: true,
+				manage: true,
+				sections: ["overview", "activity", "access"],
+			},
+		});
+		view();
+		await screen.findByRole("heading", { name: "Employee" });
+		fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
+		expect(
+			await screen.findByText(/Роль Creator и активный статус/),
+		).toBeTruthy();
+		expect(
+			(screen.getByLabelText("Статус аккаунта") as HTMLSelectElement).disabled,
+		).toBe(true);
+	} finally {
+		catalog.roles.pop();
+	}
+});

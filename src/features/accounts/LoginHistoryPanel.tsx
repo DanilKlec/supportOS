@@ -17,6 +17,11 @@ const eventLabels: Record<LoginEventType, string> = {
 	password_changed: t("Пароль изменён"),
 	sessions_revoked: t("Сессии завершены"),
 };
+const deviceLabels = {
+	desktop: t("Компьютер"),
+	mobile: t("Телефон"),
+	tablet: t("Планшет"),
+};
 const telegramLabels = {
 	approved: t("Подтверждено"),
 	rejected: t("Отклонено"),
@@ -113,9 +118,15 @@ export function LoginHistoryPanel({
 								</div>
 								<div className="account-event-meta">
 									<span>
-										{[event.browser, event.os].filter(Boolean).join(" · ") ||
-											t("Устройство не указано")}
+										{[
+											event.device ? deviceLabels[event.device] : null,
+											event.browser,
+											event.os,
+										]
+											.filter(Boolean)
+											.join(" · ") || t("Устройство не указано")}
 									</span>
+									{event.ip && <span className="font-mono">{event.ip}</span>}
 									<span>
 										{Number.isNaN(Date.parse(event.created_at))
 											? t("Время не указано")
@@ -137,6 +148,18 @@ export function LoginHistoryPanel({
 													{t("Подтверждение Telegram")}
 												</dt>
 												<dd>{telegramLabels[event.telegram_result]}</dd>
+											</div>
+										)}
+										{event.ip && (
+											<div className="min-w-0">
+												<dt className="text-muted">{t("IP-адрес")}</dt>
+												<dd className="break-all font-mono">{event.ip}</dd>
+											</div>
+										)}
+										{event.source && (
+											<div className="min-w-0">
+												<dt className="text-muted">{t("Откуда вход")}</dt>
+												<dd className="break-all">{event.source}</dd>
 											</div>
 										)}
 										{event.ip_hash && (

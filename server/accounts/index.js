@@ -33,8 +33,8 @@ async function pendingInvitation(env, actor, id) {
  if (!can(actor.access, 'users.manage') || id === actor.id) throw fail('Недостаточно прав', 403);
  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id ?? '')) throw fail('Некорректный пользователь');
  const [access, result] = await Promise.all([loadAccess(id, env), adminClient(env).getUserById(id)]);
- if (access.roles.some(role => role.id === 'creator') ||
-   (!actor.access.roles.some(role => role.id === 'creator') && access.permissions.some(permission => !actor.access.permissions.includes(permission))))
+ const owner = actor.access.roles.some(role => role.id === 'creator');
+ if (!owner && (access.roles.some(role => role.id === 'creator') || access.permissions.some(permission => !actor.access.permissions.includes(permission))))
   throw fail('Недостаточно прав', 403);
  if (result.error || !result.data.user) throw fail('Не удалось проверить статус приглашения', 502);
  return { access, user: result.data.user, pending: result.data.user.app_metadata?.supportos_invitation === true && !result.data.user.email_confirmed_at };
@@ -87,7 +87,7 @@ export default async function handler(req,res) {
   const actor=await requireUser(req,{permission:null});
   if(req.method==='GET'&&action==='me') {
    const metadata=securityMetadata(req,process.env);
-   await db(config(),'rpc/supportos_record_mfa_login',{subject:actor.id,sid:actor.sessionId,ip_digest:metadata.ipHash,agent:metadata.agent});
+   await db(config(),'rpc/supportos_record_mfa_login',{subject:actor.id,sid:actor.sessionId,ip_digest:metadata.ipHash,agent:metadata.agent,ip_address:metadata.ip,source_url:metadata.source});
    return send(200,{id:actor.id,access:actor.access,mfaEnabled:actor.mfaEnabled===true});
   }
   const env=config();
@@ -130,6 +130,8 @@ export default async function handler(req,res) {
     id:String(event.id),user_id:target,session_id:optionalText(event.session_id),event_type:event.event_type,
     created_at:optionalText(event.created_at),ip_hash:typeof event.ip_hash==='string'&&/^[a-f0-9]{64}$/.test(event.ip_hash)?event.ip_hash:null,
     browser:optionalText(event.browser),os:optionalText(event.os),telegram_result:optionalText(event.telegram_result),
+    ip:optionalText(event.ip),device:['desktop','mobile','tablet'].includes(event.device)?event.device:null,
+    source:typeof event.source==='string'&&/^https?:\/\//.test(event.source)?event.source:null,
    })),nextCursor:optionalText(result.nextCursor)});
   }
   if(req.method==='GET'&&action==='profile') {
