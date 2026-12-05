@@ -121,4 +121,5 @@ export const profile: Record<string, string> = {
 		"The name must be 1 to 120 characters long",
 	"Некорректные данные профиля": "Invalid profile data",
 	"Нет изменений": "Nothing to change",
+	Готово: "Done",
 };

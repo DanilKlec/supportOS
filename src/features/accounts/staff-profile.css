@@ -410,6 +410,11 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 	.staff-profile-header {
 		flex-wrap: wrap;
 	}
+	.staff-profile-edit {
+		order: 3;
+		width: 100%;
+		justify-content: center;
+	}
 	.staff-profile-meta {
 		grid-template-columns: 1fr 1fr;
 		width: 100%;
@@ -430,4 +435,10 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 }
 .staff-profile--embedded {
 	max-width: none;
+}
+.staff-profile-edit {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 }

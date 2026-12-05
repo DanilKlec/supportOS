@@ -8,6 +8,7 @@ import {
 	LayoutGrid,
 	Mail,
 	MessagesSquare,
+	Pencil,
 	ShieldCheck,
 	Ticket,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import type {
 	StaffProfile,
 } from "./account-types";
 import { LoginHistoryPanel } from "./LoginHistoryPanel";
+import { OwnProfileEditor } from "./OwnProfileEditor";
 import { permissionGroup, permissionGroupLabels } from "./PermissionsEditor";
 import { UserAccountActions } from "./UserAccountActions";
 import { EditUser, InvitationStatus } from "./UserDetails";
@@ -176,72 +178,93 @@ function ProfileHeader({ profile }: { profile: StaffProfile }) {
 	const { user } = profile;
 	const name = user.display_name || user.email.split("@")[0];
 	const online = profile.chats?.online;
+	const [editing, setEditing] = useState(false);
 	return (
-		<header className="staff-profile-card staff-profile-header">
-			<div className="staff-profile-avatar" aria-hidden="true">
-				<AvatarContent
-					path={user.avatar_path}
-					initials={name.slice(0, 2).toUpperCase()}
-				/>
-				{online !== undefined && <span data-online={online || undefined} />}
-			</div>
-			<div className="min-w-0 flex-1">
-				<h1>
-					{name}
-					{profile.viewer.self && (
-						<span className="staff-profile-you">{t("Это вы")}</span>
-					)}
-				</h1>
-				<p className="staff-profile-email">{user.email}</p>
-				<div className="staff-profile-chips">
-					<span className={`employee-status employee-status--${user.status}`}>
-						{statusLabel(user.status)}
-					</span>
-					{profile.roles.map((role) => (
-						<span key={role.id} className="staff-profile-chip">
-							{role.name}
-						</span>
-					))}
-					{Boolean(
-						(profile.overrides?.grant.length ?? 0) +
-							(profile.overrides?.deny.length ?? 0),
-					) && (
-						<span className="staff-profile-chip" data-tone="accent">
-							{t("Личные права: {count}", {
-								count:
-									(profile.overrides?.grant.length ?? 0) +
-									(profile.overrides?.deny.length ?? 0),
-							})}
-						</span>
-					)}
+		<>
+			<header className="staff-profile-card staff-profile-header">
+				<div className="staff-profile-avatar" aria-hidden="true">
+					<AvatarContent
+						path={user.avatar_path}
+						initials={name.slice(0, 2).toUpperCase()}
+					/>
+					{online !== undefined && <span data-online={online || undefined} />}
 				</div>
-			</div>
-			<dl className="staff-profile-meta">
-				<div>
-					<dt>{t("В команде с")}</dt>
-					<dd>{formatDate(user.created_at, { dateStyle: "medium" })}</dd>
-				</div>
-				{profile.chats?.connected && (
-					<div>
-						<dt>{t("В чатах")}</dt>
-						<dd>
-							{profile.chats.online
-								? profile.chats.accepting
-									? t("Онлайн, принимает чаты")
-									: t("Онлайн, не принимает чаты")
-								: profile.chats.lastSeen
-									? t("Был(а) {value}", {
-											value: formatDateTime(profile.chats.lastSeen, {
-												dateStyle: "short",
-												timeStyle: "short",
-											}),
-										})
-									: t("Не в сети")}
-						</dd>
+				<div className="min-w-0 flex-1">
+					<h1>
+						{name}
+						{profile.viewer.self && (
+							<span className="staff-profile-you">{t("Это вы")}</span>
+						)}
+					</h1>
+					<p className="staff-profile-email">{user.email}</p>
+					<div className="staff-profile-chips">
+						<span className={`employee-status employee-status--${user.status}`}>
+							{statusLabel(user.status)}
+						</span>
+						{profile.roles.map((role) => (
+							<span key={role.id} className="staff-profile-chip">
+								{role.name}
+							</span>
+						))}
+						{Boolean(
+							(profile.overrides?.grant.length ?? 0) +
+								(profile.overrides?.deny.length ?? 0),
+						) && (
+							<span className="staff-profile-chip" data-tone="accent">
+								{t("Личные права: {count}", {
+									count:
+										(profile.overrides?.grant.length ?? 0) +
+										(profile.overrides?.deny.length ?? 0),
+								})}
+							</span>
+						)}
 					</div>
+				</div>
+				{profile.viewer.self && user.status === "active" && (
+					<Button
+						type="button"
+						variant="secondary"
+						className="staff-profile-edit"
+						aria-expanded={editing}
+						onClick={() => setEditing((value) => !value)}
+					>
+						<Pencil size={13} aria-hidden="true" />
+						{t("Имя и аватар")}
+					</Button>
 				)}
-			</dl>
-		</header>
+				<dl className="staff-profile-meta">
+					<div>
+						<dt>{t("В команде с")}</dt>
+						<dd>{formatDate(user.created_at, { dateStyle: "medium" })}</dd>
+					</div>
+					{profile.chats?.connected && (
+						<div>
+							<dt>{t("В чатах")}</dt>
+							<dd>
+								{profile.chats.online
+									? profile.chats.accepting
+										? t("Онлайн, принимает чаты")
+										: t("Онлайн, не принимает чаты")
+									: profile.chats.lastSeen
+										? t("Был(а) {value}", {
+												value: formatDateTime(profile.chats.lastSeen, {
+													dateStyle: "short",
+													timeStyle: "short",
+												}),
+											})
+										: t("Не в сети")}
+							</dd>
+						</div>
+					)}
+				</dl>
+			</header>
+			{editing && (
+				<OwnProfileEditor
+					initials={name.slice(0, 2).toUpperCase()}
+					onClose={() => setEditing(false)}
+				/>
+			)}
+		</>
 	);
 }
 

@@ -273,6 +273,12 @@ it("keeps own and higher-privileged profiles read-only", async () => {
 	});
 	view();
 	await screen.findByText("Это вы");
+	fireEvent.click(screen.getByRole("button", { name: "Имя и аватар" }));
+	expect(
+		await screen.findByRole("button", { name: "Сохранить имя" }),
+	).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Готово" }));
+	expect(screen.queryByRole("button", { name: "Сохранить имя" })).toBeNull();
 	expect(screen.getByText("Личные права: 1")).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
 	await screen.findByText(/Свои роли и права изменить нельзя/);

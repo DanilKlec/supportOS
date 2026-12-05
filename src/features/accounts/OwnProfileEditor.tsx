@@ -2,15 +2,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { AvatarContent, Button, Input } from "@/components/ui";
-import { accessApi } from "@/features/accounts/access-api";
+import { accessApi } from "./access-api";
 import { t } from "@/shared/i18n";
 import { prepareAvatar } from "@/shared/lib/avatar";
+import "@/features/settings/account.css";
 import { useAuthStore } from "@/store/auth.store";
 
 type Saved = { display_name: string | null; avatar_path: string | null };
 
 /** The signed-in user's own name and avatar. */
-export function OwnProfileEditor({ initials }: { initials: string }) {
+export function OwnProfileEditor({
+	initials,
+	onClose,
+}: {
+	initials: string;
+	onClose?: () => void;
+}) {
 	const session = useAuthStore((state) => state.session);
 	const setSession = useAuthStore((state) => state.setSession);
 	const client = useQueryClient();
@@ -67,12 +74,17 @@ export function OwnProfileEditor({ initials }: { initials: string }) {
 
 	const trimmed = name.trim();
 	return (
-		<section className="account-card own-profile-editor">
+		<section className="staff-profile-card own-profile-editor">
 			<div className="account-card-header">
 				<div className="min-w-0">
 					<h3>{t("Имя и аватар")}</h3>
 					<p>{t("Так вас видят коллеги в SupportOS.")}</p>
 				</div>
+				{onClose && (
+					<Button type="button" variant="secondary" onClick={onClose}>
+						{t("Готово")}
+					</Button>
+				)}
 			</div>
 			<div className="own-profile-row">
 				<div
