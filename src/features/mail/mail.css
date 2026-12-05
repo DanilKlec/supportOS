@@ -154,6 +154,7 @@
 .mail-thread {
 	display: flex;
 	flex-direction: column;
+	container: mail-thread / inline-size;
 	background: var(--color-background);
 }
 .mail-list-header {
@@ -1064,10 +1065,66 @@
 	outline: none;
 }
 .mail-thread-header {
+	position: relative;
+	z-index: 3;
 	background: var(--color-surface);
 }
 .mail-thread-header h2 {
-	margin-inline-end: auto;
+	flex: 1 1 auto;
+	min-width: 4rem;
+}
+/* Labels, folder, status, ticket and the player share the subject line. */
+.mail-thread-tools {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.mail-thread-tools .mail-organizer-actions {
+	flex-wrap: nowrap;
+}
+.mail-thread-tools .mail-tag {
+	max-width: 8rem;
+}
+.mail-thread-tools .mail-owner {
+	flex-wrap: nowrap;
+}
+.mail-thread-tools .mail-owner {
+	position: relative;
+}
+.mail-thread-tools .mail-owner-error {
+	position: absolute;
+	top: calc(100% + 0.3rem);
+	inset-inline-end: 0;
+	width: max-content;
+	max-width: 20rem;
+}
+.mail-thread-tools .mail-owner-select {
+	max-width: 9rem;
+}
+/* A narrow reading pane keeps the line: buttons drop their words, icons stay. */
+@container mail-thread (max-width: 60rem) {
+	.mail-thread-tools .mail-tool-text {
+		display: none;
+	}
+	.mail-thread-tools .mail-tag {
+		max-width: 6rem;
+	}
+	.mail-thread-tools .mail-player-name {
+		max-width: 8rem;
+	}
+}
+.mail-thread-tools > .mail-thread-organizer,
+.mail-thread-tools > .mail-owner,
+.mail-thread-tools > .mail-player {
+	padding: 0;
+	border: 0;
+	background: none;
+}
+.mail-thread-tools .mail-organizer-panel {
+	inset-inline: auto 0;
 }
 /* Letters fill the reading pane edge to edge, like Gmail: no floating cards. */
 .mail-messages {
@@ -1880,6 +1937,27 @@
 	.mail-thread-header {
 		padding-inline: 0.5rem;
 	}
+	/* Phones: subject and actions on top, letter tools on their own line below. */
+	.mail-thread-header {
+		flex-wrap: wrap;
+		row-gap: 0.4rem;
+	}
+	.mail-thread-tools {
+		order: 3;
+		flex-basis: 100%;
+		justify-content: flex-start;
+		overflow-x: auto;
+	}
+	.mail-player-details {
+		position: fixed;
+		top: auto;
+		right: 0.45rem;
+		bottom: calc(0.45rem + env(safe-area-inset-bottom));
+		left: 0.45rem;
+		width: auto;
+		max-width: 34rem;
+		margin-inline: auto;
+	}
 	.mail-back {
 		display: inline-flex;
 	}
@@ -2215,22 +2293,27 @@
 	}
 }
 .mail-player {
+	position: relative;
 	flex: 0 0 auto;
 	border-bottom: 1px solid var(--mail-line);
 	background: var(--mail-panel);
 }
 .mail-player-summary {
 	display: flex;
-	width: 100%;
-	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.35rem;
-	padding: 0.4rem 0.75rem;
+	min-height: 2rem;
+	max-width: 100%;
+	padding: 0.3rem 0.55rem;
+	border: 1px solid var(--mail-line);
+	border-radius: 0.62rem;
 	color: inherit;
+	white-space: nowrap;
 	font-size: 0.75rem;
 	text-align: left;
 }
-.mail-player-summary:hover {
+.mail-player-summary:hover,
+.mail-player-summary[aria-expanded="true"] {
 	background: var(--color-surface-elevated);
 }
 .mail-player-summary > svg:first-child {
@@ -2238,7 +2321,7 @@
 }
 .mail-player-name {
 	min-width: 0;
-	max-width: 18rem;
+	max-width: 12rem;
 	overflow: hidden;
 	font-weight: 600;
 	text-overflow: ellipsis;
@@ -2268,7 +2351,7 @@
 	font-size: 0.72rem;
 }
 .mail-player-toggle {
-	margin-left: auto;
+	flex: none;
 	color: var(--color-muted);
 	transition: transform 150ms ease;
 }
@@ -2276,10 +2359,19 @@
 	transform: rotate(180deg);
 }
 .mail-player-details {
+	position: absolute;
+	top: calc(100% + 0.45rem);
+	inset-inline-end: 0;
+	z-index: 4;
 	display: grid;
 	gap: 0.5rem;
-	padding: 0 0.75rem 0.6rem;
+	width: min(24rem, calc(100vw - 1rem));
+	max-height: min(60dvh, 28rem);
+	overflow: auto;
+	padding: 0.7rem 0.8rem;
 	font-size: 0.75rem;
+	text-align: left;
+	white-space: normal;
 }
 .mail-player-details dl {
 	display: grid;

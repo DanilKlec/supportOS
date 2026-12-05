@@ -1283,10 +1283,10 @@ test("see who wrote the letter: chat profile, deposits and open tickets", async 
 	await page.goto("/mail");
 	await page.getByRole("region", { name: "Список писем" }).getByText("Прошу закрыть аккаунт").click();
 	const card = page.getByRole("region", { name: "Карточка игрока" });
-	await expect(card.getByText("Логин ivan77")).toBeVisible();
-	await expect(card.getByText("Депозиты 1500 USD")).toBeVisible();
-	await expect(card.getByText("Открытых тикетов: 2")).toBeVisible();
+	await expect(card.getByTitle("Открытых тикетов: 2")).toBeVisible();
 	await card.getByRole("button", { name: /Иван Петров/ }).click();
+	await expect(card.getByText("ivan77", { exact: true })).toBeVisible();
+	await expect(card.getByText("1500 USD", { exact: true })).toBeVisible();
 	await expect(card.getByText("+7 900 000-00-00")).toBeVisible();
 	await expect(card.getByRole("button", { name: /T-12 · В работе · Закрыть аккаунт/ })).toBeEnabled();
 	await expect(card.getByRole("button", { name: /T-13 · Новый/ })).toBeDisabled();
