@@ -14,7 +14,7 @@ export { LoadingState } from "./LoadingState";
 export { Panel } from "./Panel";
 export { Select } from "./Select";
 export type { SpinnerProps } from "./Spinner";
-export { ScreenSpinner, Spinner } from "./Spinner";
+export { BrandLoader, ScreenSpinner, Spinner } from "./Spinner";
 export type { TabItem } from "./Tabs";
 export { Tabs } from "./Tabs";
 export { Textarea } from "./Textarea";

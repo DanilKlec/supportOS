@@ -1,3 +1,4 @@
+import { ScreenSpinner } from "@/components/ui/Spinner";
 import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	useMutation,
@@ -456,7 +457,7 @@ export function MailWorkspace() {
 				</p>
 			)}
 			{list.isPending ? (
-				<LoadingState message={t("Загружаем доступные ящики…")} />
+				<ScreenSpinner label={t("Загружаем доступные ящики…")} cover={false} />
 			) : list.error ? (
 				<div className="mail-empty">
 					<p role="alert" className="mail-error">

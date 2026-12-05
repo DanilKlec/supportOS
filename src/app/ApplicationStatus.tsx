@@ -1,7 +1,7 @@
 import { Component, type ReactNode, useEffect, useState } from "react";
 import { SupportOSLogo } from "@/components/brand/SupportOSLogo";
 import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Spinner";
+import { BrandLoader } from "@/components/ui/Spinner";
 import { t } from "@/shared/i18n";
 
 declare global {
@@ -29,7 +29,7 @@ export function ApplicationStatus({ failed = false }: { failed?: boolean }) {
 				className="app-loading-screen fixed inset-0 z-40 flex flex-col items-center justify-center bg-background p-6 text-foreground"
 				aria-label={t("Состояние приложения")}
 			>
-				<Spinner />
+				<BrandLoader />
 				<p
 					role="status"
 					className={
