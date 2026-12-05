@@ -516,6 +516,7 @@ export const mail: Record<string, string> = {
 	"Что сделано. Агент увидит это и ответит игроку":
 		"What was done. The agent will see this and reply to the player",
 	"Отметить решённым": "Mark as solved",
+	"по типу тикета": "from ticket type",
 	"Вся команда (возьмёт свободный)": "Whole team (whoever is free takes it)",
 	"{hours} ч": "{hours} h",
 	"{days} д {hours} ч": "{days} d {hours} h",

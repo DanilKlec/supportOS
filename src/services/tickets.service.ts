@@ -82,6 +82,8 @@ export type TicketDraft = {
 	title: string;
 	details: string;
 	priority?: TicketPriority;
+	/** Receiving team; the ticket type's team when left out. */
+	team?: string;
 	/** One person on the receiving team; empty leaves it to the whole team. */
 	assignee?: string;
 	fields: Record<string, string>;

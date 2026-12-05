@@ -318,17 +318,25 @@ export default async function handler(req, res) {
 			const priority = Object.hasOwn(ticketPriorities, body.priority) ? body.priority : type.priority;
 			const player = playerInput(body.player);
 			if (!player.login && !player.email) throw fail('Укажите логин или email игрока.');
+			// The type suggests the team; the author may send the ticket to another one.
+			let team = type.team;
+			if (body.team != null && body.team !== '' && body.team !== type.team) {
+				if (typeof body.team !== 'string' || !teamId.test(body.team)) throw fail('Выберите команду.');
+				const [known] = await db(env, `supportos_ticket_teams?select=id&id=eq.${body.team}&limit=1`) ?? [];
+				if (!known) throw fail('Выберите команду.');
+				team = body.team;
+			}
 			// The author may hand the ticket straight to one person on the receiving team.
 			let assignee = null;
 			if (body.assignee != null && body.assignee !== '') {
 				if (typeof body.assignee !== 'string' || !uuid.test(body.assignee)) throw fail('Выберите сотрудника.');
-				if (!await isTeamMember(env, type.team, body.assignee)) throw fail('Сотрудник не состоит в команде.', 409);
+				if (!await isTeamMember(env, team, body.assignee)) throw fail('Сотрудник не состоит в команде.', 409);
 				assignee = body.assignee;
 			}
 			const created = new Date().toISOString();
 			const due = ticketSlaDeadlines(priority, created);
 			const [row] = await db(env, `supportos_tickets?select=${ticketSelect}`, {
-				type: type.id, team_id: type.team, priority, created_at: created, updated_at: created,
+				type: type.id, team_id: team, priority, created_at: created, updated_at: created,
 				response_due_at: due.responseDueAt, resolve_due_at: due.resolveDueAt,
 				title: text(body.title, 200, 'Суть запроса', true), details: text(body.details, 8000, 'Подробности'),
 				fields: fieldsInput(type, body.fields), player, source_kind: sourceKind, source: sourceInput(sourceKind, body.source),

@@ -76,6 +76,7 @@ function backend({ teams = [], ticket, files = [] }) {
 		const table = parsed.pathname.split('/').at(-1);
 		if (method !== 'GET') writes.push({ table, method, body: options.body ? JSON.parse(options.body) : undefined });
 		if (table === 'supportos_ticket_team_members') return Response.json(teams.map((team_id) => ({ team_id })));
+		if (table === 'supportos_ticket_teams') return Response.json(['vip', 'finance', 'risk', 'tech'].includes(parsed.searchParams.get('id')?.slice(3)) ? [{ id: 'x' }] : []);
 		if (table === 'supportos_ticket_attachments') return Response.json(method === 'GET' ? files : null);
 		if (table === 'supportos_tickets' && method === 'PATCH') return Response.json([{ ...ticket, ...JSON.parse(options.body) }]);
 		if (table === 'supportos_tickets' && method === 'POST') return Response.json([{ id: ticketId, number: 12, status: 'new', ...JSON.parse(options.body) }]);
@@ -155,5 +156,18 @@ test('the author can hand a new ticket to one person on the receiving team', asy
 	writes = backend({ teams: [] });
 	expect((await call('POST', 'create', { type: 'payment', title: 'x', player: { login: 'P1' }, fields: {}, assignee: vipManager })).status).toBe(409);
 	expect((await call('POST', 'create', { type: 'payment', title: 'x', player: { login: 'P1' }, fields: {}, assignee: 'boss' })).status).toBe(400);
+	expect(writes.some(({ table }) => table === 'supportos_tickets')).toBe(false);
+});
+
+test('the author can send a ticket to another team than its type suggests', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
+	let writes = backend({ teams: ['risk'] });
+	const created = await call('POST', 'create', { type: 'payment', team: 'risk', title: 'Проверить платёж', player: { login: 'P1' }, fields: {}, assignee: vipManager });
+	expect(created.status).toBe(201);
+	expect(writes.find(({ table, method }) => table === 'supportos_tickets' && method === 'POST').body).toMatchObject({ team_id: 'risk', assignee_id: vipManager });
+	writes = backend({});
+	expect((await call('POST', 'create', { type: 'payment', team: 'nobody', title: 'x', player: { login: 'P1' }, fields: {} })).status).toBe(400);
+	expect((await call('POST', 'create', { type: 'payment', team: 'Bad Team!', title: 'x', player: { login: 'P1' }, fields: {} })).status).toBe(400);
 	expect(writes.some(({ table }) => table === 'supportos_tickets')).toBe(false);
 });
