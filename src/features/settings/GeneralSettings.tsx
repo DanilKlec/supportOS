@@ -6,7 +6,6 @@ import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import { accountIdentity } from "./account-sections";
-import { OwnProfileEditor } from "./OwnProfileEditor";
 
 const StaffProfilePage = lazy(() =>
 	import("@/features/accounts/StaffProfilePage").then((module) => ({
@@ -46,11 +45,16 @@ export function GeneralSettings() {
 			</section>
 		);
 	const active = session.user.access?.status === "active";
-	// Administrators see their full employee profile here instead of the short card.
-	const admin = active && can(session.user.access, "users.manage");
+	// One profile page for everyone: the same employee profile as in the admin
+	// panel, with the blocks this user's permissions allow. Accounts without
+	// access yet keep the short card.
+	const profile =
+		active &&
+		(can(session.user.access, "work") ||
+			can(session.user.access, "users.manage"));
 	return (
 		<>
-			{!admin && (
+			{!profile && (
 				<>
 					<section className="account-card account-profile-card">
 						<div className="account-profile-identity">
@@ -117,8 +121,7 @@ export function GeneralSettings() {
 					</section>
 				</>
 			)}
-			{active && <OwnProfileEditor initials={identity.initials} />}
-			{admin && (
+			{profile && (
 				<Suspense fallback={<LoadingState message={t("Загружаем профиль…")} />}>
 					<StaffProfilePage userId={session.user.id} embedded />
 				</Suspense>
