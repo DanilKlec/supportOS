@@ -8,13 +8,14 @@ import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailbox
 import { chatContact, threadAddresses } from './player.js';
 import { changeMailDepartment, mailDepartments } from './departments.js';
 import { ensureWatch, pushConfig, pushProblems } from './push.js';
+import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
 const decoratedMailboxFields = `${mailboxFields},icon`;
 // Server-only columns: the sealed token and the Gmail push (watch) state.
-const privateMailboxFields = `${mailboxFields},encrypted_token,watch_expires_at,watch_topic,pushed_at`;
+const privateMailboxFields = `${mailboxFields},encrypted_token,watch_expires_at,watch_topic,pushed_at,history_id`;
 const pushedAt = (box) => Date.parse(box?.pushed_at ?? '') || 0;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const idPattern = /^[a-z0-9_-]{1,1600}$/i;
@@ -445,18 +446,14 @@ export default async function handler(req, res) {
 			return send(200, { stats });
 		}
 		if (action === 'changes') {
-			// Cheap poll for the browser: the time of the newest Gmail push among the agent's mailboxes.
-			const push = Boolean(pushConfig());
-			// Administrators see which variable keeps push off; the names are not secret.
-			if (!push) return send(200, { push, at: null, ...(admin ? { problems: pushProblems() } : {}) });
-			let filter = '';
-			if (!admin) {
-				const ids = await accessibleMailboxIds(env, user.id);
-				if (!ids.length) return send(200, { push, at: null });
-				filter = `&id=in.(${ids.join(',')})`;
-			}
-			const [row] = await db(env, `supportos_mailboxes?select=pushed_at${filter}&pushed_at=not.is.null&order=pushed_at.desc&limit=1`) ?? [];
-			return send(200, { push, at: row?.pushed_at ?? null });
+			// Cheap poll for the browser: when any of the agent's mailboxes last changed.
+			// Gmail push stamps pushed_at when it reaches us; the probe does the same by
+			// reading each mailbox's historyId, so changes show within seconds either way.
+			const mailboxes = await accessMailboxes(env, user.id, admin, true);
+			await collect(mailboxes, (mailbox) => probeMailbox(env, cfg, mailbox), 8);
+			const at = mailboxes.reduce((latest, box) => Math.max(latest, pushedAt(box)), 0);
+			const problems = pushConfig() ? [] : pushProblems();
+			return send(200, { push: true, at: at ? new Date(at).toISOString() : null, ...(admin && problems.length ? { problems } : {}) });
 		}
 		if (action === 'queue') {
 			const filter = url.searchParams.get('filter') ?? 'attention';
