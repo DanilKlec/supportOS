@@ -1,4 +1,3 @@
-import { LoadingState } from "@/components/ui/LoadingState";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import {
 	ArrowLeft,
@@ -8,6 +7,7 @@ import {
 	ReplyAll,
 	UserRound,
 } from "lucide-react";
+import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	type MailAttachment,
 	type MailDraft,
@@ -20,6 +20,7 @@ import { emptyMailDraft } from "./MailComposer";
 import { MailHtmlPreview, plainFromMailPreview } from "./MailHtmlPreview";
 import { MailPlayerCard } from "./MailPlayerCard";
 import { MailThreadOwner } from "./MailThreadOwner";
+import { useMailImages } from "./useMailImages";
 
 const formatter = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "medium",
@@ -35,12 +36,14 @@ export function plainMailBody(message: MailMessage) {
 }
 
 function MailBody({ message }: { message: MailMessage }) {
+	const [showImages, setShowImages] = useMailImages();
 	if (message.html)
 		return (
 			<MailHtmlPreview
 				html={message.html}
 				title={t("Содержимое письма")}
 				reading
+				images={{ shown: showImages, onChange: setShowImages }}
 			/>
 		);
 	if (message.text)

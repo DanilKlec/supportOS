@@ -200,6 +200,40 @@ test('mailbox membership is checked before mail is read or sent and support cann
 	expect(fetch).toHaveBeenCalledTimes(4);
 });
 
+test('images in letters are shown by default and an agent\'s own choice is saved for them only', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
+	let saved = null;
+	const writes = [];
+	vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+		const parsed = new URL(url);
+		expect(parsed.pathname).toBe('/rest/v1/supportos_mail_user_settings');
+		const method = init?.method ?? 'GET';
+		if (method === 'GET') {
+			expect(parsed.searchParams.get('user_id')).toBe(`eq.${userId}`);
+			return Response.json(saved ? [saved] : []);
+		}
+		writes.push(method);
+		const row = JSON.parse(init.body);
+		if (method === 'PATCH') {
+			expect(parsed.searchParams.get('user_id')).toBe(`eq.${userId}`);
+			if (!saved) return Response.json([]);
+			saved = { ...saved, ...row };
+			return Response.json([saved]);
+		}
+		expect(row.user_id).toBe(userId);
+		saved = row;
+		return new Response(null, { status: 201 });
+	}));
+	expect(await call('GET', 'settings')).toMatchObject({ status: 200, body: { showImages: true } });
+	expect(await call('POST', 'save-settings', '', { showImages: false })).toMatchObject({ status: 200, body: { showImages: false } });
+	expect(await call('GET', 'settings')).toMatchObject({ body: { showImages: false } });
+	expect(await call('POST', 'save-settings', '', { showImages: true })).toMatchObject({ status: 200 });
+	expect(writes).toEqual(['PATCH', 'POST', 'PATCH']);
+	expect((await call('POST', 'save-settings', '', { showImages: 'yes' })).status).toBe(400);
+	expect((await call('GET', 'save-settings', '', { showImages: true })).status).toBe(405);
+});
+
 test('updates a mailbox icon with administrator access and rejects non-image payloads', async () => {
 	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
 	identities.actor = { id: userId, access: { status: 'active', permissions: ['work', 'users.manage'] } };

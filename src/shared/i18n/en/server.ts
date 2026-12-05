@@ -106,6 +106,7 @@ export const server: Record<string, string> = {
 	"Размер запроса превышает 4 МБ": "The request is larger than 4 MB",
 	"Некорректный запрос": "Invalid request",
 	"Некорректные настройки": "Invalid settings",
+	"Некорректные настройки почты.": "Invalid mail settings.",
 	"Укажите до 20 навыков, по 32 символа на навык":
 		"Enter up to 20 skills, 32 characters each",
 	"Некорректный список агентов или проектов":

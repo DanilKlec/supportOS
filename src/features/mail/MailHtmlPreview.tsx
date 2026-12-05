@@ -120,14 +120,21 @@ export function MailHtmlPreview({
 	flush = false,
 	fit,
 	reading = false,
+	images,
 }: {
 	html: string;
 	title?: string;
 	flush?: boolean;
 	fit?: "desktop" | "mobile";
 	reading?: boolean;
+	/** The reader's saved choice; without it images wait until asked for. */
+	images?: { shown: boolean; onChange: (shown: boolean) => void };
 }) {
-	const [showImages, setShowImages] = useState(false);
+	const [ownImages, setOwnImages] = useState(false);
+	const showImages = images ? images.shown : ownImages;
+	const setShowImages = images
+		? (next: (shown: boolean) => boolean) => images.onChange(next(images.shown))
+		: setOwnImages;
 	const frameRef = useRef<HTMLIFrameElement>(null);
 	const viewport = useRef<HTMLDivElement>(null);
 	const stopMeasuring = useRef<(() => void) | undefined>(undefined);
@@ -205,6 +212,11 @@ export function MailHtmlPreview({
 					type="button"
 					className="mail-button"
 					aria-pressed={showImages}
+					title={
+						images
+							? t("Действует для всех писем и сохраняется для вас")
+							: undefined
+					}
 					onClick={() => setShowImages((shown) => !shown)}
 				>
 					{showImages ? t("Скрыть изображения") : t("Показать изображения")}
