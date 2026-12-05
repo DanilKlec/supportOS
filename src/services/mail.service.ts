@@ -97,7 +97,12 @@ export type MailThreadStateChange = {
 	expected?: string | null;
 	force?: boolean;
 };
-export type MailQueueFilter = "attention" | "mine" | "unassigned" | "all";
+export type MailQueueFilter =
+	| "attention"
+	| "open"
+	| "mine"
+	| "unassigned"
+	| "all";
 export type MailRow = {
 	/** Set on rows of the shared queue, which mixes mailboxes. */
 	boxId?: string;

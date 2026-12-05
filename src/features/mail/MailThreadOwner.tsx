@@ -36,6 +36,13 @@ export const mailPlayerKey = (box: string, threadId: string, email = "") => [
 	email,
 ];
 
+/**
+ * Who leads a letter ("Взять в работу", "Ведёт", the "Мои" queue) is hidden for now:
+ * the team replies from shared mailboxes and only needs to see who sent a reply.
+ * Flip it back to bring the assignment UI back; the server side stays as is.
+ */
+export const mailAssigneesShown = false;
+
 const freeThread: MailThreadState = { status: "open", assignee: null };
 
 /** Who leads the thread and its queue status, shown above the messages. */
@@ -88,15 +95,17 @@ export function MailThreadOwner({
 	const expected = state.assignee?.id ?? null;
 	return (
 		<div className="mail-owner" role="group" aria-label={t("Работа с письмом")}>
-			<span className="mail-owner-who" data-mine={mine}>
-				<UserRound size={13} aria-hidden="true" />
-				{state.assignee
-					? mine
-						? t("Письмо ведёте вы")
-						: t("Ведёт: {name}", { name: state.assignee.name })
-					: t("Без исполнителя")}
-			</span>
-			{!mine && (
+			{mailAssigneesShown && (
+				<span className="mail-owner-who" data-mine={mine}>
+					<UserRound size={13} aria-hidden="true" />
+					{state.assignee
+						? mine
+							? t("Письмо ведёте вы")
+							: t("Ведёт: {name}", { name: state.assignee.name })
+						: t("Без исполнителя")}
+				</span>
+			)}
+			{mailAssigneesShown && !mine && (
 				<button
 					type="button"
 					className="mail-button"
