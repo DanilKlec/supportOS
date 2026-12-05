@@ -559,6 +559,14 @@ const accessActions: Record<string, string> = {
 	"content.binds_import": t("Импорт общих биндов"),
 	"session.logout": t("Выход из сессии"),
 	"session.logout.requested": t("Запрошен выход из сессии"),
+	"password.change": t("Сменил(а) свой пароль"),
+	"sessions.revoke_others": t("Завершил(а) другие свои сессии"),
+	"sessions.revoke_others.requested": t("Запрошено завершение других сессий"),
+	"library.bind.transfer": t("Передача бинда"),
+	"bind.save": t("Сохранение бинда"),
+	"bind.reset": t("Сброс бинда"),
+	"bind.proposal.reject": t("Отклонено предложение бинда"),
+	"telegram.link.approve": t("Подключён Telegram"),
 };
 const ticketActions: Record<string, string> = {
 	created: t("Создал(а) тикет"),
@@ -685,14 +693,15 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 			void client.invalidateQueries({ queryKey: profileKey(user.id) });
 		},
 	});
+	// A Creator edits every account, other Creators and their own included.
 	const editable =
 		profile.viewer.manage &&
-		!profile.viewer.self &&
-		!user.roles.includes("creator") &&
 		(owner ||
-			(profile.permissions ?? []).every((p) =>
-				access?.permissions.includes(p),
-			));
+			(!profile.viewer.self &&
+				!user.roles.includes("creator") &&
+				(profile.permissions ?? []).every((p) =>
+					access?.permissions.includes(p),
+				)));
 	const assignable = roles.filter(
 		(r) =>
 			owner ||
@@ -707,15 +716,19 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 	const editablePermissions = visible.filter(
 		(p) => !p.creator_only && (owner || access?.permissions.includes(p.id)),
 	);
-	const protection = profile.viewer.self
-		? t(
-				"Свои роли и права изменить нельзя. Пароль, 2FA и сессии — в личном кабинете.",
-			)
-		: user.roles.includes("creator")
-			? t("Аккаунт Creator защищён от изменений другими пользователями.")
-			: profile.viewer.manage && !editable
-				? t("Для изменения этого аккаунта нужны права не ниже прав сотрудника.")
-				: "";
+	const protection = owner
+		? ""
+		: profile.viewer.self
+			? t(
+					"Свои роли и права изменить нельзя. Пароль, 2FA и сессии — в личном кабинете.",
+				)
+			: user.roles.includes("creator")
+				? t("Аккаунт Creator защищён от изменений другими пользователями.")
+				: profile.viewer.manage && !editable
+					? t(
+							"Для изменения этого аккаунта нужны права не ниже прав сотрудника.",
+						)
+					: "";
 
 	if (editable && catalog.isPending)
 		return <LoadingState message={t("Загрузка…")} />;
@@ -744,6 +757,7 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 					editablePermissions={editablePermissions}
 					overrides={overrides}
 					busy={busy}
+					self={profile.viewer.self}
 					onSave={mutate}
 				/>
 			) : (
@@ -848,8 +862,8 @@ function SecuritySection({ profile }: { profile: StaffProfile }) {
 		},
 	});
 	const disabled =
-		user.roles.includes("creator") ||
-		(!owner &&
+		!owner &&
+		(user.roles.includes("creator") ||
 			(profile.permissions ?? []).some(
 				(p) => !access?.permissions.includes(p),
 			));

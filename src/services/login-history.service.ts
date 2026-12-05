@@ -16,6 +16,11 @@ export interface LoginEvent {
 	browser: string | null;
 	os: string | null;
 	telegram_result: "approved" | "rejected" | "not_confirmed" | null;
+	/** IP address; recorded for sign-ins since December 2026. */
+	ip?: string | null;
+	device?: "desktop" | "mobile" | "tablet" | null;
+	/** SupportOS page the sign-in came from. */
+	source?: string | null;
 }
 export interface LoginHistoryPage {
 	events: LoginEvent[];

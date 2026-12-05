@@ -137,11 +137,11 @@ it('does not cache session metadata and rejects unexpected storage responses',as
 });
 it('returns safe own history using the verified identity and an opaque cursor',async()=>{
  mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'verified-session',access:{status:'active',roles:[],permissions:['work']}});
- mock.db.mockResolvedValue({events:[{id:'12',session_id:'old',event_type:'login_approved',created_at:'2026-10-07T10:00:00Z',browser:'Chrome',os:'Windows',ip_hash:'a'.repeat(64),telegram_result:'approved',user_agent:'synthetic-raw-agent',refresh_token:'synthetic-refresh',ip:'192.0.2.1',event_ref:'private-ref'}],nextCursor:'12'});
+ mock.db.mockResolvedValue({events:[{id:'12',session_id:'old',event_type:'login_approved',created_at:'2026-10-07T10:00:00Z',browser:'Chrome',os:'Windows',ip_hash:'a'.repeat(64),telegram_result:'approved',user_agent:'synthetic-raw-agent',refresh_token:'synthetic-refresh',ip:'192.0.2.1',device:'mobile',source:'https://support-os.example/login',event_ref:'private-ref'}],nextCursor:'12'});
  const res=response();await handler({...req(),method:'GET',url:'/api/accounts?action=login-history&actor=forged&before=20'},res);
  expect(res.statusCode).toBe(200);expect(mock.db).toHaveBeenCalledWith(expect.anything(),'rpc/supportos_login_history',{actor:historyUser,actor_session:'verified-session',target:historyUser,before_id:'20'});
- expect(res.body.events[0]).toMatchObject({user_id:historyUser,event_type:'login_approved',telegram_result:'approved'});
- expect(res.body.nextCursor).toBe('12');expect(JSON.stringify(res.body)).not.toMatch(/synthetic-|192\.0\.2|event_ref/);
+ expect(res.body.events[0]).toMatchObject({user_id:historyUser,event_type:'login_approved',telegram_result:'approved',ip:'192.0.2.1',device:'mobile',source:'https://support-os.example/login'});
+ expect(res.body.nextCursor).toBe('12');expect(JSON.stringify(res.body)).not.toMatch(/synthetic-|event_ref/);
 });
 it('requires users.manage to read another user history, regardless of role label',async()=>{
  mock.requireUser.mockResolvedValue({id:historyUser,sessionId:'verified-session',access:{status:'active',roles:[{id:'admin'}],permissions:['work']}});
