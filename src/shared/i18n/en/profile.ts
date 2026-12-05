@@ -142,4 +142,20 @@ export const profile: Record<string, string> = {
 	"Не удалось загрузить журнал входов. Повторите попытку.":
 		"Could not load the sign-in log. Try again.",
 	"Нет доступа к журналу входов.": "No access to the sign-in log.",
+	"Иерархия ролей": "Role hierarchy",
+	"Роль выше управляет сотрудниками и ролями ниже себя.":
+		"A higher role manages the people and roles below it.",
+	"Разрешений: {count}": "Permissions: {count}",
+	"Только просмотр": "View only",
+	"Сравнить роли": "Compare roles",
+	"Уровень {level}": "Level {level}",
+	"Роль Creator даёт полный доступ и не редактируется.":
+		"The Creator role has full access and can't be edited.",
+	"Эту роль можно только просмотреть: менять можно роли ниже вашей, кроме собственной.":
+		"You can only view this role. You can change roles below your own.",
+	"Уровень в иерархии": "Hierarchy level",
+	"От 0 до {max}. Support 10, Shift 20, QC 30, Admin 40.":
+		"From 0 to {max}. Support 10, Shift 20, QC 30, Admin 40.",
+	"Изменять можно только сотрудников с ролью ниже вашей.":
+		"You can only change people whose role is below yours.",
 };

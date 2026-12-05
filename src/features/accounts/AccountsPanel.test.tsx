@@ -36,6 +36,7 @@ const catalog = {
 			description: "",
 			is_system: true,
 			version: 1,
+			level: 10,
 			permissions: ["work"],
 		},
 		{
@@ -44,7 +45,17 @@ const catalog = {
 			description: "",
 			is_system: true,
 			version: 1,
+			level: 30,
 			permissions: ["work", "monitor.read"],
+		},
+		{
+			id: "admin",
+			name: "Admin",
+			description: "",
+			is_system: true,
+			version: 1,
+			level: 40,
+			permissions: ["work", "users.manage", "roles.manage"],
 		},
 	],
 	permissions: [
@@ -185,7 +196,7 @@ it("opens the profile page from every registry row, read-only rules live on the 
 	);
 	expect(screen.queryByRole("button", { name: "Сохранить доступ" })).toBeNull();
 });
-it("keeps the role matrix guards and hides permissions outside the actor scope", async () => {
+it("shows roles as a hierarchy and edits only roles below the actor", async () => {
 	const previous = mock.fetch.getMockImplementation()!;
 	mock.fetch.mockImplementation(async (url, init) => {
 		const action = new URL(url, "https://app.test").searchParams.get("action");
@@ -194,9 +205,18 @@ it("keeps the role matrix guards and hides permissions outside the actor scope",
 			roles: [
 				...catalog.roles,
 				...[
-					{ id: "admin", name: "Admin", permissions: ["work"] },
-					{ id: "creator", name: "Creator", permissions: ["technical"] },
-					{ id: "restricted", name: "Restricted", permissions: ["technical"] },
+					{
+						id: "creator",
+						name: "Creator",
+						permissions: ["technical"],
+						level: 100,
+					},
+					{
+						id: "restricted",
+						name: "Restricted",
+						permissions: ["technical"],
+						level: 5,
+					},
 				].map((role) => ({
 					...role,
 					description: "",
@@ -222,18 +242,34 @@ it("keeps the role matrix guards and hides permissions outside the actor scope",
 		});
 	});
 	render(<AccountsPanel standalone embedded initialTab="roles" />);
-	await screen.findByText("Матрица разрешений");
-	await waitFor(() =>
-		expect(
-			(screen.getByRole("button", { name: "Support" }) as HTMLButtonElement)
-				.disabled,
-		).toBe(false),
+	const ladder = await screen.findByRole("navigation", {
+		name: "Иерархия ролей",
+	});
+	const names = [...ladder.querySelectorAll("li strong")].map(
+		(node) => node.textContent,
 	);
-	for (const name of ["Admin", "Creator", "Restricted"])
-		expect(
-			(screen.getByRole("button", { name }) as HTMLButtonElement).disabled,
-		).toBe(true);
+	expect(names).toEqual(["Creator", "Admin", "QC", "Support", "Restricted"]);
+	// The top role is selected first and is read-only for an Admin.
+	await screen.findByText(
+		"Роль Creator даёт полный доступ и не редактируется.",
+	);
+	fireEvent.click(within(ladder).getByRole("button", { name: /Admin/ }));
+	expect(screen.queryByRole("button", { name: "Сохранить роль" })).toBeNull();
+	fireEvent.click(within(ladder).getByRole("button", { name: /Support/ }));
+	expect(
+		await screen.findByRole("button", { name: "Сохранить роль" }),
+	).toBeTruthy();
+	expect(
+		(
+			screen.getByRole("spinbutton", {
+				name: /Уровень в иерархии/,
+			}) as HTMLInputElement
+		).max,
+	).toBe("39");
+	fireEvent.click(within(ladder).getByRole("button", { name: /Restricted/ }));
+	expect(screen.queryByRole("button", { name: "Сохранить роль" })).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Создать роль" }));
+	expect(screen.getByRole("heading", { name: "Новая роль" })).toBeTruthy();
 	expect(screen.getByRole("checkbox", { name: "Вход" })).toBeTruthy();
 	expect(
 		screen.queryByRole("checkbox", { name: "Технический доступ" }),
@@ -241,6 +277,7 @@ it("keeps the role matrix guards and hides permissions outside the actor scope",
 	expect(
 		screen.queryByRole("checkbox", { name: "Управление настройками" }),
 	).toBeNull();
+	expect(screen.getByText("Сравнить роли")).toBeTruthy();
 });
 
 it("appends audit pages using the last row cursor and keeps before/after snapshots", async () => {

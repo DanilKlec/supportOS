@@ -14,12 +14,14 @@ import { chatCapabilities } from "../../../shared/chatwoot-access.js";
 import { AdminOverview } from "./AdminOverview";
 import { AuditPanel } from "./AuditPanel";
 import { accessApi } from "./access-api";
-import type { Audit, ManagedRole, Permission, User } from "./account-types";
 import { useAccessMutation } from "./access-mutation";
+import type { Audit, ManagedRole, Permission, User } from "./account-types";
 import { LoginHistoryPanel } from "./LoginHistoryPanel";
-import { RolesPanel } from "./RolesPanel";
-import { CreateUser } from "./UserDetails";
 import { openStaffProfile } from "./profile-link";
+import { RolesPanel } from "./RolesPanel";
+import { RolesWorkspace } from "./RolesWorkspace";
+import { roleLevel } from "./role-level";
+import { CreateUser } from "./UserDetails";
 import { UsersTable } from "./UsersTable";
 
 export { accessApi } from "./access-api";
@@ -123,10 +125,12 @@ export function AccountsPanel({
 		statusFilter,
 		roleFilter,
 	]);
+	const ownLevel = roleLevel(roles, access?.roles);
 	const assignable = roles.filter(
 		(r) =>
 			owner ||
 			(r.id !== "creator" &&
+				(r.level ?? 0) < ownLevel &&
 				r.permissions.every((p) => access?.permissions.includes(p))),
 	);
 	// Hidden AI permissions stay on roles: the editor keeps them when saving.
@@ -138,7 +142,9 @@ export function AccountsPanel({
 		busy ||
 		role.id === "creator" ||
 		access?.roles.some((own) => own.id === role.id) ||
-		(!owner && role.permissions.some((p) => !access?.permissions.includes(p)));
+		(!owner &&
+			((role.level ?? 0) >= ownLevel ||
+				role.permissions.some((p) => !access?.permissions.includes(p))));
 	const loadMoreAudit = async () => {
 		setBusy(true);
 		try {
@@ -289,7 +295,22 @@ export function AccountsPanel({
 					)}
 				</UsersTable>
 			)}
-			{tab === "roles" && rolesAllowed && (
+			{tab === "roles" && rolesAllowed && embedded && (
+				<RolesWorkspace
+					roles={roles}
+					permissions={visiblePermissions}
+					editablePermissions={visiblePermissions.filter(
+						(p) =>
+							!p.creator_only && (owner || access?.permissions.includes(p.id)),
+					)}
+					rolesAllowed={rolesAllowed}
+					busy={busy}
+					levelLimit={owner ? 99 : Math.max(0, ownLevel - 1)}
+					isEditDisabled={isRoleEditDisabled}
+					onSave={mutate}
+				/>
+			)}
+			{tab === "roles" && rolesAllowed && !embedded && (
 				<RolesPanel
 					roles={roles}
 					permissions={visiblePermissions}

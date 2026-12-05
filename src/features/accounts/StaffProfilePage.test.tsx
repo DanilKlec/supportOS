@@ -29,6 +29,7 @@ const catalog = {
 			description: "",
 			is_system: true,
 			version: 1,
+			level: 10,
 			permissions: ["work", "mail.use"],
 		},
 		{
@@ -37,7 +38,17 @@ const catalog = {
 			description: "",
 			is_system: true,
 			version: 1,
+			level: 30,
 			permissions: ["work", "monitor.read"],
+		},
+		{
+			id: "admin",
+			name: "Admin",
+			description: "",
+			is_system: true,
+			version: 1,
+			level: 40,
+			permissions: ["work", "users.manage", "roles.manage"],
 		},
 	],
 	permissions: [
@@ -378,6 +389,7 @@ it("lets a Creator edit another Creator and their own access, keeping their own 
 		description: "",
 		is_system: true,
 		version: 1,
+		level: 100,
 		permissions: ["work", "technical"],
 	});
 	try {
