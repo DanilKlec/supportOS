@@ -149,31 +149,46 @@ html.dark[data-palette="glass"] .product-topbar {
 		padding: 8px;
 		gap: 8px;
 	}
+	/* Mail is one glass sheet split by hairlines, like an open Gmail tab:
+	   no scene showing through between the columns. */
 	html.dark[data-palette="glass"] .mail-grid {
-		gap: 8px;
-	}
-	html.dark[data-palette="glass"]
-		:is(
-			.mail-top,
-			.mail-sidebar,
-			.mail-list,
-			.mail-thread,
-			.mail-project-rail,
-			.mail-navigation > *
-		) {
+		gap: 0;
 		border: 1px solid var(--g-line);
 		border-radius: var(--g-radius);
 		overflow: hidden;
-	}
-	html.dark[data-palette="glass"] .mail-navigation {
-		gap: 8px;
-		background: transparent;
-		box-shadow: none;
-		backdrop-filter: none;
-	}
-	html.dark[data-palette="glass"] .mail-navigation > * {
 		background: var(--glass-sheen), var(--g-panel);
+		backdrop-filter: var(--g-blur);
 		box-shadow: var(--g-rim);
+	}
+	html.dark[data-palette="glass"]
+		.mail-grid
+		:is(
+			.mail-sidebar,
+			.mail-list,
+			.mail-project-rail,
+			.mail-navigation,
+			.mail-navigation > *
+		) {
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+	html.dark[data-palette="glass"]
+		.mail-grid
+		:is(.mail-project-rail, .mail-navigation > *, .mail-list) {
+		border-inline-end: 1px solid var(--g-line);
+	}
+	html.dark[data-palette="glass"] .mail-grid .mail-project-rail {
+		background: rgb(0 0 0 / 14%);
+	}
+	html.dark[data-palette="glass"] .mail-grid .mail-thread {
+		border: 0;
+		border-radius: 0;
+		backdrop-filter: none;
+		box-shadow: none;
+		background: rgb(0 0 0 / 16%);
 	}
 }
 
