@@ -1,3 +1,4 @@
+export { AvatarContent } from "./Avatar";
 export { Badge } from "./Badge";
 export type { ButtonProps } from "./Button";
 export { Button } from "./Button";

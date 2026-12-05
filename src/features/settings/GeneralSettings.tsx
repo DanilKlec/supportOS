@@ -1,8 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, LogIn, Palette, ShieldCheck } from "lucide-react";
+import { lazy, Suspense } from "react";
+import { AvatarContent, LoadingState } from "@/components/ui";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
+import { can } from "../../../shared/access.js";
 import { accountIdentity } from "./account-sections";
+import { OwnProfileEditor } from "./OwnProfileEditor";
+
+const StaffProfilePage = lazy(() =>
+	import("@/features/accounts/StaffProfilePage").then((module) => ({
+		default: module.StaffProfilePage,
+	})),
+);
 
 export function GeneralSettings() {
 	const configured = useAuthStore((state) => state.configured);
@@ -36,68 +46,83 @@ export function GeneralSettings() {
 			</section>
 		);
 	const active = session.user.access?.status === "active";
+	// Administrators see their full employee profile here instead of the short card.
+	const admin = active && can(session.user.access, "users.manage");
 	return (
 		<>
-			<section className="account-card account-profile-card">
-				<div className="account-profile-identity">
-					<div
-						className="account-avatar account-avatar--large"
-						aria-hidden="true"
-					>
-						{identity.initials}
-					</div>
-					<div className="min-w-0">
-						<h3>{identity.name}</h3>
-						<p>
-							{session.user.access?.roles
-								.map((role) => role.name)
-								.join(" · ") || t("Роли ещё не назначены")}
-						</p>
-					</div>
-					<span
-						className={`account-status ${active ? "account-status--success" : ""}`}
-					>
-						<span />
-						{active
-							? t("Аккаунт активен")
-							: session.user.access?.status === "disabled"
-								? t("Доступ отключён")
-								: t("Ожидает доступа")}
-					</span>
-				</div>
-				<dl className="account-profile-fields">
-					<div>
-						<dt>{t("Имя в команде")}</dt>
-						<dd>{identity.name}</dd>
-					</div>
-					<div>
-						<dt>{identity.addressLabel}</dt>
-						<dd className="break-all">{identity.address || t("Не указана")}</dd>
-					</div>
-				</dl>
-				<div className="account-profile-roles">
-					<span>{t("Роли и доступ")}</span>
-					<div>
-						{session.user.access?.roles.length ? (
-							session.user.access.roles.map((role) => (
-								<span className="account-role" key={role.id}>
-									<Check size={12} aria-hidden="true" />
-									{role.name}
-								</span>
-							))
-						) : (
-							<span className="text-sm text-muted">
-								{t("Назначит администратор")}
+			{!admin && (
+				<>
+					<section className="account-card account-profile-card">
+						<div className="account-profile-identity">
+							<div
+								className="account-avatar account-avatar--large"
+								aria-hidden="true"
+							>
+								<AvatarContent
+									path={session.user.access?.avatar_path}
+									initials={identity.initials}
+								/>
+							</div>
+							<div className="min-w-0">
+								<h3>{identity.name}</h3>
+								<p>
+									{session.user.access?.roles
+										.map((role) => role.name)
+										.join(" · ") || t("Роли ещё не назначены")}
+								</p>
+							</div>
+							<span
+								className={`account-status ${active ? "account-status--success" : ""}`}
+							>
+								<span />
+								{active
+									? t("Аккаунт активен")
+									: session.user.access?.status === "disabled"
+										? t("Доступ отключён")
+										: t("Ожидает доступа")}
 							</span>
-						)}
-					</div>
-				</div>
-				<p className="account-card-note">
-					{t(
-						"Имя, рабочую почту и роли помогает изменить администратор команды.",
-					)}
-				</p>
-			</section>
+						</div>
+						<dl className="account-profile-fields">
+							<div>
+								<dt>{t("Имя в команде")}</dt>
+								<dd>{identity.name}</dd>
+							</div>
+							<div>
+								<dt>{identity.addressLabel}</dt>
+								<dd className="break-all">
+									{identity.address || t("Не указана")}
+								</dd>
+							</div>
+						</dl>
+						<div className="account-profile-roles">
+							<span>{t("Роли и доступ")}</span>
+							<div>
+								{session.user.access?.roles.length ? (
+									session.user.access.roles.map((role) => (
+										<span className="account-role" key={role.id}>
+											<Check size={12} aria-hidden="true" />
+											{role.name}
+										</span>
+									))
+								) : (
+									<span className="text-sm text-muted">
+										{t("Назначит администратор")}
+									</span>
+								)}
+							</div>
+						</div>
+						<p className="account-card-note">
+							{t("Рабочую почту и роли меняет администратор команды.")}
+						</p>
+					</section>
+				</>
+			)}
+			{active && <OwnProfileEditor initials={identity.initials} />}
+			{admin && (
+				<Suspense fallback={<LoadingState message={t("Загружаем профиль…")} />}>
+					<StaffProfilePage userId={session.user.id} embedded />
+				</Suspense>
+			)}
 			<div className="account-shortcuts">
 				<Link to="/settings" hash="security" className="account-shortcut">
 					<span

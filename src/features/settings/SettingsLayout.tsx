@@ -16,6 +16,7 @@ import {
 	getAppearanceSettings,
 } from "@/shared/lib/appearance";
 import { useAuthStore } from "@/store/auth.store";
+import { AvatarContent } from "@/components/ui";
 import { canAccessPage } from "../../../shared/access.js";
 import { AccountSignOutButton } from "./AccountSignOutButton";
 import {
@@ -109,7 +110,10 @@ export function SettingsLayout({
 						<div className="account-sidebar-heading">{t("Личный кабинет")}</div>
 						<div className="account-sidebar-identity">
 							<div className="account-avatar" aria-hidden="true">
-								{identity.initials}
+								<AvatarContent
+									path={authSession?.user.access?.avatar_path}
+									initials={identity.initials}
+								/>
 							</div>
 							<div className="min-w-0">
 								<strong title={identity.name}>{identity.name}</strong>

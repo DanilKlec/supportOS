@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	cleanup,
 	fireEvent,
@@ -17,6 +18,10 @@ import {
 	useWorkspaceStore,
 } from "@/store/workspace.store";
 
+const queries = new QueryClient();
+const wrapper = ({ children }: { children: ReactNode }) => (
+	<QueryClientProvider client={queries}>{children}</QueryClientProvider>
+);
 const mock = vi.hoisted(() => ({
 	hash: "",
 	showToast: vi.fn(),
@@ -132,7 +137,7 @@ it.each([
 	["sessions", "Устройства"],
 ])("selects the existing section for hash %s", (hash, title) => {
 	mock.hash = hash;
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(screen.getByRole("heading", { name: title })).toBeTruthy();
 	expect(screen.getAllByText("employee@example.com").length).toBeTruthy();
 	if (hash === "security") {
@@ -149,7 +154,7 @@ it.each([
 
 it("initializes appearance on any section and retains it while switching hashes", () => {
 	localStorage.setItem("supportos-theme-mode", "light");
-	const view = render(<SettingsPage />);
+	const view = render(<SettingsPage />, { wrapper });
 	expect(document.documentElement.dataset.themeMode).toBe("light");
 	expect(localStorage.getItem("supportos-theme")).toBe("light");
 	localStorage.setItem("supportos-theme-mode", "dark");
@@ -167,7 +172,7 @@ it("initializes appearance on any section and retains it while switching hashes"
 
 it("keeps appearance, language and workspace persistence keys and reset behavior", () => {
 	mock.hash = "appearance";
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	const defaultAppearance = {
 		themeMode: "dark",
 		accent: "#c4c4cb",
@@ -237,7 +242,7 @@ it("adopts the new defaults on upgrade and keeps choices made afterward", () => 
 	localStorage.setItem("supportos-theme-mode", "light");
 	localStorage.setItem("supportos-density", "comfortable");
 	mock.hash = "appearance";
-	const view = render(<SettingsPage />);
+	const view = render(<SettingsPage />, { wrapper });
 	expect(getAppearanceSettings()).toMatchObject({
 		accent: "#c4c4cb",
 		palette: "glass",
@@ -248,7 +253,7 @@ it("adopts the new defaults on upgrade and keeps choices made afterward", () => 
 	expect(localStorage.getItem("supportos-accent:v3")).toBe("#10b981");
 	fireEvent.click(screen.getByRole("button", { name: /^Графитовый/ }));
 	view.unmount();
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(getAppearanceSettings()).toMatchObject({
 		accent: "#10b981",
 		palette: "slate",
@@ -271,7 +276,7 @@ it("keeps import and export permission checks", () => {
 		},
 	}));
 	mock.hash = "data";
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(screen.queryByText("Импорт backup")).toBeNull();
 	expect(screen.queryByText("Импорт Sheets")).toBeNull();
 	expect(
@@ -295,7 +300,7 @@ it("exports the server snapshot and releases the temporary download URL", async 
 	const click = vi
 		.spyOn(HTMLAnchorElement.prototype, "click")
 		.mockImplementation(() => {});
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(screen.getByText("Импорт backup")).toBeTruthy();
 	expect(screen.getByText("Импорт Sheets")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: /Экспорт JSON/ }));
@@ -312,7 +317,7 @@ it("exports the server snapshot and releases the temporary download URL", async 
 });
 
 it("signs out without requesting protected knowledge afterward", async () => {
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(screen.queryByText("Форма пароля")).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
 	await waitFor(() =>
@@ -324,7 +329,7 @@ it("signs out without requesting protected knowledge afterward", async () => {
 
 it("does not reload knowledge after a failed sign-out", async () => {
 	mock.signOut.mockRejectedValue(new Error("offline"));
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
 	await waitFor(() =>
 		expect(mock.showToast).toHaveBeenCalledWith(
@@ -347,7 +352,7 @@ it("keeps integrations out of the personal account even for technical administra
 			},
 		},
 	}));
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(
 		screen.getByRole("navigation", { name: "Разделы личного кабинета" }),
 	).toBeTruthy();
@@ -357,7 +362,7 @@ it("keeps integrations out of the personal account even for technical administra
 
 it("opens the password editor on demand in security settings", () => {
 	mock.hash = "security";
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(screen.queryByText("Форма пароля")).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Изменить пароль" }));
 	expect(screen.getByText("Форма пароля")).toBeTruthy();
@@ -371,7 +376,7 @@ it.each([
 	[false, "Подключение к серверу не настроено. Рабочие данные недоступны."],
 ])("describes server data availability without promising local storage (%s)", (configured, message) => {
 	useAuthStore.setState({ configured, session: undefined });
-	render(<SettingsPage />);
+	render(<SettingsPage />, { wrapper });
 	expect(screen.getByText(message)).toBeTruthy();
 	expect(
 		screen.queryByText(

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AmbientMotionButton } from "@/components/brand/AmbientBackground";
+import { AvatarContent } from "@/components/ui";
 import { openNotificationCenterEvent } from "@/features/notifications/notification-feed";
 import {
 	accountIdentity,
@@ -78,7 +79,7 @@ export function AccountMenu({
 				onClick={() => setOpen((state) => !state)}
 			>
 				<span className="product-account-avatar" aria-hidden="true">
-					{initials}
+					<AvatarContent path={access?.avatar_path} initials={initials} />
 				</span>
 				<span className="product-account-name">{label}</span>
 				{/* The visible name starts the accessible name, so voice control
@@ -94,7 +95,7 @@ export function AccountMenu({
 				<div className="product-account-panel" id={panelId}>
 					<div className="product-account-identity">
 						<span className="product-account-avatar" aria-hidden="true">
-							{initials}
+							<AvatarContent path={access?.avatar_path} initials={initials} />
 						</span>
 						<div className="product-account-user">
 							<strong>{label}</strong>
