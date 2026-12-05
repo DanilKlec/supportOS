@@ -107,6 +107,9 @@ export const server: Record<string, string> = {
 	"Некорректный запрос": "Invalid request",
 	"Некорректные настройки": "Invalid settings",
 	"Некорректные настройки почты.": "Invalid mail settings.",
+	"Некорректный порядок папок.": "Invalid folder order.",
+	"Настройки почты ещё не готовы на сервере.":
+		"Mail settings aren't ready on the server yet.",
 	"Укажите до 20 навыков, по 32 символа на навык":
 		"Enter up to 20 skills, 32 characters each",
 	"Некорректный список агентов или проектов":

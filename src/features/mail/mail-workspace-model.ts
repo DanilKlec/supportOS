@@ -23,6 +23,33 @@ export const folders = [
 	{ id: "SPAM", title: t("Спам"), icon: ShieldAlert },
 	{ id: "TRASH", title: t("Корзина"), icon: Trash2 },
 ];
+/** How many folders stay visible before «Ещё папки Gmail». */
+export const visibleFolderCount = 5;
+
+/**
+ * Folders in the team's saved order. Unknown ids are skipped and folders the
+ * saved order does not mention keep their built-in place at the end.
+ */
+export function orderFolders<T extends { id: string }>(
+	list: readonly T[],
+	order: readonly string[] | undefined,
+): T[] {
+	if (!order?.length) return [...list];
+	const byId = new Map(list.map((item) => [item.id, item]));
+	const ordered = [...new Set(order)].flatMap((id) => byId.get(id) ?? []);
+	const placed = new Set(ordered.map(({ id }) => id));
+	return [...ordered, ...list.filter(({ id }) => !placed.has(id))];
+}
+
+/** Moves one item a step up (-1) or down (+1); the ends stay put. */
+export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1) {
+	const target = index + step;
+	if (index < 0 || target < 0 || target >= list.length) return [...list];
+	const next = [...list];
+	[next[index], next[target]] = [next[target], next[index]];
+	return next;
+}
+
 export const virtualCountIds = "ALL,SNOOZED";
 export const systemCountIds = folders
 	.map(({ id }) => id)

@@ -185,6 +185,8 @@ export const mailService = {
 			configured: boolean;
 			admin: boolean;
 			canManageFolders: boolean;
+			/** Team-wide order of Gmail folders; empty keeps the built-in one. */
+			folderOrder?: string[];
 			mailboxes: Mailbox[];
 			departments?: MailDepartment[];
 		}>("list", {}, undefined, signal),
@@ -192,6 +194,9 @@ export const mailService = {
 		request<{ id: string }>("department-save", {}, department),
 	deleteDepartment: (id: string) =>
 		request<{ ok: true }>("department-delete", {}, { id }),
+	/** Saves the team-wide order of Gmail folders (needs folder management). */
+	saveFolderOrder: (order: string[]) =>
+		request<{ folderOrder: string[] }>("save-folder-order", {}, { order }),
 	/** Personal reading settings: images in letters are shown by default. */
 	settings: (signal?: AbortSignal) =>
 		request<{ showImages: boolean }>("settings", {}, undefined, signal),

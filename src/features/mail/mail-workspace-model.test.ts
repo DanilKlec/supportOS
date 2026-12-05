@@ -4,6 +4,8 @@ import {
 	applyLabelChanges,
 	labelChangesFor,
 	labelCountGroups,
+	moveItem,
+	orderFolders,
 	systemCountIds,
 	threadClosingActions,
 	threadLeavesFolder,
@@ -134,5 +136,48 @@ describe("threadClosingActions", () => {
 		expect(threadClosingActions.has("move-label")).toBe(true);
 		expect(threadClosingActions.has("read")).toBe(false);
 		expect(threadClosingActions.has("add-label")).toBe(false);
+	});
+});
+
+describe("orderFolders", () => {
+	const list = [
+		{ id: "INBOX" },
+		{ id: "SENT" },
+		{ id: "SPAM" },
+		{ id: "TRASH" },
+	];
+	const ids = (items: { id: string }[]) => items.map(({ id }) => id);
+
+	it("keeps the built-in order when nothing is saved", () => {
+		expect(ids(orderFolders(list, []))).toEqual([
+			"INBOX",
+			"SENT",
+			"SPAM",
+			"TRASH",
+		]);
+		expect(ids(orderFolders(list, undefined))).toEqual([
+			"INBOX",
+			"SENT",
+			"SPAM",
+			"TRASH",
+		]);
+	});
+
+	it("follows the saved order, skips unknown ids and appends the rest", () => {
+		expect(ids(orderFolders(list, ["SPAM", "GONE", "INBOX", "SPAM"]))).toEqual([
+			"SPAM",
+			"INBOX",
+			"SENT",
+			"TRASH",
+		]);
+	});
+});
+
+describe("moveItem", () => {
+	it("swaps with the neighbour and leaves the ends in place", () => {
+		expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
+		expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
+		expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
+		expect(moveItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
 	});
 });

@@ -1294,3 +1294,62 @@ test("see who wrote the letter: chat profile, deposits and open tickets", async 
 	await card.getByRole("button", { name: "Письма игрока" }).click();
 	await expect.poll(() => searches.at(-1)).toBe("ALL|from:player@example.invalid OR to:player@example.invalid");
 });
+
+test("arrange the Gmail folder menu for the whole team", async ({ context, isMobile, page }, info) => {
+	test.skip(isMobile, "The order is arranged on a wide screen; phones show the saved order.");
+	const box = { id: "40000000-0000-4000-8000-0000000000c1", address: "help@example.invalid", provider: "gmail" };
+	let folderOrder: string[] = ["INBOX", "SENT", "STARRED"];
+	const saved: string[][] = [];
+	let canManageFolders = true;
+	await context.route("**/api/binds?action=workspace", (route) =>
+		route.fulfill({ json: { ...knowledge, branches: { choices: {}, incoming: [], outgoing: [] } } }),
+	);
+	await context.route("**/api/mail?**", async (route) => {
+		switch (new URL(route.request().url()).searchParams.get("action")) {
+			case "list": return route.fulfill({ json: { configured: true, admin: false, canManageFolders, folderOrder, mailboxes: [box] } });
+			case "save-folder-order": {
+				const { order } = route.request().postDataJSON() as { order: string[] };
+				saved.push(order);
+				folderOrder = order;
+				return route.fulfill({ json: { folderOrder: order } });
+			}
+			case "folder": return route.fulfill({ json: { rows: [], next: null } });
+			case "settings": return route.fulfill({ json: { showImages: true } });
+			case "labels": return route.fulfill({ json: { labels: [] } });
+			case "folder-counts": return route.fulfill({ json: { counts: {} } });
+			case "changes": return route.fulfill({ json: { push: false, at: null } });
+			case "stats": return route.fulfill({ json: { stats: [] } });
+			default: return route.fallback();
+		}
+	});
+	await page.goto("/mail");
+	const menu = page.getByRole("navigation", { name: "Папки Gmail" });
+	const names = () => menu.locator(".mail-nav:not(.mail-system-more) span").allInnerTexts();
+	// The saved team order comes first; folders it does not name keep their usual place.
+	await expect.poll(names).toEqual(["Входящие", "Отправленные", "Помеченные", "Черновики", "Вся почта", "Важные", "Отложенные", "Спам", "Корзина"]);
+	await expect(menu.getByRole("button", { name: "Спам" })).toBeHidden();
+
+	await menu.getByRole("button", { name: "Ещё папки Gmail" }).click();
+	await page.screenshot({ path: info.outputPath("mail-folder-menu.png") });
+	await menu.getByRole("button", { name: "Свернуть" }).click();
+	await menu.getByRole("button", { name: "Порядок папок" }).click();
+	const editor = page.getByRole("region", { name: "Порядок папок" });
+	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
+	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
+	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
+	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
+	await expect(editor.getByRole("button", { name: "Поднять «Входящие»" })).toBeDisabled();
+	await page.screenshot({ path: info.outputPath("mail-folder-order.png") });
+	await editor.getByRole("button", { name: "Сохранить" }).click();
+	await expect(editor).toBeHidden();
+	expect(saved).toEqual([["INBOX", "SENT", "STARRED", "SPAM", "DRAFT", "ALL", "IMPORTANT", "SNOOZED", "TRASH"]]);
+	// Spam is now in the first five, so it shows without «Ещё папки Gmail».
+	await expect(menu.getByRole("button", { name: "Спам" })).toBeVisible();
+	await expect(menu.getByRole("button", { name: "Вся почта" })).toBeHidden();
+
+	// Without the folder permission the order applies but cannot be changed.
+	canManageFolders = false;
+	await page.reload();
+	await expect(menu.getByRole("button", { name: "Спам" })).toBeVisible();
+	await expect(menu.getByRole("button", { name: "Порядок папок" })).toHaveCount(0);
+});
