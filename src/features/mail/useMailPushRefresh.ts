@@ -10,8 +10,8 @@ const refreshed = [
 ];
 
 /**
- * With Gmail push on the server, asks every few seconds when a mailbox last
- * changed and refreshes the mail screens right away, instead of waiting for
+ * Asks every few seconds when a mailbox last
+ * changed (Gmail push or the server probe) and refreshes the mail screens right away, instead of waiting for
  * their own slower polls.
  */
 export function useMailPushRefresh(userId: string | undefined, enabled = true) {
@@ -21,8 +21,8 @@ export function useMailPushRefresh(userId: string | undefined, enabled = true) {
 		queryKey: ["mail", "changes", userId],
 		queryFn: ({ signal }) => mailService.changes(signal),
 		enabled: Boolean(userId) && enabled,
-		refetchInterval: (query) => (query.state.data?.push ? 5_000 : false),
-		staleTime: 4_000,
+		refetchInterval: (query) => (query.state.data?.push ? 4_000 : false),
+		staleTime: 3_000,
 		retry: false,
 	});
 	const at = changes.data?.at;
