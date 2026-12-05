@@ -12,7 +12,6 @@
       if (node) node.textContent = value;
     };
     document.getElementById("startup-screen")?.setAttribute("aria-label", "Loading SupportOS");
-    text("#startup-screen h1", "Opening SupportOS");
     text("#startup-message", "Loading your workspace and checking access…");
     text("#startup-retry", "Reload");
   }
@@ -34,6 +33,7 @@
   const showFailure = () => {
     const message = document.getElementById("startup-message");
     const action = document.getElementById("startup-retry");
+    message?.classList.remove("startup-sr");
     if (message) message.textContent = english ? "Couldn't load the app. Check your connection and try again." : "Не удалось загрузить приложение. Проверьте соединение и повторите попытку.";
     if (action) action.hidden = false;
   };

@@ -38,6 +38,7 @@ import {
 	X,
 } from "lucide-react";
 import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { ScreenSpinner } from "@/components/ui/Spinner";
 import type { Bind } from "@/entities/bind";
 import { useBonusToolsData } from "@/features/bonuses/useBonusToolsData";
 import { AgentProfileDialog } from "@/features/chatwoot/AgentProfileDialog";
@@ -695,9 +696,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	};
 	if (connection.isLoading)
 		return (
-			<div className="flex h-full items-center justify-center text-muted">
-				<LoaderCircle className="mr-2 animate-spin" size={18} /> {t("Подключаемся к Chatwoot…")}
-			</div>
+			<ScreenSpinner label={t("Подключаемся к Chatwoot…")} cover={false} />
 		);
 	if (!connection.data?.configured || connection.isError)
 		return (

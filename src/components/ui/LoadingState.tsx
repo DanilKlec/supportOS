@@ -1,12 +1,14 @@
-import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
 import { t } from "@/shared/i18n";
 import { classNames } from "./classNames";
+import { ScreenSpinner, Spinner } from "./Spinner";
 
 export interface LoadingStateProps {
 	message?: string;
 	className?: string;
 }
 
+/** Section loading: the ring, centred; the message is for screen readers. */
 export function LoadingState({
 	message = t("Загружаем данные…"),
 	className,
@@ -16,25 +18,39 @@ export function LoadingState({
 			aria-live="polite"
 			aria-busy="true"
 			className={classNames(
-				"flex min-w-0 items-center gap-2 break-words p-4 text-sm text-muted",
+				"flex min-w-0 items-center justify-center p-6",
 				className,
 			)}
 		>
-			<Loader2
-				size={15}
-				aria-hidden="true"
-				className="shrink-0 animate-spin motion-reduce:animate-none"
-			/>
-			<span className="min-w-0">{message}</span>
+			<Spinner size={22} />
+			<span className="sr-only">{message}</span>
 		</output>
 	);
 }
 
-/** Pending state for a section that opens inside the workspace shell. */
+// Until the first section has shown, a pending route keeps the screen covered:
+// the start spinner simply continues instead of the shell flashing in with a
+// second loader. After that (or once the agent interacts) it is the same ring
+// in the middle of the screen over the open workspace.
+let workspaceShown = false;
+if (typeof window !== "undefined")
+	for (const type of ["pointerdown", "keydown"])
+		window.addEventListener(
+			type,
+			() => {
+				workspaceShown = true;
+			},
+			{ once: true, capture: true },
+		);
+
+/** Pending state of a route. */
 export function RoutePending() {
-	return (
-		<div className="flex min-h-[40vh] flex-1 items-center justify-center">
-			<LoadingState message={t("Загружаем раздел…")} />
-		</div>
+	const cover = !workspaceShown;
+	useEffect(
+		() => () => {
+			workspaceShown = true;
+		},
+		[],
 	);
+	return <ScreenSpinner label={t("Загружаем раздел…")} cover={cover} />;
 }
