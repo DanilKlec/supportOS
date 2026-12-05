@@ -1,0 +1,288 @@
+// @vitest-environment jsdom
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useAuthStore } from "@/store/auth.store";
+import type { StaffProfile } from "./account-types";
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+	useRouterState: () => "",
+}));
+vi.mock("@/features/auth/AuthenticatorForm", () => ({
+	AuthenticatorForm: () => null,
+}));
+const mock = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("@/services/authenticated-fetch", () => ({
+	authenticatedFetch: mock.fetch,
+}));
+
+import { StaffProfilePage } from "./StaffProfilePage";
+
+const catalog = {
+	roles: [
+		{
+			id: "support",
+			name: "Support",
+			description: "",
+			is_system: true,
+			version: 1,
+			permissions: ["work", "mail.use"],
+		},
+		{
+			id: "qc",
+			name: "QC",
+			description: "",
+			is_system: true,
+			version: 1,
+			permissions: ["work", "monitor.read"],
+		},
+	],
+	permissions: [
+		{ id: "work", name: "Вход", description: "", creator_only: false },
+		{
+			id: "mail.use",
+			name: "Рабочая почта",
+			description: "",
+			creator_only: false,
+		},
+		{
+			id: "monitor.read",
+			name: "Наблюдение за чатами",
+			description: "",
+			creator_only: false,
+		},
+		{
+			id: "technical",
+			name: "Технические",
+			description: "",
+			creator_only: true,
+		},
+	],
+};
+
+const base = (patch: Partial<StaffProfile> = {}): StaffProfile => ({
+	user: {
+		id: "user",
+		email: "user@example.com",
+		display_name: "Employee",
+		status: "active",
+		version: 4,
+		roles: ["support"],
+		created_at: "2026-11-01T10:00:00Z",
+	},
+	roles: [{ id: "support", name: "Support" }],
+	permissions: ["mail.use", "work"],
+	overrides: { grant: [], deny: [] },
+	viewer: {
+		self: false,
+		manage: true,
+		sections: ["overview", "mail", "tickets", "activity", "access", "security"],
+	},
+	mail: {
+		sent: 12,
+		sent30: 5,
+		open: 2,
+		pending: 1,
+		closed: 9,
+		mailboxes: [
+			{
+				id: "box",
+				address: "support@example.com",
+				department: "B2C",
+				access: true,
+				sent: 12,
+				assigned: 3,
+			},
+		],
+	},
+	tickets: {
+		created: 4,
+		created30: 2,
+		active: 1,
+		resolved: 3,
+		resolved30: 2,
+		recent: [],
+	},
+	binds: null,
+	chats: null,
+	activity: [
+		{
+			kind: "mail",
+			at: "2026-12-05T09:00:00Z",
+			action: "closed",
+			detail: { mailbox: "support@example.com" },
+		},
+	],
+	...patch,
+});
+
+let profile: StaffProfile;
+let client: QueryClient;
+beforeEach(() => {
+	profile = base();
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	useAuthStore.setState({
+		session: {
+			accessToken: "token",
+			user: {
+				id: "admin",
+				email: "admin@example.com",
+				role: "admin",
+				access: {
+					status: "active",
+					version: 1,
+					display_name: "",
+					roles: [{ id: "admin", name: "Admin" }],
+					permissions: [
+						"work",
+						"mail.use",
+						"monitor.read",
+						"users.manage",
+						"roles.manage",
+					],
+				},
+			},
+		},
+	});
+	mock.fetch.mockImplementation(async (url, init) => {
+		const action = new URL(url, "https://app.test").searchParams.get("action");
+		if (init?.method === "POST") return Response.json({ ok: true });
+		if (action === "catalog") return Response.json(catalog);
+		if (action === "profile") return Response.json(profile);
+		return Response.json({ pending: false, canResend: false, sentAt: null });
+	});
+});
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+	client.clear();
+	useAuthStore.setState({ session: undefined });
+});
+
+const view = () =>
+	render(
+		<QueryClientProvider client={client}>
+			<StaffProfilePage userId="user" />
+		</QueryClientProvider>,
+	);
+
+it("shows statistics and only the sections the server allows", async () => {
+	view();
+	await screen.findByRole("heading", { name: "Employee" });
+	expect(screen.getByText("Отправлено писем")).toBeTruthy();
+	expect(screen.queryByRole("tab", { name: /Чаты/ })).toBeNull();
+	expect(screen.queryByRole("tab", { name: /Личные бинды/ })).toBeNull();
+	fireEvent.click(screen.getByRole("tab", { name: /Почта/ }));
+	expect(
+		await screen.findByText("support@example.com", { selector: "span" }),
+	).toBeTruthy();
+	expect(
+		screen.getByText("Учитываются только ящики, к которым есть доступ у вас."),
+	).toBeTruthy();
+	expect(
+		mock.fetch.mock.calls.some(([url]) =>
+			String(url).includes("action=profile&target=user"),
+		),
+	).toBe(true);
+});
+
+it("grants and denies individual permissions on top of the roles in one confirmed update", async () => {
+	view();
+	await screen.findByRole("heading", { name: "Employee" });
+	fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
+	fireEvent.click(
+		await screen.findByRole("radio", { name: "Наблюдение за чатами: Выдать" }),
+	);
+	fireEvent.click(
+		screen.getByRole("radio", { name: "Рабочая почта: Запретить" }),
+	);
+	expect(screen.queryByRole("radio", { name: /Технические/ })).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Сохранить доступ" }));
+	expect(screen.getByText("+ Наблюдение за чатами")).toBeTruthy();
+	expect(screen.getByText("− Рабочая почта")).toBeTruthy();
+	fireEvent.click(
+		screen.getByRole("button", { name: "Подтвердить изменения" }),
+	);
+	await screen.findByText("Изменения сохранены");
+	const request = mock.fetch.mock.calls.find(
+		([, init]) => init?.method === "POST",
+	);
+	expect(JSON.parse(request![1].body)).toEqual({
+		action: "user.update",
+		confirmed: true,
+		payload: {
+			id: "user",
+			version: 4,
+			display_name: "Employee",
+			roles: ["support"],
+			status: "active",
+			overrides: { grant: ["monitor.read"], deny: ["mail.use"] },
+		},
+	});
+});
+
+it("approves a pending registration with roles only, without touching individual permissions", async () => {
+	profile = base({
+		user: { ...base().user, status: "pending", roles: [], version: 1 },
+		roles: [],
+		permissions: [],
+	});
+	view();
+	await screen.findByRole("heading", { name: "Employee" });
+	fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
+	const approve = await screen.findByRole("button", {
+		name: "Подтвердить и выдать роли",
+	});
+	expect((approve as HTMLButtonElement).disabled).toBe(true);
+	fireEvent.click(screen.getByRole("checkbox", { name: "Support" }));
+	fireEvent.click(screen.getByRole("checkbox", { name: "QC" }));
+	fireEvent.click(approve);
+	fireEvent.click(
+		screen.getByRole("button", { name: "Подтвердить изменения" }),
+	);
+	await screen.findByText("Изменения сохранены");
+	const requests = mock.fetch.mock.calls.filter(
+		([, init]) => init?.method === "POST",
+	);
+	expect(requests).toHaveLength(1);
+	expect(JSON.parse(requests[0][1].body)).toEqual({
+		action: "user.update",
+		confirmed: true,
+		payload: {
+			id: "user",
+			version: 1,
+			display_name: "Employee",
+			roles: ["support", "qc"],
+			status: "active",
+		},
+	});
+});
+
+it("keeps own and higher-privileged profiles read-only", async () => {
+	profile = base({
+		viewer: {
+			self: true,
+			manage: true,
+			sections: ["overview", "activity", "access"],
+		},
+		overrides: { grant: ["monitor.read"], deny: [] },
+		permissions: ["monitor.read", "work"],
+	});
+	view();
+	await screen.findByText("Это вы");
+	expect(screen.getByText("Личные права: 1")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
+	await screen.findByText(/Свои роли и права изменить нельзя/);
+	expect(screen.queryByRole("button", { name: "Сохранить доступ" })).toBeNull();
+	expect(screen.queryByRole("tab", { name: /Безопасность/ })).toBeNull();
+	cleanup();
+	profile = base({ permissions: ["technical", "work"] });
+	view();
+	await screen.findByRole("heading", { name: "Employee" });
+	fireEvent.click(screen.getByRole("tab", { name: /Роли и права/ }));
+	await screen.findByText(/нужны права не ниже прав сотрудника/);
+	expect(screen.queryByRole("button", { name: "Сохранить доступ" })).toBeNull();
+});

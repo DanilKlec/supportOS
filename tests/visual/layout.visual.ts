@@ -132,31 +132,38 @@ test("bottom menu opens workspace references and leaves the assistant action cli
 });
 
 for (const pending of [false, true]) {
-	test(`admin ${pending ? "pending" : "active"} user drawer and action footer`, async ({
+	test(`admin ${pending ? "pending" : "active"} employee profile and access form`, async ({
 		page,
 	}) => {
 		await page.goto("/admin#users");
 		const row = page
 			.getByRole("row")
 			.filter({ hasText: pending ? "Новый сотрудник" : "Тестовый сотрудник" });
-		await row.getByRole("button", { name: "Изменить", exact: true }).click();
-		const drawer = page.getByRole("dialog", {
-			name: "Профиль и доступы сотрудника",
-		});
+		await row.getByRole("button", { name: "Профиль", exact: true }).click();
+		await expect(page).toHaveURL(/\/people\/00000000-/);
 		await expect(
-			drawer.getByRole("textbox", { name: "Имя сотрудника" }),
+			page.getByRole("heading", {
+				name: pending ? "Новый сотрудник" : "Тестовый сотрудник",
+				level: 1,
+			}),
 		).toBeVisible();
-		await screenshot(page, `user-drawer-${pending ? "pending" : "active"}.png`);
-		const footer = drawer.locator(".employee-access-footer");
+		await expect(page.getByText("Отправлено писем").first()).toBeVisible();
+		await screenshot(page, `user-profile-${pending ? "pending" : "active"}.png`);
+		await page.getByRole("tab", { name: "Роли и права" }).click();
+		await expect(
+			page.getByRole("textbox", { name: "Имя сотрудника" }),
+		).toBeVisible();
+		await expect(page.getByText("Индивидуальные права")).toBeVisible();
+		const footer = page.locator(".employee-access-footer");
 		await footer.scrollIntoViewIfNeeded();
 		await expect(
 			footer.getByRole("button", {
 				name: pending ? "Подтвердить и выдать роли" : "Сохранить доступ",
 			}),
 		).toBeVisible();
-		await page.mouse.move(0, 0);
-		await expect(drawer).toHaveScreenshot(
-			`user-drawer-${pending ? "pending" : "active"}-footer.png`,
+		await screenshot(
+			page,
+			`user-profile-${pending ? "pending" : "active"}-access.png`,
 		);
 	});
 }

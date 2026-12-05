@@ -3,13 +3,14 @@ import {requireUser} from '../_auth.js';
 import {can} from '../../shared/access.js';
 import {changeAccess,loadAccess} from '../_rbac.js';
 import {chatCapabilities} from '../../shared/chatwoot-access.js';
-import {config as chatwootConfig,normalizeStaffChatwoot,provisionStaffChatwoot} from '../chatwoot/index.js';
+import {agentProfileStats,config as chatwootConfig,normalizeStaffChatwoot,provisionStaffChatwoot} from '../chatwoot/index.js';
 import {chatwootInstance,requireChatwootInstance} from '../chatwoot/instance.js';
 import {config,db,allRows} from '../supabase-rest.js';
 import {displayIdentity} from '../../shared/login-identity.js';
 import {criticalAction,criticalSpec,executeCritical} from '../critical-confirmation.js';
 import {randomUUID} from 'node:crypto';
 import {securityMetadata} from '../security-metadata.js';
+import {profileScope} from './profile-scope.js';
 import {getInvitationSettings,lastCustomInvitation,loadInvitationSettings,saveInvitationSettings,sendCustomInvitation} from './invitation.js';
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 export function adminClient(env=process.env) {
@@ -130,6 +131,28 @@ export default async function handler(req,res) {
     created_at:optionalText(event.created_at),ip_hash:typeof event.ip_hash==='string'&&/^[a-f0-9]{64}$/.test(event.ip_hash)?event.ip_hash:null,
     browser:optionalText(event.browser),os:optionalText(event.os),telegram_result:optionalText(event.telegram_result),
    })),nextCursor:optionalText(result.nextCursor)});
+  }
+  if(req.method==='GET'&&action==='profile') {
+   const target=url.searchParams.get('target')||actor.id;
+   if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(target))throw fail('Некорректный сотрудник');
+   const scope=profileScope(actor.access,target===actor.id);
+   if(!scope)throw fail('Нет доступа к профилю сотрудника',403);
+   const [user]=await db(env,`supportos_users?select=id,email,display_name,status,version,created_at&id=eq.${target}&limit=1`);
+   if(!user)throw fail('Сотрудник не найден',404);
+   const [access,stats,chats]=await Promise.all([
+    loadAccess(target,env),
+    db(env,'rpc/supportos_staff_profile',{subject:target,viewer:actor.id,scope:scope.data}),
+    scope.chats?agentProfileStats(env,target,user.email).catch(()=>({connected:true,error:true})):null,
+   ]);
+   const hidden=id=>id!=='monitor.write';
+   return send(200,{
+    user:{...user,email:displayIdentity(user.email),roles:access.roles.map(role=>role.id)},
+    roles:access.roles,
+    ...(scope.access?{permissions:access.permissions.filter(hidden),overrides:{grant:access.overrides?.grant??[],deny:access.overrides?.deny??[]}}:{}),
+    viewer:{self:target===actor.id,manage:scope.manage,sections:scope.sections},
+    mail:stats?.mail??null,tickets:stats?.tickets??null,binds:stats?.binds??null,chats,
+    activity:Array.isArray(stats?.activity)?stats.activity:[],
+   });
   }
   if(req.method==='GET'&&action==='sessions') {
    if(!can(actor.access,'work'))throw fail('Недостаточно прав',403);

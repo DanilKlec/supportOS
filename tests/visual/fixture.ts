@@ -12,6 +12,7 @@ import {
 	supportPermissions,
 	userId,
 	users,
+	visualProfile,
 } from "./data";
 
 // Every CSP the deployment sends, so a violation of it fails the test.
@@ -149,6 +150,8 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 						return json({ pending: false, canResend: false, sentAt: null });
 					case "users":
 						return json({ users, total: users.length, hasMore: false });
+					case "profile":
+						return json(visualProfile(url.searchParams.get("target") ?? ""));
 					case "telegram-links":
 						return json({ requests: [] });
 				}

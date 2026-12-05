@@ -21,6 +21,82 @@ export type User = {
 	status: string;
 	version: number;
 	roles: string[];
+	/** Number of individual permissions, in the users list. */
+	overrides?: number;
+	created_at?: string;
+};
+export type Overrides = { grant: string[]; deny: string[] };
+export type ProfileSection =
+	| "overview"
+	| "chats"
+	| "mail"
+	| "tickets"
+	| "activity"
+	| "access"
+	| "security"
+	| "binds";
+export type ProfileActivity = {
+	kind: "ticket" | "mail" | "access" | "login";
+	at: string;
+	action: string;
+	detail: Record<string, unknown>;
+};
+export type StaffProfile = {
+	user: User & { created_at: string };
+	roles: { id: string; name: string }[];
+	permissions?: string[];
+	overrides?: Overrides;
+	viewer: { self: boolean; manage: boolean; sections: ProfileSection[] };
+	mail: {
+		sent: number;
+		sent30: number;
+		open: number;
+		pending: number;
+		closed: number;
+		mailboxes: {
+			id: string;
+			address: string;
+			department: string | null;
+			access: boolean;
+			sent: number;
+			assigned: number;
+		}[];
+	} | null;
+	tickets: {
+		created: number;
+		created30: number;
+		active: number;
+		resolved: number;
+		resolved30: number;
+		recent: {
+			id: string;
+			number: number;
+			title: string;
+			status: string;
+			priority: string;
+			team: string;
+			updated_at: string;
+			relation: "author" | "assignee";
+		}[];
+	} | null;
+	binds: { personal: number; proposals: number; shared: number } | null;
+	chats: {
+		connected: boolean;
+		error?: boolean;
+		availability?: string | null;
+		online?: boolean;
+		accepting?: boolean;
+		lastSeen?: string | null;
+		report?: {
+			conversations: number | null;
+			resolved: number | null;
+			firstResponse: number | null;
+			resolution: number | null;
+			reply: number | null;
+		} | null;
+		notes?: number | null;
+	} | null;
+	activity: ProfileActivity[];
 };
 export type Audit = {
 	id: number;
@@ -52,6 +128,7 @@ export type AccessResponses = {
 	users: { users: User[]; total: number; hasMore?: boolean };
 	audit: { rows: Audit[]; hasMore: boolean };
 	invitation: { pending: boolean; canResend: boolean; sentAt: string | null };
+	profile: StaffProfile;
 	"invitation-template": InvitationSettings;
 };
 export type InvitationDraft = {

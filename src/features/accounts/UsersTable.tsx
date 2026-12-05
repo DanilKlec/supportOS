@@ -15,7 +15,6 @@ export function UsersTable({
 	statusFilter,
 	roleFilter,
 	roleName,
-	isEditDisabled,
 	onSearchChange,
 	onSearch,
 	onStatusFilterChange,
@@ -41,7 +40,6 @@ export function UsersTable({
 	statusFilter: string;
 	roleFilter: string;
 	roleName: (id: string) => string;
-	isEditDisabled: (user: User) => boolean;
 	onSearchChange: (value: string) => void;
 	onSearch: () => void;
 	onStatusFilterChange: (value: string) => void;
@@ -175,6 +173,11 @@ export function UsersTable({
 												{t("Без роли")}
 											</span>
 										)}
+										{Boolean(u.overrides) && (
+											<span className="registry-role registry-role-override">
+												{t("Личные права: {count}", { count: u.overrides })}
+											</span>
+										)}
 									</div>
 								</td>
 								<td data-label="Статус">
@@ -199,11 +202,8 @@ export function UsersTable({
 										>
 											{t("История входов")}
 										</Button>
-										<Button
-											disabled={isEditDisabled(u)}
-											onClick={() => onEdit(u)}
-										>
-											{t("Изменить")}
+										<Button disabled={busy} onClick={() => onEdit(u)}>
+											{t("Профиль")}
 										</Button>
 									</div>
 								</td>
