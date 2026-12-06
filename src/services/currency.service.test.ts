@@ -2,6 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { currencyService } from "./currency.service";
 
+vi.mock("./authenticated-fetch", () => ({
+	authenticatedFetch: (input: string, init?: RequestInit) => fetch(input, init),
+}));
+
 const CACHE_KEY = "supportos:currency-rates:v1";
 const stale = {
 	base: "USD",
@@ -32,6 +36,24 @@ describe("currencyService.getRates", () => {
 		const rates = await currencyService.getRates({ force: true });
 		expect(rates.rates.EUR).toBe(0.8);
 		expect(fetch).toHaveBeenCalledTimes(2);
+	});
+
+	it("asks SupportOS for rates when the browser cannot reach either source", async () => {
+		const fetch = vi.fn(async (input: RequestInfo | URL) =>
+			String(input).startsWith("/api/content")
+				? Response.json({
+						base: "USD",
+						rates: { EUR: 0.7 },
+						source: "Frankfurter",
+					})
+				: Promise.reject(new TypeError("Failed to fetch")),
+		);
+		vi.stubGlobal("fetch", fetch);
+		const rates = await currencyService.getRates({ force: true });
+		expect(rates.rates.EUR).toBe(0.7);
+		expect(String(fetch.mock.calls.at(-1)?.[0])).toBe(
+			"/api/content?dataset=currency-rates",
+		);
 	});
 
 	it("keeps stale cached rates when both sources are down", async () => {

@@ -889,4 +889,25 @@ export const common: Record<string, string> = {
 		"The server didn't respond in time. Try again.",
 	"Нет соединения с сервером. Проверьте интернет.":
 		"No connection to the server. Check your internet.",
+	"Отменить локальные изменения?": "Discard local changes?",
+	"Загрузится опубликованная версия справочника.":
+		"The published version of the directory will load.",
+	"Сбросить мои изменения?": "Reset my changes?",
+	"Личные изменения этого справочника удалятся, вернутся данные команды.":
+		"Your personal changes to this directory will be deleted and the team data will return.",
+	"Опубликовать сохранённый черновик для саппорта?":
+		"Publish the saved draft for support?",
+	"Несохранённые изменения не публикуются.":
+		"Unsaved changes are not published.",
+	"Закрыть редактор?": "Close the editor?",
+	"Локальный черновик можно восстановить при следующем открытии.":
+		"The local draft can be restored next time you open it.",
+	"Удалить свою ветку этого бинда?": "Delete your branch of this bind?",
+	"Доступ коллег к ней тоже будет отозван.":
+		"Colleagues will also lose access to it.",
+	"Убрать {name} из команды?": "Remove {name} from the team?",
+	"Сотрудник перестанет видеть очередь этой команды.":
+		"They will no longer see this team's queue.",
+	"Не удалось проверить ящики. Повторите попытку.":
+		"Could not check the mailboxes. Try again.",
 };

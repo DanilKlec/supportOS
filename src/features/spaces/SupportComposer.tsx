@@ -13,6 +13,7 @@ import { Button, Input, Select, Textarea } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { AIFeedback } from "@/features/admin/AIFeedback";
+import { useChatPopover } from "@/features/chatwoot/useChatPopover";
 import { usePreference } from "@/features/productivity/preferences";
 import {
 	AssistantSettingsPanel,
@@ -153,6 +154,9 @@ export function SupportComposer() {
 	const [answerSources, setAnswerSources] = useState<AnswerSource[]>([]);
 	const [checked, setChecked] = useState(false);
 	const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+	const howItWorksRef = useChatPopover<HTMLDivElement>(howItWorksOpen, () =>
+		setHowItWorksOpen(false),
+	);
 	const [aiEnabled, setAIEnabled] = useState(
 		() => answerAssistantService.load().settings.aiEnabled,
 	);
@@ -439,7 +443,7 @@ export function SupportComposer() {
 					)}
 				</div>
 				<div className="ui-actions">
-					<div className="relative mr-auto shrink-0">
+					<div ref={howItWorksRef} className="relative mr-auto shrink-0">
 						<Button
 							type="button"
 							size="small"

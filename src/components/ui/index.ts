@@ -2,6 +2,8 @@ export { AvatarContent } from "./Avatar";
 export { Badge } from "./Badge";
 export type { ButtonProps } from "./Button";
 export { Button } from "./Button";
+export type { ConfirmOptions } from "./ConfirmDialog";
+export { ConfirmHost, confirmAction } from "./ConfirmDialog";
 export type { EmptyStateProps } from "./EmptyState";
 export { EmptyState } from "./EmptyState";
 export type { ErrorStateProps } from "./ErrorState";

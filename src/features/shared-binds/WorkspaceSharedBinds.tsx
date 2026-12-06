@@ -1,4 +1,3 @@
-import { LoadingState } from "@/components/ui/LoadingState";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Pencil, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -6,6 +5,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { LocalBindActions } from "@/components/binds/LocalBindActions";
 import { MoreActions } from "@/components/MoreActions";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
+import { LoadingState } from "@/components/ui/LoadingState";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeTreeNode } from "@/entities/knowledge";
 import { knowledgeService } from "@/services/knowledge.service";
@@ -94,9 +95,7 @@ export function WorkspaceTree({
 					{(common.error ?? personal.error)?.message}
 				</p>
 			)}
-			{common.isPending && (
-				<LoadingState message={tr("Загружаем бинды…")} />
-			)}
+			{common.isPending && <LoadingState message={tr("Загружаем бинды…")} />}
 			<Tree
 				nodes={nodes}
 				label={tr("Дерево материалов")}
@@ -376,13 +375,16 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 									<button
 										type="button"
 										disabled={busy}
-										onClick={() => {
+										onClick={async () => {
 											if (
-												window.confirm(
-													tr(
-														"Удалить свою ветку этого бинда? Доступ коллег к ней тоже будет отозван.",
+												await confirmAction({
+													title: tr("Удалить свою ветку этого бинда?"),
+													description: tr(
+														"Доступ коллег к ней тоже будет отозван.",
 													),
-												)
+													confirmLabel: tr("Удалить"),
+													danger: true,
+												})
 											)
 												void action(async () => {
 													if (savedOwn)
@@ -550,9 +552,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 						<h2 className="mb-3 text-sm font-semibold">
 							{tr("История основной и моей веток · последние 50 версий")}
 						</h2>
-						{history.isPending && (
-							<LoadingState message={tr("Загрузка…")} />
-						)}
+						{history.isPending && <LoadingState message={tr("Загрузка…")} />}
 						{history.error && (
 							<p role="alert" className="text-red-400">
 								{history.error.message}

@@ -8,7 +8,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -273,4 +273,45 @@ it("lets Support save only personal bonus data without publishing controls", asy
 			"personal",
 		),
 	);
+});
+function PersonalCatalog() {
+	const [data, setData] = useState<any[]>([]);
+	// The page shows loaded rows together with a catalog row that has no data yet.
+	const normalize = useCallback(
+		(rows: any[]) =>
+			rows.some((row) => row.id === "catalog")
+				? rows
+				: [...rows, { id: "catalog" }],
+		[],
+	);
+	const shown = normalize(data);
+	const p = useSharedPublication("bonuses", shown, setData, false, normalize);
+	return (
+		<>
+			{p.banner}
+			<output>{JSON.stringify(shown)}</output>
+			<button type="button" onClick={() => setData([...shown, { id: "edit" }])}>
+				Edit
+			</button>
+		</>
+	);
+}
+it("does not count rows the page only shows as unsaved personal changes", async () => {
+	auth(["bonuses.read"]);
+	mock.api.mockResolvedValue(null);
+	mock.api.mockResolvedValueOnce({
+		data: [{ id: "shared" }],
+		version: 2,
+		updated_at: "2026-12-06",
+	});
+	const leave = new Event("beforeunload", { cancelable: true });
+	renderPublication(<PersonalCatalog />);
+	await waitFor(() =>
+		expect(screen.getByRole("status").textContent).toContain("catalog"),
+	);
+	expect(screen.queryByText("Личные изменения не сохранены")).toBeNull();
+	window.dispatchEvent(leave);
+	expect(leave.defaultPrevented).toBe(false);
+	fireEvent.click(screen.getByText("Edit"));
+	expect(screen.getByText("Личные изменения не сохранены")).toBeTruthy();
 });

@@ -18,6 +18,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import {
 	type Mailbox,
 	type MailDraft,
@@ -234,7 +235,9 @@ export function MailComposer({
 	return (
 		<div className="mail-overlay">
 			<section
-				aria-label={draft.threadId ? t("Ответ на письмо") : t("Редактор письма")}
+				aria-label={
+					draft.threadId ? t("Ответ на письмо") : t("Редактор письма")
+				}
 				className="mail-modal mail-composer"
 				data-templates={showTemplates}
 			>
@@ -362,13 +365,21 @@ export function MailComposer({
 									messageInput.current?.focus({ preventScroll: true });
 								}}
 								onInsert={(content) => {
-									const error = insertTemplate({ subject: "", body: content, html: null });
+									const error = insertTemplate({
+										subject: "",
+										body: content,
+										html: null,
+									});
 									setBindError(error);
 									if (!error) setShowBinds(false);
 								}}
 							/>
 						)}
-						{bindError && <p className="mail-error" role="alert">{bindError}</p>}
+						{bindError && (
+							<p className="mail-error" role="alert">
+								{bindError}
+							</p>
+						)}
 						<fieldset className="contents" disabled={mutation.isPending}>
 							<legend className="sr-only">{t("Письмо")}</legend>
 							<div className="mail-recipient-line">
@@ -401,7 +412,8 @@ export function MailComposer({
 										aria-controls={recentId}
 										onClick={() => setShowRecent(!showRecent)}
 									>
-										<Clock3 size={14} aria-hidden="true" /> {t("Недавние адресаты")}
+										<Clock3 size={14} aria-hidden="true" />{" "}
+										{t("Недавние адресаты")}
 										<ChevronDown size={13} aria-hidden="true" />
 									</button>
 									{showRecent && (
@@ -605,7 +617,9 @@ export function MailComposer({
 									aria-label={t("Сохранить черновик")}
 									onClick={() => mutation.mutate("save")}
 								>
-									<span className="mail-draft-label">{t("Сохранить черновик")}</span>
+									<span className="mail-draft-label">
+										{t("Сохранить черновик")}
+									</span>
 									<span className="mail-draft-short" aria-hidden="true">
 										{t("В черновик")}
 									</span>
@@ -623,8 +637,14 @@ export function MailComposer({
 									<button
 										type="button"
 										className="mail-button mail-delete"
-										onClick={() => {
-											if (window.confirm(t("Удалить этот черновик из Gmail?")))
+										onClick={async () => {
+											if (
+												await confirmAction({
+													title: t("Удалить этот черновик из Gmail?"),
+													confirmLabel: t("Удалить черновик"),
+													danger: true,
+												})
+											)
 												mutation.mutate("delete");
 										}}
 									>
@@ -653,7 +673,9 @@ export function MailComposer({
 											2_500_000
 									) {
 										setError(
-											t("Можно прикрепить до 8 непустых файлов общим размером до 2,5 МБ."),
+											t(
+												"Можно прикрепить до 8 непустых файлов общим размером до 2,5 МБ.",
+											),
 										);
 										return;
 									}
