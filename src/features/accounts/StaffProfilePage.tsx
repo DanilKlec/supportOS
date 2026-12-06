@@ -285,24 +285,6 @@ function ProfileHeader({ profile }: { profile: StaffProfile }) {
 	);
 }
 
-function Stat({
-	label,
-	value,
-	hint,
-}: {
-	label: string;
-	value: ReactNode;
-	hint?: string;
-}) {
-	return (
-		<div className="staff-profile-stat">
-			<span>{label}</span>
-			<strong>{value ?? "—"}</strong>
-			{hint && <small>{hint}</small>}
-		</div>
-	);
-}
-
 function duration(seconds: number | null | undefined) {
 	if (seconds == null) return "—";
 	if (seconds < 60) return t("{count} с", { count: Math.round(seconds) });
@@ -335,17 +317,17 @@ function SectionCard({
 	);
 }
 
-type KpiItem = { label: string; value: ReactNode; hint?: string };
+type KpiItem = { label: string; value: ReactNode };
 
-/** One area of work: a lead figure, its supporting figures and, where the
- * figures make a whole, the share done as a meter. */
+/** One area of work, laid out the same way on every card: the lead figure
+ * with its period, the share done as a meter and three supporting figures. */
 function KpiCard({
 	icon,
 	title,
 	action,
 	value,
 	label,
-	hint,
+	period,
 	items,
 	meter,
 }: {
@@ -354,14 +336,12 @@ function KpiCard({
 	action?: ReactNode;
 	value: ReactNode;
 	label: string;
-	hint?: string;
-	items: KpiItem[];
-	meter?: { label: string; done: number; total: number };
+	period: string;
+	items: [KpiItem, KpiItem, KpiItem];
+	meter: { label: string; done: number; total: number };
 }) {
 	const share =
-		meter && meter.total > 0
-			? Math.round((meter.done / meter.total) * 100)
-			: null;
+		meter.total > 0 ? Math.round((meter.done / meter.total) * 100) : 0;
 	return (
 		<section className="staff-kpi">
 			<header className="staff-kpi-head">
@@ -374,38 +354,157 @@ function KpiCard({
 			<div className="staff-kpi-lead">
 				<strong>{value ?? "—"}</strong>
 				<span>{label}</span>
-				{hint && <small>{hint}</small>}
+				<small>{period}</small>
 			</div>
-			{meter && share !== null && (
-				<div className="staff-kpi-meter">
-					<div className="staff-kpi-meter-label">
-						<span>{meter.label}</span>
-						<span>{share}%</span>
-					</div>
-					<div
-						className="staff-kpi-meter-track"
-						role="meter"
-						aria-label={meter.label}
-						aria-valuemin={0}
-						aria-valuemax={100}
-						aria-valuenow={share}
-					>
-						<span style={{ width: `${share}%` }} />
-					</div>
+			<div className="staff-kpi-meter">
+				<div className="staff-kpi-meter-label">
+					<span>{meter.label}</span>
+					<span>{meter.total > 0 ? `${share}%` : "—"}</span>
 				</div>
-			)}
+				<div
+					className="staff-kpi-meter-track"
+					role="meter"
+					aria-label={meter.label}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={share}
+				>
+					<span style={{ width: `${share}%` }} />
+				</div>
+			</div>
 			<dl className="staff-kpi-items">
 				{items.map((item) => (
 					<div key={item.label}>
 						<dt>{item.label}</dt>
-						<dd>
-							{item.value ?? "—"}
-							{item.hint && <small>{item.hint}</small>}
-						</dd>
+						<dd>{item.value ?? "—"}</dd>
 					</div>
 				))}
 			</dl>
 		</section>
+	);
+}
+
+/** A card for an area without figures yet, the same size as the others. */
+function KpiEmpty({
+	icon,
+	title,
+	text,
+}: {
+	icon: ReactNode;
+	title: string;
+	text: string;
+}) {
+	return (
+		<section className="staff-kpi">
+			<header className="staff-kpi-head">
+				<span className="staff-kpi-icon" aria-hidden="true">
+					{icon}
+				</span>
+				<h2>{title}</h2>
+			</header>
+			<p className="staff-kpi-empty">{text}</p>
+		</section>
+	);
+}
+
+type KpiProps = Omit<Parameters<typeof KpiCard>[0], "action">;
+
+const month = () => t("за 30 дней");
+
+/** The same figures for an area, wherever the profile shows them. */
+function chatsKpi(
+	report: NonNullable<NonNullable<StaffProfile["chats"]>["report"]>,
+): KpiProps {
+	return {
+		icon: sectionIcons.chats,
+		title: t("Чаты"),
+		value: report.conversations,
+		label: t("диалогов"),
+		period: month(),
+		meter: {
+			label: t("Решено из диалогов"),
+			done: report.resolved ?? 0,
+			total: report.conversations ?? 0,
+		},
+		items: [
+			{ label: t("Решено"), value: report.resolved },
+			{ label: t("Первый ответ"), value: duration(report.firstResponse) },
+			{ label: t("Время решения"), value: duration(report.resolution) },
+		],
+	};
+}
+
+function mailKpi(mail: NonNullable<StaffProfile["mail"]>): KpiProps {
+	return {
+		icon: sectionIcons.mail,
+		title: t("Почта"),
+		value: mail.sent30,
+		label: t("отправлено писем"),
+		period: t("за 30 дней · всего {count}", { count: mail.sent }),
+		meter: {
+			label: t("Закрыто из назначенных"),
+			done: mail.closed,
+			total: mail.open + mail.pending + mail.closed,
+		},
+		items: [
+			{ label: t("Открытые"), value: mail.open },
+			{ label: t("Ждут ответа"), value: mail.pending },
+			{ label: t("Закрыто"), value: mail.closed },
+		],
+	};
+}
+
+function ticketsKpi(tickets: NonNullable<StaffProfile["tickets"]>): KpiProps {
+	return {
+		icon: sectionIcons.tickets,
+		title: t("Тикеты"),
+		value: tickets.resolved30,
+		label: t("решено тикетов"),
+		period: t("за 30 дней · всего {count}", { count: tickets.resolved }),
+		meter: {
+			label: t("Решено из назначенных"),
+			done: tickets.resolved,
+			total: tickets.active + tickets.resolved,
+		},
+		items: [
+			{ label: t("В работе"), value: tickets.active },
+			{ label: t("Решено"), value: tickets.resolved },
+			{ label: t("Создано"), value: tickets.created },
+		],
+	};
+}
+
+function bindsKpi(binds: NonNullable<StaffProfile["binds"]>): KpiProps {
+	return {
+		icon: sectionIcons.binds,
+		title: t("Бинды и материалы"),
+		value: binds.personal,
+		label: t("личных биндов"),
+		period: t("за всё время"),
+		meter: {
+			label: t("Поделился из личных"),
+			done: Math.min(binds.shared, binds.personal),
+			total: binds.personal,
+		},
+		items: [
+			{ label: t("Личные"), value: binds.personal },
+			{ label: t("Предложения"), value: binds.proposals },
+			{ label: t("Поделился"), value: binds.shared },
+		],
+	};
+}
+
+function chatsEmpty(chats: NonNullable<StaffProfile["chats"]>) {
+	return (
+		<KpiEmpty
+			icon={sectionIcons.chats}
+			title={t("Чаты")}
+			text={
+				chats.connected
+					? t("Отчёт Chatwoot сейчас недоступен.")
+					: t("Сотрудник не подключён к чатам.")
+			}
+		/>
 	);
 }
 
@@ -426,144 +525,48 @@ function Overview({
 				{t("Подробнее")}
 			</button>
 		) : null;
-	const report = profile.chats?.report;
-	const { mail, tickets, binds } = profile;
+	const { chats, mail, tickets, binds } = profile;
 	return (
 		<div className="staff-kpis">
-			{profile.chats &&
-				(profile.chats.connected && report ? (
-					<KpiCard
-						icon={sectionIcons.chats}
-						title={t("Чаты за 30 дней")}
-						action={more("chats")}
-						value={report.conversations}
-						label={t("диалогов")}
-						items={[
-							{ label: t("Решено"), value: report.resolved },
-							{
-								label: t("Первый ответ"),
-								value: duration(report.firstResponse),
-							},
-						]}
-					/>
+			{chats &&
+				(chats.connected && chats.report ? (
+					<KpiCard {...chatsKpi(chats.report)} action={more("chats")} />
 				) : (
-					<section className="staff-kpi">
-						<header className="staff-kpi-head">
-							<span className="staff-kpi-icon" aria-hidden="true">
-								{sectionIcons.chats}
-							</span>
-							<h2>{t("Чаты за 30 дней")}</h2>
-						</header>
-						<p className="staff-profile-empty">
-							{profile.chats.connected
-								? t("Отчёт Chatwoot сейчас недоступен.")
-								: t("Сотрудник не подключён к чатам.")}
-						</p>
-					</section>
+					chatsEmpty(chats)
 				))}
-			{mail && (
-				<KpiCard
-					icon={sectionIcons.mail}
-					title={t("Почта")}
-					action={more("mail")}
-					value={mail.sent}
-					label={t("отправлено писем")}
-					hint={t("за 30 дней: {count}", { count: mail.sent30 })}
-					meter={{
-						label: t("Закрыто из назначенных"),
-						done: mail.closed,
-						total: mail.open + mail.pending + mail.closed,
-					}}
-					items={[
-						{ label: t("Открытые"), value: mail.open },
-						{ label: t("Ждут ответа"), value: mail.pending },
-						{ label: t("Закрыто"), value: mail.closed },
-					]}
-				/>
-			)}
-			{tickets && (
-				<KpiCard
-					icon={sectionIcons.tickets}
-					title={t("Тикеты")}
-					action={more("tickets")}
-					value={tickets.active}
-					label={t("в работе")}
-					meter={{
-						label: t("Решено из назначенных"),
-						done: tickets.resolved,
-						total: tickets.active + tickets.resolved,
-					}}
-					items={[
-						{
-							label: t("Решено"),
-							value: tickets.resolved,
-							hint: t("за 30 дней: {count}", { count: tickets.resolved30 }),
-						},
-						{
-							label: t("Создано"),
-							value: tickets.created,
-							hint: t("за 30 дней: {count}", { count: tickets.created30 }),
-						},
-					]}
-				/>
-			)}
-			{binds && (
-				<KpiCard
-					icon={sectionIcons.binds}
-					title={t("Бинды и материалы")}
-					value={binds.personal}
-					label={t("личных биндов")}
-					items={[
-						{ label: t("Предложения"), value: binds.proposals },
-						{ label: t("Поделился"), value: binds.shared },
-					]}
-				/>
-			)}
+			{mail && <KpiCard {...mailKpi(mail)} action={more("mail")} />}
+			{tickets && <KpiCard {...ticketsKpi(tickets)} action={more("tickets")} />}
+			{binds && <KpiCard {...bindsKpi(binds)} />}
 		</div>
 	);
 }
 
 function ChatsSection({ profile }: { profile: StaffProfile }) {
 	const chats = profile.chats;
-	if (!chats?.connected)
-		return (
-			<SectionCard title={t("Чаты")}>
-				<p className="staff-profile-empty">
-					{t("Сотрудник не подключён к чатам.")}
-				</p>
-			</SectionCard>
-		);
-	const report = chats.report;
+	if (!chats) return null;
+	const report = chats.connected ? chats.report : null;
 	return (
-		<div className="staff-profile-grid">
-			<SectionCard title={t("Чаты за 30 дней")}>
-				{report ? (
-					<div className="staff-profile-stats staff-profile-stats--wide">
-						<Stat label={t("Диалогов")} value={report.conversations} />
-						<Stat label={t("Решено")} value={report.resolved} />
-						<Stat
-							label={t("Первый ответ")}
-							value={duration(report.firstResponse)}
-							hint={t("в среднем")}
-						/>
-						<Stat
-							label={t("Время ответа")}
-							value={duration(report.reply)}
-							hint={t("в среднем")}
-						/>
-						<Stat
-							label={t("Время решения")}
-							value={duration(report.resolution)}
-							hint={t("в среднем")}
-						/>
-						<Stat label={t("Заметки наставника")} value={chats.notes ?? "—"} />
-					</div>
-				) : (
-					<p className="staff-profile-empty">
-						{t("Отчёт Chatwoot сейчас недоступен.")}
-					</p>
-				)}
-			</SectionCard>
+		<div className="staff-kpis">
+			{report ? <KpiCard {...chatsKpi(report)} /> : chatsEmpty(chats)}
+			{report && (
+				<KpiCard
+					icon={sectionIcons.chats}
+					title={t("Скорость ответа")}
+					value={duration(report.reply)}
+					label={t("в среднем на ответ")}
+					period={month()}
+					meter={{
+						label: t("Решено из диалогов"),
+						done: report.resolved ?? 0,
+						total: report.conversations ?? 0,
+					}}
+					items={[
+						{ label: t("Первый ответ"), value: duration(report.firstResponse) },
+						{ label: t("Время решения"), value: duration(report.resolution) },
+						{ label: t("Заметки наставника"), value: chats.notes ?? "—" },
+					]}
+				/>
+			)}
 		</div>
 	);
 }
@@ -577,23 +580,14 @@ function MailSection({ profile }: { profile: StaffProfile }) {
 	if (!mail) return null;
 	return (
 		<div className="staff-profile-grid">
-			<SectionCard title={t("Почта")}>
-				<div className="staff-profile-stats staff-profile-stats--wide">
-					<Stat
-						label={t("Отправлено писем")}
-						value={mail.sent}
-						hint={t("за 30 дней: {count}", { count: mail.sent30 })}
-					/>
-					<Stat label={t("Открытые письма")} value={mail.open} />
-					<Stat label={t("Ожидают ответа")} value={mail.pending} />
-					<Stat label={t("Закрыто")} value={mail.closed} />
-				</div>
+			<div className="staff-kpi-stack">
+				<KpiCard {...mailKpi(mail)} />
 				{!all && (
 					<p className="staff-profile-note">
 						{t("Учитываются только ящики, к которым есть доступ у вас.")}
 					</p>
 				)}
-			</SectionCard>
+			</div>
 			<SectionCard title={t("Почтовые ящики")}>
 				{mail.mailboxes.length ? (
 					<table className="staff-profile-table">
@@ -636,21 +630,7 @@ function TicketsSection({ profile }: { profile: StaffProfile }) {
 	if (!tickets) return null;
 	return (
 		<div className="staff-profile-grid">
-			<SectionCard title={t("Тикеты")}>
-				<div className="staff-profile-stats staff-profile-stats--wide">
-					<Stat label={t("В работе")} value={tickets.active} />
-					<Stat
-						label={t("Решено")}
-						value={tickets.resolved}
-						hint={t("за 30 дней: {count}", { count: tickets.resolved30 })}
-					/>
-					<Stat
-						label={t("Создано")}
-						value={tickets.created}
-						hint={t("за 30 дней: {count}", { count: tickets.created30 })}
-					/>
-				</div>
-			</SectionCard>
+			<KpiCard {...ticketsKpi(tickets)} />
 			<SectionCard
 				title={t("Последние тикеты")}
 				action={

@@ -559,7 +559,7 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 }
 .staff-kpi-items {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 8px;
 	margin-top: auto;
 	border-top: 1px solid var(--color-border);
@@ -576,8 +576,25 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 	font-size: 16px;
 	font-weight: 600;
 }
-.staff-kpi-items dd small {
-	font-size: 10.5px;
-	font-weight: 400;
+.staff-kpi-items dt {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.staff-kpi-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.staff-kpi-empty {
+	display: grid;
+	flex: 1;
+	place-items: center;
+	border: 1px dashed var(--color-border);
+	border-radius: 12px;
+	padding: 16px;
+	text-align: center;
+	font-size: 12px;
 	color: var(--color-muted);
 }
