@@ -39,7 +39,7 @@
 	flex: 1;
 	background: transparent;
 	color: var(--color-foreground);
-	font-size: 0.76rem;
+	font-size: max(11px, 0.76rem);
 	outline: none;
 }
 
@@ -106,7 +106,7 @@
 	gap: 0.5rem;
 	padding-inline: 0.2rem;
 	color: var(--color-foreground);
-	font-size: 0.725rem;
+	font-size: max(11px, 0.725rem);
 	font-weight: 600;
 }
 
@@ -125,7 +125,7 @@
 	align-content: start;
 	gap: 0.25rem;
 	color: var(--color-muted);
-	font-size: 0.69rem;
+	font-size: max(11px, 0.69rem);
 }
 
 .chat-filter-field > span:first-child {
@@ -181,7 +181,7 @@
 	border-radius: 0.5rem;
 	background: var(--chat-control);
 	color: var(--color-foreground);
-	font-size: 0.72rem;
+	font-size: max(11px, 0.72rem);
 }
 
 .chat-filter-field select {
@@ -221,7 +221,7 @@
 .chat-archive-dates > legend {
 	padding: 0.25rem 0.14rem 0.35rem;
 	color: var(--color-foreground);
-	font-size: 0.72rem;
+	font-size: max(11px, 0.72rem);
 }
 
 .chat-filter-summary {
@@ -244,7 +244,7 @@
 	border-radius: 0.45rem;
 	background: var(--chat-selected);
 	color: var(--color-foreground);
-	font-size: 0.68rem;
+	font-size: max(11px, 0.68rem);
 }
 
 .chat-filter-chip > svg,
@@ -276,7 +276,7 @@
 	gap: 0.35rem;
 	padding-inline: 0.25rem;
 	color: var(--color-muted);
-	font-size: 0.7rem;
+	font-size: max(11px, 0.7rem);
 }
 
 .chat-filter-source > svg {
@@ -304,7 +304,7 @@
 	padding: 0.25rem 0.45rem;
 	border-radius: 0.5rem;
 	color: var(--color-muted);
-	font-size: 0.72rem;
+	font-size: max(11px, 0.72rem);
 }
 
 .chat-saved-trigger:hover,
@@ -346,7 +346,7 @@
 	overflow: hidden;
 	padding: 0.4rem;
 	border-radius: 0.4rem;
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	text-align: start;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -363,7 +363,7 @@
 	border: 1px solid var(--chat-line);
 	border-radius: 0.4rem;
 	background: var(--chat-control);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 }
 
 .chat-saved-create:disabled {

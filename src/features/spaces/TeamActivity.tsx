@@ -1,3 +1,5 @@
+import { Activity } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { accessApi } from "@/features/accounts/access-api";
@@ -103,6 +105,9 @@ function ActivityRows({ kind, data }: { kind: string; data: any }) {
 			))}
 		</ul>
 	) : (
-		<p className="py-4 text-sm text-muted">{t("В доступном журнале нет событий.")}</p>
+		<EmptyState
+			icon={<Activity size={20} />}
+			title={t("В доступном журнале нет событий.")}
+		/>
 	);
 }

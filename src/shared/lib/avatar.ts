@@ -40,3 +40,15 @@ export async function prepareAvatar(file: File, size = 256): Promise<string> {
 		? webp
 		: canvas.toDataURL("image/png");
 }
+
+/**
+ * Letters for an avatar without a picture: first letters of the first two
+ * words that start with a letter ("Тестовый сотрудник" → "ТС"), or the first
+ * letter of a single word ("visual" → "V", "Игрок 21" → "И"). Words made of
+ * digits or symbols are skipped so a player number never becomes a letter.
+ */
+export function initials(name?: string | null, fallback = "?") {
+	const words = (name ?? "").match(/[\p{L}][\p{L}\p{N}'’-]*/gu) ?? [];
+	const letters = words.slice(0, 2).map((word) => [...word][0]);
+	return (letters.join("") || fallback).toUpperCase();
+}

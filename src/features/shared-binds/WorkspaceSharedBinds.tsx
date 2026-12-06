@@ -276,7 +276,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 			<div className="mx-auto min-w-0 max-w-5xl space-y-5 [overflow-wrap:anywhere]">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="min-w-0 basis-full sm:flex-1">
-						<div className="mb-2 flex items-center gap-2 text-[10px] uppercase tracking-widest text-muted">
+						<div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted">
 							<span>{tr("Версия ответа")}</span>
 							<output className="normal-case tracking-normal">
 								{busy ? tr("· Сохраняем…") : ""}
@@ -309,7 +309,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 									className="bind-version-option"
 								>
 									<span className="block text-sm font-medium">{v.label}</span>
-									<span className="block text-[10px] text-muted">{v.hint}</span>
+									<span className="block text-[11px] text-muted">{v.hint}</span>
 								</button>
 							))}
 						</fieldset>
@@ -441,7 +441,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								? tr(" · доступ только для чтения")
 								: ""}
 						</p>
-						<h1 className="text-2xl font-semibold">{translation?.title}</h1>
+						<h1 className="page-title">{translation?.title}</h1>
 					</div>
 					<div className="ui-actions items-center flex flex-wrap gap-2">
 						<button

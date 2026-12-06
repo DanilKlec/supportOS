@@ -114,11 +114,8 @@ export function canonicalPage(path: string, hash = "") {
 export function spaceFor(path: string) {
 	if (path === "/inbox") return spaces[0];
 	if (path === "/bonus-tools") return spaces[1];
-	if (
-		["/settings/ai", "/settings/translator", "/import/google-sheets"].includes(
-			path,
-		)
-	)
+	// The Google Sheets import is a tool page, not part of the personal account.
+	if (["/settings/ai", "/settings/translator"].includes(path))
 		return spaces[3];
 	return spaces.find((s) => s.items.some((i) => i.to === path));
 }

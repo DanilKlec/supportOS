@@ -95,15 +95,14 @@ export function HealthPage() {
 
 	return (
 		<div className="h-full overflow-auto bg-background">
-			<div className="mx-auto w-full max-w-6xl p-6">
-				<QualitySignals />
+			<div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
 				<header className="mb-6 flex flex-wrap items-start justify-between gap-4">
 					<div>
 						<div className="mb-2 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted">
 							<HeartPulse size={14} />
 							{t("Состояние базы знаний")}
 						</div>
-						<h1 className="text-3xl font-bold">{t("Проверка базы знаний")}</h1>
+						<h1 className="page-title">{t("Проверка базы знаний")}</h1>
 						<p className="mt-2 max-w-2xl text-sm text-muted">
 							{t(
 								"Найдите дубли, пустые бинды, отсутствующие переводы и неиспользуемые папки.",
@@ -119,6 +118,8 @@ export function HealthPage() {
 						{t("Открыть архив")}
 					</Link>
 				</header>
+
+				<QualitySignals />
 
 				<section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
 					<HealthStat

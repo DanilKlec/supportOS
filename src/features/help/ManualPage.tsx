@@ -89,9 +89,7 @@ export function ManualPage() {
 		<div className="supportos-scroll min-h-0 flex-1 overflow-auto px-4 py-6 sm:px-8 sm:py-9">
 			<div className="mx-auto max-w-5xl space-y-6">
 				<header className="space-y-2">
-					<h1 className="text-3xl font-semibold tracking-tight">
-						{t("Мануал SupportOS")}
-					</h1>
+					<h1 className="page-title">{t("Мануал SupportOS")}</h1>
 					<p className="text-sm text-muted">
 						{t(
 							"Основные сценарии работы. Логотип SupportOS в левом верхнем углу возвращает на главную.",

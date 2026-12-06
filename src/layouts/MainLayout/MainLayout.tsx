@@ -118,7 +118,9 @@ export function MainLayout({ children }: { children: ReactNode }) {
 						title={t("Развернуть дерево биндов")}
 						className="workspace-tree-handle"
 						data-desktop-hidden={layout.showSidebar || undefined}
-						data-mobile-hidden={mobileSidebarOpen || undefined}
+						data-mobile-hidden={
+							mobileSidebarOpen || pathname !== "/binds" || undefined
+						}
 						onClick={() => {
 							if (window.matchMedia("(max-width: 767px)").matches)
 								setMobileSidebarOpen(true);

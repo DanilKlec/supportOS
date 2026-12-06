@@ -1137,4 +1137,9 @@ export const admin: Record<string, string> = {
 		"Shared teams for tickets, chats and email: members and a linked role.",
 	"Не удалось загрузить команды.": "Couldn't load teams.",
 	"Справочник команд": "Team directory",
+	"Ответ появится здесь": "The answer appears here",
+	"Введите сообщение слева и нажмите «Подготовить ответ». Ниже будут видны использованные источники.":
+		"Enter a message on the left and press “Prepare answer”. The sources used appear below.",
+	"Например: ru, en, de · пусто — любой":
+		"For example: ru, en, de · empty means any",
 };

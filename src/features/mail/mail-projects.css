@@ -130,7 +130,7 @@
 .mail-project-picker-title > span,
 .mail-project-empty {
 	color: var(--color-muted);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 }
 .mail-project-options {
 	min-height: 0;
@@ -171,7 +171,7 @@
 }
 .mail-project-colors legend {
 	margin-bottom: 0.38rem;
-	font-size: 0.76rem;
+	font-size: max(11px, 0.76rem);
 	font-weight: 600;
 }
 .mail-project-color {
@@ -276,5 +276,11 @@
 		margin: 0;
 		border-inline-start: 1px solid var(--mail-line);
 		border-inline-end: 0;
+	}
+}
+/* On a phone a rail holding only "Все" is a stray button above the list. */
+@media (max-width: 780px) {
+	.mail-project-rail[data-only-all] {
+		display: none;
 	}
 }

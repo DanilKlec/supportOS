@@ -701,7 +701,7 @@ export function ActiveChatsTable({
 													>
 														{player}
 													</span>
-													<span className="text-[10px] text-muted">
+													<span className="text-[11px] text-muted">
 														#{row.id}
 													</span>
 												</span>
@@ -767,7 +767,7 @@ export function ActiveChatsTable({
 												{state.label}
 											</span>
 											{row.priority && (
-												<div className="pl-3 text-[10px] text-muted">
+												<div className="pl-3 text-[11px] text-muted">
 													{priorities[row.priority]}
 												</div>
 											)}
@@ -779,7 +779,7 @@ export function ActiveChatsTable({
 										>
 											{row.agent ?? "—"}
 											{row.team && (
-												<div className="truncate text-[10px] text-muted">
+												<div className="truncate text-[11px] text-muted">
 													{row.team}
 												</div>
 											)}
@@ -797,7 +797,7 @@ export function ActiveChatsTable({
 										>
 											{row.activityAt ? dateFormat.format(row.activityAt) : "—"}
 											{row.waitingSince && row.status !== "resolved" && (
-												<WaitingTime timestamp={row.waitingSince} className="block text-[10px] chat-text-warning" />
+												<WaitingTime timestamp={row.waitingSince} className="block text-[11px] chat-text-warning" />
 											)}
 										</td>
 										{visibleExtras.map(({ key }) => {

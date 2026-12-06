@@ -66,7 +66,7 @@ export function TranslatorSettingsPage({
 		>
 			<div className={embedded ? "max-w-3xl" : "mx-auto max-w-3xl p-6"}>
 				<div className="mb-6">
-					<h1 className="text-2xl font-bold">{t("Настройки переводчика")}</h1>
+					<h1 className="page-title">{t("Настройки переводчика")}</h1>
 					<p className="mt-1 text-sm text-muted">
 						{t("Выберите провайдера перевода для SupportOS.")}
 					</p>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2, UsersRound, X } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { Panel } from "@/features/operations/OperationsWorkspace";
 import { type MailGroup, mailService } from "@/services/mail.service";
@@ -24,7 +25,6 @@ export function MailAccessGroups() {
 		queryFn: ({ signal }) => mailService.groups(signal),
 		staleTime: 30_000,
 	});
-	const [name, setName] = useState("");
 	const change = useMutation({
 		mutationFn: (operation: GroupChange) => {
 			if (operation.kind === "save")
@@ -41,19 +41,13 @@ export function MailAccessGroups() {
 				true,
 			);
 		},
-		onSuccess: (data, operation) => {
+		onSuccess: (data) => {
 			client.setQueryData(key, data);
 			// Group changes move access of every mailbox the group has.
 			void client.invalidateQueries({ queryKey: ["mail", "members"] });
 			void client.invalidateQueries({ queryKey: ["mail", "list"] });
-			if (operation.kind === "save" && !operation.id) setName("");
 		},
 	});
-	const create = (event: FormEvent) => {
-		event.preventDefault();
-		if (name.trim() && !change.isPending)
-			change.mutate({ kind: "save", name: name.trim() });
-	};
 	return (
 		<Panel title={t("Команды и почта")}>
 			<div className="grid gap-3 p-4">
@@ -62,26 +56,14 @@ export function MailAccessGroups() {
 						"Это те же команды, что в тикетах и чатах, полностью они настраиваются в админке, в разделе «Команды». Выдайте ящик команде в окне «Доступ» у ящика: новый сотрудник команды сразу получает все её ящики, а отдельного человека можно исключить из одного ящика.",
 					)}
 				</p>
-				<form className="flex flex-wrap gap-2" onSubmit={create}>
-					<label className="min-w-0 flex-1 basis-56">
-						<span className="sr-only">{t("Название новой команды")}</span>
-						<input
-							className="ui-input w-full"
-							value={name}
-							maxLength={80}
-							placeholder={t("Например, VIP-команда")}
-							onChange={(event) => setName(event.target.value)}
-						/>
-					</label>
-					<Button
-						type="submit"
-						variant="primary"
-						disabled={!name.trim()}
-						loading={change.isPending && change.variables?.kind === "save"}
-					>
-						<Plus size={16} aria-hidden="true" /> {t("Создать команду")}
-					</Button>
-				</form>
+				<Link
+					to="/admin"
+					hash="teams"
+					className="ui-button ui-button--secondary ui-button--small w-fit"
+				>
+					<UsersRound size={15} aria-hidden="true" />{" "}
+					{t("Создать или изменить команду")}
+				</Link>
 				{change.error && (
 					<p role="alert" className="text-sm text-danger">
 						{change.error.message}
@@ -100,7 +82,7 @@ export function MailAccessGroups() {
 					<EmptyState
 						title={t("Команд пока нет")}
 						description={t(
-							"Создайте команду, например «VIP-команда», и добавьте в неё сотрудников.",
+							"Создайте команду в разделе «Команды» и выдайте ей ящик в окне «Доступ».",
 						)}
 					/>
 				) : (

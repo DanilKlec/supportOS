@@ -17,7 +17,7 @@ function TextChange({
 			<h4 className="mb-2 text-xs font-medium">{label}</h4>
 			<div className="grid gap-2 sm:grid-cols-2">
 				<div className="min-w-0 rounded-lg bg-background p-3">
-					<span className="text-[10px] text-muted">
+					<span className="text-[11px] text-muted">
 						{tr("Было · − удалено")}
 					</span>
 					<p className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-sm">
@@ -30,7 +30,7 @@ function TextChange({
 					</p>
 				</div>
 				<div className="min-w-0 rounded-lg bg-background p-3">
-					<span className="text-[10px] text-muted">
+					<span className="text-[11px] text-muted">
 						{tr("Будет · + добавлено")}
 					</span>
 					<p className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-sm">

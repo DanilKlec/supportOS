@@ -224,7 +224,7 @@ export function TeamWorkspace({
 											>
 												{agent.name}
 												{agent.id === currentAgentId && (
-													<span className="ml-2 text-[10px] text-accent">
+													<span className="ml-2 text-[11px] text-accent">
 														{t("Вы")}
 													</span>
 												)}

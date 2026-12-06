@@ -18,6 +18,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import type { Bind } from "@/entities/bind";
 import { sharedBindsService } from "@/services/shared-binds.service";
 import { formatDate, formatDateTime, t, tv } from "@/shared/i18n";
+import { initials } from "@/shared/lib/avatar";
 import { useAuthStore } from "@/store/auth.store";
 import {
 	aiInterfaceEnabled,
@@ -200,10 +201,7 @@ function ProfileHeader({ profile }: { profile: StaffProfile }) {
 		<>
 			<header className="staff-profile-card staff-profile-header">
 				<div className="staff-profile-avatar" aria-hidden="true">
-					<AvatarContent
-						path={user.avatar_path}
-						initials={name.slice(0, 2).toUpperCase()}
-					/>
+					<AvatarContent path={user.avatar_path} initials={initials(name)} />
 					{online !== undefined && <span data-online={online || undefined} />}
 				</div>
 				<div className="min-w-0 flex-1">
@@ -277,7 +275,7 @@ function ProfileHeader({ profile }: { profile: StaffProfile }) {
 			</header>
 			{editing && (
 				<OwnProfileEditor
-					initials={name.slice(0, 2).toUpperCase()}
+					initials={initials(name)}
 					onClose={() => setEditing(false)}
 				/>
 			)}
@@ -590,7 +588,7 @@ function MailSection({ profile }: { profile: StaffProfile }) {
 			</div>
 			<SectionCard title={t("Почтовые ящики")}>
 				{mail.mailboxes.length ? (
-					<table className="staff-profile-table">
+					<table className="staff-profile-table staff-profile-table--cards">
 						<thead>
 							<tr>
 								<th scope="col">{t("Ящик")}</th>
@@ -605,12 +603,16 @@ function MailSection({ profile }: { profile: StaffProfile }) {
 									<td>
 										<span className="block break-all">{box.address}</span>
 										{box.department && (
-											<small className="text-muted">{box.department}</small>
+											<small className="text-xs text-muted">
+												{box.department}
+											</small>
 										)}
 									</td>
-									<td>{box.access ? t("Есть") : t("Нет")}</td>
-									<td>{box.sent}</td>
-									<td>{box.assigned}</td>
+									<td data-label={t("Доступ")}>
+										{box.access ? t("Есть") : t("Нет")}
+									</td>
+									<td data-label={t("Отправлено")}>{box.sent}</td>
+									<td data-label={t("Взято в работу")}>{box.assigned}</td>
 								</tr>
 							))}
 						</tbody>

@@ -83,7 +83,7 @@
 }
 .account-nav-group {
 	margin: 24px 10px 9px;
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 500;
 	letter-spacing: 0.08em;
 	color: var(--color-muted);
@@ -156,7 +156,7 @@
 .account-page-header .account-eyebrow {
 	margin-bottom: 9px;
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 500;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
@@ -236,7 +236,7 @@
 	border-radius: 99px;
 	background: var(--color-surface-elevated);
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 	white-space: nowrap;
 }
 .account-status > span {
@@ -287,7 +287,7 @@
 	padding-top: 13px;
 	margin-top: 9px;
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.7;
 }
 .account-profile-card > .account-card-note {
@@ -345,7 +345,7 @@
 	display: block;
 	margin-top: 5px;
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.6;
 }
 .account-shortcut > svg {
@@ -469,11 +469,11 @@
 }
 .account-session-copy p {
 	margin-top: 5px;
-	font-size: 10px;
+	font-size: 11px;
 	color: var(--color-muted);
 }
 .account-current-badge {
-	font-size: 9px;
+	font-size: 11px;
 	border-color: transparent;
 	color: color-mix(in srgb, #10b981 75%, var(--color-foreground));
 	background: color-mix(in srgb, #10b981 9%, var(--color-surface));
@@ -487,7 +487,7 @@
 .account-row-details > summary {
 	cursor: pointer;
 	width: fit-content;
-	font-size: 10px;
+	font-size: 11px;
 }
 .account-session-row > .account-row-details > summary {
 	position: absolute;
@@ -502,7 +502,7 @@
 	padding: 15px;
 	border-radius: 10px;
 	background: var(--color-background);
-	font-size: 10px;
+	font-size: 11px;
 }
 .account-technical-grid dt {
 	margin-bottom: 4px;
@@ -527,7 +527,7 @@
 }
 .account-card-footer > p {
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 }
 .account-event-row {
 	display: flex;
@@ -562,7 +562,7 @@
 	font-weight: 550;
 }
 .account-event-title > span:last-child:not(:first-child) {
-	font-size: 9px;
+	font-size: 11px;
 }
 .account-event-meta {
 	display: flex;
@@ -571,7 +571,7 @@
 	gap: 6px 13px;
 	margin-top: 5px;
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 }
 .account-event-meta > span + span:before {
 	content: "·";
@@ -620,10 +620,10 @@
 	}
 	.account-nav-link {
 		flex: none;
-		min-height: 39px;
+		min-height: 44px;
 		gap: 7px;
 		padding: 9px 11px;
-		font-size: 11px;
+		font-size: 12px;
 	}
 	.account-nav-link svg {
 		width: 15px;
@@ -679,7 +679,7 @@
 		margin-left: 48px;
 	}
 	.account-status {
-		font-size: 9px;
+		font-size: 11px;
 	}
 	.account-technical-grid {
 		grid-template-columns: 1fr;
@@ -704,7 +704,7 @@
 		border-radius: 10px;
 	}
 	.account-session-row > .account-row-details > summary {
-		font-size: 9px;
+		font-size: 11px;
 	}
 }
 

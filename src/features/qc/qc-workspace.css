@@ -36,7 +36,7 @@
 	color: var(--color-foreground);
 }
 .ops-workspace--qc .ops-workspace-title p {
-	font-size: 9px;
+	font-size: 11px;
 	letter-spacing: 0.13em;
 }
 .ops-workspace--qc .ops-workspace-title h1 {
@@ -100,7 +100,7 @@
 	font-weight: 500;
 }
 .ops-workspace--qc .ops-sidebar-footer p {
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.7;
 }
 .ops-workspace--qc .qc-tabs .space-tab {
@@ -191,10 +191,10 @@
 	.ops-workspace--qc .ops-nav {
 		flex: none;
 		width: auto;
-		min-height: 38px;
+		min-height: 44px;
 		margin: 0;
-		padding: 8px 10px;
-		font-size: 11px;
+		padding: 8px 12px;
+		font-size: 12px;
 		white-space: nowrap;
 	}
 	.ops-workspace--qc .ops-nav .qc-nav-arrow {

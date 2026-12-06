@@ -185,7 +185,7 @@ export function LoginPage() {
 					<span className="mb-7 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-zinc-300">
 						<ShieldCheck size={23} />
 					</span>
-					<p className="mb-3 text-[10px] font-medium uppercase tracking-[.22em] text-zinc-400">
+					<p className="mb-3 text-[11px] font-medium uppercase tracking-[.22em] text-zinc-400">
 						{t("Ваше рабочее пространство")}
 					</p>
 					<h2 className="text-3xl font-semibold tracking-tight">
@@ -200,9 +200,14 @@ export function LoginPage() {
 							? t("Роли и доступ назначит администратор после проверки.")
 							: t("чтобы продолжить работу.")}
 					</p>
-					<div className="mt-5 flex gap-3">
+					<div
+						className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1"
+						role="group"
+						aria-label={t("Вход или регистрация")}
+					>
 						<button
 							type="button"
+							className="login-mode-button"
 							disabled={busy}
 							aria-pressed={!register}
 							onClick={() => {
@@ -217,6 +222,7 @@ export function LoginPage() {
 						</button>
 						<button
 							type="button"
+							className="login-mode-button"
 							disabled={busy}
 							aria-pressed={register}
 							onClick={() => {

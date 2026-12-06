@@ -1,13 +1,61 @@
 import {
+	Activity,
 	BookOpen,
+	Bot,
+	BookText,
+	ClipboardCheck,
+	FileClock,
+	FlaskConical,
+	FolderKanban,
 	History,
 	Inbox,
+	KeyRound,
+	Languages,
 	LayoutDashboard,
+	LogIn,
 	type LucideIcon,
+	Mail,
+	MailPlus,
+	MessageSquareText,
+	Plug,
 	ScanSearch,
+	ScrollText,
+	ShieldCheck,
+	SlidersHorizontal,
+	ThumbsUp,
+	Users,
+	UsersRound,
 } from "lucide-react";
 import type { WorkspaceSection } from "@/features/operations/OperationsWorkspace";
 import { t } from "@/shared/i18n";
+const adminIcons: Record<string, LucideIcon> = {
+	overview: LayoutDashboard,
+	users: Users,
+	"invitation-template": MailPlus,
+	roles: KeyRound,
+	teams: UsersRound,
+	logins: LogIn,
+	access: ShieldCheck,
+	mailboxes: Mail,
+	"platform-projects": FolderKanban,
+	integrations: Plug,
+	jobs: FileClock,
+	"system-health": Activity,
+	ai: Bot,
+	knowledge: BookOpen,
+	rules: ScrollText,
+	projects: BookText,
+	glossary: Languages,
+	playground: MessageSquareText,
+	tests: FlaskConical,
+	feedback: ThumbsUp,
+	models: SlidersHorizontal,
+	learning: ShieldCheck,
+	usage: Activity,
+	logs: FileClock,
+	audit: ClipboardCheck,
+	flags: SlidersHorizontal,
+};
 export const adminSections: WorkspaceSection[] = [
 	[
 		"overview",
@@ -165,7 +213,13 @@ export const adminSections: WorkspaceSection[] = [
 		t("Система"),
 		t("Управляемые сервером функции платформы."),
 	],
-].map(([id, label, group, description]) => ({ id, label, group, description }));
+].map(([id, label, group, description]) => ({
+	id,
+	label,
+	group,
+	description,
+	icon: adminIcons[id],
+}));
 
 const hiddenAdminNavigationSections = new Set([
 	"access",

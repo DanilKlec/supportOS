@@ -202,7 +202,7 @@
 	min-height: 106px;
 	flex-direction: column;
 	align-items: flex-start;
-	justify-content: center;
+	justify-content: flex-start;
 	padding: 13px 14px;
 	border: 1px solid var(--color-border);
 	border-radius: 14px;
@@ -305,9 +305,16 @@
 	outline-offset: 2px;
 }
 
+/* A lone card fills its row instead of leaving half of it empty. */
+.dashboard-cards > .dashboard-card:only-child {
+	grid-column: 1 / -1;
+}
 @media (max-width: 850px) {
 	.dashboard-cards {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.dashboard-cards > .dashboard-card:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
 	}
 }
 @media (max-width: 690px) {

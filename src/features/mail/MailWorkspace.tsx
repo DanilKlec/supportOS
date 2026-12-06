@@ -770,7 +770,7 @@ export function MailWorkspace() {
 									<Search size={15} />
 									<input
 										aria-label={t("Поиск в выбранной папке")}
-										placeholder={t("Поиск по письмам")}
+										placeholder={t("Поиск")}
 										maxLength={300}
 										value={search}
 										onChange={(event) => {

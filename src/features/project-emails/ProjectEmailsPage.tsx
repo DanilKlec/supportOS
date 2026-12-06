@@ -522,9 +522,7 @@ export function ProjectEmailsPage({
 							<Mail size={14} />
 							{t("Справочник")}
 						</div>
-						<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-							{t("Почты проектов")}
-						</h1>
+						<h1 className="page-title mt-1">{t("Почты проектов")}</h1>
 					</div>
 
 					<div className="ui-actions items-center flex flex-wrap  gap-2">

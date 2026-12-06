@@ -340,10 +340,10 @@ export function AIControlCenter({
 								className={`ui-input ${`${control} block min-h-36 w-full`}`}
 							/>
 						</label>
-						<div className="flex flex-wrap gap-2">
+						<div className="grid gap-2 sm:grid-cols-2">
 							<select
 								aria-label={tr("Проект проверки")}
-								className={`ui-input ${control}`}
+								className={`ui-input ${control} w-full min-w-0`}
 								value={project}
 								onChange={(e) => setProject(e.target.value)}
 							>
@@ -356,7 +356,7 @@ export function AIControlCenter({
 							</select>
 							<input
 								aria-label={tr("Язык проверки")}
-								className={`ui-input ${control}`}
+								className={`ui-input ${control} w-full min-w-0`}
 								value={language === "auto" ? tr("Автоматически") : language}
 								onChange={(e) =>
 									setLanguage(
@@ -368,7 +368,7 @@ export function AIControlCenter({
 							/>
 							<input
 								aria-label={tr("Тема проверки")}
-								className={`ui-input ${control}`}
+								className={`ui-input ${control} w-full min-w-0`}
 								value={intent === "general" ? tr("Общая тема") : intent}
 								onChange={(e) =>
 									setIntent(
@@ -380,7 +380,7 @@ export function AIControlCenter({
 							/>
 							<select
 								aria-label={tr("Тон")}
-								className={`ui-input ${control}`}
+								className={`ui-input ${control} w-full min-w-0`}
 								value={tone}
 								onChange={(e) => setTone(e.target.value)}
 							>
@@ -399,7 +399,7 @@ export function AIControlCenter({
 							</select>
 							<select
 								aria-label={tr("Режим проверки")}
-								className={`ui-input ${control}`}
+								className={`ui-input ${control} w-full min-w-0`}
 								value={preview ? "draft" : "production"}
 								onChange={(e) => setPreview(e.target.value === "draft")}
 							>
@@ -415,7 +415,10 @@ export function AIControlCenter({
 								{entries
 									.filter((e) => e.status !== "archived" && e.kind !== "tests")
 									.map((e) => (
-										<label key={e.id} className="block text-sm">
+										<label
+											key={e.id}
+											className="flex items-center gap-2 py-1 text-sm"
+										>
 											<input
 												type="checkbox"
 												checked={draftIds.includes(e.id)}
@@ -426,7 +429,7 @@ export function AIControlCenter({
 															: draftIds.filter((id) => id !== e.id),
 													)
 												}
-											/>{" "}
+											/>
 											{e.title}
 										</label>
 									))}
@@ -444,8 +447,17 @@ export function AIControlCenter({
 						</button>
 					</div>
 					<div className="min-w-0 break-words">
-						<h3>{tr("Ответ")}</h3>
-						<p className="my-3 whitespace-pre-wrap">{answer}</p>
+						<h3 className="mb-2 text-sm font-semibold">{tr("Ответ")}</h3>
+						{answer ? (
+							<p className="my-3 whitespace-pre-wrap">{answer}</p>
+						) : (
+							<EmptyState
+								title={tr("Ответ появится здесь")}
+								description={tr(
+									"Введите сообщение слева и нажмите «Подготовить ответ». Ниже будут видны использованные источники.",
+								)}
+							/>
+						)}
 						{debug && (
 							<section className="rounded-xl border border-border bg-surface p-4 space-y-2">
 								<h3 className="text-sm font-semibold">
@@ -654,6 +666,11 @@ export function AIControlCenter({
 										{label}
 										<input
 											className={`ui-input ${`${control} block w-full`}`}
+											placeholder={
+												key === "language"
+													? tr("Например: ru, en, de · пусто — любой")
+													: undefined
+											}
 											value={
 												key === "intent" && entry[key] === "general"
 													? tr("Общая тема")
@@ -682,12 +699,12 @@ export function AIControlCenter({
 										onChange={(e) => patch("priority", Number(e.target.value))}
 									/>
 								</label>
-								<label className="self-center">
+								<label className="inline-flex items-center gap-2 self-end pb-2 text-sm">
 									<input
 										type="checkbox"
 										checked={entry.enabled}
 										onChange={(e) => patch("enabled", e.target.checked)}
-									/>{" "}
+									/>
 									{tr("Включено")}
 								</label>
 							</div>
@@ -724,7 +741,10 @@ export function AIControlCenter({
 									{entries
 										.filter((e) => e.kind === "knowledge")
 										.map((e) => (
-											<label className="block text-sm" key={e.id}>
+											<label
+												className="flex items-center gap-2 py-1 text-sm"
+												key={e.id}
+											>
 												<input
 													type="checkbox"
 													checked={entry.related.includes(e.id)}
@@ -736,7 +756,7 @@ export function AIControlCenter({
 																: entry.related.filter((id) => id !== e.id),
 														)
 													}
-												/>{" "}
+												/>
 												{e.title}
 											</label>
 										))}

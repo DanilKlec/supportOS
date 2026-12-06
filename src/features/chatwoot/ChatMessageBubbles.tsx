@@ -41,7 +41,7 @@ export function CoachingBubble({ note }: { note: ChatwootCoachingNote }) {
 				<p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
 					{note.content}
 				</p>
-				<div className="mt-1 text-right text-[10px] text-muted">
+				<div className="mt-1 text-right text-[11px] text-muted">
 					{dateLabel(Date.parse(note.createdAt) / 1000)}
 				</div>
 			</article>
@@ -62,7 +62,7 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 						? renderMessageContent(message.content)
 						: t("Событие диалога")}
 					{message.created_at ? (
-						<span className="ml-2 whitespace-nowrap text-[10px] opacity-70">
+						<span className="ml-2 whitespace-nowrap text-[11px] opacity-70">
 							{dateLabel(message.created_at)}
 						</span>
 					) : null}
@@ -80,14 +80,14 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 				className={`max-w-[min(88%,42rem)] min-w-0 rounded-2xl px-3 py-2.5 shadow-sm sm:px-4 ${message.private ? "border border-amber-500/20 bg-amber-500/5" : outgoing ? "border border-accent/15 bg-accent/15" : "border border-border/80 bg-surface"}`}
 			>
 				{message.private && (
-					<div className="mb-1 text-[10px] font-semibold uppercase tracking-wide chat-text-warning">
+					<div className="mb-1 text-[11px] font-semibold uppercase tracking-wide chat-text-warning">
 						{t("Внутренняя заметка")}
 					</div>
 				)}
 				{(!outgoing ||
 					message.sender?.name ||
 					message.sender?.available_name) && (
-					<div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-muted">
+					<div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
 						{outgoing && (
 							<span className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-full bg-surface">
 								<ChatAvatar
@@ -135,7 +135,7 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 						{t("Перевод не удался. Игроку отправлен исходный текст.")}
 					</p>
 				)}
-				<div className="mt-1 text-right text-[10px] text-muted">
+				<div className="mt-1 text-right text-[11px] text-muted">
 					<ReplyTime timestamp={message.created_at} />
 				</div>
 			</article>

@@ -400,6 +400,10 @@ export const mail: Record<string, string> = {
 	"Список писем": "Email list",
 	"Поиск в выбранной папке": "Search the selected folder",
 	"Поиск по письмам": "Search emails",
+	Поиск: "Search",
+	"Создать или изменить команду": "Create or edit a team",
+	"Создайте команду в разделе «Команды» и выдайте ей ящик в окне «Доступ».":
+		"Create a team in Teams and give it a mailbox in the Access dialog.",
 	"Категории входящих": "Inbox categories",
 	"Загружаем письма…": "Loading emails…",
 	"Письма по запросу не найдены": "No emails match the search",

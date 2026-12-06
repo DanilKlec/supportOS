@@ -67,7 +67,7 @@
 	gap: 0.3rem;
 	margin-bottom: 0.4rem;
 	color: var(--color-muted);
-	font-size: 0.78rem;
+	font-size: max(11px, 0.78rem);
 	font-weight: 600;
 }
 @media (max-width: 760px) {
@@ -106,7 +106,7 @@
 	justify-content: space-between;
 	gap: 0.5rem;
 	color: var(--color-muted);
-	font-size: 0.72rem;
+	font-size: max(11px, 0.72rem);
 }
 .ticket-row-title {
 	font-size: 0.85rem;
@@ -122,7 +122,7 @@
 	padding: 0.1rem 0.45rem;
 	border-radius: 999px;
 	background: var(--color-surface-elevated);
-	font-size: 0.68rem;
+	font-size: max(11px, 0.68rem);
 	font-weight: 650;
 }
 .ticket-chip[data-status="new"],
@@ -139,7 +139,7 @@
 	align-items: center;
 	gap: 0.2rem;
 	color: var(--color-muted);
-	font-size: 0.72rem;
+	font-size: max(11px, 0.72rem);
 }
 .ticket-empty {
 	padding: 1.5rem;
@@ -174,7 +174,7 @@
 	gap: 0.25rem;
 	max-width: 100%;
 	color: var(--color-muted);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	text-align: left;
 }
 button.ticket-source:hover {
@@ -264,21 +264,50 @@ button.ticket-source:hover {
 		grid-template-columns: 1fr;
 	}
 }
+/* Team members open from a button in the header instead of a strip that
+   took height from the queue at the bottom of the page. */
 .ticket-admin {
-	border: 1px solid var(--color-border);
-	border-radius: 0.85rem;
-	padding: 0.6rem 0.8rem;
+	position: relative;
 	font-size: 0.85rem;
 }
 .ticket-admin summary {
+	display: inline-flex;
+	align-items: center;
+	height: var(--ui-control-small-height);
+	padding: 0 0.75rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-control-radius);
+	color: var(--color-muted);
+	font-size: 13px;
+	font-weight: 600;
 	cursor: pointer;
-	font-weight: 650;
+	list-style: none;
+	white-space: nowrap;
+}
+.ticket-admin summary::-webkit-details-marker {
+	display: none;
+}
+.ticket-admin[open] summary,
+.ticket-admin summary:hover {
+	background: var(--color-surface-elevated);
+	color: var(--color-foreground);
 }
 .ticket-admin-body {
+	position: absolute;
+	inset-inline-end: 0;
+	top: calc(100% + 0.4rem);
+	z-index: 30;
 	display: flex;
 	flex-direction: column;
 	gap: 0.6rem;
-	padding-top: 0.6rem;
+	width: min(24rem, calc(100vw - 2rem));
+	max-height: min(28rem, 70vh);
+	overflow: auto;
+	padding: 0.8rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.85rem;
+	background: var(--color-surface);
+	box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
 }
 .ticket-admin-body li {
 	display: flex;
@@ -295,7 +324,7 @@ button.ticket-source:hover {
 	border-radius: 999px;
 	background: var(--color-surface-elevated);
 	color: var(--color-muted);
-	font-size: 0.68rem;
+	font-size: max(11px, 0.68rem);
 	font-weight: 650;
 	white-space: nowrap;
 }
@@ -393,6 +422,7 @@ button.ticket-source:hover {
 	}
 	.tickets-tabs button {
 		flex: none;
+		min-height: 44px;
 		white-space: nowrap;
 	}
 }
@@ -461,7 +491,7 @@ button.ticket-source:hover {
 }
 .ticket-report thead th {
 	color: var(--color-muted);
-	font-size: 0.72rem;
+	font-size: max(11px, 0.72rem);
 	font-weight: 650;
 }
 .ticket-report tfoot th,
@@ -518,4 +548,16 @@ button.ticket-source:hover {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
+}
+/* On a narrow screen the team column stays put while the numbers scroll. */
+@media (max-width: 760px) {
+	.ticket-report th[scope="row"],
+	.ticket-report thead th:first-child,
+	.ticket-report tfoot th:first-child {
+		position: sticky;
+		inset-inline-start: 0;
+		z-index: 1;
+		background: var(--color-surface);
+		box-shadow: 1px 0 0 var(--color-border);
+	}
 }
