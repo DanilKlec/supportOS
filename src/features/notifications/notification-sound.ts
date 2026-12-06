@@ -19,26 +19,21 @@ export const soundSources = [
 ] as const;
 export type SoundSource = (typeof soundSources)[number];
 
-// Recorded sounds, loudness-matched and served from /sounds/notifications.
-// Sources and licenses (CC BY-SA 4.0, CC0, Apache 2.0) are in NOTICE.txt there.
+// Sounds made for SupportOS (scripts/sounds/make-notification-sounds.py),
+// served from /sounds/notifications.
 const presets = {
-	message: () => t("Сообщение"),
-	mail: () => t("Письмо"),
-	info: () => t("Информация"),
-	question: () => t("Вопрос"),
-	success: () => t("Успех"),
-	complete: () => t("Готово"),
-	login: () => t("Вход"),
-	device: () => t("Подключение"),
-	signal: () => t("Сигнал"),
-	bell: () => t("Колокольчик"),
+	bubble: () => t("Пузырёк"),
+	drop: () => t("Капля"),
+	marimba: () => t("Маримба"),
+	rise: () => t("Вверх"),
+	chord: () => t("Аккорд"),
 	soft: () => t("Мягкий"),
-	argon: () => "Argon",
-	hojus: () => "Hojus",
-	spica: () => "Spica",
-	tinkerbell: () => "Tinkerbell",
-	adara: () => "Adara",
-	helium: () => "Helium",
+	ping: () => t("Пинг"),
+	sparkle: () => t("Искра"),
+	glass: () => t("Стекло"),
+	bell: () => t("Колокольчик"),
+	pluck: () => t("Струна"),
+	knock: () => t("Тук-тук"),
 } as const;
 
 export type SoundPreset = keyof typeof presets | "custom" | "none";
@@ -140,11 +135,11 @@ export type SoundChoices = Record<SoundSource, SoundPreset> & {
 };
 
 export const defaultSoundChoices: SoundChoices = {
-	chat: "message",
-	assign: "login",
-	mail: "mail",
-	ticket: "info",
-	team: "success",
+	chat: "bubble",
+	assign: "marimba",
+	mail: "soft",
+	ticket: "chord",
+	team: "bell",
 	volume: 70,
 };
 
