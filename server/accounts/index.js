@@ -18,6 +18,8 @@ export function adminClient(env=process.env) {
  const resolved=config(env);
  return createClient(resolved.SUPABASE_URL,resolved.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}).auth.admin;
 }
+/** The highest hierarchy level among the given roles (Support 10 … Creator 100). */
+const roleLevel=(catalogRoles,held=[])=>Math.max(0,...held.map(role=>catalogRoles.find(r=>r.id===(role?.id??role))?.level??0));
 async function catalog(env){
  const [roles,permissions,links]=await Promise.all([allRows(env,'supportos_roles?select=*&order=name'),allRows(env,'supportos_permissions?select=*&order=id'),allRows(env,'supportos_role_permissions?select=*&order=role_id,permission_id')]);
  return {roles:roles.map(role=>({...role,permissions:links.filter(link=>link.role_id===role.id).map(link=>link.permission_id)})),permissions};
@@ -35,7 +37,8 @@ async function pendingInvitation(env, actor, id) {
  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id ?? '')) throw fail('Некорректный пользователь');
  const [access, result] = await Promise.all([loadAccess(id, env), adminClient(env).getUserById(id)]);
  const owner = actor.access.roles.some(role => role.id === 'creator');
- if (!owner && (access.roles.some(role => role.id === 'creator') || access.permissions.some(permission => !actor.access.permissions.includes(permission))))
+ const {roles} = await catalog(env);
+ if (!owner && (access.roles.some(role => role.id === 'creator') || roleLevel(roles, access.roles) >= roleLevel(roles, actor.access.roles) && roles.some(role => role.level != null)))
   throw fail('Недостаточно прав', 403);
  if (result.error || !result.data.user) throw fail('Не удалось проверить статус приглашения', 502);
  return { access, user: result.data.user, pending: result.data.user.app_metadata?.supportos_invitation === true && !result.data.user.email_confirmed_at };
@@ -257,7 +260,8 @@ export default async function handler(req,res) {
    const setup=invited?normalizeStaffChatwoot(body.chatwoot):null;
    if(!Array.isArray(body.roles)||!body.roles.length||body.roles.length>30||body.roles.some(r=>typeof r!=='string'))throw fail('Выберите роли');
    const data=await catalog(env);const owner=actor.access.roles.some(r=>r.id==='creator');
-   if(body.roles.some(id=>{const role=data.roles.find(r=>r.id===id);return !role||(!owner&&(id==='creator'||role.permissions.some(p=>!actor.access.permissions.includes(p))));}))throw fail('Нельзя назначить эти роли',403);
+   const ownLevel=roleLevel(data.roles,actor.access.roles);
+   if(body.roles.some(id=>{const role=data.roles.find(r=>r.id===id);return !role||(!owner&&(id==='creator'||(role.level!=null&&role.level>=ownLevel)||role.permissions.some(p=>!actor.access.permissions.includes(p))));}))throw fail('Нельзя назначить эти роли',403);
    if(setup) {
     if(!chatCapabilities(actor.access).manageProjects)throw fail('Настройка Chatwoot доступна администраторам чатов',403);
     if(!data.roles.some(role=>body.roles.includes(role.id)&&role.permissions.includes('chats.use')))throw fail('Выберите роль с доступом к чатам');

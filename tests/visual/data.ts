@@ -80,6 +80,7 @@ export const roles: ManagedRole[] = [
 		description: "Рабочие материалы и инструменты поддержки",
 		is_system: true,
 		version: 1,
+		level: 10,
 		permissions: supportPermissions,
 	},
 	{
@@ -88,6 +89,7 @@ export const roles: ManagedRole[] = [
 		description: "Проверка и публикация материалов команды",
 		is_system: true,
 		version: 1,
+		level: 30,
 		permissions: ["knowledge.write", "ai.train", "ai.rules"],
 	},
 	{
@@ -96,6 +98,7 @@ export const roles: ManagedRole[] = [
 		description: "Управление сотрудниками, ролями и доступами",
 		is_system: true,
 		version: 1,
+		level: 40,
 		permissions: permissions.map((p) => p.id),
 	},
 ];

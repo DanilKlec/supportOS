@@ -39,6 +39,7 @@ import type {
 import { deviceLabels, LoginHistoryPanel } from "./LoginHistoryPanel";
 import { OwnProfileEditor } from "./OwnProfileEditor";
 import { permissionGroup, permissionGroupLabels } from "./PermissionsEditor";
+import { roleLevel } from "./role-level";
 import { UserAccountActions } from "./UserAccountActions";
 import { EditUser, InvitationStatus } from "./UserDetails";
 import "./employee-dialog.css";
@@ -901,19 +902,25 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 			void client.invalidateQueries({ queryKey: profileKey(user.id) });
 		},
 	});
-	// A Creator edits every account, other Creators and their own included.
+	// A Creator edits every account, other Creators and their own included;
+	// everyone else edits only staff whose highest role is below their own.
+	const ownLevel = roleLevel(roles, access?.roles);
+	const below = roleLevel(roles, user.roles) < ownLevel;
+	const covered = (profile.permissions ?? []).every((p) =>
+		access?.permissions.includes(p),
+	);
 	const editable =
 		profile.viewer.manage &&
 		(owner ||
 			(!profile.viewer.self &&
 				!user.roles.includes("creator") &&
-				(profile.permissions ?? []).every((p) =>
-					access?.permissions.includes(p),
-				)));
+				below &&
+				covered));
 	const assignable = roles.filter(
 		(r) =>
 			owner ||
 			(r.id !== "creator" &&
+				(r.level ?? 0) < ownLevel &&
 				r.permissions.every((p) => access?.permissions.includes(p))),
 	);
 	const visible = (
@@ -933,9 +940,11 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 			: user.roles.includes("creator")
 				? t("Аккаунт Creator защищён от изменений другими пользователями.")
 				: profile.viewer.manage && !editable
-					? t(
-							"Для изменения этого аккаунта нужны права не ниже прав сотрудника.",
-						)
+					? below
+						? t(
+								"Для изменения этого аккаунта нужны права не ниже прав сотрудника.",
+							)
+						: t("Изменять можно только сотрудников с ролью ниже вашей.")
 					: "";
 
 	if (editable && catalog.isPending)
@@ -1060,8 +1069,9 @@ function SecuritySection({ profile }: { profile: StaffProfile }) {
 	const owner = access?.roles.some((r) => r.id === "creator") ?? false;
 	const user = profile.user;
 	const catalog = useCatalog(true);
+	const roles = catalog.data?.roles ?? [];
 	const { error, notice, mutate, dialogs } = useAccessMutation({
-		roles: catalog.data?.roles ?? [],
+		roles,
 		permissions: catalog.data?.permissions ?? [],
 		subject: { user: { ...user, overrides: profile.overrides } },
 		onDone: (action) => {
@@ -1072,6 +1082,7 @@ function SecuritySection({ profile }: { profile: StaffProfile }) {
 	const disabled =
 		!owner &&
 		(user.roles.includes("creator") ||
+			roleLevel(roles, user.roles) >= roleLevel(roles, access?.roles) ||
 			(profile.permissions ?? []).some(
 				(p) => !access?.permissions.includes(p),
 			));

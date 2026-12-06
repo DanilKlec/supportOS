@@ -7,6 +7,8 @@ export type ManagedRole = {
 	is_system: boolean;
 	version: number;
 	permissions: string[];
+	/** Place in the hierarchy: Support 10, Shift 20, QC 30, Admin 40, Creator 100. */
+	level?: number;
 };
 export type Permission = {
 	id: string;

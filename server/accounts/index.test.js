@@ -58,8 +58,17 @@ it('creates an unconfirmed account without a temporary password and invites only
  expect(mock.changeAccess.mock.invocationCallOrder[0]).toBeLessThan(mock.inviteUserByEmail.mock.invocationCallOrder[0]);
  expect(mock.inviteUserByEmail).toHaveBeenCalledExactlyOnceWith('new@example.test',{redirectTo:'https://support-os-psi.vercel.app/login?invite=1'});
 });
+it('resends an invitation only to staff below the administrator in the role hierarchy',async()=>{
+ const levels=[{id:'admin',level:40},{id:'qc',level:30}];
+ mock.allRows.mockImplementation(async(_env,path)=>path.startsWith('supportos_roles?')?levels:[]);
+ mock.loadAccess.mockResolvedValue({status:'active',roles:[{id:'admin'}],permissions:['work']});
+ mock.getUserById.mockResolvedValue({data:{user:{id:historyOther,email:'agent@example.test',app_metadata:{supportos_invitation:true}}}});
+ const res=response();
+ await handler(req({action:'user.invite.resend',id:historyOther,confirmed:true}),res);
+ expect(res.statusCode).toBe(403);expect(mock.inviteUserByEmail).not.toHaveBeenCalled();
+});
 it('retries delivery for the same unconfirmed employee without creating another account',async()=>{
- mock.db.mockResolvedValue([]);
+ mock.db.mockResolvedValue([]);mock.allRows.mockResolvedValue([]);
  mock.loadAccess.mockResolvedValue({status:'active',roles:[{id:'support'}],permissions:['work']});
  mock.getUserById.mockResolvedValue({data:{user:{id:historyOther,email:'agent@example.test',app_metadata:{supportos_invitation:true}}}});
  mock.inviteUserByEmail.mockResolvedValue({error:{code:'over_email_send_rate_limit'}});

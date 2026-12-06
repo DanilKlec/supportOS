@@ -14,36 +14,24 @@ test("creates a role: picking permissions keeps the screen and saves them", asyn
 	});
 	await page.goto("/admin#roles");
 	await page.getByRole("button", { name: "Создать роль" }).click();
-	const dialog = page.getByRole("dialog", { name: "Новая роль" });
-	await expect(dialog).toBeVisible();
+	const dialog = page.locator(".roles-form");
+	await expect(
+		dialog.getByRole("heading", { name: "Новая роль" }),
+	).toBeVisible();
 	await dialog.getByLabel("Код роли").fill("support_senior");
-	await dialog.getByLabel("Название роли").fill("Старший саппорт");
+	await dialog.getByLabel("Название").first().fill("Старший саппорт");
+	await dialog.getByLabel(/Уровень в иерархии/).fill("15");
 
-	// The page behind the dialog must not jump: a focused hidden checkbox used to
-	// scroll the clipped layout container until the whole screen was empty.
-	const scrollBefore = await page.evaluate(() =>
-		[...document.querySelectorAll("*")]
-			.filter((el) => !el.closest("[role=dialog]"))
-			.map((el) => el.scrollTop)
-			.join(),
-	);
-	await dialog
-		.locator("label.access-permission", {
-			hasText: "Управление пользователями",
-		})
-		.click();
+	// Picking a permission must not throw the page away: a focused hidden
+	// checkbox used to scroll the clipped layout until the screen was empty.
+	const option = dialog.locator("label.access-permission", {
+		hasText: "Управление пользователями",
+	});
+	await option.click();
 	await expect(
 		dialog.getByRole("checkbox", { name: "Управление пользователями" }),
 	).toBeChecked();
-	await expect(dialog).toBeVisible();
-	expect(
-		await page.evaluate(() =>
-			[...document.querySelectorAll("*")]
-				.filter((el) => !el.closest("[role=dialog]"))
-				.map((el) => el.scrollTop)
-				.join(),
-		),
-	).toBe(scrollBefore);
+	await expect(option).toBeInViewport();
 
 	await dialog.getByRole("button", { name: "Сохранить роль" }).click();
 	await page.getByRole("button", { name: "Подтвердить изменения" }).click();
@@ -54,21 +42,32 @@ test("creates a role: picking permissions keeps the screen and saves them", asyn
 		payload: {
 			id: "support_senior",
 			name: "Старший саппорт",
+			level: 15,
 			permissions: expect.arrayContaining(["work", "users.manage"]),
 		},
 	});
 });
 
-test("opens an existing role for editing", async ({ page }) => {
+test("shows the role ladder and opens a lower role for editing", async ({
+	page,
+}) => {
 	await page.goto("/admin#roles");
-	await page.getByRole("button", { name: "Поддержка" }).first().click();
-	const dialog = page.getByRole("dialog", {
-		name: "Настройка роли · Поддержка",
-	});
-	await expect(dialog).toBeVisible();
-	await expect(dialog.getByLabel("Код роли")).toBeDisabled();
-	await expect(dialog.getByLabel("Название роли")).toHaveValue("Поддержка");
+	const ladder = page.getByRole("navigation", { name: "Иерархия ролей" });
+	await expect(ladder.locator("li strong")).toHaveText([
+		"Администратор",
+		"Контроль качества",
+		"Поддержка",
+	]);
+	// Your own role stays read-only.
+	await expect(page.locator(".roles-view")).toContainText(
+		"Эту роль можно только просмотреть",
+	);
+	await ladder.getByRole("button", { name: /Поддержка/ }).click();
+	const form = page.locator(".roles-form");
+	await expect(form.getByLabel("Код роли")).toBeDisabled();
+	await expect(form.getByLabel("Название").first()).toHaveValue("Поддержка");
+	await expect(form.getByLabel(/Уровень в иерархии/)).toHaveValue("10");
 	await expect(
-		dialog.getByRole("checkbox", { name: "Чтение биндов" }),
+		form.getByRole("checkbox", { name: "Чтение биндов" }),
 	).toBeChecked();
 });
