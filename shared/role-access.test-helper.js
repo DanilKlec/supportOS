@@ -10,8 +10,6 @@ export function migratedPermissions(permissions = [], roles = []) {
 	if (has.has('users.manage')) add('mail.manage', 'tickets.manage');
 	if (has.has('work') && ids.has('admin')) add('chats.manage', 'chats.quality', 'mail.folders.manage', 'team.notices');
 	if (has.has('work') && ids.has('qc')) add('chats.quality', 'team.notices');
-	// 20261205213000_mail_folder_order: QC arranges the mail menu too.
-	if (ids.has('qc')) add('mail.folders.manage');
 	// Creator used to manage folders and notices by role name; chat powers
 	// still need the creator-only technical permission, as before.
 	if (ids.has('creator')) add('mail.folders.manage', 'team.notices', ...(has.has('technical') ? ['chats.manage', 'chats.quality'] : []));

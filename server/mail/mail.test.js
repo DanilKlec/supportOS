@@ -355,7 +355,7 @@ test('attributes new and drafted mail to the employee who sent it without changi
 	expect(lookupCount).toBe(2);
 });
 
-test.each(['admin', 'qc', 'creator'])('members organize threads while %s can manage Gmail folders', async (managerRole) => {
+test.each(['admin', 'creator'])('members organize threads while %s can manage Gmail folders', async (managerRole) => {
 	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
 	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
 	const encrypted_token = seal(googleConfig(testEnv), 'example-refresh', `gmail:${address}`);
@@ -396,7 +396,7 @@ test.each(['admin', 'qc', 'creator'])('members organize threads while %s can man
 		return Response.json({ id: 'thread' });
 	}));
 	const query = `&box=${mailboxId}`;
-	for (const role of ['support', 'shift']) {
+	for (const role of ['support', 'shift', 'qc']) {
 		identities.actor.access.roles = [{ id: role }];
 		for (const action of ['create-label', 'edit-label', 'delete-label', 'set-label-color']) {
 			expect((await call('POST', action, query, { id: 'Label_1', name: 'Разбор', color: colors })).status).toBe(403);
