@@ -10,7 +10,7 @@ export function AISettingsPage() {
 		<div className="bg-background">
 			<div className="max-w-3xl">
 				<div className="mb-6">
-					<h1 className="text-2xl font-bold">AI Settings</h1>
+					<h1 className="page-title">AI Settings</h1>
 					<p className="mt-1 text-sm text-muted">
 						Configure the OpenAI API key and default model for AI tools.
 					</p>

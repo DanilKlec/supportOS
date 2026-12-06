@@ -407,6 +407,9 @@ export const workspace: Record<string, string> = {
 	"Не удалось подготовить ответ": "Couldn't prepare the answer",
 	"Ответ скопирован": "Answer copied",
 	"Как это работает": "How it works",
+	"Правил бонусов пока нет": "No bonus rules yet",
+	"Когда правила и таблицы валют будут загружены, здесь появятся проект, условия и расчёт суммы.":
+		"Once the rules and currency tables are loaded, the project, terms and amount calculation appear here.",
 	"Как работает Помощник": "How the assistant works",
 	"Вставьте сообщение клиента.": "Paste the customer's message.",
 	"Выберите проект.": "Choose a project.",

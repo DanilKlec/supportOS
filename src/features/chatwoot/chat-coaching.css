@@ -65,7 +65,7 @@
 	padding: 0.3rem 0.55rem;
 	border: 1px solid var(--color-border);
 	background: var(--color-surface);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	font-weight: 550;
 	line-height: 1.15;
 }
@@ -142,7 +142,7 @@
 	padding: 0.25rem 0.45rem;
 	border: 1px solid var(--coach-edge);
 	border-radius: 0.45rem;
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	font-weight: 600;
 }
 
@@ -183,7 +183,7 @@
 
 .chat-coaching-shortcut {
 	color: var(--color-muted);
-	font-size: 0.6875rem;
+	font-size: max(11px, 0.6875rem);
 }
 
 .chat-coaching-submit {
@@ -196,7 +196,7 @@
 	border-radius: 0.55rem;
 	color: var(--coach-button-text);
 	background: var(--coach-button);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	font-weight: 650;
 }
 
@@ -218,7 +218,7 @@
 		color-mix(in srgb, var(--chat-warning) 30%, var(--color-border));
 	border-radius: 0.55rem;
 	color: var(--chat-warning);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 }
 
 .chat-thread-tabs {
@@ -239,7 +239,7 @@
 	padding: 0.25rem 0.45rem;
 	border-radius: 0.45rem;
 	color: var(--color-muted);
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	line-height: 1.2;
 }
 

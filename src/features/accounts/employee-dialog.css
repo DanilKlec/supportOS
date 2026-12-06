@@ -57,7 +57,7 @@
 	padding: 5px 10px;
 	background: var(--color-surface-elevated);
 	color: var(--color-muted);
-	font-size: 10px;
+	font-size: 11px;
 }
 .employee-status--active {
 	color: #34d399;
@@ -152,16 +152,16 @@
 	font-size: 10px;
 }
 .employee-card .access-role-state {
-	font-size: 9px;
+	font-size: 11px;
 }
 .employee-card .access-role-card > span:nth-last-child(2) {
 	margin-top: 7px;
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 1.6;
 }
 .employee-card .access-role-card > span:last-child {
 	margin-top: 7px;
-	font-size: 10px;
+	font-size: 11px;
 }
 .employee-permissions {
 	margin-top: 18px;

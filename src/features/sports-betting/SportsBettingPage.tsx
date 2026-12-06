@@ -403,9 +403,7 @@ export function SportsBettingPage() {
 							<Trophy size={14} />
 							{t("Сначала футбол")}
 						</div>
-						<h1 className="text-xl font-semibold sm:text-2xl">
-							{t("Спортивные ставки")}
-						</h1>
+						<h1 className="page-title">{t("Спортивные ставки")}</h1>
 						<p className="mt-1 max-w-3xl text-sm text-muted">
 							{t(
 								"Коэффициенты в реальном времени для футбольных турниров, крупных лиг, букмекеров и быстрого копирования для поддержки.",

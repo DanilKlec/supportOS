@@ -382,7 +382,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												<div className="mt-1 truncate text-xs text-muted">
 													{t("Сайт ·")} {inbox.website_url || t("домен не указан")}
 												</div>
-												<div className="mt-1 text-[10px] text-muted">
+												<div className="mt-1 text-[11px] text-muted">
 													{splitDomains(inbox.allowed_domains).length ? t("Разрешено доменов: {length}", { length: splitDomains(inbox.allowed_domains).length }) : t("Доступен для всех доменов")}
 												</div>
 											</div>
@@ -391,7 +391,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 													type="button"
 													onClick={() => void copyWidgetCode(inbox)}
 													title={t("Скопировать код виджета")}
-													className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[10px] text-muted hover:bg-surface-elevated hover:text-foreground"
+													className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] text-muted hover:bg-surface-elevated hover:text-foreground"
 												>
 													{copiedSourceId === inbox.id ? (
 														<Check size={13} />
@@ -499,12 +499,12 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											type="url"
 											className={inputClass}
 										/>
-										<p className="mt-1.5 text-[10px] text-muted">
+										<p className="mt-1.5 text-[11px] text-muted">
 											{t("Основной адрес, который будет показан в настройках источника.")}
 										</p>
 									</Field>
 									<Field label={t("Разрешённые домены")}>
-										<p className="mb-2 text-[10px] text-muted">
+										<p className="mb-2 text-[11px] text-muted">
 											{t("Укажите домены, на которых разрешено открывать виджет. Можно добавлять поддомены через")} <code>*.example.com</code>
 											.
 										</p>
@@ -540,7 +540,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 														testHost,
 													])
 												}
-												className="mt-2 text-[10px] text-accent hover:underline"
+												className="mt-2 text-[11px] text-accent hover:underline"
 											>
 												{t("Разрешить текущий домен (")}{testHost})
 											</button>
@@ -550,7 +550,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												{form.allowedDomains.map((domain) => (
 													<span
 														key={domain}
-														className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1 font-mono text-[10px]"
+														className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1 font-mono text-[11px]"
 													>
 														{domain}
 														<button
@@ -670,7 +670,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												<span className="block text-xs font-medium">
 													{t("Приветственное сообщение")}
 												</span>
-												<span className="mt-1 block text-[10px] text-muted">
+												<span className="mt-1 block text-[11px] text-muted">
 													{t("Автоматически отправлять приветствие в новом диалоге")}
 												</span>
 											</span>
@@ -697,7 +697,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 										)}
 									</div>
 									<div className="mt-5 rounded-xl border border-border bg-background/70 p-3">
-										<div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
+										<div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
 											{t("Предпросмотр")}
 										</div>
 										<div className="ml-auto max-w-[260px] overflow-hidden rounded-xl border border-border bg-surface shadow-lg">
@@ -708,12 +708,12 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 												<div className="text-xs font-semibold">
 													{form.welcomeTitle || "Привет!"}
 												</div>
-												<div className="mt-1 text-[10px] opacity-85">
+												<div className="mt-1 text-[11px] opacity-85">
 													{form.welcomeTagline || "Напишите нам"}
 												</div>
 											</div>
 											<div className="p-3">
-												<div className="w-fit rounded-lg bg-surface-elevated px-2.5 py-2 text-[10px] text-muted">
+												<div className="w-fit rounded-lg bg-surface-elevated px-2.5 py-2 text-[11px] text-muted">
 													{form.greetingEnabled && form.greetingMessage
 														? form.greetingMessage
 														: t("Напишите сообщение…")}
@@ -725,7 +725,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 							</div>
 						</div>
 						<footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-5 py-3">
-							<span className="text-[10px] text-muted">
+							<span className="text-[11px] text-muted">
 								{t("Шаг 1 из 2 · Настройка сайта")}
 							</span>
 							<button
@@ -813,7 +813,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 													className="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-surface-elevated"
 												>
 													<span
-														className={`grid size-8 shrink-0 place-items-center rounded-full border text-[10px] font-semibold ${form.operatorIds.includes(agent.id) ? "border-accent/40 bg-accent/15 text-accent" : "border-border bg-surface text-muted"}`}
+														className={`grid size-8 shrink-0 place-items-center rounded-full border text-[11px] font-semibold ${form.operatorIds.includes(agent.id) ? "border-accent/40 bg-accent/15 text-accent" : "border-border bg-surface text-muted"}`}
 													>
 														{agent.name
 															.split(/\s+/)
@@ -826,7 +826,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 														<span className="block truncate text-xs font-medium">
 															{agent.name}
 														</span>
-														<span className="mt-0.5 block truncate text-[10px] text-muted">
+														<span className="mt-0.5 block truncate text-[11px] text-muted">
 															{agent.email || t("Почта не указана")}
 														</span>
 													</span>
@@ -849,7 +849,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 											{t("Выберите хотя бы одного оператора, чтобы сохранить источник.")}
 										</p>
 									)}
-									<div className="mt-5 rounded-xl border border-border bg-background/70 p-3 text-[10px] leading-relaxed text-muted">
+									<div className="mt-5 rounded-xl border border-border bg-background/70 p-3 text-[11px] leading-relaxed text-muted">
 										<span className="font-medium text-foreground">
 											{form.name || t("Новый источник")}
 										</span>{" "}
@@ -862,14 +862,14 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 							</div>
 						</div>
 						<footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-5 py-3">
-							<span className="text-[10px] text-muted">
+							<span className="text-[11px] text-muted">
 								{t("Шаг 2 из 2 · Доступ к диалогам")}
 							</span>
 							<div className="flex items-center gap-2">
 								{save.isError && (
 									<span
 										role="alert"
-										className="max-w-60 text-[10px] chat-text-danger"
+										className="max-w-60 text-[11px] chat-text-danger"
 									>
 										{save.error instanceof Error
 											? save.error.message

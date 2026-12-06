@@ -20,6 +20,7 @@ import {
 	useState,
 } from "react";
 import { useSharedPublication } from "@/components/SharedPublication";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 import {
 	type BonusRule,
@@ -322,9 +323,7 @@ export function BonusToolsPage({
 						<div className="text-xs font-semibold uppercase text-muted">
 							{t("Быстрый поиск правил")}
 						</div>
-						<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-							{t("Инструменты бонусов")}
-						</h1>
+						<h1 className="page-title mt-1">{t("Инструменты бонусов")}</h1>
 						<div className="mt-1 text-sm text-muted">
 							{data
 								? t("Проекты: {length} · Таблицы валют: {length2}", {
@@ -464,6 +463,9 @@ export function BonusToolsPage({
 						}}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
 					>
+						<option value="" disabled>
+							{t("Проект")}
+						</option>
 						{data?.rules.map((rule) => (
 							<option key={rule.id} value={rule.id}>
 								{projectName(rule)}
@@ -477,6 +479,7 @@ export function BonusToolsPage({
 						onChange={(event) => setSelectedCurrency(event.target.value)}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
 					>
+						{currencies.length === 0 && <option value="">{t("Валюта")}</option>}
 						{currencies.map((currency) => (
 							<option key={currency} value={currency}>
 								{currency}
@@ -490,6 +493,9 @@ export function BonusToolsPage({
 						onChange={(event) => setSelectedTableName(event.target.value)}
 						className="ui-input border border-border bg-surface outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
 					>
+						<option value="" disabled>
+							{t("Таблица валют")}
+						</option>
 						{data?.currencyTables.map((table) => (
 							<option key={table.name} value={table.name}>
 								{table.name}
@@ -498,78 +504,135 @@ export function BonusToolsPage({
 					</select>
 				</div>
 
-				<div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
-					<section className="min-w-0 rounded-xl border border-border bg-surface">
-						<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-							<div className="min-w-0 [overflow-wrap:anywhere]">
-								<div className="font-semibold">
-									{projectName(selectedRule) || t("Проект не выбран")}
-								</div>
-								<div className="mt-1 text-xs text-muted">
-									{selectedRule?.group ?? "-"} - {activeTable?.name ?? "-"}
-								</div>
-							</div>
-
-							<div className="flex flex-wrap items-center gap-2">
-								{selectedRule && canEdit && (
-									<button
-										type="button"
-										disabled={!canEdit}
-										onClick={() => openEditRule(selectedRule)}
-										className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
-									>
-										<Pencil size={15} />
-										{t("Изменить")}
-									</button>
-								)}
-								{quickBind && (
-									<button
-										type="button"
-										onClick={() =>
-											void copyText(quickBind, t("Правила бонуса скопированы"))
-										}
-										className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
-									>
-										<Copy size={15} />
-										{t("Копировать правила")}
-									</button>
-								)}
-							</div>
-						</div>
-
-						<div className="grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-4">
-							{RULE_COLUMNS.map((column) => {
-								const rawValue = selectedRule
-									? getRuleFieldValue(selectedRule, column.key)
-									: "";
-								const value =
-									column.convert && selectedRule
-										? formatRuleCurrencyAmount(
-												selectedRule,
-												activeTable,
-												selectedCurrency,
-												rawValue,
-											)
-										: rawValue;
-
-								return (
-									<div
-										key={column.key}
-										className="min-w-0 rounded-lg bg-background p-3"
-									>
-										<div className="mb-2 text-xs font-semibold uppercase text-muted">
-											{column.label}
+				{data?.rules.length ? (
+					<>
+						<div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+							<section className="min-w-0 rounded-xl border border-border bg-surface">
+								<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+									<div className="min-w-0 [overflow-wrap:anywhere]">
+										<div className="font-semibold">
+											{projectName(selectedRule) || t("Проект не выбран")}
 										</div>
-										<div className="min-h-10 whitespace-pre-wrap text-sm leading-5 [overflow-wrap:anywhere]">
-											{formatCell(value)}
+										<div className="mt-1 text-xs text-muted">
+											{selectedRule?.group ?? "-"} - {activeTable?.name ?? "-"}
 										</div>
-										{value && (
+									</div>
+
+									<div className="flex flex-wrap items-center gap-2">
+										{selectedRule && canEdit && (
+											<button
+												type="button"
+												disabled={!canEdit}
+												onClick={() => openEditRule(selectedRule)}
+												className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
+											>
+												<Pencil size={15} />
+												{t("Изменить")}
+											</button>
+										)}
+										{quickBind && (
 											<button
 												type="button"
 												onClick={() =>
 													void copyText(
-														value,
-														t("Скопировано: {label}", { label: column.label }),
+														quickBind,
+														t("Правила бонуса скопированы"),
+													)
+												}
+												className="ui-button ui-button--primary inline-flex items-center gap-2 bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
+											>
+												<Copy size={15} />
+												{t("Копировать правила")}
+											</button>
+										)}
+									</div>
+								</div>
+
+								<div className="grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-4">
+									{RULE_COLUMNS.map((column) => {
+										const rawValue = selectedRule
+											? getRuleFieldValue(selectedRule, column.key)
+											: "";
+										const value =
+											column.convert && selectedRule
+												? formatRuleCurrencyAmount(
+														selectedRule,
+														activeTable,
+														selectedCurrency,
+														rawValue,
+													)
+												: rawValue;
+
+										return (
+											<div
+												key={column.key}
+												className="min-w-0 rounded-lg bg-background p-3"
+											>
+												<div className="mb-2 text-xs font-semibold uppercase text-muted">
+													{column.label}
+												</div>
+												<div className="min-h-10 whitespace-pre-wrap text-sm leading-5 [overflow-wrap:anywhere]">
+													{formatCell(value)}
+												</div>
+												{value && (
+													<button
+														type="button"
+														onClick={() =>
+															void copyText(
+																value,
+																t("Скопировано: {label}", {
+																	label: column.label,
+																}),
+															)
+														}
+														className="ui-button ui-button--secondary ui-button--small mt-3 inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
+													>
+														<Copy size={13} />
+														{t("Копировать")}
+													</button>
+												)}
+											</div>
+										);
+									})}
+								</div>
+							</section>
+
+							<section className="min-w-0 rounded-xl border border-border bg-surface">
+								<div className="flex items-center gap-2 border-b border-border px-4 py-3 font-semibold">
+									<Table2 size={16} />
+									{t("Валюта")}
+								</div>
+
+								<div className="space-y-3 p-4">
+									<select
+										aria-label={t("Базовая сумма")}
+										value={selectedBaseAmount}
+										onChange={(event) =>
+											setSelectedBaseAmount(event.target.value)
+										}
+										className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
+									>
+										{activeTable?.rows.map((row) => (
+											<option key={row.base} value={row.base}>
+												{row.base}
+											</option>
+										))}
+									</select>
+
+									<div className="rounded-lg bg-background p-3">
+										<div className="text-xs font-semibold uppercase text-muted">
+											{t("Выбрано")}
+										</div>
+										<div className="mt-2 text-2xl font-semibold">
+											{selectedAmount || "-"}
+										</div>
+										{selectedAmount && (
+											<button
+												type="button"
+												onClick={() =>
+													void copyText(
+														selectedAmount,
+														t("Значение валюты скопировано"),
 													)
 												}
 												className="ui-button ui-button--secondary ui-button--small mt-3 inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
@@ -579,215 +642,185 @@ export function BonusToolsPage({
 											</button>
 										)}
 									</div>
-								);
-							})}
-						</div>
-					</section>
 
-					<section className="min-w-0 rounded-xl border border-border bg-surface">
-						<div className="flex items-center gap-2 border-b border-border px-4 py-3 font-semibold">
-							<Table2 size={16} />
-							{t("Валюта")}
-						</div>
-
-						<div className="space-y-3 p-4">
-							<select
-								aria-label={t("Базовая сумма")}
-								value={selectedBaseAmount}
-								onChange={(event) => setSelectedBaseAmount(event.target.value)}
-								className="ui-input w-full border border-border bg-background outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-							>
-								{activeTable?.rows.map((row) => (
-									<option key={row.base} value={row.base}>
-										{row.base}
-									</option>
-								))}
-							</select>
-
-							<div className="rounded-lg bg-background p-3">
-								<div className="text-xs font-semibold uppercase text-muted">
-									{t("Выбрано")}
+									<div className="supportos-scroll max-h-72 overflow-auto rounded-lg border border-border">
+										<table className="min-w-full text-left text-xs">
+											<thead className="sticky top-0 bg-surface-elevated text-muted">
+												<tr>
+													<th className="px-2 py-2 font-semibold">EUR</th>
+													{currencies
+														.filter((currency) => currency !== "EUR")
+														.map((currency) => (
+															<th
+																key={currency}
+																className="px-2 py-2 font-semibold"
+															>
+																{currency}
+															</th>
+														))}
+												</tr>
+											</thead>
+											<tbody className="divide-y divide-border">
+												{activeTable?.rows.slice(0, 80).map((row) => (
+													<tr
+														key={row.base}
+														className="hover:bg-surface-elevated/60"
+													>
+														<td className="whitespace-nowrap px-2 py-2 font-medium">
+															{row.values.EUR ?? row.base}
+														</td>
+														{currencies
+															.filter((currency) => currency !== "EUR")
+															.map((currency) => (
+																<td
+																	key={currency}
+																	className="whitespace-nowrap px-2 py-2 text-muted"
+																>
+																	{row.values[currency] ?? ""}
+																</td>
+															))}
+													</tr>
+												))}
+											</tbody>
+										</table>
+									</div>
 								</div>
-								<div className="mt-2 text-2xl font-semibold">
-									{selectedAmount || "-"}
+							</section>
+						</div>
+
+						<section className="rounded-xl border border-border bg-surface">
+							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+								<div className="font-semibold">{t("Правила бонусов")}</div>
+								<div className="text-sm text-muted">
+									{t("Строк:")} {filteredRules.length}
 								</div>
-								{selectedAmount && (
-									<button
-										type="button"
-										onClick={() =>
-											void copyText(
-												selectedAmount,
-												t("Значение валюты скопировано"),
-											)
-										}
-										className="ui-button ui-button--secondary ui-button--small mt-3 inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
-									>
-										<Copy size={13} />
-										{t("Копировать")}
-									</button>
-								)}
 							</div>
 
-							<div className="supportos-scroll max-h-72 overflow-auto rounded-lg border border-border">
-								<table className="min-w-full text-left text-xs">
-									<thead className="sticky top-0 bg-surface-elevated text-muted">
+							<section
+								aria-label={t("Таблица правил бонусов")}
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable so keyboard users can scroll the wide table (axe scrollable-region-focusable).
+								tabIndex={0}
+								className="supportos-scroll overflow-x-auto"
+							>
+								<table className="min-w-[72rem] text-left text-sm">
+									<thead className="bg-surface-elevated text-xs uppercase tracking-wide text-muted">
 										<tr>
-											<th className="px-2 py-2 font-semibold">EUR</th>
-											{currencies
-												.filter((currency) => currency !== "EUR")
-												.map((currency) => (
-													<th
-														key={currency}
-														className="px-2 py-2 font-semibold"
-													>
-														{currency}
-													</th>
-												))}
+											<th className="px-3 py-2 font-semibold">{t("Проект")}</th>
+											<th className="px-3 py-2 font-semibold">{t("Группа")}</th>
+											{RULE_COLUMNS.map((column) => (
+												<th
+													key={column.key}
+													className="px-3 py-2 font-semibold"
+												>
+													{column.label}
+												</th>
+											))}
+											<th className="px-3 py-2 font-semibold">
+												{t("Действия")}
+											</th>
 										</tr>
 									</thead>
 									<tbody className="divide-y divide-border">
-										{activeTable?.rows.slice(0, 80).map((row) => (
-											<tr
-												key={row.base}
-												className="hover:bg-surface-elevated/60"
-											>
-												<td className="whitespace-nowrap px-2 py-2 font-medium">
-													{row.values.EUR ?? row.base}
-												</td>
-												{currencies
-													.filter((currency) => currency !== "EUR")
-													.map((currency) => (
-														<td
-															key={currency}
-															className="whitespace-nowrap px-2 py-2 text-muted"
+										{filteredRules.map((rule) => {
+											const rowTable = getTableByName(
+												data?.currencyTables ?? [],
+												getCurrencyTableNameForRule(
+													rule,
+													data?.currencyTables ?? [],
+												),
+											);
+											const bind = buildBonusRuleBind({
+												rule,
+												table: rowTable,
+												currency: selectedCurrency,
+											});
+
+											return (
+												<tr
+													key={rule.id}
+													className="align-top hover:bg-surface-elevated/60"
+												>
+													<td className="whitespace-nowrap px-3 py-2 font-medium">
+														<button
+															type="button"
+															onClick={() => setSelectedRuleId(rule.id)}
+															className="text-left text-foreground hover:text-accent"
 														>
-															{row.values[currency] ?? ""}
-														</td>
-													))}
-											</tr>
-										))}
+															{rule.site}
+														</button>
+													</td>
+													<td className="whitespace-nowrap px-3 py-2 text-muted">
+														{rule.group}
+													</td>
+													{RULE_COLUMNS.map((column) => {
+														const rawValue = getRuleFieldValue(
+															rule,
+															column.key,
+														);
+														const value = column.convert
+															? formatRuleCurrencyAmount(
+																	rule,
+																	rowTable,
+																	selectedCurrency,
+																	rawValue,
+																)
+															: rawValue;
+
+														return (
+															<td
+																key={column.key}
+																className="max-w-48 whitespace-pre-wrap px-3 py-2 text-muted"
+															>
+																{formatCell(value)}
+															</td>
+														);
+													})}
+													<td className="whitespace-nowrap px-3 py-2">
+														<div className="ui-actions items-center flex  gap-2">
+															<button
+																type="button"
+																disabled={!canEdit}
+																onClick={() => openEditRule(rule)}
+																hidden={!canEdit}
+																className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
+															>
+																<Pencil size={13} />
+																{t("Изменить")}
+															</button>
+															<button
+																type="button"
+																onClick={() =>
+																	void copyText(
+																		bind,
+																		t("Правила проекта {site} скопированы", {
+																			site: rule.site,
+																		}),
+																	)
+																}
+																className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
+															>
+																<Copy size={13} />
+																{t("Копировать")}
+															</button>
+														</div>
+													</td>
+												</tr>
+											);
+										})}
 									</tbody>
 								</table>
-							</div>
-						</div>
-					</section>
-				</div>
-
-				<section className="rounded-xl border border-border bg-surface">
-					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-						<div className="font-semibold">{t("Правила бонусов")}</div>
-						<div className="text-sm text-muted">
-							{t("Строк:")} {filteredRules.length}
-						</div>
-					</div>
-
-					<section
-						aria-label={t("Таблица правил бонусов")}
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable so keyboard users can scroll the wide table (axe scrollable-region-focusable).
-						tabIndex={0}
-						className="supportos-scroll overflow-x-auto"
-					>
-						<table className="min-w-[72rem] text-left text-sm">
-							<thead className="bg-surface-elevated text-xs uppercase tracking-wide text-muted">
-								<tr>
-									<th className="px-3 py-2 font-semibold">{t("Проект")}</th>
-									<th className="px-3 py-2 font-semibold">{t("Группа")}</th>
-									{RULE_COLUMNS.map((column) => (
-										<th key={column.key} className="px-3 py-2 font-semibold">
-											{column.label}
-										</th>
-									))}
-									<th className="px-3 py-2 font-semibold">{t("Действия")}</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{filteredRules.map((rule) => {
-									const rowTable = getTableByName(
-										data?.currencyTables ?? [],
-										getCurrencyTableNameForRule(
-											rule,
-											data?.currencyTables ?? [],
-										),
-									);
-									const bind = buildBonusRuleBind({
-										rule,
-										table: rowTable,
-										currency: selectedCurrency,
-									});
-
-									return (
-										<tr
-											key={rule.id}
-											className="align-top hover:bg-surface-elevated/60"
-										>
-											<td className="whitespace-nowrap px-3 py-2 font-medium">
-												<button
-													type="button"
-													onClick={() => setSelectedRuleId(rule.id)}
-													className="text-left text-foreground hover:text-accent"
-												>
-													{rule.site}
-												</button>
-											</td>
-											<td className="whitespace-nowrap px-3 py-2 text-muted">
-												{rule.group}
-											</td>
-											{RULE_COLUMNS.map((column) => {
-												const rawValue = getRuleFieldValue(rule, column.key);
-												const value = column.convert
-													? formatRuleCurrencyAmount(
-															rule,
-															rowTable,
-															selectedCurrency,
-															rawValue,
-														)
-													: rawValue;
-
-												return (
-													<td
-														key={column.key}
-														className="max-w-48 whitespace-pre-wrap px-3 py-2 text-muted"
-													>
-														{formatCell(value)}
-													</td>
-												);
-											})}
-											<td className="whitespace-nowrap px-3 py-2">
-												<div className="ui-actions items-center flex  gap-2">
-													<button
-														type="button"
-														disabled={!canEdit}
-														onClick={() => openEditRule(rule)}
-														hidden={!canEdit}
-														className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
-													>
-														<Pencil size={13} />
-														{t("Изменить")}
-													</button>
-													<button
-														type="button"
-														onClick={() =>
-															void copyText(
-																bind,
-																t("Правила проекта {site} скопированы", {
-																	site: rule.site,
-																}),
-															)
-														}
-														className="ui-button ui-button--secondary ui-button--small inline-flex items-center gap-2 border border-border text-muted hover:bg-surface-elevated hover:text-foreground"
-													>
-														<Copy size={13} />
-														{t("Копировать")}
-													</button>
-												</div>
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</section>
-				</section>
+							</section>
+						</section>
+					</>
+				) : (
+					<EmptyState
+						icon={<Table2 size={20} />}
+						title={t("Правил бонусов пока нет")}
+						description={t(
+							"Когда правила и таблицы валют будут загружены, здесь появятся проект, условия и расчёт суммы.",
+						)}
+					/>
+				)}
 			</div>
 
 			{canEdit && ruleEditorOpen && (

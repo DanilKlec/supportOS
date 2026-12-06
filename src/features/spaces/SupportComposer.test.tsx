@@ -138,11 +138,11 @@ it("keeps the draft when leaving for Email and returning", () => {
 		(screen.getByLabelText("Сообщение клиента") as HTMLTextAreaElement).value,
 	).toBe("Вопрос клиента");
 });
-it("shows the local how-it-works popover without leaving the Composer", () => {
+it("shows the local how-it-works panel without leaving the Composer", () => {
 	render(composer());
 	fireEvent.click(screen.getByRole("button", { name: "Как это работает" }));
 	expect(
-		screen.getByRole("dialog", { name: "Как работает Помощник" }).textContent,
+		screen.getByRole("region", { name: "Как работает Помощник" }).textContent,
 	).toContain("Помощник применит подтверждённые правила и источники.");
 	expect(mocks.navigate).not.toHaveBeenCalled();
 });

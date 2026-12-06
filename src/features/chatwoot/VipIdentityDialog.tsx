@@ -204,7 +204,7 @@ export function VipIdentityDialog({
 							</span>
 							{index < 9 && (
 								<span
-									className="ml-auto font-mono text-[10px] text-muted"
+									className="ml-auto font-mono text-[11px] text-muted"
 									title={t("Клавиша {value}", { value: index + 1 })}
 								>
 									{index + 1}

@@ -140,7 +140,7 @@
 }
 .approval-account div > span {
 	display: block;
-	font-size: 10px;
+	font-size: 11px;
 	color: var(--color-muted);
 	margin-bottom: 3px;
 }
@@ -211,7 +211,7 @@
 }
 .approval-step-label {
 	margin-left: auto;
-	font-size: 10px;
+	font-size: 11px;
 	color: var(--color-success);
 	padding-top: 6px;
 }

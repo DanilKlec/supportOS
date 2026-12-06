@@ -18,13 +18,11 @@ function FavoritesPage() {
 	return (
 		<div className="flex h-full">
 			<main className="flex-1 overflow-auto">
-				<div className="p-6 max-w-4xl mx-auto">
+				<div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
 					<div className="flex items-center gap-3 mb-6">
 						<Star size={28} className="text-yellow-400" fill="currentColor" />
 						<div>
-							<h1 className="text-3xl font-bold text-foreground">
-								{t("Избранное")}
-							</h1>
+							<h1 className="page-title">{t("Избранное")}</h1>
 							<p className="text-sm text-muted mt-1">
 								{t("Быстрый доступ к избранным биндам")}
 							</p>

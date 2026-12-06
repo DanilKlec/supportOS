@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/EmptyState";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Archive, FileText, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -97,14 +98,14 @@ export function ArchivePage() {
 
 	return (
 		<div className="h-full overflow-auto bg-background">
-			<div className="mx-auto w-full max-w-5xl p-6">
+			<div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
 				<header className="mb-6 flex flex-wrap items-start justify-between gap-4">
 					<div>
 						<div className="mb-2 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted">
 							<Archive size={14} />
 							{t("Архив")}
 						</div>
-						<h1 className="text-2xl font-semibold">{t("Личный архив")}</h1>
+						<h1 className="page-title">{t("Личный архив")}</h1>
 						<p className="mt-2 max-w-2xl text-sm text-muted">
 							{t(
 								"Здесь ваши архивные бинды. Восстановите нужный — он вернётся в свою папку.",
@@ -120,13 +121,14 @@ export function ArchivePage() {
 					</div>
 				</header>
 
-				<div className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+				<div className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 focus-within:border-accent">
 					<Search size={16} className="text-muted" />
 					<input
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
 						placeholder={t("Поиск в архиве")}
-						className="ui-input flex-1 bg-transparent outline-none"
+						aria-label={t("Поиск в архиве")}
+						className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none"
 					/>
 				</div>
 
@@ -139,11 +141,14 @@ export function ArchivePage() {
 					</p>
 				)}
 				{visibleBinds.length === 0 ? (
-					<div className="rounded-lg border border-border bg-surface p-10 text-center text-sm text-muted">
-						{query.trim()
-							? t("По вашему запросу ничего не найдено")
-							: t("В личном архиве пока ничего нет")}
-					</div>
+					<EmptyState
+						icon={query.trim() ? <Search size={20} /> : <Archive size={20} />}
+						title={
+							query.trim()
+								? t("По вашему запросу ничего не найдено")
+								: t("В личном архиве пока ничего нет")
+						}
+					/>
 				) : (
 					<div className="space-y-3">
 						{visibleBinds.map((bind) => {

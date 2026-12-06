@@ -204,7 +204,7 @@
 	font-variant-numeric: tabular-nums;
 }
 .staff-profile-stat > small {
-	font-size: 10.5px;
+	font-size: 11px;
 	color: var(--color-muted);
 }
 .staff-profile-link {
@@ -445,7 +445,7 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 	justify-content: flex-end;
 	gap: 0.5rem;
 	margin-top: 0.75rem;
-	font-size: 0.75rem;
+	font-size: max(11px, 0.75rem);
 	color: var(--color-muted);
 }
 
@@ -456,7 +456,7 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 	margin-top: 6px;
 }
 .staff-profile-login-cols dt {
-	font-size: 10.5px;
+	font-size: 11px;
 	color: var(--color-muted);
 }
 .staff-profile-login-cols dd {
@@ -597,4 +597,67 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 	text-align: center;
 	font-size: 12px;
 	color: var(--color-muted);
+}
+
+/* Sticky save bar: fade the content beneath it so the last role card does not look cut. */
+.staff-profile-access .employee-access-footer {
+	box-shadow:
+		0 -14px 18px -6px
+		color-mix(in srgb, var(--color-background) 85%, transparent),
+		0 6px 18px rgb(0 0 0 / 18%);
+}
+
+@media (max-width: 640px) {
+	/* All tabs visible at once: no row that opens scrolled with the first tab cut off. */
+	.staff-profile-tabs {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+		overflow: visible;
+	}
+	.staff-profile-tabs button {
+		min-height: 44px;
+		justify-content: center;
+	}
+	/* Mailbox table becomes cards, like the login journal. */
+	.staff-profile-table--cards thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+	.staff-profile-table--cards,
+	.staff-profile-table--cards tbody,
+	.staff-profile-table--cards tr {
+		display: block;
+	}
+	.staff-profile-table--cards tr {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 6px 10px;
+		border-top: 1px solid var(--color-border);
+		padding: 10px 0;
+	}
+	.staff-profile-table--cards td {
+		border: 0;
+		padding: 0;
+	}
+	.staff-profile-table--cards td:first-child {
+		grid-column: 1 / -1;
+		font-weight: 550;
+	}
+	.staff-profile-table--cards td[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		color: var(--color-muted);
+		font-size: 11px;
+	}
+}
+@media (max-width: 640px) {
+	.staff-profile-link,
+	.staff-profile-back {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
 }

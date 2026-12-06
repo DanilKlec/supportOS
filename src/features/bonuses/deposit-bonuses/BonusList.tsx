@@ -101,7 +101,7 @@ export function BonusList({
 													title={t("Переключить на {getLanguageLabel}", {
 														getLanguageLabel: getLanguageLabel(language),
 													})}
-													className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition ${
+													className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition max-sm:min-h-[32px] max-sm:min-w-[40px] ${
 														selectedLanguage === language
 															? "border-accent bg-accent/10 text-foreground"
 															: "border-border text-muted hover:bg-surface-elevated hover:text-foreground"

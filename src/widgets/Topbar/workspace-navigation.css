@@ -328,7 +328,7 @@
 }
 .workspace-tree-handle span {
 	writing-mode: vertical-rl;
-	font-size: 10px;
+	font-size: 11px;
 	letter-spacing: 0.03em;
 }
 .workspace-tree-handle:hover {
@@ -570,7 +570,7 @@
 		flex-direction: column;
 		gap: 3px;
 		padding: 5px 2px;
-		font-size: 10px;
+		font-size: 11px;
 	}
 }
 @media (prefers-reduced-motion: reduce) {

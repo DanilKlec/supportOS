@@ -375,6 +375,7 @@ export const common: Record<string, string> = {
 	"Разделы и возможности по вашей роли": "Sections and features for your role",
 	Регистрация: "Sign up",
 	"С возвращением": "Welcome back",
+	"Вход или регистрация": "Sign in or sign up",
 	"Создайте аккаунт с рабочей почтой или войдите через Google.":
 		"Create an account with your work email or sign in with Google.",
 	"Войдите в свой аккаунт SupportOS,": "Sign in to your SupportOS account",

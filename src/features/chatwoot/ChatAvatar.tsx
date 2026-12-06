@@ -1,14 +1,7 @@
 import { useState } from "react";
+import { initials } from "@/shared/lib/avatar";
 
-export function initials(name?: string) {
-	return (name || "?")
-		.trim()
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((part) => part[0])
-		.join("")
-		.toUpperCase();
-}
+export { initials };
 export function ChatAvatar({ src, name }: { src?: string; name?: string }) {
 	const [failed, setFailed] = useState<string>();
 	return src && /^https:\/\//i.test(src) && src !== failed ? (

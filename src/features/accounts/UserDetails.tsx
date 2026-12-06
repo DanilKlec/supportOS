@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button, Input, Select } from "@/components/ui";
 import { chatwootService } from "@/services/chatwoot.service";
 import { t } from "@/shared/i18n";
+import { initials } from "@/shared/lib/avatar";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { accessApi } from "./access-api";
 import { effectivePermissions } from "./access-mutation";
@@ -115,7 +116,7 @@ function RolesChoice({
 					/>
 					<span className="access-role-heading">
 						<span className="access-role-avatar" aria-hidden="true">
-							{r.name.slice(0, 2).toUpperCase()}
+							{initials(r.name)}
 						</span>
 						<span className="font-semibold">{r.name}</span>
 						<span className="access-role-state" aria-hidden="true">

@@ -1,3 +1,5 @@
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { BindCard } from "#/components/binds/BindCard";
 import type { Bind } from "#/entities/bind";
 import { t } from "@/shared/i18n";
@@ -12,11 +14,7 @@ export function BindList({
 	emptyMessage = t("Ничего не найдено"),
 }: BindListProps) {
 	if (binds.length === 0) {
-		return (
-			<div className="rounded-xl border border-border bg-surface px-4 py-16 text-center">
-				<p className="text-sm text-muted">{emptyMessage}</p>
-			</div>
-		);
+		return <EmptyState icon={<Inbox size={20} />} title={emptyMessage} />;
 	}
 
 	return (

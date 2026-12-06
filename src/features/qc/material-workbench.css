@@ -101,7 +101,7 @@
 	margin-top: 6px;
 }
 .qc-material-eyebrow {
-	font-size: 10px;
+	font-size: 11px;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: var(--color-muted);
@@ -190,7 +190,7 @@
 }
 @media (max-width: 767px) {
 	.qc-material-workbench .qc-material-publication > div {
-		font-size: 10px;
+		font-size: 11px;
 		padding: 6px 8px;
 	}
 	.qc-material-heading h2 {

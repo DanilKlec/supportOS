@@ -183,7 +183,7 @@ export function ConversationActions({
 											{agent.name}
 										</span>
 										{agent.id === assignee?.id && (
-											<span className="text-[10px] text-accent">{t("Назначен")}</span>
+											<span className="text-[11px] text-accent">{t("Назначен")}</span>
 										)}
 									</button>
 								))}

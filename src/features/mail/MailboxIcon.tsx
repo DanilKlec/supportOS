@@ -32,6 +32,20 @@ function iconStyle(tone: number, custom?: string) {
 	} as CSSProperties;
 }
 
+/**
+ * Two or three characters that tell mailboxes apart at a glance: the first
+ * letter of the address plus its number ("desk31@…" → "D31"), or plus the
+ * first letter of the domain ("vip@alpha.com" → "VA"), so "support@" boxes of
+ * different brands no longer all read "SU".
+ */
+export function mailboxLetters(address: string) {
+	const [local = "", domain = ""] = address.toLowerCase().split("@");
+	const first = local.match(/\p{L}/u)?.[0] ?? local.match(/\p{N}/u)?.[0] ?? "";
+	const number = local.match(/(\p{N}{1,2})\P{N}*$/u)?.[1];
+	const second = number ?? domain.match(/\p{L}/u)?.[0] ?? "";
+	return `${first}${second}`.toUpperCase();
+}
+
 export function MailboxMark({
 	address,
 	icon,
@@ -39,12 +53,7 @@ export function MailboxMark({
 	address: string;
 	icon?: MailboxIcon | null;
 }) {
-	const text =
-		icon?.text ||
-		Array.from(address.split("@")[0].match(/[\p{L}\p{N}]/gu) ?? [])
-			.slice(0, 2)
-			.join("")
-			.toUpperCase();
+	const text = icon?.text || mailboxLetters(address);
 	return (
 		<span
 			className="mail-mailbox-mark"

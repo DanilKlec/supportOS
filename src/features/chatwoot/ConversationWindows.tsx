@@ -203,7 +203,7 @@ export function ConversationWindows({
 									{pane.title || t("Диалог #{id}", { id: pane.id })}
 								</span>
 								{pane.title && (
-									<span className="shrink-0 text-[10px] opacity-80">
+									<span className="shrink-0 text-[11px] opacity-80">
 										#{pane.id}
 									</span>
 								)}

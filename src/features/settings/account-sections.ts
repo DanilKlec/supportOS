@@ -6,6 +6,7 @@ import {
 	UserRound,
 } from "lucide-react";
 import { t } from "@/shared/i18n";
+import { initials } from "@/shared/lib/avatar";
 
 export const accountSections = [
 	{
@@ -60,12 +61,6 @@ export function accountIdentity(email = "", displayName = "") {
 		name,
 		address: legacy ? email.split("@")[0] : email,
 		addressLabel: legacy ? t("Логин") : t("Рабочая почта"),
-		initials: name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((word) => word[0])
-			.join("")
-			.toUpperCase(),
+		initials: initials(name),
 	};
 }

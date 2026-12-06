@@ -163,9 +163,7 @@ export function GoogleSheetsImportPanel({
 			{showHeading && (
 				<div className="flex flex-wrap items-center justify-between gap-4">
 					<div>
-						<h1 className="text-2xl font-bold">
-							{t("Импорт из Google-таблицы")}
-						</h1>
+						<h1 className="page-title">{t("Импорт из Google-таблицы")}</h1>
 						<p className="mt-1 text-sm text-muted">
 							{t(
 								"Импортируйте строки как переводы биндов на русский, английский, немецкий, португальский и греческий языки.",

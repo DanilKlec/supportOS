@@ -42,9 +42,7 @@ export function DepositBonusesHeader({
 				<div className="text-xs font-semibold uppercase text-muted">
 					{t("База бонусов")}
 				</div>
-				<h1 className="mt-1 text-xl font-semibold sm:text-2xl">
-					{t("Приветственные бонусы")}
-				</h1>
+				<h1 className="page-title mt-1">{t("Приветственные бонусы")}</h1>
 				<p className="mt-1 text-sm text-muted">
 					{pluralRu(projectCount, "проект", "проекта", "проектов")} /{" "}
 					{pluralRu(totalBonuses, "бонус", "бонуса", "бонусов")}{" "}
@@ -59,7 +57,7 @@ export function DepositBonusesHeader({
 							key={language.code}
 							type="button"
 							onClick={() => onSelectLanguage(language.code)}
-							className={`h-8 rounded px-3 text-xs font-semibold transition ${
+							className={`h-8 rounded px-3 text-xs font-semibold transition max-sm:h-[44px] max-sm:min-w-[44px] ${
 								selectedLanguage === language.code
 									? "bg-accent text-accent-foreground"
 									: "text-muted hover:bg-surface-elevated hover:text-foreground"

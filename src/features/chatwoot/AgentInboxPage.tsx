@@ -882,7 +882,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							)}
 						</div>
 						{(activePage > 1 || conversations.data?.hasMore === true) && (
-							<footer className="flex shrink-0 items-center justify-between border-t border-border px-3 py-2 text-[10px] text-muted">
+							<footer className="flex shrink-0 items-center justify-between border-t border-border px-3 py-2 text-[11px] text-muted">
 								<span>{t("Страница")} {activePage} · {rows.length} {t("диалогов")}</span>
 								<div className="flex items-center gap-1.5">
 									<button type="button" disabled={activePage <= 1 || conversations.isFetching} onClick={() => setActivePage((page) => Math.max(1, page - 1))} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">{t("Назад")}</button>
@@ -1131,10 +1131,10 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 					<div className="border-b border-border px-3 py-2.5">
 						<div className="text-xs font-semibold">{t("Настройки агента")}</div>
 						<div className="mt-1 truncate text-[11px] text-muted">{userEmail || t("Аккаунт SupportOS")}</div>
-						{accessRole && <div className="mt-1 text-[10px] font-medium text-accent">{t("Роль SupportOS ·")} {({ support: "Support", shift: "Shift", qc: "QC", admin: "Admin", creator: "Creator" })[accessRole]}</div>}
+						{accessRole && <div className="mt-1 text-[11px] font-medium text-accent">{t("Роль SupportOS ·")} {({ support: "Support", shift: "Shift", qc: "QC", admin: "Admin", creator: "Creator" })[accessRole]}</div>}
 					</div>
 					<button type="button" role="switch" aria-label={t("Приём чатов")} aria-checked={accepting} disabled={acceptingPending || handoffPending} onClick={onAccept} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left hover:bg-surface-elevated disabled:opacity-50">
-						<span><span className="block text-xs font-medium">{t("Приём чатов")}</span><span className="mt-0.5 block text-[10px] text-muted">{handoffPending ? t("Передаём активные чаты после обрыва связи") : accepting ? t("Вы в очереди распределения") : t("Новые диалоги не назначаются")}</span></span>
+						<span><span className="block text-xs font-medium">{t("Приём чатов")}</span><span className="mt-0.5 block text-[11px] text-muted">{handoffPending ? t("Передаём активные чаты после обрыва связи") : accepting ? t("Вы в очереди распределения") : t("Новые диалоги не назначаются")}</span></span>
 						<span className={`h-5 w-9 rounded-full p-0.5 transition ${accepting ? "bg-emerald-500" : "bg-surface-elevated"}`}><span className={`block size-4 rounded-full bg-white transition ${accepting ? "translate-x-4" : ""}`} /></span>
 					</button>
 					<button type="button" onClick={() => window.dispatchEvent(new Event(openNotificationCenterEvent))} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left text-xs hover:bg-surface-elevated">
@@ -2295,7 +2295,7 @@ function ConversationPane({
 													key={item.id}
 													type="button"
 													onClick={() => onLanguage(item.id)}
-													className={`rounded px-2 py-1 text-[10px] ${language === item.id ? "bg-accent/15 text-accent" : "text-muted hover:bg-surface-elevated"}`}
+													className={`rounded px-2 py-1 text-[11px] ${language === item.id ? "bg-accent/15 text-accent" : "text-muted hover:bg-surface-elevated"}`}
 												>
 													{item.label}
 												</button>
@@ -2318,7 +2318,7 @@ function ConversationPane({
 														<span className="block truncate text-xs font-medium">
 															{getBindTitle(bind, language)}
 														</span>
-														<span className="mt-0.5 block truncate text-[10px] text-muted">
+														<span className="mt-0.5 block truncate text-[11px] text-muted">
 															{getBindTranslation(bind, language)?.content}
 														</span>
 													</button>
@@ -2334,7 +2334,7 @@ function ConversationPane({
 							</div>}
 						</div>
 						<div className="ml-auto flex items-center gap-2">
-							<span className="chat-send-hint hidden text-[10px] text-muted sm:block">
+							<span className="chat-send-hint hidden text-[11px] text-muted sm:block">
 								{t("Enter · Shift+Enter — перенос")}
 							</span>
 							<button
@@ -2459,7 +2459,7 @@ function ConversationPane({
 						</button>
 						{confirmBlock && (
 							<div className="mt-2 rounded-lg border border-border bg-background p-2">
-								<p className="text-[10px] text-muted">
+								<p className="text-[11px] text-muted">
 									{currentContact?.blocked
 										? t("Снять блокировку с игрока?")
 										: t("Заблокировать игрока в Chatwoot?")}
@@ -2468,14 +2468,14 @@ function ConversationPane({
 									<button
 										type="button"
 										onClick={() => setConfirmBlock(false)}
-										className="flex-1 rounded border border-border px-2 py-1 text-[10px]"
+										className="flex-1 rounded border border-border px-2 py-1 text-[11px]"
 									>
 										{t("Отмена")}
 									</button>
 									<button
 										type="button"
 										onClick={() => block.mutate(!currentContact?.blocked)}
-										className="flex-1 rounded bg-red-500/15 px-2 py-1 text-[10px] chat-text-danger"
+										className="flex-1 rounded bg-red-500/15 px-2 py-1 text-[11px] chat-text-danger"
 									>
 										{t("Подтвердить")}
 									</button>
@@ -2512,10 +2512,10 @@ function CustomFieldsEditor({ conversationId, contactId, conversationValues, con
 	return (
 		<div className="space-y-3 border-t border-border pt-3">
 			<h4 className="text-[11px] font-semibold">{t("Пользовательские поля")}</h4>
-			{conversationFields.isError || contactFields.isError ? <p className="text-[10px] chat-text-danger">{t("Не удалось загрузить поля Chatwoot")}</p> : null}
-			{conversationFields.isLoading || contactFields.isLoading ? <p className="text-[10px] text-muted">{t("Загружаем поля…")}</p> : null}
-			{chats.length > 0 && <div className="space-y-2"><p className="text-[10px] uppercase tracking-wide text-muted">{t("Диалог")}</p>{chats.map((field) => <CustomFieldValue key={field.id} definition={field} value={conversationValues[field.attribute_key]} subjectId={conversationId} conversationId={conversationId} canEdit={canEdit} />)}</div>}
-			{contacts.length > 0 && <div className="space-y-2"><p className="text-[10px] uppercase tracking-wide text-muted">{t("Игрок")}</p>{contacts.map((field) => <CustomFieldValue key={field.id} definition={field} value={contactValues[field.attribute_key]} subjectId={contactId} conversationId={conversationId} contactId={contactId} canEdit={canEdit} />)}</div>}
+			{conversationFields.isError || contactFields.isError ? <p className="text-[11px] chat-text-danger">{t("Не удалось загрузить поля Chatwoot")}</p> : null}
+			{conversationFields.isLoading || contactFields.isLoading ? <p className="text-[11px] text-muted">{t("Загружаем поля…")}</p> : null}
+			{chats.length > 0 && <div className="space-y-2"><p className="text-[11px] uppercase tracking-wide text-muted">{t("Диалог")}</p>{chats.map((field) => <CustomFieldValue key={field.id} definition={field} value={conversationValues[field.attribute_key]} subjectId={conversationId} conversationId={conversationId} canEdit={canEdit} />)}</div>}
+			{contacts.length > 0 && <div className="space-y-2"><p className="text-[11px] uppercase tracking-wide text-muted">{t("Игрок")}</p>{contacts.map((field) => <CustomFieldValue key={field.id} definition={field} value={contactValues[field.attribute_key]} subjectId={contactId} conversationId={conversationId} contactId={contactId} canEdit={canEdit} />)}</div>}
 		</div>
 	);
 }
@@ -2558,12 +2558,12 @@ function CustomFieldValue({ definition, value, subjectId, conversationId, contac
 	const type = definition.attribute_display_type;
 	return (
 		<div className="min-w-0">
-			<label htmlFor={fieldId} className="mb-1 block truncate text-[10px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
+			<label htmlFor={fieldId} className="mb-1 block truncate text-[11px] text-muted" title={definition.attribute_description ?? undefined}>{definition.attribute_display_name}</label>
 			<div className="flex min-w-0 items-center gap-1.5">
 				{type === 7 ? <select id={fieldId} disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">{t("Нет")}</option><option value="true">{t("Да")}</option></select> : type === 6 ? <select id={fieldId} disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">{t("Не выбрано")}</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input id={fieldId} disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t("Не заполнено")} className={className} />}
-				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[10px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : t("Сохранить")}</button>}
+				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[11px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : t("Сохранить")}</button>}
 			</div>
-			{save.isError && <p role="alert" className="mt-1 text-[10px] chat-text-danger">{save.error instanceof Error ? save.error.message : t("Не удалось сохранить")}</p>}
+			{save.isError && <p role="alert" className="mt-1 text-[11px] chat-text-danger">{save.error instanceof Error ? save.error.message : t("Не удалось сохранить")}</p>}
 		</div>
 	);
 }
@@ -2572,7 +2572,7 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 	if (!value) return null;
 	return (
 		<div>
-			<div className="text-[10px] text-muted">{label}</div>
+			<div className="text-[11px] text-muted">{label}</div>
 			<div className="mt-0.5 break-all text-[11px]">{value}</div>
 		</div>
 	);

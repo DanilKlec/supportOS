@@ -13,7 +13,6 @@ import { Button, Input, Select, Textarea } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
 import type { KnowledgeCategory, KnowledgeFolder } from "@/entities/knowledge";
 import { AIFeedback } from "@/features/admin/AIFeedback";
-import { useChatPopover } from "@/features/chatwoot/useChatPopover";
 import { usePreference } from "@/features/productivity/preferences";
 import {
 	AssistantSettingsPanel,
@@ -154,9 +153,6 @@ export function SupportComposer() {
 	const [answerSources, setAnswerSources] = useState<AnswerSource[]>([]);
 	const [checked, setChecked] = useState(false);
 	const [howItWorksOpen, setHowItWorksOpen] = useState(false);
-	const howItWorksRef = useChatPopover<HTMLDivElement>(howItWorksOpen, () =>
-		setHowItWorksOpen(false),
-	);
 	const [aiEnabled, setAIEnabled] = useState(
 		() => answerAssistantService.load().settings.aiEnabled,
 	);
@@ -430,9 +426,7 @@ export function SupportComposer() {
 		>
 			<header className="flex min-w-0 flex-col gap-2 p-3">
 				<div className="flex min-w-0 items-center gap-2">
-					<h1 className="min-w-0 flex-1 text-xl font-semibold sm:text-2xl">
-						{t("Помощник ответа")}
-					</h1>
+					<h1 className="page-title min-w-0 flex-1">{t("Помощник ответа")}</h1>
 					{aiStatusLabel && (
 						<span
 							className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted"
@@ -443,7 +437,7 @@ export function SupportComposer() {
 					)}
 				</div>
 				<div className="ui-actions">
-					<div ref={howItWorksRef} className="relative mr-auto shrink-0">
+					<div className="mr-auto shrink-0">
 						<Button
 							type="button"
 							size="small"
@@ -454,24 +448,6 @@ export function SupportComposer() {
 						>
 							{t("Как это работает")}
 						</Button>
-						{howItWorksOpen && (
-							<div
-								id="composer-how-it-works"
-								role="dialog"
-								aria-label={t("Как работает Помощник")}
-								className="absolute left-0 top-full z-40 mt-2 w-72 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg"
-							>
-								<ol className="list-decimal space-y-1 pl-5">
-									<li>{t("Вставьте сообщение клиента.")}</li>
-									<li>{t("Выберите проект.")}</li>
-									<li>{t("Добавьте подходящие материалы.")}</li>
-									<li>
-										{t("Помощник применит подтверждённые правила и источники.")}
-									</li>
-									<li>{t("Проверьте результат перед отправкой.")}</li>
-								</ol>
-							</div>
-						)}
 					</div>
 					<Button
 						type="button"
@@ -492,6 +468,24 @@ export function SupportComposer() {
 						{t("Новый кейс")}
 					</Button>
 				</div>
+				{howItWorksOpen && (
+					<div
+						id="composer-how-it-works"
+						role="region"
+						aria-label={t("Как работает Помощник")}
+						className="rounded-lg border border-border bg-surface p-3 text-sm"
+					>
+						<ol className="list-decimal space-y-1 pl-5">
+							<li>{t("Вставьте сообщение клиента.")}</li>
+							<li>{t("Выберите проект.")}</li>
+							<li>{t("Добавьте подходящие материалы.")}</li>
+							<li>
+								{t("Помощник применит подтверждённые правила и источники.")}
+							</li>
+							<li>{t("Проверьте результат перед отправкой.")}</li>
+						</ol>
+					</div>
+				)}
 			</header>
 			<nav
 				className="flex overflow-auto px-2"

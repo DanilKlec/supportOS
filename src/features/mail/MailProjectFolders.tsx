@@ -189,7 +189,11 @@ export function MailProjectFolders({
 	};
 
 	return (
-		<aside className="mail-project-rail" aria-label={t("Отделы")}>
+		<aside
+			className="mail-project-rail"
+			aria-label={t("Отделы")}
+			data-only-all={(!canManage && folders.length === 0) || undefined}
+		>
 			{canManage && (
 				<div className="mail-project-rail-heading">
 					<button

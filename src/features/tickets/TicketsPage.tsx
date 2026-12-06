@@ -1180,6 +1180,7 @@ export function TicketsPage() {
 						</select>
 					</>
 				)}
+				{meta.data?.admin && <TeamAdministration meta={meta.data} />}
 			</header>
 			{activeScope === "report" ? (
 				<TicketReportView />
@@ -1285,7 +1286,6 @@ export function TicketsPage() {
 					</section>
 				</div>
 			)}
-			{meta.data?.admin && <TeamAdministration meta={meta.data} />}
 		</div>
 	);
 }
