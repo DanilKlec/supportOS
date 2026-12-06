@@ -1,7 +1,7 @@
 export type WorkspaceSearchDestination =
 	| { archiveEmail: string }
 	| { chatId: number }
-	| { mailboxId: string }
+	| { mailboxId: string; threadId?: string; subject?: string }
 	| { ticketId: string };
 
 declare module "@tanstack/history" {

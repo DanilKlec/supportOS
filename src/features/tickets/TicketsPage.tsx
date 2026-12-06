@@ -28,6 +28,7 @@ import {
 	ticketsService,
 } from "@/services/tickets.service";
 import { useAuthStore } from "@/store/auth.store";
+import { can } from "../../../shared/access.js";
 import { ticketMacrosFor } from "../../../shared/ticket-macros.js";
 import type {
 	TicketPriority,
@@ -392,6 +393,120 @@ function MergeTicket({
 	);
 }
 
+function downloadBase64(name: string, type: string, data: string) {
+	const bytes = Uint8Array.from(
+		atob(data.replace(/-/g, "+").replace(/_/g, "/")),
+		(char) => char.charCodeAt(0),
+	);
+	const url = URL.createObjectURL(
+		new Blob([bytes], { type: type || "application/octet-stream" }),
+	);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = name;
+	link.click();
+	window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+/**
+ * The letter the ticket came from, readable by everyone who sees the ticket,
+ * including teams without access to the support mailbox.
+ */
+function TicketLetter({ ticketId }: { ticketId: string }) {
+	const [open, setOpen] = useState(false);
+	const letter = useQuery({
+		queryKey: ["tickets", "mail", ticketId],
+		queryFn: ({ signal }) => ticketsService.mail(ticketId, signal),
+		enabled: open,
+		staleTime: 60_000,
+	});
+	const file = useMutation({
+		mutationFn: async (target: { message: string; id: string }) => {
+			const result = await ticketsService.mailAttachment(
+				ticketId,
+				target.message,
+				target.id,
+			);
+			downloadBase64(result.name, result.type, result.data);
+		},
+	});
+	const messages = letter.data?.messages ?? [];
+	return (
+		<details
+			className="ticket-letter"
+			onToggle={(event) => setOpen(event.currentTarget.open)}
+		>
+			<summary>
+				<Mail size={14} aria-hidden="true" />{" "}
+				{t("Письмо, из которого создан тикет")}
+			</summary>
+			{letter.isPending && open ? (
+				<LoadingState message={t("Загружаем письмо…")} />
+			) : letter.error ? (
+				<p role="alert" className="ticket-error">
+					{letter.error.message}
+				</p>
+			) : (
+				<ol>
+					{messages.map((message) => (
+						<li key={message.id} data-sent={message.sent || undefined}>
+							<p className="ticket-muted">
+								<strong>{message.from}</strong> ·{" "}
+								{when(new Date(message.date).toISOString())}
+								{message.sent ? ` · ${t("ответ поддержки")}` : ""}
+							</p>
+							{message.subject && (
+								<p className="ticket-letter-subject">{message.subject}</p>
+							)}
+							<p className="ticket-letter-text">
+								{message.text || t("Письмо без текста")}
+							</p>
+							{message.clipped && (
+								<p className="ticket-muted">
+									{t("Текст обрезан, письмо очень длинное.")}
+								</p>
+							)}
+							{message.attachments.length > 0 && (
+								<ul className="ticket-letter-files">
+									{message.attachments.map((attachment) => (
+										<li key={attachment.id}>
+											<button
+												type="button"
+												className="ticket-file"
+												disabled={file.isPending}
+												onClick={() =>
+													file.mutate({
+														message: message.id,
+														id: attachment.id,
+													})
+												}
+											>
+												<Paperclip size={13} aria-hidden="true" />
+												<span className="ticket-file-name">
+													{attachment.name}
+												</span>
+												<span className="ticket-muted">
+													{fileSize(attachment.size)}
+												</span>
+												<Download size={13} aria-hidden="true" />
+											</button>
+										</li>
+									))}
+								</ul>
+							)}
+						</li>
+					))}
+				</ol>
+			)}
+			{file.error && (
+				<p role="alert" className="ticket-error">
+					{file.error.message}
+				</p>
+			)}
+		</details>
+	);
+}
+
 function teamName(meta: TicketMeta | undefined, id: string) {
 	return meta?.teams.find((team) => team.id === id)?.name ?? id;
 }
@@ -421,6 +536,8 @@ function eventText(event: TicketEvent, meta: TicketMeta | undefined) {
 /** Where the request came from; opens that chat or mailbox. */
 function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 	const navigate = useNavigate();
+	const access = useAuthStore((state) => state.session?.user.access);
+	const canOpenMail = can(access, "mail.use");
 	const { conversationId, mailboxId } = ticket.source;
 	if (ticket.sourceKind === "chat" && conversationId)
 		return (
@@ -439,16 +556,22 @@ function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 				{conversationId}
 			</button>
 		);
-	if (ticket.sourceKind === "mail" && mailboxId)
+	if (ticket.sourceKind === "mail" && mailboxId && canOpenMail)
 		return (
 			<button
 				type="button"
 				className="ticket-source"
-				title={t("Открыть ящик")}
+				title={t("Открыть письмо в почте")}
 				onClick={() =>
 					void navigate({
 						to: "/mail",
-						state: { workspaceSearch: { mailboxId } },
+						state: {
+							workspaceSearch: {
+								mailboxId,
+								threadId: ticket.source.threadId,
+								subject: ticket.source.subject,
+							},
+						},
 					})
 				}
 			>
@@ -620,6 +743,9 @@ function TicketDetail({
 				)}
 			</dl>
 			{ticket.details && <p className="ticket-details">{ticket.details}</p>}
+			{ticket.sourceKind === "mail" && ticket.source.threadId && (
+				<TicketLetter ticketId={ticket.id} />
+			)}
 			{canWork && (
 				<section className="ticket-controls" aria-label={t("Работа с тикетом")}>
 					{ticket.assignee?.id !== userId && (

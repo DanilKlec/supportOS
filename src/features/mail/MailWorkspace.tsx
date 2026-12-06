@@ -1,5 +1,3 @@
-import { ScreenSpinner } from "@/components/ui/Spinner";
-import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	useMutation,
 	useQueries,
@@ -22,6 +20,8 @@ import {
 	UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { ScreenSpinner } from "@/components/ui/Spinner";
 import {
 	type Mailbox,
 	type MailDraft,
@@ -33,6 +33,7 @@ import {
 import { useAuthStore } from "@/store/auth.store";
 import { MailAccountPicker } from "./MailAccountPicker";
 import { emptyMailDraft, MailComposer } from "./MailComposer";
+import { MailFolderOrderEditor } from "./MailFolderOrderEditor";
 import { MailFolderCount, MailLabelChip } from "./MailFolderTree";
 import { MailFolderNavigation, MailLabelControls } from "./MailLabelControls";
 import {
@@ -58,7 +59,6 @@ import {
 	threadLeavesFolder,
 	visibleFolderCount,
 } from "./mail-workspace-model";
-import { MailFolderOrderEditor } from "./MailFolderOrderEditor";
 import { useFolderDrag } from "./useFolderDrag";
 import { useMailPushRefresh } from "./useMailPushRefresh";
 import "./mail.css";
@@ -278,6 +278,26 @@ export function MailWorkspace() {
 		if (!destination || !("mailboxId" in destination)) return;
 		setProjectId(null);
 		chooseBox(destination.mailboxId);
+		// A ticket opens its letter directly; the thread view loads the rest by id.
+		if (destination.threadId)
+			setOpenRow({
+				boxId: destination.mailboxId,
+				row: {
+					id: destination.threadId,
+					threadId: destination.threadId,
+					labels: [],
+					count: 1,
+					date: 0,
+					from: "",
+					to: "",
+					cc: "",
+					bcc: "",
+					subject: destination.subject ?? "",
+					snippet: "",
+					replyTo: null,
+					messageId: null,
+				},
+			});
 		void navigate({
 			to: "/mail",
 			replace: true,

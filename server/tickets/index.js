@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
+import { hasMailboxAccess } from '../mail/access.js';
+import { ticketMailAttachment, ticketMailThread } from '../mail/index.js';
 import {
 	openTicketStatuses, ticketNumber, ticketPriorities, ticketSla, ticketSlaDeadlines, ticketStatuses, ticketType, ticketTypes,
 } from '../../shared/ticket-types.js';
@@ -357,6 +359,10 @@ export default async function handler(req, res) {
 			const priority = Object.hasOwn(ticketPriorities, body.priority) ? body.priority : type.priority;
 			const player = playerInput(body.player);
 			if (!player.login && !player.email) throw fail('Укажите логин или email игрока.');
+			const source = sourceInput(sourceKind, body.source);
+			// The ticket lets its team read the letter, so only someone who sees the mailbox may link one.
+			if (sourceKind === 'mail' && !can(user.access, 'mail.manage') && !await hasMailboxAccess(env, source.mailboxId, user.id))
+				throw fail('К этому ящику нет доступа.', 403);
 			// The type suggests the team; the author may send the ticket to another one.
 			let team = type.team;
 			if (body.team != null && body.team !== '' && body.team !== type.team) {
@@ -378,7 +384,7 @@ export default async function handler(req, res) {
 				type: type.id, team_id: team, priority, created_at: created, updated_at: created,
 				response_due_at: due.responseDueAt, resolve_due_at: due.resolveDueAt,
 				title: text(body.title, 200, 'Суть запроса', true), details: text(body.details, 8000, 'Подробности'),
-				fields: fieldsInput(type, body.fields), player, source_kind: sourceKind, source: sourceInput(sourceKind, body.source),
+				fields: fieldsInput(type, body.fields), player, source_kind: sourceKind, source,
 				author_id: user.id, assignee_id: assignee,
 			}, 'POST', { returnRows: true });
 			await addEvent(env, row.id, user.id, 'created');
@@ -480,6 +486,16 @@ export default async function handler(req, res) {
 			const { data, error } = await bucket(env).createSignedUrl(file.path, 120, inline ? undefined : { download: file.name });
 			if (error || !data?.signedUrl) throw fail('Не удалось открыть файл. Повторите попытку.', 502);
 			return send(200, { url: data.signedUrl });
+		}
+
+		if (action === 'mail' || action === 'mail-attachment') {
+			// The letter behind the ticket, for everyone who may see the ticket, mailbox access or not.
+			const row = await loadTicket(env, url.searchParams.get('id'));
+			if (!canSee(ctx, user, row)) throw fail('Нет доступа к тикету.', 403);
+			const { mailboxId, threadId } = row.source ?? {};
+			if (row.source_kind !== 'mail' || !mailboxId || !threadId) throw fail('Тикет создан не из письма.', 404);
+			if (action === 'mail') return send(200, { messages: await ticketMailThread(env, mailboxId, threadId) });
+			return send(200, await ticketMailAttachment(env, mailboxId, threadId, url.searchParams.get('message'), url.searchParams.get('file') ?? ''));
 		}
 
 		if (action === 'merge') {

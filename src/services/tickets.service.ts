@@ -69,6 +69,18 @@ export type TicketEvent = {
 	createdAt: string;
 	actor: TicketPerson | null;
 };
+export type TicketMailMessage = {
+	id: string;
+	date: number;
+	from: string;
+	to: string;
+	cc: string;
+	subject: string;
+	sent: boolean;
+	text: string;
+	clipped: boolean;
+	attachments: { id: string; name: string; type: string; size: number }[];
+};
 export type TicketTeamReport = {
 	created: number;
 	open: number;
@@ -170,6 +182,14 @@ export const ticketsService = {
 			undefined,
 			signal,
 		),
+	mail: (id: string, signal?: AbortSignal) =>
+		request<{ messages: TicketMailMessage[] }>("mail", { id }, undefined, signal),
+	mailAttachment: (id: string, message: string, file: string) =>
+		request<{ name: string; type: string; data: string }>("mail-attachment", {
+			id,
+			message,
+			file,
+		}),
 	merge: (id: string, into: string) =>
 		request<{ ticket: Ticket; into: { id: string; number: number } }>(
 			"merge",
