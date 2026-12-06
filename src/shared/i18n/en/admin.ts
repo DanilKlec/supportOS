@@ -938,7 +938,6 @@ export const admin: Record<string, string> = {
 	Вверх: "Rise",
 	Аккорд: "Chord",
 	Пинг: "Ping",
-	Искра: "Sparkle",
 	Стекло: "Glass",
 	Струна: "Pluck",
 	"Тук-тук": "Knock",

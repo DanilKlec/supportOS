@@ -109,8 +109,6 @@ finish(s,'rise',0.14)
 def soft(f,dur=0.7):
     x=t(dur); return (np.sin(2*np.pi*f*x)+0.25*np.sin(2*np.pi*2*f*x)+0.06*np.sin(2*np.pi*3*f*x))*env(len(x),0.012,0.22)
 s=np.zeros(1); s=place(s,soft(784),0); s=place(s,soft(1174.7),0.12); finish(s,'soft',0.15,0.6)
-# 11 sparkle
-s=np.zeros(1); s=place(s,note(2637,GLASS,0.6,amp=0.6),0); s=place(s,note(3136,GLASS,0.8,amp=0.55),0.06); finish(s,'sparkle',0.16,0.6)
 # 12 pluck (Karplus-Strong)
 def ks(f,dur=0.8,damp=0.996):
     n=int(SR*dur); p=int(SR/f); buf=rng.uniform(-1,1,p); buf=np.convolve(buf,np.ones(4)/4,'same'); buf-=buf.mean(); out=np.zeros(n)
