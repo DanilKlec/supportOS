@@ -529,6 +529,15 @@ export const server: Record<string, string> = {
 	"Сервис тикетов временно недоступен.":
 		"The ticket service is temporarily unavailable.",
 	"Выберите файл.": "Choose a file.",
+	"Укажите номер тикета, например T-12.":
+		"Enter a ticket number, for example T-12.",
+	"Нельзя объединить тикет с самим собой.":
+		"A ticket can't be merged with itself.",
+	"Тикет уже завершён.": "The ticket is already finished.",
+	"Отчёт доступен командам-исполнителям.":
+		"The report is available to handling teams.",
+	"Объединён с {number}": "Merged into {number}",
+	"Дубликат {number}": "Duplicate of {number}",
 	"Этот тип файла нельзя прикрепить. Подойдут изображения, PDF, TXT, CSV, XLSX, DOCX и ZIP.":
 		"This file type can't be attached. Use images, PDF, TXT, CSV, XLSX, DOCX or ZIP.",
 	"Не удалось прочитать файл.": "Couldn't read the file.",

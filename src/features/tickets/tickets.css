@@ -341,3 +341,111 @@ button.ticket-source:hover {
 	margin-left: auto;
 	white-space: nowrap;
 }
+.ticket-search {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 14rem;
+	padding: 0 0.6rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.6rem;
+	background: var(--color-surface);
+	color: var(--color-muted);
+}
+.ticket-search input {
+	flex: 1;
+	min-width: 0;
+	height: 2.25rem;
+	background: transparent;
+	color: var(--color-foreground);
+	font-size: 0.82rem;
+	outline: none;
+}
+.ticket-search:focus-within {
+	border-color: var(--color-accent);
+}
+@media (max-width: 760px) {
+	.ticket-search {
+		flex: 1 1 100%;
+	}
+}
+.ticket-macros,
+.ticket-merge {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+	margin-bottom: 0.45rem;
+}
+.ticket-merge input {
+	width: 7rem;
+}
+.ticket-merge .ticket-error {
+	flex-basis: 100%;
+}
+.ticket-link {
+	margin-left: 0.4rem;
+	color: var(--color-foreground);
+	text-decoration: underline;
+}
+.ticket-report {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	flex: 1;
+	min-height: 0;
+	padding: 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.85rem;
+	background: var(--color-surface);
+	overflow: auto;
+}
+.ticket-report-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+.ticket-report-head h2 {
+	font-size: 1rem;
+	font-weight: 700;
+}
+.ticket-report-scroll {
+	overflow-x: auto;
+}
+.ticket-report table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.82rem;
+	font-variant-numeric: tabular-nums;
+}
+.ticket-report th,
+.ticket-report td {
+	background: transparent;
+	padding: 0.5rem 0.6rem;
+	border-bottom: 1px solid var(--color-border);
+	text-align: right;
+	white-space: nowrap;
+}
+.ticket-report th[scope="row"],
+.ticket-report thead th:first-child {
+	font-weight: 650;
+	text-align: left;
+}
+.ticket-report thead th {
+	color: var(--color-muted);
+	font-size: 0.72rem;
+	font-weight: 650;
+}
+.ticket-report tfoot th,
+.ticket-report tfoot td {
+	font-weight: 700;
+	border-bottom: 0;
+}
+.ticket-report td[data-alert] {
+	color: rgb(220 38 38);
+	font-weight: 700;
+}
+.dark .ticket-report td[data-alert] {
+	color: rgb(248 113 113);
+}

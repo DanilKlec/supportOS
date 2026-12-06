@@ -14,7 +14,7 @@ const ticketSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', '
 	'source_kind', 'source', 'resolution', 'created_at', 'updated_at', 'resolved_at', ...slaColumns(), person('author'), person('assignee')].join(',');
 const listSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', 'title', 'player', 'source_kind',
 	'created_at', 'updated_at', ...slaColumns(), person('author'), person('assignee')].join(',');
-const postActions = new Set(['create', 'update', 'comment', 'attach', 'team-add', 'team-remove']);
+const postActions = new Set(['create', 'update', 'comment', 'attach', 'merge', 'team-add', 'team-remove']);
 const attachmentSelect = 'id,name,mime,size,created_at,uploaded_by:supportos_users!supportos_ticket_attachments_uploaded_by_fkey(id,display_name,email)';
 
 function slaColumns() {
@@ -64,6 +64,43 @@ function bucket(env) {
 }
 
 const iso = (ms) => new Date(ms).toISOString();
+
+/**
+ * PostgREST filters for a search box: a ticket number ("T-12" or "12") or
+ * words found in the title, details, player login or email.
+ */
+export function searchFilter(raw) {
+	if (typeof raw !== 'string') return null;
+	const query = raw.trim().slice(0, 100);
+	if (!query) return null;
+	const number = /^(?:t-?)?(\d{1,12})$/i.exec(query)?.[1];
+	if (number) return { number: `eq.${number}` };
+	// Characters that carry meaning in PostgREST filters or LIKE patterns become spaces.
+	const words = query.replace(/[,()"\\*%_:.]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 5);
+	if (!words.length) return null;
+	// Every word must match one of the fields.
+	const fields = ['title', 'details', 'player->>login', 'player->>email', 'player->>name'];
+	return { and: `(${words.map((word) => `or(${fields.map((field) => `${field}.ilike.*${word}*`).join(',')})`).join(',')})` };
+}
+
+/** Numbers for one team over the period: workload, SLA hits and reaction time. */
+export function teamReport(rows, now = Date.now()) {
+	const open = rows.filter((row) => openTicketStatuses.includes(row.status));
+	const late = (row) => !row.sla_paused_at && (Date.parse(row.resolve_due_at) < now || (!row.first_response_at && Date.parse(row.response_due_at) < now));
+	const finished = rows.filter((row) => row.resolved_at && row.resolve_due_at);
+	const reacted = rows.filter((row) => row.first_response_at && row.response_due_at);
+	const minutes = reacted.map((row) => (Date.parse(row.first_response_at) - Date.parse(row.created_at)) / 60_000).sort((a, b) => a - b);
+	const share = (part, all) => (all ? Math.round((part / all) * 100) : null);
+	return {
+		created: rows.length,
+		open: open.length,
+		overdue: open.filter(late).length,
+		resolved: finished.length,
+		resolvedOnTime: share(finished.filter((row) => Date.parse(row.resolved_at) <= Date.parse(row.resolve_due_at)).length, finished.length),
+		reactionOnTime: share(reacted.filter((row) => Date.parse(row.first_response_at) <= Date.parse(row.response_due_at)).length, reacted.length),
+		medianReactionMinutes: minutes.length ? Math.round(minutes[Math.floor((minutes.length - 1) / 2)]) : null,
+	};
+}
 
 /**
  * Moves the SLA clocks for a change made at `now`: the team's first action
@@ -237,6 +274,8 @@ export default async function handler(req, res) {
 					params.set('team_id', `in.(${[...ctx.teams].join(',')})`);
 				}
 			} else throw fail('Неизвестный список.');
+			const search = searchFilter(url.searchParams.get('q'));
+			if (search) for (const [key, value] of Object.entries(search)) params.set(key, value);
 			const rows = await db(env, `supportos_tickets?${params}`);
 			return send(200, { tickets: (rows ?? []).map(shape) });
 		}
@@ -441,6 +480,50 @@ export default async function handler(req, res) {
 			const { data, error } = await bucket(env).createSignedUrl(file.path, 120, inline ? undefined : { download: file.name });
 			if (error || !data?.signedUrl) throw fail('Не удалось открыть файл. Повторите попытку.', 502);
 			return send(200, { url: data.signedUrl });
+		}
+
+		if (action === 'merge') {
+			// A duplicate is closed and points to the ticket that carries on.
+			const row = await loadTicket(env, body.id);
+			if (!canWork(ctx, row)) throw fail('Менять тикет может команда-исполнитель.', 403);
+			const number = Number(String(body.into ?? '').replace(/^t-?/i, ''));
+			if (!Number.isSafeInteger(number) || number <= 0) throw fail('Укажите номер тикета, например T-12.');
+			const [target] = await db(env, `supportos_tickets?select=${ticketSelect}&number=eq.${number}&limit=1`) ?? [];
+			if (!target) throw fail('Тикет не найден.', 404);
+			if (target.id === row.id) throw fail('Нельзя объединить тикет с самим собой.');
+			if (!canSee(ctx, user, target)) throw fail('Нет доступа к тикету.', 403);
+			if (!openTicketStatuses.includes(row.status)) throw fail('Тикет уже завершён.', 409);
+			const at = new Date().toISOString();
+			const patch = applySla(row, { status: 'closed', resolved_at: at, updated_at: at, resolution: `Дубликат ${ticketNumber(target.number)}` }, true);
+			const [saved] = await db(env, `supportos_tickets?select=${ticketSelect}&id=eq.${row.id}`, patch, 'PATCH', { returnRows: true });
+			await addEvent(env, row.id, user.id, 'status', '', { from: row.status, to: 'closed' });
+			await addEvent(env, row.id, user.id, 'comment', `Объединён с ${ticketNumber(target.number)}`, { mergedInto: target.id });
+			await addEvent(env, target.id, user.id, 'comment',
+				`Присоединён дубликат ${ticketNumber(row.number)}: ${row.title}${row.details ? `\n\n${row.details}` : ''}`.slice(0, 4000), { mergedFrom: row.id });
+			await db(env, `supportos_tickets?id=eq.${target.id}`, { updated_at: at }, 'PATCH');
+			return send(200, { ticket: shape(saved), into: { id: target.id, number: target.number } });
+		}
+
+		if (action === 'report') {
+			// Team leads and admins see how their queues keep up over the last 30 days.
+			const queue = ctx.admin ? null : [...ctx.teams];
+			if (queue && !queue.length) throw fail('Отчёт доступен командам-исполнителям.', 403);
+			const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || 30));
+			const since = new Date(Date.now() - days * 86_400_000).toISOString();
+			const params = new URLSearchParams({
+				select: 'team_id,status,created_at,first_response_at,response_due_at,resolve_due_at,resolved_at,sla_paused_at',
+				created_at: `gte.${since}`, order: 'created_at.desc', limit: '5000',
+			});
+			if (queue) params.set('team_id', `in.(${queue.join(',')})`);
+			const [rows, teams] = await Promise.all([
+				db(env, `supportos_tickets?${params}`),
+				db(env, 'supportos_ticket_teams?select=id,name&order=name'),
+			]);
+			const visible = (teams ?? []).filter((team) => !queue || queue.includes(team.id));
+			return send(200, {
+				days, total: teamReport(rows ?? []),
+				teams: visible.map((team) => ({ id: team.id, name: team.name, ...teamReport((rows ?? []).filter((row) => row.team_id === team.id)) })),
+			});
 		}
 
 		if (action === 'team') {

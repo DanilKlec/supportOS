@@ -5,10 +5,12 @@ import {
 	Clock,
 	Download,
 	FileText,
+	GitMerge,
 	Image as ImageIcon,
 	Mail,
 	MessageSquare,
 	Paperclip,
+	Search,
 	Ticket as TicketIcon,
 	UserRound,
 } from "lucide-react";
@@ -21,9 +23,11 @@ import {
 	type TicketChange,
 	type TicketEvent,
 	type TicketMeta,
+	type TicketTeamReport,
 	ticketsService,
 } from "@/services/tickets.service";
 import { useAuthStore } from "@/store/auth.store";
+import { ticketMacrosFor } from "../../../shared/ticket-macros.js";
 import type {
 	TicketPriority,
 	TicketStatus,
@@ -38,7 +42,7 @@ import {
 import "./tickets.css";
 import { localeTag, t, tv } from "@/shared/i18n";
 
-type Scope = "team" | "assigned" | "mine";
+type Scope = "team" | "assigned" | "mine" | "report";
 const dateFormat = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "short",
 	timeStyle: "short",
@@ -234,6 +238,159 @@ function TicketFiles({
 	);
 }
 
+function percent(value: number | null) {
+	return value == null ? "—" : `${value}%`;
+}
+
+function ReportRow({ name, row }: { name: string; row: TicketTeamReport }) {
+	return (
+		<tr>
+			<th scope="row">{name}</th>
+			<td>{row.created}</td>
+			<td>{row.open}</td>
+			<td data-alert={row.overdue > 0 || undefined}>{row.overdue}</td>
+			<td>{row.resolved}</td>
+			<td>{percent(row.reactionOnTime)}</td>
+			<td>{percent(row.resolvedOnTime)}</td>
+			<td>
+				{row.medianReactionMinutes == null
+					? "—"
+					: duration(row.medianReactionMinutes * 60_000)}
+			</td>
+		</tr>
+	);
+}
+
+/** How each team keeps up with its queue: load, SLA hits and reaction time. */
+function TicketReportView() {
+	const [days, setDays] = useState(30);
+	const report = useQuery({
+		queryKey: ["tickets", "report", days],
+		queryFn: ({ signal }) => ticketsService.report(days, signal),
+	});
+	return (
+		<section className="ticket-report" aria-label={t("Отчёт по командам")}>
+			<div className="ticket-report-head">
+				<h2>{t("Отчёт по командам")}</h2>
+				<select
+					className="ui-input"
+					aria-label={t("Период")}
+					value={days}
+					onChange={(event) => setDays(Number(event.target.value))}
+				>
+					<option value={7}>{t("7 дней")}</option>
+					<option value={30}>{t("30 дней")}</option>
+					<option value={90}>{t("90 дней")}</option>
+				</select>
+			</div>
+			{report.isPending ? (
+				<LoadingState message={t("Загружаем…")} />
+			) : report.error ? (
+				<p role="alert" className="ticket-error">
+					{report.error.message}
+				</p>
+			) : (
+				<div className="ticket-report-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">{t("Команда")}</th>
+								<th scope="col">{t("Создано")}</th>
+								<th scope="col">{t("Открыто")}</th>
+								<th scope="col">{t("Просрочено")}</th>
+								<th scope="col">{t("Решено")}</th>
+								<th scope="col">{t("Реакция в срок")}</th>
+								<th scope="col">{t("Решено в срок")}</th>
+								<th scope="col">{t("Время реакции (медиана)")}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{report.data.teams.map((team) => (
+								<ReportRow key={team.id} name={tv(team.name)} row={team} />
+							))}
+						</tbody>
+						{report.data.teams.length > 1 && (
+							<tfoot>
+								<ReportRow name={t("Всего")} row={report.data.total} />
+							</tfoot>
+						)}
+					</table>
+				</div>
+			)}
+			<p className="ticket-muted">
+				{t(
+					"Тикеты, созданные за период. «Открыто» и «Просрочено» показывают состояние на сейчас.",
+				)}
+			</p>
+		</section>
+	);
+}
+
+/** Closes this ticket as a duplicate of another and copies its request there. */
+function MergeTicket({
+	id,
+	onDone,
+}: {
+	id: string;
+	onDone: (target: string) => void;
+}) {
+	const [open, setOpen] = useState(false);
+	const [into, setInto] = useState("");
+	const merge = useMutation({
+		mutationFn: () => ticketsService.merge(id, into.trim()),
+		onSuccess: (result) => onDone(result.into.id),
+	});
+	if (!open)
+		return (
+			<Button size="small" variant="ghost" onClick={() => setOpen(true)}>
+				<GitMerge size={13} aria-hidden="true" /> {t("Это дубликат")}
+			</Button>
+		);
+	return (
+		<form
+			className="ticket-merge"
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (into.trim()) merge.mutate();
+			}}
+		>
+			<input
+				className="ui-input"
+				aria-label={t("Номер основного тикета")}
+				placeholder="T-12"
+				value={into}
+				maxLength={20}
+				onChange={(event) => setInto(event.target.value)}
+			/>
+			<Button
+				type="submit"
+				size="small"
+				variant="secondary"
+				disabled={merge.isPending || !into.trim()}
+			>
+				{t("Объединить")}
+			</Button>
+			<Button
+				type="button"
+				size="small"
+				variant="ghost"
+				disabled={merge.isPending}
+				onClick={() => setOpen(false)}
+			>
+				{t("Отмена")}
+			</Button>
+			<span className="ticket-muted">
+				{t("Этот тикет закроется, его суть перейдёт в основной.")}
+			</span>
+			{merge.error && (
+				<p role="alert" className="ticket-error">
+					{merge.error.message}
+				</p>
+			)}
+		</form>
+	);
+}
+
 function teamName(meta: TicketMeta | undefined, id: string) {
 	return meta?.teams.find((team) => team.id === id)?.name ?? id;
 }
@@ -307,11 +464,13 @@ function TicketDetail({
 	meta,
 	userId,
 	onBack,
+	onOpen,
 }: {
 	id: string;
 	meta?: TicketMeta;
 	userId?: string;
 	onBack: () => void;
+	onOpen: (id: string) => void;
 }) {
 	const client = useQueryClient();
 	const detail = useQuery({
@@ -328,6 +487,7 @@ function TicketDetail({
 	});
 	const now = useNow();
 	const [comment, setComment] = useState("");
+	const [macroStatus, setMacroStatus] = useState<TicketStatus>();
 	const [resolution, setResolution] = useState("");
 	const ticket = detail.data?.ticket;
 	useEffect(
@@ -342,9 +502,15 @@ function TicketDetail({
 		onSuccess: refresh,
 	});
 	const note = useMutation({
-		mutationFn: (body: string) => ticketsService.comment(id, body),
+		// A macro sends its status together with the comment.
+		mutationFn: async (body: string) => {
+			if (macroStatus)
+				await ticketsService.update({ id, status: macroStatus, comment: body });
+			else await ticketsService.comment(id, body);
+		},
 		onSuccess: () => {
 			setComment("");
+			setMacroStatus(undefined);
 			refresh();
 		},
 	});
@@ -519,6 +685,15 @@ function TicketDetail({
 							</option>
 						))}
 					</select>
+					{["new", "in_progress", "need_info"].includes(ticket.status) && (
+						<MergeTicket
+							id={ticket.id}
+							onDone={(target) => {
+								refresh();
+								onOpen(target);
+							}}
+						/>
+					)}
 				</section>
 			)}
 			{canWork && (
@@ -576,6 +751,45 @@ function TicketDetail({
 						</li>
 					))}
 				</ol>
+				{canWork && (
+					<div className="ticket-macros">
+						<select
+							className="ui-input"
+							aria-label={t("Макрос")}
+							value=""
+							disabled={busy}
+							onChange={(event) => {
+								const macro = ticketMacrosFor(ticket.teamId).find(
+									({ id: macroId }) => macroId === event.target.value,
+								);
+								if (!macro) return;
+								setComment(tv(macro.comment));
+								setMacroStatus(macro.status);
+							}}
+						>
+							<option value="">{t("Макрос…")}</option>
+							{ticketMacrosFor(ticket.teamId).map((macro) => (
+								<option key={macro.id} value={macro.id}>
+									{tv(macro.name)}
+								</option>
+							))}
+						</select>
+						{macroStatus && (
+							<span className="ticket-muted">
+								{t("После отправки статус станет «{status}»", {
+									status: tv(ticketStatuses[macroStatus]),
+								})}
+								<button
+									type="button"
+									className="ticket-link"
+									onClick={() => setMacroStatus(undefined)}
+								>
+									{t("не менять")}
+								</button>
+							</span>
+						)}
+					</div>
+				)}
 				<form
 					className="ticket-comment"
 					onSubmit={(event) => {
@@ -702,7 +916,13 @@ export function TicketsPage() {
 	const inTeam = Boolean(meta.data?.admin || meta.data?.myTeams.length);
 	const [scope, setScope] = useState<Scope>();
 	const activeScope: Scope = scope ?? (inTeam ? "team" : "mine");
-	const [state, setState] = useState<"open" | "done">("open");
+	const [state, setState] = useState<"open" | "done" | "all">("open");
+	const [search, setSearch] = useState("");
+	const [query, setQuery] = useState("");
+	useEffect(() => {
+		const timer = window.setTimeout(() => setQuery(search.trim()), 300);
+		return () => window.clearTimeout(timer);
+	}, [search]);
 	const [selected, setSelected] = useState<string>();
 	const navigate = useNavigate();
 	const destination = useRouterState({
@@ -719,16 +939,23 @@ export function TicketsPage() {
 		});
 	}, [destination, navigate]);
 	const list = useQuery({
-		queryKey: ["tickets", "list", activeScope, state],
+		queryKey: ["tickets", "list", activeScope, state, query],
 		queryFn: ({ signal }) =>
-			ticketsService.list(activeScope, state, "", signal),
-		enabled: meta.isSuccess,
+			ticketsService.list(
+				activeScope === "report" ? "team" : activeScope,
+				state,
+				"",
+				signal,
+				query,
+			),
+		enabled: meta.isSuccess && activeScope !== "report",
 		refetchInterval: 30_000,
 	});
 	const tabs: { id: Scope; label: string }[] = [
 		...(inTeam ? [{ id: "team" as const, label: t("Очередь команды") }] : []),
 		...(inTeam ? [{ id: "assigned" as const, label: t("Назначены мне") }] : []),
 		{ id: "mine", label: t("Мои запросы") },
+		...(inTeam ? [{ id: "report" as const, label: t("Отчёт") }] : []),
 	];
 	const now = useNow();
 	// Open tickets: the nearest deadline first; paused ones wait at the end.
@@ -784,111 +1011,139 @@ export function TicketsPage() {
 						</button>
 					))}
 				</div>
-				<select
-					className="ui-input"
-					aria-label={t("Показать")}
-					value={state}
-					onChange={(event) => {
-						setState(event.target.value as "open" | "done");
-						setSelected(undefined);
-					}}
-				>
-					<option value="open">{t("Открытые")}</option>
-					<option value="done">{t("Завершённые")}</option>
-				</select>
+				{activeScope !== "report" && (
+					<>
+						<label className="ticket-search">
+							<Search size={14} aria-hidden="true" />
+							<input
+								type="search"
+								aria-label={t("Поиск по тикетам")}
+								placeholder={t("Номер, логин, email, текст")}
+								value={search}
+								maxLength={100}
+								onChange={(event) => setSearch(event.target.value)}
+							/>
+						</label>
+						<select
+							className="ui-input"
+							aria-label={t("Показать")}
+							value={state}
+							onChange={(event) => {
+								setState(event.target.value as "open" | "done" | "all");
+								setSelected(undefined);
+							}}
+						>
+							<option value="open">{t("Открытые")}</option>
+							<option value="done">{t("Завершённые")}</option>
+							<option value="all">{t("Все")}</option>
+						</select>
+					</>
+				)}
 			</header>
-			<div className="tickets-body" data-selected={Boolean(selected)}>
-				<section className="tickets-list" aria-label={t("Список тикетов")}>
-					{meta.error ? (
-						<div className="ticket-empty">
-							<p role="alert" className="ticket-error">
-								{meta.error.message}
+			{activeScope === "report" ? (
+				<TicketReportView />
+			) : (
+				<div className="tickets-body" data-selected={Boolean(selected)}>
+					<section className="tickets-list" aria-label={t("Список тикетов")}>
+						{meta.error ? (
+							<div className="ticket-empty">
+								<p role="alert" className="ticket-error">
+									{meta.error.message}
+								</p>
+								<Button
+									size="small"
+									variant="secondary"
+									onClick={() => void meta.refetch()}
+								>
+									{t("Повторить")}
+								</Button>
+							</div>
+						) : list.isPending ? (
+							<LoadingState message={t("Загружаем…")} />
+						) : list.error ? (
+							<p role="alert" className="ticket-empty ticket-error">
+								{list.error.message}
 							</p>
-							<Button
-								size="small"
-								variant="secondary"
-								onClick={() => void meta.refetch()}
-							>
-								{t("Повторить")}
-							</Button>
-						</div>
-					) : list.isPending ? (
-						<LoadingState message={t("Загружаем…")} />
-					) : list.error ? (
-						<p role="alert" className="ticket-empty ticket-error">
-							{list.error.message}
-						</p>
-					) : tickets.length === 0 ? (
-						<p className="ticket-empty">
-							{activeScope === "mine"
-								? t(
-										"Вы ещё не создавали тикетов. Создать тикет можно из чата или письма.",
-									)
-								: t("Тикетов нет")}
-						</p>
-					) : (
-						<ul>
-							{tickets.map((ticket) => (
-								<li key={ticket.id}>
-									<button
-										type="button"
-										className="ticket-row"
-										aria-pressed={selected === ticket.id}
-										onClick={() => setSelected(ticket.id)}
-									>
-										<span className="ticket-row-top">
-											<span>
-												{ticketNumber(ticket.number)} ·{" "}
-												{tv(ticketType(ticket.type)?.name) ?? ticket.type}
+						) : tickets.length === 0 && query ? (
+							<p className="ticket-empty">
+								{t("Ничего не нашлось по запросу «{query}»", { query })}
+							</p>
+						) : tickets.length === 0 ? (
+							<p className="ticket-empty">
+								{activeScope === "mine"
+									? t(
+											"Вы ещё не создавали тикетов. Создать тикет можно из чата или письма.",
+										)
+									: t("Тикетов нет")}
+							</p>
+						) : (
+							<ul>
+								{tickets.map((ticket) => (
+									<li key={ticket.id}>
+										<button
+											type="button"
+											className="ticket-row"
+											aria-pressed={selected === ticket.id}
+											onClick={() => setSelected(ticket.id)}
+										>
+											<span className="ticket-row-top">
+												<span>
+													{ticketNumber(ticket.number)} ·{" "}
+													{tv(ticketType(ticket.type)?.name) ?? ticket.type}
+												</span>
+												<time>{when(ticket.createdAt)}</time>
 											</span>
-											<time>{when(ticket.createdAt)}</time>
-										</span>
-										<span className="ticket-row-title">{ticket.title}</span>
-										<span className="ticket-chips">
-											<span className="ticket-chip" data-status={ticket.status}>
-												{tv(ticketStatuses[ticket.status])}
-											</span>
-											{ticket.priority !== "normal" && (
+											<span className="ticket-row-title">{ticket.title}</span>
+											<span className="ticket-chips">
 												<span
 													className="ticket-chip"
-													data-priority={ticket.priority}
+													data-status={ticket.status}
 												>
-													{tv(ticketPriorities[ticket.priority])}
+													{tv(ticketStatuses[ticket.status])}
 												</span>
-											)}
-											<SlaBadge ticket={ticket} now={now} />
-											<span className="ticket-muted">
-												{ticket.player.login || ticket.player.email}
-											</span>
-											{ticket.assignee && (
+												{ticket.priority !== "normal" && (
+													<span
+														className="ticket-chip"
+														data-priority={ticket.priority}
+													>
+														{tv(ticketPriorities[ticket.priority])}
+													</span>
+												)}
+												<SlaBadge ticket={ticket} now={now} />
 												<span className="ticket-muted">
-													<UserRound size={11} aria-hidden="true" />{" "}
-													{ticket.assignee.id === userId
-														? t("Моё")
-														: ticket.assignee.name}
+													{ticket.player.login || ticket.player.email}
 												</span>
-											)}
-										</span>
-									</button>
-								</li>
-							))}
-						</ul>
-					)}
-				</section>
-				<section className="tickets-pane" aria-label={t("Тикет")}>
-					{selected ? (
-						<TicketDetail
-							key={selected}
-							id={selected}
-							meta={meta.data}
-							userId={userId}
-							onBack={() => setSelected(undefined)}
-						/>
-					) : (
-						<p className="ticket-empty">{t("Выберите тикет из списка")}</p>
-					)}
-				</section>
-			</div>
+												{ticket.assignee && (
+													<span className="ticket-muted">
+														<UserRound size={11} aria-hidden="true" />{" "}
+														{ticket.assignee.id === userId
+															? t("Моё")
+															: ticket.assignee.name}
+													</span>
+												)}
+											</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						)}
+					</section>
+					<section className="tickets-pane" aria-label={t("Тикет")}>
+						{selected ? (
+							<TicketDetail
+								key={selected}
+								id={selected}
+								meta={meta.data}
+								userId={userId}
+								onBack={() => setSelected(undefined)}
+								onOpen={setSelected}
+							/>
+						) : (
+							<p className="ticket-empty">{t("Выберите тикет из списка")}</p>
+						)}
+					</section>
+				</div>
+			)}
 			{meta.data?.admin && <TeamAdministration meta={meta.data} />}
 		</div>
 	);
