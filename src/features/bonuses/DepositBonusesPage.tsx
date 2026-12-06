@@ -11,6 +11,7 @@ import {
 import {
 	type FormEvent,
 	type ReactNode,
+	useCallback,
 	useEffect,
 	useMemo,
 	useState,
@@ -88,12 +89,24 @@ export function DepositBonusesPage({
 	const renameProject = useBonusStore((state) => state.renameProject);
 	const upsertProjects = useBonusStore((state) => state.upsertProjects);
 	const replaceProjects = useBonusStore((state) => state.replaceProjects);
+	const catalogProjects = projectCatalog.data;
+	const showCatalog = useCallback(
+		(rows: BonusProject[]) => mergeCatalogProjects(rows, catalogProjects ?? []),
+		[catalogProjects],
+	);
 	const publication = useSharedPublication(
 		"bonuses",
 		projects,
 		replaceProjects,
 		management,
+		management ? undefined : showCatalog,
 	);
+	// The personal view lists catalog projects the bonus data does not hold
+	// yet. Edits go to the store, so put the shown list there first.
+	const adoptShownProjects = () => {
+		if (!management && projects !== bonusDataProjects)
+			replaceProjects(projects);
+	};
 	const canEdit = publication.canEdit;
 	const removeProject = useBonusStore((state) => state.removeProject);
 	const setActiveProject = useBonusStore((state) => state.setActiveProject);
@@ -229,6 +242,7 @@ export function DepositBonusesPage({
 		if (!canEdit) return;
 		if (!activeProject) return;
 
+		adoptShownProjects();
 		renameProject(activeProject.id, renameValue);
 		showToast(t("Название изменено. Сохраните справочник."));
 	};
@@ -299,6 +313,7 @@ export function DepositBonusesPage({
 			bonusDraft.minDepositCurrency.trim().toUpperCase() || "USD";
 
 		if (editingBonus) {
+			adoptShownProjects();
 			updateBonus(activeProject.id, editingBonus.id, {
 				checkedAt: hasBonusContentChanged(editingBonus, {
 					name,
@@ -317,6 +332,7 @@ export function DepositBonusesPage({
 			});
 			showToast(t("Правки применены. Сохраните справочник."));
 		} else {
+			adoptShownProjects();
 			addBonus(activeProject.id, {
 				name,
 				content,
@@ -378,6 +394,7 @@ export function DepositBonusesPage({
 		if (!canEdit) return;
 		if (!deleteProjectTarget) return;
 
+		adoptShownProjects();
 		removeProject(deleteProjectTarget.id);
 		setDeleteProjectId(undefined);
 		showToast(t("Проект удалён из черновика"));
@@ -387,6 +404,7 @@ export function DepositBonusesPage({
 		if (!canEdit) return;
 		if (!activeProject || !deleteBonusTarget) return;
 
+		adoptShownProjects();
 		removeBonus(activeProject.id, deleteBonusTarget.id);
 		if (selectedBonusId === deleteBonusTarget.id) setSelectedBonusId(undefined);
 		setDeleteBonusId(undefined);

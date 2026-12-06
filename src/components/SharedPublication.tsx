@@ -1,6 +1,6 @@
-import { ScreenSpinner } from "@/components/ui/Spinner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScreenSpinner } from "@/components/ui/Spinner";
 import { projectCatalogQueryKey } from "@/services/project-catalog.service";
 import {
 	contentApi,
@@ -33,6 +33,10 @@ export function useSharedPublication<Row>(
 	data: Row[],
 	replace: (rows: Row[]) => void,
 	management = true,
+	// What the page shows for loaded rows (for example rows merged with the
+	// project catalog). Unsaved changes are measured against it, so opening a
+	// page that only adds display rows does not count as an edit.
+	normalize?: (rows: Row[]) => Row[],
 ) {
 	const user = useAuthStore((s) => s.session?.user);
 	const queryClient = useQueryClient();
@@ -49,10 +53,17 @@ export function useSharedPublication<Row>(
 		[version, setVersion] = useState(0),
 		[stamp, setStamp] = useState("");
 	const current = serialize(data);
+	const shown = useMemo(
+		() =>
+			normalize && base
+				? serialize(normalize(JSON.parse(base) as Row[]))
+				: base,
+		[base, normalize],
+	);
 	const draftKey = `${user?.id}:${dataset}:${management ? "shared" : "personal"}`;
 	const initial = useRef(data);
-	const latest = useRef({ current, base, ready, replace });
-	latest.current = { current, base, ready, replace };
+	const latest = useRef({ current, base: shown, ready, replace });
+	latest.current = { current, base: shown, ready, replace };
 	const generation = useRef(0);
 	const loadDocument = useCallback(async () => {
 		if (management || dataset === "emails")
@@ -120,7 +131,7 @@ export function useSharedPublication<Row>(
 	useEffect(() => {
 		if (query.error) setError(query.error.message);
 	}, [query.error]);
-	const dirty = ready && current !== base;
+	const dirty = ready && current !== shown;
 	useEffect(() => {
 		if (!ready) return;
 		if (dirty && writable)
@@ -223,10 +234,7 @@ export function useSharedPublication<Row>(
 			ready,
 			canEdit: false,
 			banner: (
-				<ScreenSpinner
-					label={t("Подготавливаем справочник…")}
-					cover={false}
-				/>
+				<ScreenSpinner label={t("Подготавливаем справочник…")} cover={false} />
 			),
 		};
 	if (!management)
