@@ -5,6 +5,7 @@ import mail from '../mail/index.js';
 import mailCallback from '../mail/callback.js';
 import mailPush from '../mail/push.js';
 import tickets from '../tickets/index.js';
+import teams from '../teams/index.js';
 
 export default async function chatwootHttp(req, res) {
 	const url = new URL(req.url ?? '/', 'http://localhost');
@@ -12,7 +13,8 @@ export default async function chatwootHttp(req, res) {
 	if (url.pathname === '/api/mail/callback' || surface === 'mail-callback') return mailCallback(req, res);
 	const proxyHandler = url.pathname === '/api/mail/push' || surface === 'mail-push' ? mailPush
 		: url.pathname === '/api/mail' || surface === 'mail' ? mail
-		: url.pathname === '/api/tickets' || surface === 'tickets' ? tickets : proxy;
+		: url.pathname === '/api/tickets' || surface === 'tickets' ? tickets
+		: url.pathname === '/api/teams' || surface === 'teams' ? teams : proxy;
 	if (proxyHandler === proxy && (url.pathname === '/api/chatwoot/webhook' || url.searchParams.get('action') === 'webhook')) {
 		return webhook(req, res);
 	}

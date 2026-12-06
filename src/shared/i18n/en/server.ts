@@ -874,4 +874,25 @@ export const server: Record<string, string> = {
 	"Проверьте поле «{label}» (до {limit} знаков).":
 		"Check the “{label}” field (up to {limit} characters).",
 	"Укажите ссылку на Google-таблицу": "Enter the Google Sheets link",
+	"Введите название команды до 80 символов.":
+		"Enter a team name of up to 80 characters.",
+	"Команда с таким названием уже есть.":
+		"A team with this name already exists.",
+	"Команда не найдена.": "Team not found.",
+	"Выберите роль.": "Choose a role.",
+	"Роль не найдена.": "Role not found.",
+	"Описание команды должно быть не длиннее 400 символов.":
+		"The team description must be 400 characters or fewer.",
+	"Эта команда получает тикеты своего типа. Её можно переименовать, но не удалить.":
+		"This team receives tickets of its type. You can rename it but not delete it.",
+	"В этой команде есть тикеты. Переименуйте команду или уберите из неё людей.":
+		"This team has tickets. Rename the team or remove its people instead.",
+	"Команда назначена на источники чатов. Сначала открепите её в настройках сайтов.":
+		"The team is assigned to chat sources. Unassign it in the website settings first.",
+	"Чаты не вернули номер команды.": "Chats didn't return the team id.",
+	"Не удалось обновить команду в чатах.": "Couldn't update the team in chats.",
+	"Чаты сейчас недоступны. Команды сохранятся и попадут в чаты при следующем открытии.":
+		"Chats are unavailable right now. Teams are saved and will reach chats the next time this page opens.",
+	"Справочник команд временно недоступен.":
+		"The team directory is temporarily unavailable.",
 };

@@ -1109,4 +1109,32 @@ export const admin: Record<string, string> = {
 	"Ошибка общего справочника": "Shared reference error",
 	"Не удалось загрузить проекты": "Couldn't load projects",
 	"Не удалось загрузить глоссарий": "Couldn't load the glossary",
+	"Одна команда работает во всём SupportOS: получает тикеты своих типов, открывает выданные ей ящики почты и состоит в одноимённой группе в чатах. Группа, созданная в чатах, появляется здесь сама.":
+		"A team works across SupportOS: it gets tickets of its types, opens the mailboxes given to it and is the group of the same name in chats. A group created in chats appears here by itself.",
+	"Чаты не подключены: команды работают в тикетах и почте, а в чатах появятся после подключения.":
+		"Chats aren't connected: teams work in tickets and email, and appear in chats once they are connected.",
+	"Удалить команду «{name}»?": "Delete the team “{name}”?",
+	"Команда пропадёт из тикетов, почты и чатов. Её люди потеряют ящики, выданные команде.":
+		"The team disappears from tickets, email and chats. Its people lose the mailboxes given to the team.",
+	"Удалить команду": "Delete team",
+	"{count} сотр.": "{count} members",
+	"роль: {name}": "role: {name}",
+	"тикеты: {count}": "tickets: {count}",
+	"ящики: {count}": "mailboxes: {count}",
+	"в чатах": "in chats",
+	Роль: "Role",
+	"Без роли, только вручную": "No role, added by hand only",
+	"Все сотрудники с выбранной ролью входят в команду автоматически. Остальных добавьте вручную ниже.":
+		"Everyone with the chosen role joins the team automatically. Add anyone else by hand below.",
+	"Получает тикеты: {list}.": "Gets tickets: {list}.",
+	"Нет аккаунта в чатах, в чатах их не будет: {list}":
+		"No chat account, so not in chats: {list}",
+	"Состав команды {name}": "Members of {name}",
+	"по роли {name}": "by role {name}",
+	"Сотрудник для команды {name}": "Teammate for {name}",
+	"Выберите сотрудника…": "Choose a teammate…",
+	"Единые команды для тикетов, чатов и почты: участники и связь с ролью.":
+		"Shared teams for tickets, chats and email: members and a linked role.",
+	"Не удалось загрузить команды.": "Couldn't load teams.",
+	"Справочник команд": "Team directory",
 };

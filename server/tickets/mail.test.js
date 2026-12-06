@@ -30,7 +30,7 @@ function backend(teams = []) {
 	vi.stubGlobal('fetch', vi.fn(async (url, options = {}) => {
 		const table = new URL(url).pathname.split('/').at(-1);
 		if (options.method && options.method !== 'GET') writes.push({ table, body: JSON.parse(options.body) });
-		if (table === 'supportos_ticket_team_members') return Response.json(teams.map((team_id) => ({ team_id })));
+		if (table === 'supportos_team_membership') return Response.json(teams.map((team_id) => ({ team_id })));
 		if (table === 'supportos_tickets' && options.method === 'POST') return Response.json([{ id: ticketId, number: 13, status: 'new', ...JSON.parse(options.body) }]);
 		if (table === 'supportos_tickets') return Response.json([ticket]);
 		if (table === 'supportos_ticket_events') return Response.json(null);

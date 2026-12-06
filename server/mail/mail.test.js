@@ -878,7 +878,7 @@ test('a password change or 2FA reset in Google marks the mailbox for reconnectio
 test('mailbox access lists group members, leaves out exclusions and lets admins exclude one person', async () => {
 	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
 	identities.actor = { id: userId, access: { status: 'active', permissions: ['work', 'users.manage'] } };
-	const group = '50000000-0000-4000-8000-000000000001';
+	const group = 'vip';
 	const people = ['40000000-0000-4000-8000-0000000000b1', '40000000-0000-4000-8000-0000000000b2', '40000000-0000-4000-8000-0000000000b3'];
 	const excluded = new Set([people[1]]);
 	const direct = new Set([people[2]]);
@@ -896,9 +896,9 @@ test('mailbox access lists group members, leaves out exclusions and lets admins 
 		}
 		if (table === 'supportos_mailboxes') return Response.json([{ id: mailboxId, address, encrypted_token: 'sealed' }]);
 		if (table === 'supportos_mailbox_members') return Response.json([...direct].map((user_id) => ({ user_id })));
-		if (table === 'supportos_mailbox_group_access') return Response.json([{ group_id: group, group: { id: group, name: 'VIP-команда' } }]);
+		if (table === 'supportos_mailbox_team_access') return Response.json([{ team_id: group, team: { id: group, name: 'VIP-команда' } }]);
 		if (table === 'supportos_mailbox_exclusions') return Response.json([...excluded].map((user_id) => ({ user_id })));
-		if (table === 'supportos_mail_group_members') return Response.json(people.slice(0, 2).map((user_id) => ({ group_id: group, user_id })));
+		if (table === 'supportos_team_membership') return Response.json(people.slice(0, 2).map((user_id) => ({ team_id: group, user_id })));
 		if (table === 'supportos_users') return Response.json(people.map((id, n) => ({ id, display_name: `Агент ${n + 1}`, email: `agent${n + 1}@example.test` })));
 		throw new Error(`Unexpected request ${table}`);
 	}));

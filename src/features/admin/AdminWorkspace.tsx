@@ -42,6 +42,11 @@ const MailboxSettings = lazy(() =>
 		default: module.MailboxSettings,
 	})),
 );
+const TeamDirectory = lazy(() =>
+	import("./TeamDirectory").then((module) => ({
+		default: module.TeamDirectory,
+	})),
+);
 const LoginReport = lazy(() =>
 	import("@/features/accounts/LoginReport").then((module) => ({
 		default: module.LoginReport,
@@ -138,6 +143,8 @@ export function AdminWorkspace() {
 						initialTab={active as "users" | "roles" | "audit"}
 						onOpenProfile={onUser}
 					/>
+				) : active === "teams" ? (
+					<TeamDirectory />
 				) : active === "logins" ? (
 					<LoginReport />
 				) : active === "access" ? (
