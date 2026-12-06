@@ -8,7 +8,11 @@ import {
 	notificationDeliveryEvent,
 	openNotificationCenterEvent,
 } from "./notification-feed";
-import { enableAudio, playNotificationSound } from "./notification-sound";
+import {
+	enableAudio,
+	playNotificationSound,
+	soundForSources,
+} from "./notification-sound";
 import { useTeamNoticeAlerts } from "./team-notices";
 
 export function NotificationDelivery({ userId }: { userId: string }) {
@@ -24,7 +28,9 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 			).detail;
 			if (!detail || detail.userId !== userId || detail.events.length === 0)
 				return;
-			playNotificationSound();
+			playNotificationSound(
+				soundForSources(detail.events.map(({ source }) => source)),
+			);
 			const first = detail.events[0];
 			const label =
 				detail.events.length === 1

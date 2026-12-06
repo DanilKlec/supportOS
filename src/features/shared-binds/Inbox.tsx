@@ -1,4 +1,3 @@
-import { LoadingState } from "@/components/ui/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -9,6 +8,7 @@ import {
 	Mail,
 	Megaphone,
 	MessagesSquare,
+	Play,
 	Settings2,
 	Ticket,
 	Volume2,
@@ -16,7 +16,8 @@ import {
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { Button, IconButton, Input, Textarea } from "@/components/ui";
+import { Button, IconButton, Input, Select, Textarea } from "@/components/ui";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useMailNotificationPreference } from "@/features/mail/useMailNotificationPreference";
 import {
 	type ActivityNotice,
@@ -27,7 +28,12 @@ import {
 import {
 	enableAudio,
 	playNotificationSound,
+	type SoundPreset,
+	soundPresetLabel,
+	soundPresets,
+	soundSources,
 	useNotificationSound,
+	useSoundChoices,
 } from "@/features/notifications/notification-sound";
 import {
 	publishTeamNotice,
@@ -84,14 +90,7 @@ const sources = {
 	team: { label: t("Команда"), icon: Megaphone },
 	material: { label: t("Материалы"), icon: BookOpen },
 } as const;
-const filters = [
-	"all",
-	"chat",
-	"mail",
-	"ticket",
-	"team",
-	"material",
-] as const;
+const filters = ["all", "chat", "mail", "ticket", "team", "material"] as const;
 const timeFormat = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "short",
 	timeStyle: "short",
@@ -107,6 +106,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const profile = useNotificationProfile(userId);
 	const team = useTeamNotices(userId);
 	const [sound, setSound] = useNotificationSound();
+	const [soundChoice, setSoundChoice] = useSoundChoices();
 	const [mailEnabled, setMailEnabled] = useMailNotificationPreference(userId);
 	const [permission, setPermission] = useState(() =>
 		typeof Notification === "undefined" ? null : Notification.permission,
@@ -294,7 +294,9 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	return (
 		<>
 			<IconButton
-				label={t("Уведомления: {length} непрочитанных", { length: unread.length })}
+				label={t("Уведомления: {length} непрочитанных", {
+					length: unread.length,
+				})}
 				title={t("Уведомления")}
 				aria-haspopup="dialog"
 				aria-expanded={open}
@@ -350,14 +352,86 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									/>{" "}
 									{t("Звуковой сигнал")}
 								</label>
-								<Button
-									size="small"
-									variant="ghost"
-									disabled={!sound}
-									onClick={() => void enableAudio().then(playNotificationSound)}
+								<div
+									className="notification-sounds"
+									role="group"
+									aria-label={t("Звуки уведомлений")}
+									data-off={sound ? undefined : ""}
 								>
-									<Volume2 size={15} aria-hidden="true" /> {t("Проверить звук")}
-								</Button>
+									{soundSources.map((source) => {
+										const Icon = sources[source].icon;
+										const id = `${formId}-sound-${source}`;
+										return (
+											<div key={source} className="notification-sound-row">
+												<label htmlFor={id}>
+													<Icon size={15} aria-hidden="true" />
+													{sources[source].label}
+												</label>
+												<Select
+													id={id}
+													value={soundChoice[source]}
+													disabled={!sound}
+													onChange={(event) => {
+														setSoundChoice({
+															[source]: event.target.value as SoundPreset,
+														});
+														void enableAudio().then(() =>
+															playNotificationSound(source),
+														);
+													}}
+												>
+													{soundPresets.map((preset) => (
+														<option key={preset} value={preset}>
+															{soundPresetLabel(preset)}
+														</option>
+													))}
+												</Select>
+												<IconButton
+													label={t("Прослушать: {source}", {
+														source: sources[source].label,
+													})}
+													size="small"
+													variant="ghost"
+													disabled={!sound || soundChoice[source] === "none"}
+													onClick={() =>
+														void enableAudio().then(() =>
+															playNotificationSound(source),
+														)
+													}
+												>
+													<Play size={15} aria-hidden="true" />
+												</IconButton>
+											</div>
+										);
+									})}
+									<div className="notification-sound-row">
+										<label htmlFor={`${formId}-volume`}>
+											<Volume2 size={15} aria-hidden="true" />
+											{t("Громкость")}
+										</label>
+										<input
+											id={`${formId}-volume`}
+											type="range"
+											min={0}
+											max={100}
+											step={5}
+											value={soundChoice.volume}
+											disabled={!sound}
+											onChange={(event) =>
+												setSoundChoice({ volume: Number(event.target.value) })
+											}
+											onPointerUp={() =>
+												void enableAudio().then(() => playNotificationSound())
+											}
+											onKeyUp={() =>
+												void enableAudio().then(() => playNotificationSound())
+											}
+										/>
+										<output htmlFor={`${formId}-volume`}>
+											{soundChoice.volume}%
+										</output>
+									</div>
+								</div>
 								<label>
 									<input
 										type="checkbox"
@@ -384,7 +458,9 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 								)}
 								{permission === "denied" && (
 									<p>
-										{t("Уведомления браузера можно разрешить в настройках сайта.")}
+										{t(
+											"Уведомления браузера можно разрешить в настройках сайта.",
+										)}
 									</p>
 								)}
 							</section>
@@ -552,7 +628,10 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 											)}
 											{item.source === "material" && <p>{item.description}</p>}
 											{item.source === "chat" && (
-												<p>{t("Диалог #")}{item.conversationId}</p>
+												<p>
+													{t("Диалог #")}
+													{item.conversationId}
+												</p>
 											)}
 											{item.source === "ticket" && item.detail && (
 												<p>{item.detail}</p>
@@ -576,7 +655,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 																	? t("Открыть ящик")
 																	: item.source === "ticket"
 																		? t("Открыть тикет")
-																	: t("Открыть бинд")}
+																		: t("Открыть бинд")}
 													</Button>
 												)}
 												{pending && (

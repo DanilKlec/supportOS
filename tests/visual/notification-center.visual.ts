@@ -41,7 +41,10 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 					destination = {};
 					createOscillator() {
 						return {
-							frequency: { setValueAtTime() {} },
+							frequency: {
+								setValueAtTime() {},
+								exponentialRampToValueAtTime() {},
+							},
 							connect() {},
 							start() {
 								document.documentElement.dataset.chimed = "yes";
@@ -102,12 +105,27 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 	await panel.getByRole("button", { name: "Прочитать всё" }).click();
 	await expect(bell).toHaveAccessibleName("Уведомления: 0 непрочитанных");
 	await panel.getByRole("button", { name: "Настройки уведомлений" }).click();
-	await panel.getByRole("button", { name: "Проверить звук" }).click();
+	await panel.getByRole("button", { name: "Прослушать: Чаты" }).click();
 	await expect(page.locator("html")).toHaveAttribute("data-chimed", "yes");
+	await panel.getByRole("combobox", { name: "Тикеты" }).selectOption("urgent");
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				JSON.parse(
+					localStorage.getItem("supportos:notification-sounds") ?? "{}",
+				),
+			),
+		)
+		.toMatchObject({ ticket: "urgent" });
+	await panel.getByRole("combobox", { name: "Почта" }).selectOption("none");
+	await expect(
+		panel.getByRole("button", { name: "Прослушать: Почта" }),
+	).toBeDisabled();
 	await panel.getByRole("checkbox", { name: "Звуковой сигнал" }).uncheck();
 	await expect(
-		panel.getByRole("button", { name: "Проверить звук" }),
+		panel.getByRole("button", { name: "Прослушать: Чаты" }),
 	).toBeDisabled();
+	await expect(panel.getByRole("combobox", { name: "Чаты" })).toBeDisabled();
 	await expect
 		.poll(() =>
 			page.evaluate(() => localStorage.getItem("supportos:chatwoot:sound")),

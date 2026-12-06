@@ -207,6 +207,38 @@
 .notification-settings .ui-button {
 	justify-self: start;
 }
+.notification-sounds {
+	grid-column: 1 / -1;
+	display: grid;
+	gap: 6px;
+	padding-top: 2px;
+}
+.notification-sound-row {
+	display: grid;
+	grid-template-columns: minmax(96px, 1fr) minmax(0, 1.4fr) auto;
+	gap: 8px;
+	align-items: center;
+}
+.notification-sound-row label {
+	color: var(--color-muted);
+}
+.notification-sound-row .ui-input {
+	width: 100%;
+	min-width: 0;
+}
+.notification-sound-row input[type="range"] {
+	width: 100%;
+	min-width: 0;
+}
+.notification-sound-row output {
+	min-width: 38px;
+	text-align: right;
+	color: var(--color-muted);
+	font-variant-numeric: tabular-nums;
+}
+.notification-sounds[data-off] .notification-sound-row {
+	opacity: 0.6;
+}
 .notification-compose h3 {
 	font-size: 14px;
 	font-weight: 650;
