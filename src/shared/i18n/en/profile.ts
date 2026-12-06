@@ -158,4 +158,12 @@ export const profile: Record<string, string> = {
 		"From 0 to {max}. Support 10, Shift 20, QC 30, Admin 40.",
 	"Изменять можно только сотрудников с ролью ниже вашей.":
 		"You can only change people whose role is below yours.",
+	"за 30 дней": "in 30 days",
+	"Решено из диалогов": "Resolved of conversations",
+	"за 30 дней · всего {count}": "in 30 days · {count} in total",
+	"решено тикетов": "tickets resolved",
+	"за всё время": "all time",
+	"Поделился из личных": "Shared of personal",
+	"Скорость ответа": "Response speed",
+	"в среднем на ответ": "average per reply",
 };
