@@ -57,7 +57,7 @@ export function ticketNumber(number) {
 
 // SLA per priority, in minutes: first reaction from the team and resolution.
 // The clock runs around the clock; "need_info" pauses the resolution clock.
-// The migration 20261205200000_ticket_sla_and_attachments.sql backfills with the same numbers.
+// The migration 20261205210655_ticket_sla_and_attachments.sql backfills with the same numbers.
 export const ticketSla = {
 	normal: { response: 240, resolve: 1440 },
 	high: { response: 60, resolve: 480 },
