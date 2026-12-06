@@ -12,26 +12,26 @@ let enabledInMemory = true;
 export const soundSources = ["chat", "mail", "ticket", "team"] as const;
 export type SoundSource = (typeof soundSources)[number];
 
-// Recorded tones from the Android Open Source Project (Apache License 2.0),
-// loudness-matched and served from /sounds/notifications. See NOTICE.txt there.
+// Recorded sounds, loudness-matched and served from /sounds/notifications.
+// Sources and licenses (CC BY-SA 4.0, CC0, Apache 2.0) are in NOTICE.txt there.
 const presets = {
-	adara: "Adara",
-	alya: "Alya",
-	arcturus: "Arcturus",
-	argon: "Argon",
-	bellatrix: "Bellatrix",
-	doink: "Doink",
-	gallium: "Gallium",
-	helium: "Helium",
-	hojus: "Hojus",
-	krypton: "Krypton",
-	mira: "Mira",
-	proxima: "Proxima",
-	selenium: "Selenium",
-	spica: "Spica",
-	syrma: "Syrma",
-	talitha: "Talitha",
-	tinkerbell: "Tinkerbell",
+	message: () => t("Сообщение"),
+	mail: () => t("Письмо"),
+	info: () => t("Информация"),
+	question: () => t("Вопрос"),
+	success: () => t("Успех"),
+	complete: () => t("Готово"),
+	login: () => t("Вход"),
+	device: () => t("Подключение"),
+	signal: () => t("Сигнал"),
+	bell: () => t("Колокольчик"),
+	soft: () => t("Мягкий"),
+	argon: () => "Argon",
+	hojus: () => "Hojus",
+	spica: () => "Spica",
+	tinkerbell: () => "Tinkerbell",
+	adara: () => "Adara",
+	helium: () => "Helium",
 } as const;
 
 export type SoundPreset = keyof typeof presets | "none";
@@ -41,7 +41,7 @@ export const soundPresets = [
 ] as const;
 
 export function soundPresetLabel(preset: SoundPreset) {
-	return preset === "none" ? t("Без звука") : presets[preset];
+	return preset === "none" ? t("Без звука") : presets[preset]();
 }
 
 export function soundUrl(preset: Exclude<SoundPreset, "none">) {
@@ -54,10 +54,10 @@ export type SoundChoices = Record<SoundSource, SoundPreset> & {
 };
 
 export const defaultSoundChoices: SoundChoices = {
-	chat: "adara",
-	mail: "spica",
-	ticket: "argon",
-	team: "tinkerbell",
+	chat: "message",
+	mail: "mail",
+	ticket: "info",
+	team: "success",
 	volume: 70,
 };
 

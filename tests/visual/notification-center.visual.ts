@@ -107,7 +107,7 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 	await panel.getByRole("button", { name: "Настройки уведомлений" }).click();
 	await panel.getByRole("button", { name: "Прослушать: Чаты" }).click();
 	await expect(page.locator("html")).toHaveAttribute("data-chimed", "yes");
-	await panel.getByRole("combobox", { name: "Тикеты" }).selectOption("krypton");
+	await panel.getByRole("combobox", { name: "Тикеты" }).selectOption("hojus");
 	await expect
 		.poll(() =>
 			page.evaluate(() =>
@@ -116,7 +116,7 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 				),
 			),
 		)
-		.toMatchObject({ ticket: "krypton" });
+		.toMatchObject({ ticket: "hojus" });
 	await panel.getByRole("combobox", { name: "Почта" }).selectOption("none");
 	await expect(
 		panel.getByRole("button", { name: "Прослушать: Почта" }),

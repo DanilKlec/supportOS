@@ -75,12 +75,12 @@ describe("notification sounds", () => {
 	it("plays the file chosen for the source at the chosen volume", async () => {
 		localStorage.setItem(
 			"supportos:notification-sounds",
-			JSON.stringify({ ticket: "krypton", volume: 40 }),
+			JSON.stringify({ ticket: "hojus", volume: 40 }),
 		);
 		const { sound, played, fetched } = await setup();
 		await sound.enableAudio();
 		await sound.playNotificationSound("ticket");
-		expect(fetched).toContain("/sounds/notifications/krypton.mp3");
+		expect(fetched).toContain("/sounds/notifications/hojus.mp3");
 		expect(played).toEqual([{ buffer: { decoded: true }, volume: 0.4 }]);
 	});
 
@@ -112,7 +112,10 @@ describe("notification sounds", () => {
 			JSON.stringify({ chat: "marimba", volume: 400 }),
 		);
 		const { sound } = await setup();
-		expect(sound.soundChoices()).toMatchObject({ chat: "adara", volume: 100 });
+		expect(sound.soundChoices()).toMatchObject({
+			chat: "message",
+			volume: 100,
+		});
 	});
 
 	it("picks the most urgent source when updates arrive together", async () => {

@@ -1,11 +1,32 @@
-Notification sounds in this folder come from the Android Open Source Project
-(frameworks/base/data/sounds/notifications), Copyright (C) The Android Open
-Source Project, licensed under the Apache License, Version 2.0:
-https://www.apache.org/licenses/LICENSE-2.0
+Notification sounds used by SupportOS
 
-Changes: converted from Ogg Vorbis to mono MP3 (96 kbit/s) and adjusted in
-volume so that all sounds play at a similar loudness.
+All files were converted to mono MP3 (96 kbit/s), trimmed of trailing silence
+and adjusted in volume so that every sound plays at a similar loudness.
 
-Files: adara, alya, arcturus, argon, bellatrix, gallium, helium, hojus,
-krypton, mira, proxima, selenium, spica, syrma, talitha (notifications/ogg);
-doink, tinkerbell (notifications).
+1) Ocean Sound Theme for KDE Plasma
+   https://invent.kde.org/plasma/ocean-sound-theme
+   Copyright (C) 2023 Guilherme Marçal Silva <guimarcalsilva@gmail.com>
+   License: CC BY-SA 4.0 (licenses/CC-BY-SA-4.0.txt)
+   https://creativecommons.org/licenses/by-sa/4.0/
+   The modified files below are shared under the same license.
+     message.mp3   <- message-new-instant.oga
+     mail.mp3      <- message-new-email.oga
+     info.mp3      <- dialog-information.oga
+     question.mp3  <- dialog-question.oga
+     success.mp3   <- outcome-success.oga
+     complete.mp3  <- completion-success.oga
+     login.mp3     <- service-login.oga
+     device.mp3    <- device-added.oga
+     signal.mp3    <- power-plug.oga
+
+2) elementary OS sound theme
+   https://github.com/elementary/sound-theme
+   License: CC0 1.0 (licenses/CC0-1.0.txt)
+     bell.mp3      <- bell.wav (originally freesound.org/people/Adam_N/sounds/164218)
+     soft.mp3      <- dialog-information.oga (originally archive.org/details/slack_sfx)
+
+3) Android Open Source Project, frameworks/base/data/sounds/notifications
+   Copyright (C) The Android Open Source Project
+   License: Apache License 2.0 (licenses/Apache-2.0.txt)
+     adara.mp3, argon.mp3, helium.mp3, hojus.mp3, spica.mp3 (ogg/)
+     tinkerbell.mp3
