@@ -516,6 +516,12 @@ export const mail: Record<string, string> = {
 	"Что сделано. Агент увидит это и ответит игроку":
 		"What was done. The agent will see this and reply to the player",
 	"Отметить решённым": "Mark as solved",
+	"Письмо, из которого создан тикет": "The email this ticket came from",
+	"Загружаем письмо…": "Loading the email…",
+	"ответ поддержки": "support reply",
+	"Текст обрезан, письмо очень длинное.":
+		"The text is cut; the email is very long.",
+	"Открыть письмо в почте": "Open the email in Mail",
 	"Отчёт по командам": "Team report",
 	"7 дней": "7 days",
 	"30 дней": "30 days",

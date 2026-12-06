@@ -3,6 +3,7 @@ import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
 import { addressOf, completeGoogle, composeRaw, plainSnippet, forgetMailboxToken, gmail, googleConfig, mailboxToken, mailError, mailMetadata, readMessage, startGoogle, validAddress } from './google.js';
 import { importTemplateHtml, mailTemplates } from './templates.js';
+import { plainFromMailHtml } from './mail-html.js';
 import { folderCount, invalidateFolderCounts } from './folder-counts.js';
 import { accessibleMailboxIds, changeMailboxAccess, changeMailGroups, hasMailboxAccess, mailboxAccess, mailGroups } from './access.js';
 import { chatContact, threadAddresses } from './player.js';
@@ -358,6 +359,52 @@ async function getAttachment(g, mid, id) {
 		parts.push(...(part?.parts ?? []));
 	}
 	return null;
+}
+
+/**
+ * The letter a ticket was created from, read for someone who may see the
+ * ticket but not the mailbox. The caller checks the ticket access first.
+ */
+async function ticketMailbox(env, mailboxId) {
+	const cfg = googleConfig();
+	if (!cfg) throw mailError('Почта не настроена.', 503);
+	if (!uuid.test(mailboxId ?? '')) throw mailError('Почтовый ящик не найден.', 404);
+	const [box] = await db(env, `supportos_mailboxes?select=${privateMailboxFields}&id=eq.${mailboxId}&limit=1`) ?? [];
+	if (!box) throw mailError('Почтовый ящик не найден.', 404);
+	const token = await mailboxAccessToken(env, cfg, box);
+	return (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
+}
+
+const ticketMessageLimit = 20;
+const ticketTextLimit = 30_000;
+
+export async function ticketMailThread(env, mailboxId, threadId) {
+	const g = await ticketMailbox(env, mailboxId);
+	const thread = await g(`/threads/${safeId(threadId)}?format=full`);
+	// Drafts are the team's unsent work, not part of the letter.
+	const messages = (thread.messages ?? []).filter((message) => !(message.labelIds ?? []).includes('DRAFT')).slice(-ticketMessageLimit);
+	return messages.map(readMessage).map((message) => {
+		const text = (message.text || (message.html ? plainFromMailHtml(message.html) : '')).trim();
+		return {
+			id: message.id, date: message.date, from: message.from, to: message.to, cc: message.cc, subject: message.subject,
+			sent: message.labels.includes('SENT'), text: text.slice(0, ticketTextLimit), clipped: text.length > ticketTextLimit,
+			attachments: message.attachments,
+		};
+	});
+}
+
+export async function ticketMailAttachment(env, mailboxId, threadId, messageId, attachmentId) {
+	const g = await ticketMailbox(env, mailboxId);
+	const mid = safeId(messageId);
+	const message = await g(`/messages/${mid}?format=full`);
+	// Only a file of a letter in this ticket's thread.
+	if (message.threadId !== threadId) throw mailError('Вложение не найдено.', 404);
+	const file = readMessage(message).attachments.find(({ id }) => id === attachmentId);
+	if (!file) throw mailError('Вложение не найдено.', 404);
+	const attachment = await getAttachment(g, mid, safeAttachmentId(attachmentId));
+	if (!attachment?.data) throw mailError('Вложение не найдено.', 404);
+	if (attachment.data.length > 3_900_000) throw mailError('Большие вложения можно открыть в Gmail.', 413);
+	return { name: file.name, type: file.type, data: attachment.data };
 }
 
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);

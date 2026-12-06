@@ -449,3 +449,46 @@ button.ticket-source:hover {
 .dark .ticket-report td[data-alert] {
 	color: rgb(248 113 113);
 }
+.ticket-letter {
+	border: 1px solid var(--color-border);
+	border-radius: 0.7rem;
+	padding: 0.55rem 0.75rem;
+	font-size: 0.82rem;
+}
+.ticket-letter summary {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	cursor: pointer;
+	font-weight: 650;
+}
+.ticket-letter[open] summary {
+	margin-bottom: 0.6rem;
+}
+.ticket-letter > ol {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+.ticket-letter > ol > li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	padding-left: 0.6rem;
+	border-left: 2px solid var(--color-border);
+}
+.ticket-letter > ol > li[data-sent] {
+	border-left-color: var(--color-accent);
+}
+.ticket-letter-subject {
+	font-weight: 650;
+}
+.ticket-letter-text {
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.ticket-letter-files {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}

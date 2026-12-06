@@ -37,6 +37,12 @@ for (const state of ["data", "error"] as const) {
 				] } });
 				case "team": return route.fulfill({ json: { members: [{ id: userId, name: "visual" }, { id: "m2", name: "Айдар" }] } });
 				case "feed": return route.fulfill({ json: { cursor: 0, events: [] } });
+				case "mail": return route.fulfill({ json: { messages: [
+					{ id: "m1", date: Date.parse("2026-12-04T09:50:00Z"), from: "Иван <player@example.test>", to: "vip@example.test", cc: "", subject: "Закройте аккаунт", sent: false, clipped: false,
+						text: "Здравствуйте!\nПрошу закрыть мой аккаунт ivan77, баланс выведен.\nСпасибо.", attachments: [{ id: "a1", name: "паспорт.jpg", type: "image/jpeg", size: 240_000 }] },
+					{ id: "m2", date: Date.parse("2026-12-04T10:20:00Z"), from: "VIP Support <vip@example.test>", to: "player@example.test", cc: "", subject: "Re: Закройте аккаунт", sent: true, clipped: false,
+						text: "Иван, передали запрос VIP-менеджеру.", attachments: [] },
+				] } });
 				case "report": {
 					const row = { created: 42, open: 9, overdue: 2, resolved: 31, resolvedOnTime: 87, reactionOnTime: 93, medianReactionMinutes: 18 };
 					return route.fulfill({ json: { days: 30, total: { ...row, created: 60 }, teams: [{ id: "vip", name: "VIP-команда", ...row }, { id: "finance", name: "Финансы", ...row, overdue: 0, medianReactionMinutes: 75 }] } });
@@ -67,6 +73,11 @@ for (const state of ["data", "error"] as const) {
 		await expect(detail.getByText(/Реакция просрочена на/)).toBeVisible();
 		await expect(detail.getByRole("button", { name: /выписка\.pdf/ })).toBeVisible();
 		await expect(detail.getByRole("button", { name: "Прикрепить файл" })).toBeVisible();
+		// Teams without mailbox access read the letter right in the ticket.
+		await detail.getByText("Письмо, из которого создан тикет").click();
+		await expect(detail.getByText(/Прошу закрыть мой аккаунт ivan77/)).toBeVisible();
+		await expect(detail.getByRole("button", { name: /паспорт\.jpg/ })).toBeVisible();
+		await detail.locator(".ticket-letter").screenshot({ path: info.outputPath(`ticket-letter-${info.project.name}.png`) });
 		// Team actions: a macro fills the comment and announces the status it will set.
 		await detail.getByLabel("Макрос").selectOption({ label: "Нужно уточнение" });
 		await expect(detail.getByText("После отправки статус станет «Нужна информация»")).toBeVisible();

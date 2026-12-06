@@ -529,6 +529,8 @@ export const server: Record<string, string> = {
 	"Сервис тикетов временно недоступен.":
 		"The ticket service is temporarily unavailable.",
 	"Выберите файл.": "Choose a file.",
+	"Почта не настроена.": "Mail isn't set up.",
+	"Тикет создан не из письма.": "The ticket wasn't created from an email.",
 	"Укажите номер тикета, например T-12.":
 		"Enter a ticket number, for example T-12.",
 	"Нельзя объединить тикет с самим собой.":
