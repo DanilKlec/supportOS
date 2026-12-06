@@ -90,3 +90,75 @@ export async function loadLoginHistory(
 	});
 	return { events, nextCursor: text(data.nextCursor) };
 }
+
+export interface LoginReportRow {
+	id: string;
+	user_id: string | null;
+	name: string | null;
+	email: string | null;
+	event_type: string | null;
+	created_at: string | null;
+	browser: string | null;
+	os: string | null;
+	ip: string | null;
+	device: "desktop" | "mobile" | "tablet" | null;
+	source: string | null;
+}
+export interface LoginReportPage {
+	events: LoginReportRow[];
+	nextCursor: string | null;
+}
+
+/** Sign-ins of all staff, newest first, for administrators. */
+export async function loadLoginReport(
+	options: { target?: string; before?: string },
+	signal?: AbortSignal,
+): Promise<LoginReportPage> {
+	const failed = () =>
+		new Error(t("Не удалось загрузить журнал входов. Повторите попытку."));
+	const params = new URLSearchParams({ action: "login-report" });
+	if (options.target) params.set("target", options.target);
+	if (options.before) params.set("before", options.before);
+	const response = await authenticatedFetch(`/api/accounts?${params}`, {
+		cache: "no-store",
+		signal,
+	}).catch((error: unknown) => {
+		if (signal?.aborted) throw error;
+		throw failed();
+	});
+	if (!response.ok)
+		throw response.status === 401
+			? new Error(t("Сессия недействительна. Войдите снова."))
+			: response.status === 403
+				? new Error(t("Нет доступа к журналу входов."))
+				: failed();
+	const data = await response.json().catch(() => {
+		throw failed();
+	});
+	if (!Array.isArray(data?.events)) throw failed();
+	const text = (value: unknown) => (typeof value === "string" ? value : null);
+	return {
+		events: data.events
+			.filter(
+				(row: Record<string, unknown>) => row && typeof row.id === "string",
+			)
+			.map(
+				(row: Record<string, unknown>): LoginReportRow => ({
+					id: String(row.id),
+					user_id: text(row.user_id),
+					name: text(row.name),
+					email: text(row.email),
+					event_type: text(row.event_type),
+					created_at: text(row.created_at),
+					browser: text(row.browser),
+					os: text(row.os),
+					ip: text(row.ip),
+					device: ["desktop", "mobile", "tablet"].includes(String(row.device))
+						? (row.device as LoginReportRow["device"])
+						: null,
+					source: text(row.source),
+				}),
+			),
+		nextCursor: text(data.nextCursor),
+	};
+}

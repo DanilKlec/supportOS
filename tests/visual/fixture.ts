@@ -12,6 +12,7 @@ import {
 	supportPermissions,
 	userId,
 	users,
+	visualLoginReport,
 	visualProfile,
 } from "./data";
 
@@ -154,6 +155,8 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 						return json(visualProfile(url.searchParams.get("target") ?? ""));
 					case "telegram-links":
 						return json({ requests: [] });
+					case "login-report":
+						return json({ events: visualLoginReport, nextCursor: null });
 				}
 			}
 			if (path === "/api/binds") {
