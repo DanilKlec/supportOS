@@ -25,7 +25,8 @@ for (const state of ["data", "error"] as const) {
 			if (state === "error") return route.fulfill({ status: 502, json: { error: "Сервис тикетов временно недоступен." } });
 			switch (url.searchParams.get("action")) {
 				case "meta": return route.fulfill({ json: meta });
-				case "list": return route.fulfill({ json: { tickets: [ticket(12), ticket(13, { status: "in_progress", priority: "normal", assignee: { id: userId, name: "visual" }, firstResponseAt: minutesAgo(30), resolveDueAt: minutesAgo(-40) }), ticket(14, { status: "need_info", firstResponseAt: minutesAgo(30), slaPausedAt: minutesAgo(10) })] } });
+				case "list": if (url.searchParams.get("q")) return route.fulfill({ json: { tickets: url.searchParams.get("q") === "T-13" ? [ticket(13)] : [] } });
+					return route.fulfill({ json: { tickets: [ticket(12), ticket(13, { status: "in_progress", priority: "normal", assignee: { id: userId, name: "visual" }, firstResponseAt: minutesAgo(30), resolveDueAt: minutesAgo(-40) }), ticket(14, { status: "need_info", firstResponseAt: minutesAgo(30), slaPausedAt: minutesAgo(10) })] } });
 				case "get": return route.fulfill({ json: { ticket: ticket(12), canWork: true, attachments: [
 					{ id: "f1", name: "скрин-баланса.png", mime: "image/png", size: 182_000, createdAt: "2026-12-04T10:04:00Z", uploadedBy: { id: "a", name: "Агент Мария" } },
 					{ id: "f2", name: "выписка.pdf", mime: "application/pdf", size: 1_400_000, createdAt: "2026-12-04T10:05:00Z", uploadedBy: { id: "a", name: "Агент Мария" } },
@@ -36,6 +37,10 @@ for (const state of ["data", "error"] as const) {
 				] } });
 				case "team": return route.fulfill({ json: { members: [{ id: userId, name: "visual" }, { id: "m2", name: "Айдар" }] } });
 				case "feed": return route.fulfill({ json: { cursor: 0, events: [] } });
+				case "report": {
+					const row = { created: 42, open: 9, overdue: 2, resolved: 31, resolvedOnTime: 87, reactionOnTime: 93, medianReactionMinutes: 18 };
+					return route.fulfill({ json: { days: 30, total: { ...row, created: 60 }, teams: [{ id: "vip", name: "VIP-команда", ...row }, { id: "finance", name: "Финансы", ...row, overdue: 0, medianReactionMinutes: 75 }] } });
+				}
 				default: return route.fulfill({ json: {} });
 			}
 		});
@@ -62,6 +67,10 @@ for (const state of ["data", "error"] as const) {
 		await expect(detail.getByText(/Реакция просрочена на/)).toBeVisible();
 		await expect(detail.getByRole("button", { name: /выписка\.pdf/ })).toBeVisible();
 		await expect(detail.getByRole("button", { name: "Прикрепить файл" })).toBeVisible();
+		// Team actions: a macro fills the comment and announces the status it will set.
+		await detail.getByLabel("Макрос").selectOption({ label: "Нужно уточнение" });
+		await expect(detail.getByText("После отправки статус станет «Нужна информация»")).toBeVisible();
+		await expect(detail.getByRole("button", { name: "Это дубликат" })).toBeVisible();
 		if (info.project.name === "mobile") {
 			// On a phone the open ticket replaces the list and leads back to it.
 			await expect(list).toBeHidden();
@@ -72,6 +81,15 @@ for (const state of ["data", "error"] as const) {
 			await expect(list).toBeVisible();
 			await page.screenshot({ path: info.outputPath("ticket-desktop.png") });
 		}
+		await page.getByLabel("Поиск по тикетам").fill("T-13");
+		await expect(list.locator(".ticket-row")).toHaveCount(1);
+		await page.getByLabel("Поиск по тикетам").fill("нет такого");
+		await expect(list.getByText("Ничего не нашлось по запросу «нет такого»")).toBeVisible();
+		await page.getByRole("tab", { name: "Отчёт" }).click();
+		const report = page.getByRole("region", { name: "Отчёт по командам" });
+		await expect(report.getByRole("row", { name: /VIP-команда/ })).toContainText("93%");
+		await expect(report.getByRole("row", { name: /Всего/ })).toContainText("60");
+		await page.screenshot({ path: info.outputPath(`ticket-report-${info.project.name}.png`) });
 		await page.getByText("Состав команд").click();
 		await expect(page.locator(".ticket-admin").getByText("Айдар")).toBeVisible();
 	});

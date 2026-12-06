@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import handler, { applySla, decodeAttachment } from './index.js';
+import handler, { applySla, decodeAttachment, searchFilter, teamReport } from './index.js';
 import { ticketSlaDeadlines, ticketSlaState } from '../../shared/ticket-types.js';
 
 const identities = vi.hoisted(() => ({ actor: undefined }));
@@ -60,7 +60,7 @@ async function call(method, action, body, query = '') {
 	return { status: res.statusCode, body: res.body };
 }
 
-function backend({ teams = [], ticket, files = [] }) {
+function backend({ teams = [], ticket, files = [], tickets, requests = [] }) {
 	const writes = [];
 	vi.stubGlobal('fetch', vi.fn(async (input, options = {}) => {
 		const parsed = new URL(typeof input === 'string' ? input : input.url);
@@ -74,6 +74,12 @@ function backend({ teams = [], ticket, files = [] }) {
 			return Response.json({ Key: 'ticket-attachments/x', Id: 'x' });
 		}
 		const table = parsed.pathname.split('/').at(-1);
+		requests.push(parsed);
+		if (tickets && table === 'supportos_tickets' && method === 'GET') {
+			const id = parsed.searchParams.get('id')?.slice(3);
+			const number = parsed.searchParams.get('number')?.slice(3);
+			return Response.json(tickets.filter((row) => (!id || row.id === id) && (!number || String(row.number) === number)));
+		}
 		if (method !== 'GET') writes.push({ table, method, body: options.body ? JSON.parse(options.body) : undefined });
 		if (table === 'supportos_ticket_team_members') return Response.json(teams.map((team_id) => ({ team_id })));
 		if (table === 'supportos_ticket_teams') return Response.json(['vip', 'finance', 'risk', 'tech'].includes(parsed.searchParams.get('id')?.slice(3)) ? [{ id: 'x' }] : []);
@@ -170,4 +176,70 @@ test('the author can send a ticket to another team than its type suggests', asyn
 	expect((await call('POST', 'create', { type: 'payment', team: 'nobody', title: 'x', player: { login: 'P1' }, fields: {} })).status).toBe(400);
 	expect((await call('POST', 'create', { type: 'payment', team: 'Bad Team!', title: 'x', player: { login: 'P1' }, fields: {} })).status).toBe(400);
 	expect(writes.some(({ table }) => table === 'supportos_tickets')).toBe(false);
+});
+
+test('search finds a ticket by number or by every word in its text and player', () => {
+	expect(searchFilter('T-12')).toEqual({ number: 'eq.12' });
+	expect(searchFilter(' 12 ')).toEqual({ number: 'eq.12' });
+	expect(searchFilter('')).toBeNull();
+	expect(searchFilter('(),*')).toBeNull();
+	const { and } = searchFilter('ivan77 вывод');
+	expect(and).toBe('(or(title.ilike.*ivan77*,details.ilike.*ivan77*,player->>login.ilike.*ivan77*,player->>email.ilike.*ivan77*,player->>name.ilike.*ivan77*),'
+		+ 'or(title.ilike.*вывод*,details.ilike.*вывод*,player->>login.ilike.*вывод*,player->>email.ilike.*вывод*,player->>name.ilike.*вывод*))');
+	// Filter syntax typed into the box can't reach PostgREST.
+	expect(searchFilter('a),status.eq.closed,or(b').and).not.toMatch(/status\.eq/);
+});
+
+test('the list passes the search to the database within the person\'s own queues', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: vipManager, access: { status: 'active', permissions: ['work'] } };
+	const requests = [];
+	backend({ teams: ['finance'], tickets: [], requests });
+	expect((await call('GET', 'list', undefined, '&scope=team&state=all&q=T-7')).status).toBe(200);
+	const query = requests.at(-1).searchParams;
+	expect(query.get('number')).toBe('eq.7');
+	expect(query.get('team_id')).toBe('in.(finance)');
+});
+
+test('the team closes a duplicate and its request moves to the main ticket', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: vipManager, access: { status: 'active', permissions: ['work'] } };
+	const main = { ...baseTicket, id: '50000000-0000-4000-8000-0000000000cc', number: 7, status: 'in_progress' };
+	const duplicate = { ...baseTicket, details: 'Игрок написал повторно' };
+	let writes = backend({ teams: ['finance'], tickets: [duplicate, main] });
+	const merged = await call('POST', 'merge', { id: ticketId, into: 'T-7' });
+	expect(merged.status).toBe(200);
+	expect(merged.body.into).toEqual({ id: main.id, number: 7 });
+	expect(writes.find(({ table, method }) => table === 'supportos_tickets' && method === 'PATCH').body)
+		.toMatchObject({ status: 'closed', resolution: 'Дубликат T-7', resolved_at: expect.any(String) });
+	const events = writes.filter(({ table }) => table === 'supportos_ticket_events').map(({ body }) => [body.ticket_id, body.kind, body.body]);
+	expect(events).toContainEqual([ticketId, 'comment', 'Объединён с T-7']);
+	expect(events).toContainEqual([main.id, 'comment', 'Присоединён дубликат T-12: T\n\nИгрок написал повторно']);
+
+	writes = backend({ teams: ['finance'], tickets: [duplicate, main] });
+	expect((await call('POST', 'merge', { id: ticketId, into: '12' })).status).toBe(400);
+	expect((await call('POST', 'merge', { id: ticketId, into: 'T-99' })).status).toBe(404);
+	expect((await call('POST', 'merge', { id: ticketId, into: 'abc' })).status).toBe(400);
+	// Only the handling team merges.
+	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
+	backend({ teams: [], tickets: [duplicate, main] });
+	expect((await call('POST', 'merge', { id: ticketId, into: 'T-7' })).status).toBe(403);
+});
+
+test('the report counts load, SLA hits and the median reaction per team', async () => {
+	const now = at(24 * 60);
+	const row = (extra) => ({ status: 'resolved', created_at: created, response_due_at: new Date(at(60)).toISOString(),
+		resolve_due_at: new Date(at(480)).toISOString(), first_response_at: new Date(at(30)).toISOString(), resolved_at: new Date(at(300)).toISOString(), sla_paused_at: null, ...extra });
+	expect(teamReport([
+		row(),
+		row({ first_response_at: new Date(at(90)).toISOString(), resolved_at: new Date(at(600)).toISOString() }),
+		row({ status: 'new', first_response_at: null, resolved_at: null }),
+		row({ status: 'need_info', resolved_at: null, sla_paused_at: new Date(at(100)).toISOString() }),
+	], now)).toEqual({ created: 4, open: 2, overdue: 1, resolved: 2, resolvedOnTime: 50, reactionOnTime: 67, medianReactionMinutes: 30 });
+	expect(teamReport([], now)).toMatchObject({ created: 0, resolvedOnTime: null, medianReactionMinutes: null });
+
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
+	backend({ teams: [], tickets: [] });
+	expect((await call('GET', 'report')).status).toBe(403);
 });

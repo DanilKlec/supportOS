@@ -69,6 +69,20 @@ export type TicketEvent = {
 	createdAt: string;
 	actor: TicketPerson | null;
 };
+export type TicketTeamReport = {
+	created: number;
+	open: number;
+	overdue: number;
+	resolved: number;
+	resolvedOnTime: number | null;
+	reactionOnTime: number | null;
+	medianReactionMinutes: number | null;
+};
+export type TicketReport = {
+	days: number;
+	total: TicketTeamReport;
+	teams: (TicketTeamReport & { id: string; name: string })[];
+};
 export type TicketMeta = {
 	types: TicketType[];
 	teams: { id: string; name: string }[];
@@ -148,13 +162,22 @@ export const ticketsService = {
 		state: "open" | "done" | "all",
 		team = "",
 		signal?: AbortSignal,
+		q = "",
 	) =>
 		request<{ tickets: Ticket[] }>(
 			"list",
-			{ scope, state, ...(team ? { team } : {}) },
+			{ scope, state, ...(team ? { team } : {}), ...(q ? { q } : {}) },
 			undefined,
 			signal,
 		),
+	merge: (id: string, into: string) =>
+		request<{ ticket: Ticket; into: { id: string; number: number } }>(
+			"merge",
+			{},
+			{ id, into },
+		),
+	report: (days: number, signal?: AbortSignal) =>
+		request<TicketReport>("report", { days: String(days) }, undefined, signal),
 	feed: (after: number | null, signal?: AbortSignal) =>
 		request<{
 			cursor: number;

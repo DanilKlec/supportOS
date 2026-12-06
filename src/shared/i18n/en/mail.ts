@@ -516,6 +516,46 @@ export const mail: Record<string, string> = {
 	"Что сделано. Агент увидит это и ответит игроку":
 		"What was done. The agent will see this and reply to the player",
 	"Отметить решённым": "Mark as solved",
+	"Отчёт по командам": "Team report",
+	"7 дней": "7 days",
+	"30 дней": "30 days",
+	"90 дней": "90 days",
+	Просрочено: "Overdue",
+	"Реакция в срок": "Responded on time",
+	"Решено в срок": "Resolved on time",
+	"Время реакции (медиана)": "Response time (median)",
+	Всего: "Total",
+	"Тикеты, созданные за период. «Открыто» и «Просрочено» показывают состояние на сейчас.":
+		"Tickets created in the period. “Open” and “Overdue” show the current state.",
+	"Это дубликат": "It's a duplicate",
+	"Номер основного тикета": "Main ticket number",
+	Объединить: "Merge",
+	"Этот тикет закроется, его суть перейдёт в основной.":
+		"This ticket will close and its request moves to the main one.",
+	Макрос: "Macro",
+	"Макрос…": "Macro…",
+	"После отправки статус станет «{status}»":
+		"After sending, the status becomes “{status}”",
+	"не менять": "don't change",
+	Отчёт: "Report",
+	"Поиск по тикетам": "Search tickets",
+	"Номер, логин, email, текст": "Number, login, email, text",
+	"Ничего не нашлось по запросу «{query}»": "Nothing found for “{query}”",
+	"Запросить документы": "Request documents",
+	"Попросите игрока прислать документы для верификации: фото документа, удостоверяющего личность, и подтверждение адреса (не старше 3 месяцев).":
+		"Ask the player for verification documents: a photo of an ID and proof of address (no older than 3 months).",
+	"Нужно уточнение": "Needs clarification",
+	"Уточните у игрока, пожалуйста: ": "Please check with the player: ",
+	"Запросить данные платежа": "Request payment details",
+	"Попросите игрока прислать ID транзакции, сумму, дату и скриншот из банка или платёжной системы.":
+		"Ask the player for the transaction ID, amount, date and a screenshot from the bank or payment system.",
+	"Взяли в работу": "Taken into work",
+	"Взяли в работу, вернёмся с ответом.":
+		"We've taken this into work and will get back with an answer.",
+	"Передано разработчикам": "Passed to developers",
+	"Передали проблему разработчикам, срок ответа сообщим дополнительно.":
+		"We've passed the issue to the developers and will share the timeline separately.",
+	"Запрос отклонён. Причина: ": "Request rejected. Reason: ",
 	"по типу тикета": "from ticket type",
 	"Вся команда (возьмёт свободный)": "Whole team (whoever is free takes it)",
 	"{hours} ч": "{hours} h",
