@@ -188,6 +188,14 @@ export function useSoundChoices() {
 
 export async function enableAudio() {
 	if (!soundEnabled() || typeof AudioContext === "undefined") return;
+	if (audio?.state === "running") return;
+	// Creating or resuming outside a user gesture (e.g. F12, Ctrl+R, a modifier
+	// key) only logs "AudioContext was not allowed to start". Wait for a real one.
+	if (
+		typeof navigator !== "undefined" &&
+		navigator.userActivation?.isActive === false
+	)
+		return;
 	try {
 		audio ??= new AudioContext();
 		if (audio.state !== "running") await audio.resume();

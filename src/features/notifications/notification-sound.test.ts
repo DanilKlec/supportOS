@@ -113,4 +113,11 @@ describe("notification sounds", () => {
 		for (const preset of sound.soundPresets)
 			expect(sound.soundPresetLabel(preset)).not.toBe("");
 	});
+
+	it("waits for a user gesture before creating the audio context", async () => {
+		vi.stubGlobal("navigator", { userActivation: { isActive: false } });
+		const { sound, started } = await setup();
+		sound.playNotificationSound("chat");
+		expect(started).toEqual([]);
+	});
 });
