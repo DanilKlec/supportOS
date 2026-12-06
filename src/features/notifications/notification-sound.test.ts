@@ -115,7 +115,7 @@ describe("notification sounds", () => {
 		);
 		const { sound } = await setup();
 		expect(sound.soundChoices()).toMatchObject({
-			chat: "bubble",
+			chat: "chime",
 			volume: 100,
 		});
 	});

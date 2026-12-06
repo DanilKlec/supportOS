@@ -932,6 +932,7 @@ export const admin: Record<string, string> = {
 		"The browser didn't let us save the sound: it will work until the page reloads.",
 	Колокольчик: "Bell",
 	Мягкий: "Soft",
+	Отклик: "Chime",
 	Пузырёк: "Bubble",
 	Капля: "Drop",
 	Маримба: "Marimba",

@@ -22,6 +22,7 @@ export type SoundSource = (typeof soundSources)[number];
 // Sounds made for SupportOS (scripts/sounds/make-notification-sounds.py),
 // served from /sounds/notifications.
 const presets = {
+	chime: () => t("Отклик"),
 	bubble: () => t("Пузырёк"),
 	drop: () => t("Капля"),
 	marimba: () => t("Маримба"),
@@ -134,7 +135,7 @@ export type SoundChoices = Record<SoundSource, SoundPreset> & {
 };
 
 export const defaultSoundChoices: SoundChoices = {
-	chat: "bubble",
+	chat: "chime",
 	assign: "marimba",
 	mail: "soft",
 	ticket: "chord",

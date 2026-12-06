@@ -116,4 +116,10 @@ def ks(f,dur=0.8,damp=0.996):
         out[i]=buf[i%p]; buf[i%p]=damp*0.5*(buf[i%p]+buf[(i+1)%p])
     out-=np.convolve(out,np.ones(200)/200,'same'); return out*env(n,0.003,0.5)
 s=np.zeros(1); s=place(s,ks(659.3),0); s=place(s,ks(987.8),0.1); finish(s,'pluck',0.12)
+# 13 chime: short, bright two-note blend of marimba and glass
+CHIME=[(1,1,0.28),(2.0,0.22,0.12),(3.93,0.18,0.06),(5.40,0.05,0.04)]
+s=np.zeros(1)
+s=place(s,note(784,CHIME,0.9,amp=0.85),0)
+s=place(s,note(1046.5,CHIME,1.0,amp=1.0),0.085)
+finish(s,'chime',0.13)
 print('ok')
