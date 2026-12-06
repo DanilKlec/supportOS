@@ -40,21 +40,14 @@ export function subscribeToChatwootEvents(
 		.on("broadcast", { event: "chatwoot_event" }, onEvent);
 	const coachingChannel =
 		coaching &&
-		client.channel(`chatwoot:coaching:${coaching.userId}`, {
-			config: { private: true },
-		});
+		client
+			.channel(`chatwoot:coaching:${coaching.userId}`, {
+				config: { private: true },
+			});
 	if (coaching?.onNote)
-		coachingChannel?.on(
-			"broadcast",
-			{ event: "coaching_note" },
-			coaching.onNote,
-		);
+		coachingChannel?.on("broadcast", { event: "coaching_note" }, coaching.onNote);
 	if (coaching?.onAssignment)
-		coachingChannel?.on(
-			"broadcast",
-			{ event: "chat_assignment_changed" },
-			coaching.onAssignment,
-		);
+		coachingChannel?.on("broadcast", { event: "chat_assignment_changed" }, coaching.onAssignment);
 	const report = (
 		status: string,
 		listener?: (value: ChatwootRealtimeStatus) => void,
