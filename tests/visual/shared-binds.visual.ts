@@ -64,13 +64,13 @@ test("bind keyboard copy, edit, search and help work without production writes",
 		.fill("cdefp/ — ввод текста");
 	await expect(editor).toBeVisible();
 	expect(copies).toHaveLength(2);
-	page.once("dialog", async (dialog) => {
-		expect(dialog.message()).toContain("Закрыть редактор?");
-		await dialog.accept();
-	});
 	await editor
 		.getByRole("button", { name: "Отмена", exact: true })
 		.click();
+	// Unsaved text is confirmed in a SupportOS dialog, not the browser's own.
+	const confirm = page.getByRole("alertdialog", { name: "Закрыть редактор?" });
+	await expect(confirm).toBeVisible();
+	await confirm.getByRole("button", { name: "Закрыть", exact: true }).click();
 	await expect(editor).toBeHidden();
 	await page.keyboard.press("/");
 	const search = page.getByRole("textbox", {
