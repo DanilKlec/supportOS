@@ -42,6 +42,11 @@ const MailboxSettings = lazy(() =>
 		default: module.MailboxSettings,
 	})),
 );
+const LoginReport = lazy(() =>
+	import("@/features/accounts/LoginReport").then((module) => ({
+		default: module.LoginReport,
+	})),
+);
 const InvitationSettings = lazy(() =>
 	import("./InvitationSettings").then((module) => ({
 		default: module.InvitationSettings,
@@ -133,6 +138,8 @@ export function AdminWorkspace() {
 						initialTab={active as "users" | "roles" | "audit"}
 						onOpenProfile={onUser}
 					/>
+				) : active === "logins" ? (
+					<LoginReport />
 				) : active === "access" ? (
 					<AccessReviewPage onUser={onUser} />
 				) : active === "mailboxes" ? (

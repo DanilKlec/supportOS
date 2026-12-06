@@ -302,3 +302,53 @@ export function visualProfile(id: string) {
 		],
 	};
 }
+
+export const visualLoginReport = [
+	[
+		"1",
+		"Тестовый сотрудник",
+		"employee@example.test",
+		"login_approved",
+		"desktop",
+		"Chrome",
+		"Windows",
+		"192.0.2.10",
+		"https://support.example/login",
+	],
+	[
+		"2",
+		"Новый сотрудник",
+		"new@example.test",
+		"login_rejected",
+		"mobile",
+		"Safari",
+		"iOS",
+		"198.51.100.7",
+		"https://support.example/login",
+	],
+	[
+		"3",
+		"Тестовый сотрудник",
+		"employee@example.test",
+		"password_changed",
+		"desktop",
+		"Firefox",
+		"Linux",
+		"192.0.2.10",
+		"https://support.example/settings",
+	],
+].map(
+	([id, name, email, event_type, device, browser, os, ip, source], index) => ({
+		id,
+		user_id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+		name,
+		email,
+		event_type,
+		created_at: `2026-01-15T1${index}:00:00.000Z`,
+		browser,
+		os,
+		ip,
+		device,
+		source,
+	}),
+);

@@ -334,6 +334,80 @@ function SectionCard({
 	);
 }
 
+type KpiItem = { label: string; value: ReactNode; hint?: string };
+
+/** One area of work: a lead figure, its supporting figures and, where the
+ * figures make a whole, the share done as a meter. */
+function KpiCard({
+	icon,
+	title,
+	action,
+	value,
+	label,
+	hint,
+	items,
+	meter,
+}: {
+	icon: ReactNode;
+	title: string;
+	action?: ReactNode;
+	value: ReactNode;
+	label: string;
+	hint?: string;
+	items: KpiItem[];
+	meter?: { label: string; done: number; total: number };
+}) {
+	const share =
+		meter && meter.total > 0
+			? Math.round((meter.done / meter.total) * 100)
+			: null;
+	return (
+		<section className="staff-kpi">
+			<header className="staff-kpi-head">
+				<span className="staff-kpi-icon" aria-hidden="true">
+					{icon}
+				</span>
+				<h2>{title}</h2>
+				{action}
+			</header>
+			<div className="staff-kpi-lead">
+				<strong>{value ?? "—"}</strong>
+				<span>{label}</span>
+				{hint && <small>{hint}</small>}
+			</div>
+			{meter && share !== null && (
+				<div className="staff-kpi-meter">
+					<div className="staff-kpi-meter-label">
+						<span>{meter.label}</span>
+						<span>{share}%</span>
+					</div>
+					<div
+						className="staff-kpi-meter-track"
+						role="meter"
+						aria-label={meter.label}
+						aria-valuemin={0}
+						aria-valuemax={100}
+						aria-valuenow={share}
+					>
+						<span style={{ width: `${share}%` }} />
+					</div>
+				</div>
+			)}
+			<dl className="staff-kpi-items">
+				{items.map((item) => (
+					<div key={item.label}>
+						<dt>{item.label}</dt>
+						<dd>
+							{item.value ?? "—"}
+							{item.hint && <small>{item.hint}</small>}
+						</dd>
+					</div>
+				))}
+			</dl>
+		</section>
+	);
+}
+
 function Overview({
 	profile,
 	onOpen,
@@ -352,68 +426,98 @@ function Overview({
 			</button>
 		) : null;
 	const report = profile.chats?.report;
+	const { mail, tickets, binds } = profile;
 	return (
-		<div className="staff-profile-grid">
-			{profile.chats && (
-				<SectionCard title={t("Чаты за 30 дней")} action={more("chats")}>
-					{profile.chats.connected && report ? (
-						<div className="staff-profile-stats">
-							<Stat label={t("Диалогов")} value={report.conversations} />
-							<Stat label={t("Решено")} value={report.resolved} />
-							<Stat
-								label={t("Первый ответ")}
-								value={duration(report.firstResponse)}
-							/>
-						</div>
-					) : (
+		<div className="staff-kpis">
+			{profile.chats &&
+				(profile.chats.connected && report ? (
+					<KpiCard
+						icon={sectionIcons.chats}
+						title={t("Чаты за 30 дней")}
+						action={more("chats")}
+						value={report.conversations}
+						label={t("диалогов")}
+						items={[
+							{ label: t("Решено"), value: report.resolved },
+							{
+								label: t("Первый ответ"),
+								value: duration(report.firstResponse),
+							},
+						]}
+					/>
+				) : (
+					<section className="staff-kpi">
+						<header className="staff-kpi-head">
+							<span className="staff-kpi-icon" aria-hidden="true">
+								{sectionIcons.chats}
+							</span>
+							<h2>{t("Чаты за 30 дней")}</h2>
+						</header>
 						<p className="staff-profile-empty">
 							{profile.chats.connected
 								? t("Отчёт Chatwoot сейчас недоступен.")
 								: t("Сотрудник не подключён к чатам.")}
 						</p>
-					)}
-				</SectionCard>
+					</section>
+				))}
+			{mail && (
+				<KpiCard
+					icon={sectionIcons.mail}
+					title={t("Почта")}
+					action={more("mail")}
+					value={mail.sent}
+					label={t("отправлено писем")}
+					hint={t("за 30 дней: {count}", { count: mail.sent30 })}
+					meter={{
+						label: t("Закрыто из назначенных"),
+						done: mail.closed,
+						total: mail.open + mail.pending + mail.closed,
+					}}
+					items={[
+						{ label: t("Открытые"), value: mail.open },
+						{ label: t("Ждут ответа"), value: mail.pending },
+						{ label: t("Закрыто"), value: mail.closed },
+					]}
+				/>
 			)}
-			{profile.mail && (
-				<SectionCard title={t("Почта")} action={more("mail")}>
-					<div className="staff-profile-stats">
-						<Stat
-							label={t("Отправлено писем")}
-							value={profile.mail.sent}
-							hint={t("за 30 дней: {count}", { count: profile.mail.sent30 })}
-						/>
-						<Stat label={t("Открытые письма")} value={profile.mail.open} />
-						<Stat label={t("Закрыто")} value={profile.mail.closed} />
-					</div>
-				</SectionCard>
+			{tickets && (
+				<KpiCard
+					icon={sectionIcons.tickets}
+					title={t("Тикеты")}
+					action={more("tickets")}
+					value={tickets.active}
+					label={t("в работе")}
+					meter={{
+						label: t("Решено из назначенных"),
+						done: tickets.resolved,
+						total: tickets.active + tickets.resolved,
+					}}
+					items={[
+						{
+							label: t("Решено"),
+							value: tickets.resolved,
+							hint: t("за 30 дней: {count}", { count: tickets.resolved30 }),
+						},
+						{
+							label: t("Создано"),
+							value: tickets.created,
+							hint: t("за 30 дней: {count}", { count: tickets.created30 }),
+						},
+					]}
+				/>
 			)}
-			{profile.tickets && (
-				<SectionCard title={t("Тикеты")} action={more("tickets")}>
-					<div className="staff-profile-stats">
-						<Stat label={t("В работе")} value={profile.tickets.active} />
-						<Stat
-							label={t("Решено")}
-							value={profile.tickets.resolved}
-							hint={t("за 30 дней: {count}", {
-								count: profile.tickets.resolved30,
-							})}
-						/>
-						<Stat label={t("Создано")} value={profile.tickets.created} />
-					</div>
-				</SectionCard>
+			{binds && (
+				<KpiCard
+					icon={sectionIcons.binds}
+					title={t("Бинды и материалы")}
+					value={binds.personal}
+					label={t("личных биндов")}
+					items={[
+						{ label: t("Предложения"), value: binds.proposals },
+						{ label: t("Поделился"), value: binds.shared },
+					]}
+				/>
 			)}
-			{profile.binds && (
-				<SectionCard title={t("Бинды и материалы")}>
-					<div className="staff-profile-stats">
-						<Stat label={t("Личные бинды")} value={profile.binds.personal} />
-						<Stat label={t("Предложения")} value={profile.binds.proposals} />
-						<Stat label={t("Поделился")} value={profile.binds.shared} />
-					</div>
-				</SectionCard>
-			)}
-			<SectionCard title={t("Последние действия")} action={more("activity")}>
-				<ActivityList items={profile.activity.slice(0, 6)} compact />
-			</SectionCard>
 		</div>
 	);
 }
@@ -662,15 +766,21 @@ function describe(item: ProfileActivity) {
 		};
 	if (item.kind === "login") {
 		const device = deviceLabels[detail.device as keyof typeof deviceLabels];
+		const client = [device, detail.browser, detail.os]
+			.filter(Boolean)
+			.join(" · ");
+		const admin = detail.ip != null || detail.source != null;
 		return {
 			title: loginActions[item.action] ?? item.action,
-			detail: [device, detail.browser, detail.os].filter(Boolean).join(" · "),
-			extra: [
-				detail.ip ? t("IP-адрес: {ip}", { ip: String(detail.ip) }) : "",
-				detail.source
-					? t("Откуда вход: {source}", { source: String(detail.source) })
-					: "",
-			].filter(Boolean),
+			detail: admin ? "" : client,
+			// Administrators see where a sign-in came from, one fact per column.
+			columns: admin
+				? [
+						{ label: t("Устройство"), value: client || "—" },
+						{ label: t("IP-адрес"), value: String(detail.ip ?? "—") },
+						{ label: t("Откуда вход"), value: String(detail.source ?? "—") },
+					]
+				: undefined,
 		};
 	}
 	return {
@@ -690,19 +800,14 @@ const activityIcons: Record<ProfileActivity["kind"], ReactNode> = {
 
 const HISTORY_PAGE = 10;
 
-function ActivityList({
-	items,
-	compact = false,
-}: {
-	items: ProfileActivity[];
-	compact?: boolean;
-}) {
+function ActivityList({ items }: { items: ProfileActivity[] }) {
 	const [page, setPage] = useState(0);
 	const pages = Math.max(1, Math.ceil(items.length / HISTORY_PAGE));
 	const current = Math.min(page, pages - 1);
-	const shown = compact
-		? items
-		: items.slice(current * HISTORY_PAGE, (current + 1) * HISTORY_PAGE);
+	const shown = items.slice(
+		current * HISTORY_PAGE,
+		(current + 1) * HISTORY_PAGE,
+	);
 	const list = items.length ? (
 		<ol className="staff-profile-timeline">
 			{shown.map((item) => {
@@ -715,16 +820,20 @@ function ActivityList({
 						<span className="staff-profile-timeline-icon" aria-hidden="true">
 							{activityIcons[item.kind]}
 						</span>
-						<span className="staff-profile-list-main">
+						<div className="staff-profile-list-main">
 							<strong>{text.title}</strong>
 							{text.detail && <small>{text.detail}</small>}
-							{"extra" in text &&
-								text.extra?.map((line) => (
-									<small key={line} className="staff-profile-login-meta">
-										{line}
-									</small>
-								))}
-						</span>
+							{"columns" in text && text.columns && (
+								<dl className="staff-profile-login-cols">
+									{text.columns.map((column) => (
+										<div key={column.label}>
+											<dt>{column.label}</dt>
+											<dd>{column.value}</dd>
+										</div>
+									))}
+								</dl>
+							)}
+						</div>
 						<time dateTime={item.at}>
 							{formatDateTime(item.at, {
 								dateStyle: "short",
@@ -738,9 +847,7 @@ function ActivityList({
 	) : (
 		<p className="staff-profile-empty">{t("Действий пока нет.")}</p>
 	);
-	return compact ? (
-		list
-	) : (
+	return (
 		<SectionCard title={t("История")}>
 			{list}
 			{pages > 1 && (

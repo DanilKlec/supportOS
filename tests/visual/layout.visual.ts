@@ -168,6 +168,12 @@ for (const pending of [false, true]) {
 	});
 }
 
+test("admin sign-in log", async ({ page }) => {
+	await page.goto("/admin#logins");
+	await expect(page.getByText("198.51.100.7")).toBeVisible();
+	await screenshot(page, "admin-logins.png");
+});
+
 test("qc materials navigation and toolbar", async ({ page }) => {
 	await page.goto("/qc#materials");
 	await expect(

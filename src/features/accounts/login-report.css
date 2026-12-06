@@ -1,0 +1,134 @@
+/* Sign-in report for administrators: a table on wide screens, cards on phones. */
+.login-report {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+}
+.login-report-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+}
+.login-report-filter {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: min(100%, 260px);
+	font-size: 11px;
+	color: var(--color-muted);
+}
+.login-report-count {
+	margin-left: auto;
+	font-size: 12px;
+	color: var(--color-muted);
+}
+.login-report-scroll {
+	overflow-x: auto;
+	border: 1px solid var(--color-border);
+	border-radius: 14px;
+	background: var(--color-surface);
+}
+.login-report-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12.5px;
+}
+.login-report-table th {
+	position: sticky;
+	top: 0;
+	background: var(--color-surface);
+	border-bottom: 1px solid var(--color-border);
+	padding: 10px 12px;
+	text-align: left;
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--color-muted);
+	white-space: nowrap;
+}
+.login-report-table td {
+	border-bottom: 1px solid
+		color-mix(in srgb, var(--color-border) 60%, transparent);
+	padding: 10px 12px;
+	vertical-align: top;
+}
+.login-report-table tr:last-child td {
+	border-bottom: 0;
+}
+.login-report-table tbody tr:hover {
+	background: color-mix(
+		in srgb,
+		var(--color-surface-elevated) 50%,
+		transparent
+	);
+}
+.login-report-table td strong {
+	display: block;
+	font-weight: 600;
+}
+.login-report-table td small {
+	display: block;
+	color: var(--color-muted);
+}
+.login-report-table tr[data-event="login_rejected"] td:nth-child(2) {
+	color: var(--color-danger);
+}
+.login-report-num {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.login-report-source {
+	max-width: 280px;
+	overflow-wrap: anywhere;
+}
+.login-report-empty {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	font-size: 13px;
+	color: var(--color-muted);
+}
+.login-report-more {
+	align-self: center;
+}
+@media (max-width: 720px) {
+	.login-report-count {
+		margin-left: 0;
+	}
+	.login-report-scroll {
+		border: 0;
+		background: none;
+	}
+	.login-report-table thead {
+		display: none;
+	}
+	.login-report-table,
+	.login-report-table tbody,
+	.login-report-table tr,
+	.login-report-table td {
+		display: block;
+	}
+	.login-report-table tr {
+		margin-bottom: 10px;
+		border: 1px solid var(--color-border);
+		border-radius: 14px;
+		background: var(--color-surface);
+		padding: 6px 0;
+	}
+	.login-report-table td {
+		display: grid;
+		grid-template-columns: 110px minmax(0, 1fr);
+		gap: 8px;
+		border: 0;
+		padding: 6px 14px;
+	}
+	.login-report-table td::before {
+		content: attr(data-label);
+		font-size: 11px;
+		color: var(--color-muted);
+	}
+	.login-report-source {
+		max-width: none;
+	}
+}
