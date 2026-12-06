@@ -11,6 +11,9 @@ import {
 	Play,
 	Settings2,
 	Ticket,
+	Trash2,
+	Upload,
+	UserPlus,
 	Volume2,
 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -26,12 +29,17 @@ import {
 	useNotificationProfile,
 } from "@/features/notifications/notification-feed";
 import {
+	type CustomSoundError,
+	defaultSoundChoices,
 	enableAudio,
 	playNotificationSound,
+	removeCustomSound,
 	type SoundPreset,
+	saveCustomSound,
 	soundPresetLabel,
 	soundPresets,
 	soundSources,
+	useCustomSound,
 	useNotificationSound,
 	useSoundChoices,
 } from "@/features/notifications/notification-sound";
@@ -90,6 +98,13 @@ const sources = {
 	team: { label: t("Команда"), icon: Megaphone },
 	material: { label: t("Материалы"), icon: BookOpen },
 } as const;
+const soundRows = {
+	chat: { label: t("Сообщение в чате"), icon: MessagesSquare },
+	assign: { label: t("Назначен чат"), icon: UserPlus },
+	mail: sources.mail,
+	ticket: sources.ticket,
+	team: sources.team,
+} as const;
 const filters = ["all", "chat", "mail", "ticket", "team", "material"] as const;
 const timeFormat = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "short",
@@ -107,6 +122,9 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 	const team = useTeamNotices(userId);
 	const [sound, setSound] = useNotificationSound();
 	const [soundChoice, setSoundChoice] = useSoundChoices();
+	const custom = useCustomSound();
+	const customInput = useRef<HTMLInputElement>(null);
+	const [customError, setCustomError] = useState<CustomSoundError | null>(null);
 	const [mailEnabled, setMailEnabled] = useMailNotificationPreference(userId);
 	const [permission, setPermission] = useState(() =>
 		typeof Notification === "undefined" ? null : Notification.permission,
@@ -359,13 +377,13 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									data-off={sound ? undefined : ""}
 								>
 									{soundSources.map((source) => {
-										const Icon = sources[source].icon;
+										const { label, icon: Icon } = soundRows[source];
 										const id = `${formId}-sound-${source}`;
 										return (
 											<div key={source} className="notification-sound-row">
 												<label htmlFor={id}>
 													<Icon size={15} aria-hidden="true" />
-													{sources[source].label}
+													{label}
 												</label>
 												<Select
 													id={id}
@@ -380,15 +398,22 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 														);
 													}}
 												>
-													{soundPresets.map((preset) => (
-														<option key={preset} value={preset}>
-															{soundPresetLabel(preset)}
-														</option>
-													))}
+													{soundPresets
+														.filter(
+															(preset) =>
+																preset !== "custom" ||
+																custom ||
+																soundChoice[source] === "custom",
+														)
+														.map((preset) => (
+															<option key={preset} value={preset}>
+																{soundPresetLabel(preset)}
+															</option>
+														))}
 												</Select>
 												<IconButton
 													label={t("Прослушать: {source}", {
-														source: sources[source].label,
+														source: label,
 													})}
 													size="small"
 													variant="ghost"
@@ -430,6 +455,85 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										<output htmlFor={`${formId}-volume`}>
 											{soundChoice.volume}%
 										</output>
+									</div>
+									<div className="notification-sound-custom">
+										<span className="min-w-0 truncate">
+											{custom
+												? t("Свой звук: {name}", { name: custom.name })
+												: t(
+														"Можно загрузить свой звук: MP3, WAV или M4A до 512 КБ.",
+													)}
+										</span>
+										<input
+											ref={customInput}
+											type="file"
+											accept="audio/*"
+											hidden
+											onChange={(event) => {
+												const file = event.target.files?.[0];
+												event.target.value = "";
+												if (!file) return;
+												void saveCustomSound(file).then((error) => {
+													setCustomError(error);
+													if (error && error !== "storage") return;
+													setSoundChoice({
+														chat: "custom",
+														assign: "custom",
+														mail: "custom",
+														ticket: "custom",
+														team: "custom",
+													});
+													void enableAudio().then(() =>
+														playNotificationSound("chat"),
+													);
+												});
+											}}
+										/>
+										<Button
+											size="small"
+											variant="ghost"
+											disabled={!sound}
+											onClick={() => customInput.current?.click()}
+										>
+											<Upload size={15} aria-hidden="true" />{" "}
+											{custom ? t("Заменить") : t("Загрузить звук")}
+										</Button>
+										{custom && (
+											<IconButton
+												label={t("Удалить свой звук")}
+												size="small"
+												variant="ghost"
+												onClick={() => {
+													removeCustomSound();
+													setCustomError(null);
+													setSoundChoice(
+														Object.fromEntries(
+															soundSources
+																.filter(
+																	(source) => soundChoice[source] === "custom",
+																)
+																.map((source) => [
+																	source,
+																	defaultSoundChoices[source],
+																]),
+														),
+													);
+												}}
+											>
+												<Trash2 size={15} aria-hidden="true" />
+											</IconButton>
+										)}
+										{customError && (
+											<p role="alert">
+												{customError === "too-large"
+													? t("Файл больше 512 КБ. Выберите звук покороче.")
+													: customError === "not-audio"
+														? t("Этот файл не удалось воспроизвести как звук.")
+														: t(
+																"Браузер не дал сохранить звук: он будет работать до перезагрузки страницы.",
+															)}
+											</p>
+										)}
 									</div>
 								</div>
 								<label>
