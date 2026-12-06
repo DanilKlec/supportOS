@@ -81,8 +81,8 @@ function backend({ teams = [], ticket, files = [], tickets, requests = [] }) {
 			return Response.json(tickets.filter((row) => (!id || row.id === id) && (!number || String(row.number) === number)));
 		}
 		if (method !== 'GET') writes.push({ table, method, body: options.body ? JSON.parse(options.body) : undefined });
-		if (table === 'supportos_ticket_team_members') return Response.json(teams.map((team_id) => ({ team_id })));
-		if (table === 'supportos_ticket_teams') return Response.json(['vip', 'finance', 'risk', 'tech'].includes(parsed.searchParams.get('id')?.slice(3)) ? [{ id: 'x' }] : []);
+		if (table === 'supportos_team_membership') return Response.json(teams.map((team_id) => ({ team_id })));
+		if (table === 'supportos_teams') return Response.json(['vip', 'finance', 'risk', 'tech'].includes(parsed.searchParams.get('id')?.slice(3)) ? [{ id: 'x' }] : []);
 		if (table === 'supportos_ticket_attachments') return Response.json(method === 'GET' ? files : null);
 		if (table === 'supportos_tickets' && method === 'PATCH') return Response.json([{ ...ticket, ...JSON.parse(options.body) }]);
 		if (table === 'supportos_tickets' && method === 'POST') return Response.json([{ id: ticketId, number: 12, status: 'new', ...JSON.parse(options.body) }]);

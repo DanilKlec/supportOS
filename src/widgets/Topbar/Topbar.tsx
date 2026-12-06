@@ -293,11 +293,11 @@ export function Topbar({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 		// biome-ignore lint/a11y/useSemanticElements: A listbox option group is not a form fieldset.
 		<div
 			role="group"
-			aria-label={t("Команды")}
+			aria-label={t("Быстрые команды")}
 			className="border-b border-border py-1"
 		>
 			<div className="px-4 py-2 text-xs font-semibold text-muted">
-				{t("Команды")}
+				{t("Быстрые команды")}
 			</div>
 			{commands.map((command, index) => (
 				<button

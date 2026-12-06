@@ -22,7 +22,7 @@ function storage({ teams = [], ticket } = {}) {
 		const parsed = new URL(url);
 		const table = parsed.pathname.split('/').at(-1);
 		if (options.method && options.method !== 'GET') writes.push({ table, method: options.method, body: options.body ? JSON.parse(options.body) : undefined });
-		if (table === 'supportos_ticket_team_members') return Response.json(teams.map((team_id) => ({ team_id })));
+		if (table === 'supportos_team_membership') return Response.json(teams.map((team_id) => ({ team_id })));
 		if (table === 'supportos_tickets' && options.method === 'POST') {
 			const row = JSON.parse(options.body);
 			return Response.json([{ id: ticketId, number: 12, status: 'new', ...row, author: { id: agent, display_name: 'Агент' } }]);
@@ -88,7 +88,7 @@ test('the ticket feed tells each person only about events meant for them', async
 		const parsed = new URL(url);
 		const table = parsed.pathname.split('/').at(-1);
 		requests.push(parsed);
-		if (table === 'supportos_ticket_team_members') return Response.json([]);
+		if (table === 'supportos_team_membership') return Response.json([]);
 		if (table === 'supportos_ticket_events' && !parsed.searchParams.has('id')) return Response.json([{ id: 40 }]);
 		if (table === 'supportos_ticket_events') return Response.json([
 			{ id: 41, kind: 'comment', data: {}, created_at: '2026-12-04T10:00:00Z', actor: { id: vipManager, display_name: 'Мария' }, ticket: ticket() },

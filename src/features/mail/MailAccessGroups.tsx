@@ -55,16 +55,16 @@ export function MailAccessGroups() {
 			change.mutate({ kind: "save", name: name.trim() });
 	};
 	return (
-		<Panel title={t("Группы доступа к почте")}>
+		<Panel title={t("Команды и почта")}>
 			<div className="grid gap-3 p-4">
 				<p className="text-sm text-muted">
 					{t(
-						"Выдайте ящик группе в окне «Доступ» у ящика. Новый сотрудник группы сразу получает все её ящики, а отдельного человека можно исключить из одного ящика.",
+						"Это те же команды, что в тикетах и чатах, полностью они настраиваются в админке, в разделе «Команды». Выдайте ящик команде в окне «Доступ» у ящика: новый сотрудник команды сразу получает все её ящики, а отдельного человека можно исключить из одного ящика.",
 					)}
 				</p>
 				<form className="flex flex-wrap gap-2" onSubmit={create}>
 					<label className="min-w-0 flex-1 basis-56">
-						<span className="sr-only">{t("Название новой группы")}</span>
+						<span className="sr-only">{t("Название новой команды")}</span>
 						<input
 							className="ui-input w-full"
 							value={name}
@@ -79,7 +79,7 @@ export function MailAccessGroups() {
 						disabled={!name.trim()}
 						loading={change.isPending && change.variables?.kind === "save"}
 					>
-						<Plus size={16} aria-hidden="true" /> {t("Создать группу")}
+						<Plus size={16} aria-hidden="true" /> {t("Создать команду")}
 					</Button>
 				</form>
 				{change.error && (
@@ -88,23 +88,23 @@ export function MailAccessGroups() {
 					</p>
 				)}
 				{groups.isPending ? (
-					<LoadingState message={t("Загружаем группы…")} />
+					<LoadingState message={t("Загружаем команды…")} />
 				) : groups.error ? (
 					<ErrorState
-						title={t("Не удалось загрузить группы")}
+						title={t("Не удалось загрузить команды")}
 						description={groups.error.message}
 						onRetry={() => void groups.refetch()}
 						retrying={groups.isFetching}
 					/>
 				) : groups.data.groups.length === 0 ? (
 					<EmptyState
-						title={t("Групп пока нет")}
+						title={t("Команд пока нет")}
 						description={t(
-							"Создайте группу, например «VIP-команда», и добавьте в неё сотрудников.",
+							"Создайте команду, например «VIP-команда», и добавьте в неё сотрудников.",
 						)}
 					/>
 				) : (
-					<ul className="mail-groups" aria-label={t("Группы доступа к почте")}>
+					<ul className="mail-groups" aria-label={t("Команды и почта")}>
 						{groups.data.groups.map((group) => (
 							<MailGroupRow
 								key={group.id}
@@ -157,7 +157,7 @@ function MailGroupRow({
 						>
 							<input
 								className="ui-input min-w-0 flex-1"
-								aria-label={t("Новое название группы")}
+								aria-label={t("Новое название команды")}
 								value={title}
 								maxLength={80}
 								onChange={(event) => setTitle(event.target.value)}
@@ -179,7 +179,7 @@ function MailGroupRow({
 										disabled={busy}
 										onClick={() => onChange({ kind: "delete", id: group.id })}
 									>
-										{t("Удалить группу и её доступы")}
+										{t("Удалить команду везде: в почте, тикетах и чатах")}
 									</Button>
 									<Button
 										size="small"
@@ -202,7 +202,7 @@ function MailGroupRow({
 					)}
 					{group.members.length === 0 ? (
 						<p className="text-sm text-muted">
-							{t("В группе пока нет сотрудников.")}
+							{t("В команде пока нет сотрудников.")}
 						</p>
 					) : (
 						<ul className="mail-members">
@@ -215,7 +215,7 @@ function MailGroupRow({
 									<button
 										type="button"
 										className="mail-icon"
-										aria-label={t("Убрать {value} из группы", {
+										aria-label={t("Убрать {value} из команды", {
 											value: member.display_name || member.email,
 										})}
 										disabled={busy}
@@ -246,7 +246,7 @@ function MailGroupRow({
 						<input
 							className="ui-input min-w-0 flex-1 basis-56"
 							type="email"
-							aria-label={t("Почта сотрудника для группы {name}", {
+							aria-label={t("Почта сотрудника для команды {name}", {
 								name: group.name,
 							})}
 							placeholder="account@example.com"
@@ -254,7 +254,7 @@ function MailGroupRow({
 							onChange={(event) => setEmail(event.target.value)}
 						/>
 						<Button size="small" type="submit" disabled={!email.trim() || busy}>
-							<Plus size={14} aria-hidden="true" /> {t("Добавить в группу")}
+							<Plus size={14} aria-hidden="true" /> {t("Добавить в команду")}
 						</Button>
 					</form>
 				</div>

@@ -15,6 +15,7 @@ import { addVipProfile, chooseVipChatIdentity, previousVipChatIdentity, departme
 import { createManagedVipUser, ensureManagedVipAgent, isManagedVipEmail } from './vip-provisioning.js';
 import { chatwootEnvironment, requireChatwootInstance } from './instance.js';
 import { chooseOperatorProfile, getOperatorAssignment, isOperatorProfileKey, operatorProfiles } from './operator-profiles.js';
+import { deleteTeam, importChatTeams, setManualMembers, teamByChatId, usersByEmail } from '../teams/store.js';
 
 const activityCache = new Map();
 const teamStatusCache = new Map();
@@ -511,6 +512,89 @@ async function getTeamMembers(cfg, id, fresh = false) {
 		void entry.ids.catch(() => { if (teamMemberCache.get(key) === entry) teamMemberCache.delete(key); });
 	}
 	return entry.ids;
+}
+
+// The team directory (server/teams) keeps each team and its chat team in step.
+/** Chat teams with the emails of their agents, for the team directory. */
+export async function chatTeamsForDirectory() {
+	const cfg = config();
+	if (!cfg) return null;
+	const [teams, agents] = await Promise.all([api(cfg, `/accounts/${cfg.accountId}/teams`, { timeout: 6000 }), listAgents(cfg)]);
+	const emailOf = new Map(agents.map((agent) => [Number(agent.id), agent.email?.trim().toLowerCase() ?? '']));
+	const result = [];
+	for (const team of itemList(teams).filter((item) => validChatId(item.id) && typeof item.name === 'string')) {
+		const ids = await getTeamMembers(cfg, team.id, true);
+		result.push({ id: Number(team.id), name: team.name, description: team.description ?? '', memberIds: ids, emails: ids.map((id) => emailOf.get(id)).filter(Boolean) });
+	}
+	return { teams: result, agents: agents.map((agent) => ({ id: Number(agent.id), email: agent.email?.trim().toLowerCase() ?? '' })) };
+}
+
+/**
+ * Makes the chat team match a directory team: creates it if needed, keeps its
+ * name, and sets its people to the team's people who have a chat account.
+ * Chat accounts that belong to nobody in SupportOS (VIP profiles and the like) stay.
+ */
+export async function pushTeamToChat(env, team, emails, staffEmails) {
+	const cfg = config();
+	if (!cfg) return { chatwootTeamId: team.chatwoot_team_id ?? null, missing: [] };
+	const path = `/accounts/${cfg.accountId}/teams`;
+	let chatId = Number(team.chatwoot_team_id) || null;
+	const info = { name: team.name.slice(0, 60), description: (team.description ?? '').slice(0, 400) };
+	if (!chatId) chatId = Number((await api(cfg, path, { method: 'POST', body: { ...info, allow_auto_assign: false } }))?.id) || null;
+	else await api(cfg, `${path}/${chatId}`, { method: 'PATCH', body: info });
+	if (!chatId) throw chatwootError('Чаты не вернули номер команды.');
+	const agents = await listAgents(cfg);
+	const byEmail = new Map(agents.map((agent) => [agent.email?.trim().toLowerCase() ?? '', Number(agent.id)]));
+	const emailOf = new Map(agents.map((agent) => [Number(agent.id), agent.email?.trim().toLowerCase() ?? '']));
+	const current = await getTeamMembers(cfg, chatId, true);
+	const staff = new Set(staffEmails);
+	const desired = [...new Set([
+		...emails.map((email) => byEmail.get(email)).filter(Boolean),
+		...current.filter((id) => !staff.has(emailOf.get(id))),
+	])];
+	if (desired.length !== current.length || desired.some((id) => !current.includes(id))) {
+		await api(cfg, `${path}/${chatId}/team_members`, { method: 'PATCH', body: { user_ids: desired } });
+		teamMemberCache.delete(`${cfg.base}/${cfg.accountId}/${chatId}`);
+		const linked = await sourceAssignmentsByTeam(env, chatId);
+		if (linked.length) await syncTeamSources(env, cfg, linked);
+	}
+	return { chatwootTeamId: chatId, missing: emails.filter((email) => !byEmail.has(email)) };
+}
+
+// Changes made in the chat settings reach the team directory too.
+async function mirrorChatTeam(env, actor, chatId, name, description) {
+	if (!validChatId(chatId)) return;
+	const team = await teamByChatId(env, chatId);
+	if (team) {
+		await db(env, `supportos_teams?id=eq.${team.id}`, { name: name.slice(0, 80), description, updated_at: new Date().toISOString() }, 'PATCH')
+			.catch((error) => { if (error.storageCode !== '23505') throw error; });
+		return;
+	}
+	const teams = await db(env, 'supportos_teams?select=id,name,chatwoot_team_id');
+	await importChatTeams(env, [{ id: chatId, name, description, emails: [] }], teams);
+}
+
+async function mirrorChatTeamMembers(env, cfg, actor, chatId, agentIds) {
+	const team = await teamByChatId(env, chatId);
+	if (!team) return;
+	const emailOf = new Map((await listAgents(cfg)).map((agent) => [Number(agent.id), agent.email?.trim().toLowerCase() ?? '']));
+	const users = await usersByEmail(env, agentIds.map((id) => emailOf.get(id)).filter(Boolean));
+	await setManualMembers(env, actor, team.id, [...users.values()]);
+}
+
+async function forgetDirectoryChatTeam(env, chatId) {
+	const team = await teamByChatId(env, chatId);
+	if (!team) return;
+	await deleteTeam(env, team.id).catch(() =>
+		db(env, `supportos_teams?id=eq.${team.id}`, { chatwoot_team_id: null, updated_at: new Date().toISOString() }, 'PATCH'));
+}
+
+export async function deleteChatTeam(env, chatId) {
+	const cfg = config();
+	if (!cfg || !chatId) return;
+	if ((await sourceAssignmentsByTeam(env, Number(chatId))).length)
+		throw chatwootError('Команда назначена на источники чатов. Сначала открепите её в настройках сайтов.', 409);
+	await api(cfg, `/accounts/${cfg.accountId}/teams/${Number(chatId)}`, { method: 'DELETE' });
 }
 
 async function transferDepartments(cfg) {
@@ -1528,7 +1612,9 @@ export default async function handler(req, res) {
 			if (req.method === 'DELETE' && id) {
 				if (team && (await sourceAssignmentsByTeam(env, Number(id))).length)
 					throw chatwootError('Сначала открепите команду от источников в настройках сайтов.', 409);
-				return json(res, 200, await api(cfg, `${path}/${id}`, { method: 'DELETE' }));
+				const removed = await api(cfg, `${path}/${id}`, { method: 'DELETE' });
+				if (team) await forgetDirectoryChatTeam(serverConfig(), id);
+				return json(res, 200, removed);
 			}
 			if (req.method !== 'POST') return json(res, 405, { error: 'Метод не поддерживается' });
 			if (team && id && Array.isArray(body.memberIds)) {
@@ -1539,6 +1625,7 @@ export default async function handler(req, res) {
 				const response = await api(cfg, `${path}/${id}/team_members`, { method: 'PATCH', body: { user_ids: members } });
 				teamMemberCache.delete(`${cfg.base}/${cfg.accountId}/${id}`);
 				if (linked.length) await syncTeamSources(env, cfg, linked);
+				await mirrorChatTeamMembers(serverConfig(), cfg, user.id, id, members);
 				return json(res, 200, response);
 			}
 			const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -1549,7 +1636,9 @@ export default async function handler(req, res) {
 				return json(res, 400, { error: 'Тег должен содержать латинские буквы, цифры, дефисы или подчёркивания. Укажите цвет.' });
 			const data = team ? { name, description, ...(id ? {} : { allow_auto_assign: false }) } :
 				{ title: name, description, color: body.color, show_on_sidebar: body.showOnSidebar === true };
-			return json(res, 200, await api(cfg, id ? `${path}/${id}` : path, { method: id ? 'PATCH' : 'POST', body: data }));
+			const saved = await api(cfg, id ? `${path}/${id}` : path, { method: id ? 'PATCH' : 'POST', body: data });
+			if (team) await mirrorChatTeam(serverConfig(), user.id, Number(id ?? saved?.id), name, description);
+			return json(res, 200, saved);
 		}
 		if (action === 'chat-operations' && ['GET', 'POST'].includes(req.method)) {
 			if (req.method === 'GET') return json(res, 200, await getOperations(env));

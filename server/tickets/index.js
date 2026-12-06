@@ -5,6 +5,8 @@ import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
 import { hasMailboxAccess } from '../mail/access.js';
 import { ticketMailAttachment, ticketMailThread } from '../mail/index.js';
+import { syncTeamToChat } from '../teams/index.js';
+import { addTeamMember, isTeamMember, removeTeamMember, teamUserIds, userTeamIds } from '../teams/store.js';
 import {
 	openTicketStatuses, ticketNumber, ticketPriorities, ticketSla, ticketSlaDeadlines, ticketStatuses, ticketType, ticketTypes,
 } from '../../shared/ticket-types.js';
@@ -193,8 +195,7 @@ function fieldsInput(type, raw) {
 
 async function context(env, user) {
 	const admin = can(user.access, 'tickets.manage');
-	const rows = await db(env, `supportos_ticket_team_members?select=team_id&user_id=eq.${user.id}`);
-	return { admin, teams: new Set((rows ?? []).map((row) => row.team_id)) };
+	return { admin, teams: new Set(await userTeamIds(env, user.id)) };
 }
 
 const canWork = (ctx, ticket) => ctx.admin || ctx.teams.has(ticket.team_id);
@@ -209,11 +210,6 @@ async function loadTicket(env, id) {
 
 async function addEvent(env, ticketId, actor, kind, body = '', data = {}) {
 	await db(env, 'supportos_ticket_events', { ticket_id: ticketId, actor_id: actor, kind, body, data });
-}
-
-async function isTeamMember(env, team, userId) {
-	const [row] = await db(env, `supportos_ticket_team_members?select=user_id&team_id=eq.${team}&user_id=eq.${userId}&limit=1`) ?? [];
-	return Boolean(row);
 }
 
 export default async function handler(req, res) {
@@ -231,7 +227,7 @@ export default async function handler(req, res) {
 		const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});
 
 		if (action === 'meta') {
-			const teams = await db(env, 'supportos_ticket_teams?select=id,name&order=name');
+			const teams = await db(env, 'supportos_teams?select=id,name&order=name');
 			const queue = ctx.admin ? [] : [...ctx.teams];
 			let waiting = 0;
 			let overdue = 0;
@@ -367,7 +363,7 @@ export default async function handler(req, res) {
 			let team = type.team;
 			if (body.team != null && body.team !== '' && body.team !== type.team) {
 				if (typeof body.team !== 'string' || !teamId.test(body.team)) throw fail('Выберите команду.');
-				const [known] = await db(env, `supportos_ticket_teams?select=id&id=eq.${body.team}&limit=1`) ?? [];
+				const [known] = await db(env, `supportos_teams?select=id&id=eq.${body.team}&limit=1`) ?? [];
 				if (!known) throw fail('Выберите команду.');
 				team = body.team;
 			}
@@ -533,7 +529,7 @@ export default async function handler(req, res) {
 			if (queue) params.set('team_id', `in.(${queue.join(',')})`);
 			const [rows, teams] = await Promise.all([
 				db(env, `supportos_tickets?${params}`),
-				db(env, 'supportos_ticket_teams?select=id,name&order=name'),
+				db(env, 'supportos_teams?select=id,name&order=name'),
 			]);
 			const visible = (teams ?? []).filter((team) => !queue || queue.includes(team.id));
 			return send(200, {
@@ -546,8 +542,10 @@ export default async function handler(req, res) {
 			// Anyone who creates tickets may see who is on a team, to hand a ticket to one person.
 			const team = url.searchParams.get('team') ?? '';
 			if (!teamId.test(team)) throw fail('Выберите команду.');
-			const rows = await db(env, `supportos_ticket_team_members?select=user:supportos_users!supportos_ticket_team_members_user_id_fkey(id,display_name,email)&team_id=eq.${team}&order=created_at`);
-			return send(200, { members: (rows ?? []).map(({ user: member }) => name(member)).filter(Boolean) });
+			const ids = await teamUserIds(env, team);
+			const rows = ids.length ? await db(env, `supportos_users?select=id,display_name,email&status=eq.active&id=in.(${ids.join(',')})`) : [];
+			const members = (rows ?? []).map(name).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+			return send(200, { members });
 		}
 
 		if (action === 'team-add' || action === 'team-remove') {
@@ -558,12 +556,13 @@ export default async function handler(req, res) {
 				const email = text(body.email, 254, 'Почта', true).toLowerCase();
 				const [member] = await db(env, `supportos_users?select=id&email=eq.${encodeURIComponent(email)}&status=eq.active&limit=1`) ?? [];
 				if (!member) throw fail('Активный сотрудник с такой почтой не найден.', 404);
-				await db(env, 'supportos_ticket_team_members', { team_id: team, user_id: member.id, added_by: user.id })
-					.catch((error) => { if (error.storageCode !== '23505') throw error; });
+				await addTeamMember(env, user.id, team, member.id);
 			} else {
 				if (!uuid.test(body.userId ?? '')) throw fail('Выберите сотрудника.');
-				await db(env, `supportos_ticket_team_members?team_id=eq.${team}&user_id=eq.${body.userId}`, undefined, 'DELETE');
+				await removeTeamMember(env, team, body.userId);
 			}
+			// Tickets, chats and mail share the team: its chat team follows the change.
+			await syncTeamToChat(env, team);
 			return send(200, { ok: true });
 		}
 

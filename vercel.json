@@ -9,6 +9,7 @@
     { "source": "/api/mail/callback", "destination": "/api/chatwoot?surface=mail-callback" },
     { "source": "/api/mail/push", "destination": "/api/chatwoot?surface=mail-push" },
     { "source": "/api/tickets", "destination": "/api/chatwoot?surface=tickets" },
+    { "source": "/api/teams", "destination": "/api/chatwoot?surface=teams" },
     { "source": "/((?!api(?:/|$)|assets(?:/|$)|.*\\.).*)", "destination": "/index.html" }
   ],
   "headers": [

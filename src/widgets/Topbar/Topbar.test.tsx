@@ -219,7 +219,7 @@ it("keeps knowledge data controls subject to workspace permissions", () => {
 it("shows one Commands group above content results in the existing search", () => {
 	const input = setup();
 	expect(
-		within(screen.getByRole("group", { name: "Команды" })).getAllByRole(
+		within(screen.getByRole("group", { name: "Быстрые команды" })).getAllByRole(
 			"option",
 		),
 	).toHaveLength(5);
@@ -227,7 +227,7 @@ it("shows one Commands group above content results in the existing search", () =
 	const list = screen.getByRole("listbox", { name: "Результаты поиска" });
 	const groups = within(list).getAllByRole("group");
 	expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
-		"Команды",
+		"Быстрые команды",
 		"Разделы",
 		"Материалы",
 	]);
@@ -291,7 +291,7 @@ it("filters commands and executes the first match with Enter", () => {
 it("preserves keyboard navigation for existing section-only searches", () => {
 	const input = setup();
 	fireEvent.change(input, { target: { value: "оформление" } });
-	expect(screen.queryByRole("group", { name: "Команды" })).toBeNull();
+	expect(screen.queryByRole("group", { name: "Быстрые команды" })).toBeNull();
 	fireEvent.keyDown(input, { key: "Enter" });
 	expect(mocks.navigate).toHaveBeenCalledWith({
 		to: "/settings",
@@ -340,7 +340,7 @@ it("rechecks access when a command is clicked before the UI rerenders", () => {
 	});
 	expect(useModalStore.getState().activeModal).toBeNull();
 	expect(mocks.navigate).not.toHaveBeenCalled();
-	expect(screen.queryByRole("group", { name: "Команды" })).toBeNull();
+	expect(screen.queryByRole("group", { name: "Быстрые команды" })).toBeNull();
 });
 
 it("can reopen with Ctrl+K after executing a command without losing input focus", () => {
@@ -349,7 +349,7 @@ it("can reopen with Ctrl+K after executing a command without losing input focus"
 	fireEvent.click(screen.getByRole("option", { name: "Открыть настройки" }));
 	expect(screen.queryByRole("listbox")).toBeNull();
 	fireEvent.keyDown(window, { ctrlKey: true, key: "k", code: "KeyK" });
-	expect(screen.getByRole("group", { name: "Команды" })).toBeTruthy();
+	expect(screen.getByRole("group", { name: "Быстрые команды" })).toBeTruthy();
 });
 
 it("uses the existing Ctrl+K search entry and Escape close behavior", () => {
@@ -359,7 +359,7 @@ it("uses the existing Ctrl+K search entry and Escape close behavior", () => {
 	expect(screen.queryByRole("listbox")).toBeNull();
 	fireEvent.keyDown(window, { ctrlKey: true, key: "k", code: "KeyK" });
 	expect(document.activeElement).toBe(input);
-	expect(screen.getByRole("group", { name: "Команды" })).toBeTruthy();
+	expect(screen.getByRole("group", { name: "Быстрые команды" })).toBeTruthy();
 });
 
 it("opens the existing search with / without stealing text entry or modal shortcuts", () => {
@@ -367,7 +367,7 @@ it("opens the existing search with / without stealing text entry or modal shortc
 	fireEvent.keyDown(input, { key: "Escape" });
 	fireEvent.keyDown(window, { key: "/", code: "Slash" });
 	expect(document.activeElement).toBe(input);
-	expect(screen.getByRole("group", { name: "Команды" })).toBeTruthy();
+	expect(screen.getByRole("group", { name: "Быстрые команды" })).toBeTruthy();
 	fireEvent.keyDown(input, { key: "Escape" });
 	const field = render(<textarea aria-label="Текст клиента" />);
 	const textarea = field.getByRole("textbox", { name: "Текст клиента" });

@@ -1220,15 +1220,15 @@ test("give a mailbox to a group, exclude one person and see a mailbox that needs
 	await expect(page.getByRole("listitem").filter({ hasText: help.address }).getByText("Нужно переподключить")).toBeVisible();
 	await page.getByRole("button", { name: "Проверить ящики" }).click();
 	await expect(page.getByText("Проверено ящиков: 2. Нужно переподключить: 1.")).toBeVisible();
-	const groups = page.getByRole("list", { name: "Группы доступа к почте" });
+	const groups = page.getByRole("list", { name: "Команды и почта" });
 	await expect(groups.getByText("VIP-команда")).toBeVisible();
 	await page.screenshot({ path: info.outputPath("mail-admin-groups.png"), fullPage: true, animations: "disabled" });
 	await page.getByRole("button", { name: `Доступ к ${vip.address}` }).click();
 	const dialog = page.getByRole("dialog", { name: "Доступ к ящику" });
-	await dialog.getByRole("combobox", { name: "Выдать доступ группе" }).selectOption(group.id);
+	await dialog.getByRole("combobox", { name: "Выдать доступ команде" }).selectOption(group.id);
 	const members = dialog.getByRole("region", { name: "Кто работает с ящиком" });
 	await expect(members.getByText("Дина")).toBeVisible();
-	await expect(members.getByText(/группа «VIP-команда»/).first()).toBeVisible();
+	await expect(members.getByText(/команда «VIP-команда»/).first()).toBeVisible();
 	await members.getByRole("listitem").filter({ hasText: "Дина" }).getByRole("button", { name: "Исключить" }).click();
 	await members.getByRole("button", { name: "Подтвердить исключение" }).click();
 	await expect(members.getByText("Дина")).toHaveCount(0);
