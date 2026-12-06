@@ -50,6 +50,21 @@ export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1) {
 	return next;
 }
 
+/** Puts the dragged id before or after the target id. */
+export function dropReorder(
+	ids: readonly string[],
+	dragged: string,
+	target: string,
+	place: "before" | "after",
+) {
+	if (dragged === target || !ids.includes(dragged) || !ids.includes(target))
+		return [...ids];
+	const rest = ids.filter((id) => id !== dragged);
+	const index = rest.indexOf(target) + (place === "after" ? 1 : 0);
+	rest.splice(index, 0, dragged);
+	return rest;
+}
+
 export const virtualCountIds = "ALL,SNOOZED";
 export const systemCountIds = folders
 	.map(({ id }) => id)

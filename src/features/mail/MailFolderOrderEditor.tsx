@@ -1,4 +1,11 @@
-import { ArrowDown, ArrowUp, Check, RotateCcw, X } from "lucide-react";
+import {
+	ArrowDown,
+	ArrowUp,
+	Check,
+	GripVertical,
+	RotateCcw,
+	X,
+} from "lucide-react";
 import { useState } from "react";
 import { t } from "@/shared/i18n";
 import {
@@ -6,6 +13,7 @@ import {
 	moveItem,
 	visibleFolderCount,
 } from "./mail-workspace-model";
+import { useFolderDrag } from "./useFolderDrag";
 
 type Folder = (typeof folders)[number];
 
@@ -33,6 +41,16 @@ export function MailFolderOrderEditor({
 		setMoved(items[index].id);
 		setItems((list) => moveItem(list, index, step));
 	};
+	const drag = useFolderDrag(
+		items.map(({ id }) => id),
+		(order) => {
+			setMoved(undefined);
+			setItems((list) =>
+				order.flatMap((id) => list.find((item) => item.id === id) ?? []),
+			);
+		},
+		!saving,
+	);
 	const save = async () => {
 		setSaving(true);
 		setError("");
@@ -50,7 +68,11 @@ export function MailFolderOrderEditor({
 		<section className="mail-folder-order" aria-label={t("Порядок папок")}>
 			<header>
 				<h3>{t("Порядок папок")}</h3>
-				<p>{t("Порядок увидят все сотрудники")}</p>
+				<p>
+					{t(
+						"Перетащите папки или двигайте стрелками. Порядок увидят все сотрудники",
+					)}
+				</p>
 			</header>
 			<ol>
 				{items.map(({ id, title, icon: Icon }, index) => (
@@ -60,7 +82,16 @@ export function MailFolderOrderEditor({
 								{t("Ещё папки Gmail")}
 							</span>
 						)}
-						<div className="mail-folder-order-row" data-moved={moved === id}>
+						<div
+							className="mail-folder-order-row"
+							data-moved={moved === id}
+							{...drag.rowProps(id)}
+						>
+							<GripVertical
+								size={14}
+								aria-hidden="true"
+								className="mail-folder-order-grip"
+							/>
 							<Icon size={15} aria-hidden="true" />
 							<span>{title}</span>
 							<button
