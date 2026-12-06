@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { answerAssistantService } from "@/services/answer-assistant.service";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { useProjectCatalog } from "@/services/project-catalog.service";
@@ -788,13 +789,17 @@ export function AIControlCenter({
 															"Сначала проверьте сохранённый черновик в проверке ответа",
 														)}
 														className={`${control} ui-button`}
-														onClick={() => {
+														onClick={async () => {
 															if (
-																window.confirm(
-																	tr(
-																		"Опубликовать сохранённый черновик для саппорта? Несохранённые изменения не публикуются.",
+																await confirmAction({
+																	title: tr(
+																		"Опубликовать сохранённый черновик для саппорта?",
 																	),
-																)
+																	description: tr(
+																		"Несохранённые изменения не публикуются.",
+																	),
+																	confirmLabel: tr("Опубликовать"),
+																})
 															)
 																void save("publish");
 														}}

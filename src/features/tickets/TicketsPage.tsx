@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	type Ticket,
@@ -653,7 +654,21 @@ function TeamAdministration({ meta }: { meta: TicketMeta }) {
 								size="small"
 								variant="danger-quiet"
 								disabled={change.isPending}
-								onClick={() => change.mutate({ remove: member.id })}
+								onClick={async () => {
+									if (
+										await confirmAction({
+											title: t("Убрать {name} из команды?", {
+												name: member.name,
+											}),
+											description: t(
+												"Сотрудник перестанет видеть очередь этой команды.",
+											),
+											confirmLabel: t("Убрать"),
+											danger: true,
+										})
+									)
+										change.mutate({ remove: member.id });
+								}}
 							>
 								{t("Убрать")}
 							</Button>

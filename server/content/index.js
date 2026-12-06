@@ -144,6 +144,31 @@ async function readShared(env,kind) {
  return (await db(env,`supportos_shared_content?id=eq.${kind}&select=*`))[0]??null;
 }
 
+// Exchange rates through the server, for networks that block the public rate
+// APIs from the browser. Kept for an hour per function instance.
+let rateCache=null;
+/** @type {[string,(data:any)=>any][]} */
+const RATE_SOURCES=[
+ ['https://api.frankfurter.dev/v2/rates?base=USD',data=>data?.rates&&{base:data.base??'USD',date:data.date,rates:data.rates,source:'Frankfurter'}],
+ ['https://open.er-api.com/v6/latest/USD',data=>data?.result==='success'&&data.rates&&{base:data.base_code??'USD',date:data.time_last_update_utc,rates:data.rates,source:'Open Exchange Rates'}],
+];
+export async function currencyRates(fetcher=fetch,now=Date.now()) {
+ if(rateCache&&now-rateCache.at<3600000)return rateCache.rates;
+ for(const [url,read] of RATE_SOURCES) {
+  try {
+   const response=await fetcher(url,{signal:AbortSignal.timeout(8000)});
+   if(!response.ok)continue;
+   const rates=read(await response.json());
+   if(!rates)continue;
+   const clean=Object.fromEntries(Object.entries(rates.rates).filter(([code,value])=>/^[A-Z]{3}$/.test(code)&&Number.isFinite(value)&&value>0));
+   rateCache={at:now,rates:{...rates,rates:clean}};
+   return rateCache.rates;
+  } catch {}
+ }
+ if(rateCache)return rateCache.rates;
+ throw Object.assign(new Error('Курсы валют сейчас недоступны.'),{status:502});
+}
+
 export default async function handler(req,res) {
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status,data)=>{res.statusCode=status;res.end(JSON.stringify(data));};
@@ -151,6 +176,10 @@ export default async function handler(req,res) {
   if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed'});
   const body=req.method==='POST'?(typeof req.body==='string'?JSON.parse(req.body):req.body??{}):{};
   const kind=req.method==='GET'?new URL(req.url,'http://localhost').searchParams.get('dataset'):body.dataset;
+  if(req.method==='GET'&&kind==='currency-rates') {
+   await requireUser(req,{permission:'bonuses.read'});
+   return send(200,await currencyRates());
+  }
   if(!['emails','bonuses','bonus-tools','binds'].includes(kind))return send(400,{error:'Неизвестный справочник'});
   if(req.method==='POST'&&(!req.headers.origin||new URL(req.headers.origin).host!==req.headers.host))return send(403,{error:'Invalid origin'});
   const scope=req.method==='GET'?new URL(req.url,'http://localhost').searchParams.get('scope'):body.scope;

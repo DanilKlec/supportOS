@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { ScreenSpinner } from "@/components/ui/Spinner";
 import { projectCatalogQueryKey } from "@/services/project-catalog.service";
 import {
@@ -187,9 +188,12 @@ export function useSharedPublication<Row>(
 	const reload = async () => {
 		if (
 			dirty &&
-			!window.confirm(
-				t("Отменить локальные изменения и загрузить опубликованную версию?"),
-			)
+			!(await confirmAction({
+				title: t("Отменить локальные изменения?"),
+				description: t("Загрузится опубликованная версия справочника."),
+				confirmLabel: t("Отменить изменения"),
+				danger: true,
+			}))
 		)
 			return;
 		const run = generation.current;
@@ -207,11 +211,14 @@ export function useSharedPublication<Row>(
 		if (
 			!writable ||
 			busy ||
-			!window.confirm(
-				t(
-					"Удалить личные изменения этого справочника и использовать данные команды?",
+			!(await confirmAction({
+				title: t("Сбросить мои изменения?"),
+				description: t(
+					"Личные изменения этого справочника удалятся, вернутся данные команды.",
 				),
-			)
+				confirmLabel: t("Сбросить"),
+				danger: true,
+			}))
 		)
 			return;
 		setBusy(true);

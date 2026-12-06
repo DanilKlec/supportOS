@@ -105,3 +105,16 @@ it('treats unexpected storage failures as gateway errors, not invalid user data'
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({code:'XX000',message:'Internal sensitive detail'}),{status:500})));
  expect(await run({method:'POST',body:{dataset:'emails',data:[],expected:1}})).toEqual({status:502,data:{code:'XX000',error:'Не удалось опубликовать данные. Повторите сохранение позже.'}});
 });
+it('serves exchange rates to bonus readers through the second source when the first is down',async()=>{
+ const fetch=vi.fn()
+  .mockResolvedValueOnce(new Response('',{status:503}))
+  .mockResolvedValueOnce(new Response(JSON.stringify({result:'success',base_code:'USD',rates:{EUR:0.9,bad:5,GBP:-1}})));
+ vi.stubGlobal('fetch',fetch);
+ const response=await run({url:'/api/content?dataset=currency-rates'});
+ expect(mocks.requireUser.mock.calls[0][1]).toEqual({permission:'bonuses.read'});
+ expect(response).toMatchObject({status:200,data:{base:'USD',source:'Open Exchange Rates',rates:{EUR:0.9}}});
+ expect(response.data.rates).not.toHaveProperty('bad');
+ expect(response.data.rates).not.toHaveProperty('GBP');
+ vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new TypeError('offline')));
+ expect((await run({url:'/api/content?dataset=currency-rates'})).data.rates.EUR).toBe(0.9);
+});

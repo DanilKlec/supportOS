@@ -1,4 +1,3 @@
-import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	Bold,
 	Check,
@@ -14,6 +13,8 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button, Field, Select } from "@/components/ui";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
+import { LoadingState } from "@/components/ui/LoadingState";
 import type { Bind, BindTranslation } from "@/entities/bind";
 import { languages } from "@/entities/language";
 import { sharedBindsService } from "@/services/shared-binds.service";
@@ -240,7 +241,7 @@ export function SharedBindEditor({
 		window.addEventListener("beforeunload", beforeUnload);
 		return () => window.removeEventListener("beforeunload", beforeUnload);
 	}, []);
-	const close = () => {
+	const close = async () => {
 		if (embedded) {
 			if (!saving) onClose();
 			return;
@@ -248,11 +249,13 @@ export function SharedBindEditor({
 		if (
 			!saving &&
 			(!dirty.current ||
-				window.confirm(
-					tr(
-						"Закрыть редактор? Локальный черновик можно восстановить при следующем открытии.",
+				(await confirmAction({
+					title: tr("Закрыть редактор?"),
+					description: tr(
+						"Локальный черновик можно восстановить при следующем открытии.",
 					),
-				))
+					confirmLabel: tr("Закрыть"),
+				})))
 		)
 			onClose();
 	};

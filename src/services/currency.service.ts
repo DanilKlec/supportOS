@@ -1,4 +1,5 @@
 import { t } from "@/shared/i18n";
+import { authenticatedFetch } from "./authenticated-fetch";
 
 const CACHE_KEY = "supportos:currency-rates:v1";
 const CACHE_MAX_AGE = 12 * 60 * 60 * 1000;
@@ -89,6 +90,7 @@ class CurrencyService {
 		for (const load of [
 			() => this.loadFrankfurterRates(DEFAULT_BASE),
 			() => this.loadOpenExchangeRates(DEFAULT_BASE),
+			() => this.loadServerRates(),
 		]) {
 			try {
 				const rates = await load();
@@ -170,6 +172,28 @@ class CurrencyService {
 			date: data.date,
 			rates: data.rates,
 			source: "Frankfurter",
+		});
+	}
+
+	// The same sources through SupportOS, when the browser's network blocks them.
+	private async loadServerRates() {
+		const response = await authenticatedFetch(
+			"/api/content?dataset=currency-rates",
+			{ cache: "no-store" },
+		);
+		if (!response.ok) throw new Error("Server rates are unavailable");
+		const data = (await response.json()) as {
+			base?: string;
+			date?: string;
+			rates?: Record<string, number>;
+			source?: string;
+		};
+		if (!data.rates) throw new Error("Server returned empty rates");
+		return normalizeRates({
+			base: normalizeCurrency(data.base ?? DEFAULT_BASE),
+			date: data.date,
+			rates: data.rates,
+			source: data.source ?? "SupportOS",
 		});
 	}
 

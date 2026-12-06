@@ -250,10 +250,15 @@ export const mailService = {
 			{},
 			{ group, ...person, remove },
 		),
-	healthCheck: () =>
-		request<{
-			mailboxes: { id: string; auth_status: "ok" | "reconnect" | "unknown" }[];
-		}>("health-check", {}, {}),
+	healthCheck: async () => {
+		const result = await request<{
+			mailboxes?: { id: string; auth_status: "ok" | "reconnect" | "unknown" }[];
+		}>("health-check", {}, {});
+		// A broken answer must show an error, not take the whole page down.
+		if (!Array.isArray(result?.mailboxes))
+			throw new Error(t("Не удалось проверить ящики. Повторите попытку."));
+		return { mailboxes: result.mailboxes };
+	},
 	templates: (
 		box: string,
 		scope: MailTemplateScope,

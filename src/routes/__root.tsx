@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect } from "react";
 
+import { ConfirmHost } from "#/components/ui/ConfirmDialog";
 import { ToastContainer } from "#/components/ui/Toast";
 import { ToastProvider } from "#/shared/hooks/useToast";
 import { LazyModalRoot } from "#/shared/modals/LazyModalRoot";
@@ -238,6 +239,7 @@ function RootComponent() {
 
 				{accessGranted && <LazyModalRoot />}
 
+				<ConfirmHost />
 				<ToastContainer aboveChat={pathname === "/inbox"} />
 			</ToastProvider>
 		</QueryClientProvider>
