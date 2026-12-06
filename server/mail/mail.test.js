@@ -197,7 +197,33 @@ test('mailbox membership is checked before mail is read or sent and support cann
 	expect((await call('POST', 'oauth-start', '', { address })).status).toBe(403);
 	expect((await call('POST', 'set-mailbox-icon', `&box=${mailboxId}`, { icon: null })).status).toBe(403);
 	expect((await call('POST', 'create-label', `&box=${mailboxId}`, { name: 'Private' })).status).toBe(403);
-	expect(fetch).toHaveBeenCalledTimes(4);
+	expect((await call('POST', 'save-folder-order', '', { order: ['SPAM', 'INBOX'] })).status).toBe(403);
+	// list reads the mailboxes and the team folder order; the rest stop at the permission check.
+	expect(fetch).toHaveBeenCalledTimes(5);
+});
+
+test('the team folder order is listed for everyone and saved only by folder managers', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['mail.use', 'mail.folders.manage'] } };
+	const writes = [];
+	const fetch = vi.fn(async (url, options = {}) => {
+		const parsed = new URL(url);
+		if (parsed.pathname.endsWith('/supportos_mail_team_settings')) {
+			if (options.method === 'PATCH') {
+				writes.push(JSON.parse(options.body));
+				return Response.json([{ singleton: true }]);
+			}
+			return Response.json([{ folder_order: ['SENT', 'INBOX'] }]);
+		}
+		return Response.json([]);
+	});
+	vi.stubGlobal('fetch', fetch);
+	expect(await call('GET', 'list')).toMatchObject({ status: 200, body: { canManageFolders: true, folderOrder: ['SENT', 'INBOX'] } });
+	expect((await call('POST', 'save-folder-order', '', { order: ['SPAM', 'SPAM'] })).status).toBe(400);
+	expect((await call('POST', 'save-folder-order', '', { order: ['INBOX', 'Label_1'] })).status).toBe(400);
+	expect(writes).toEqual([]);
+	expect(await call('POST', 'save-folder-order', '', { order: ['SPAM', 'INBOX'] })).toMatchObject({ status: 200, body: { folderOrder: ['SPAM', 'INBOX'] } });
+	expect(writes).toMatchObject([{ folder_order: ['SPAM', 'INBOX'], updated_by: userId }]);
 });
 
 test('images in letters are shown by default and an agent\'s own choice is saved for them only', async () => {

@@ -563,4 +563,11 @@ export const mail: Record<string, string> = {
 	"Выберите тикет из списка": "Choose a ticket from the list",
 	"Не удалось загрузить почту.": "Couldn't load email.",
 	"Не удалось загрузить тикеты.": "Couldn't load tickets.",
+	"Порядок папок": "Folder order",
+	"Порядок увидят все сотрудники": "Everyone on the team sees this order",
+	Выше: "Move up",
+	Ниже: "Move down",
+	"Поднять «{title}»": "Move “{title}” up",
+	"Опустить «{title}»": "Move “{title}” down",
+	"Порядок по умолчанию": "Default order",
 };

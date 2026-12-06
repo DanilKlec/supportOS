@@ -363,9 +363,21 @@ async function getAttachment(g, mid, id) {
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);
 const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
-const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete']);
+const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete', 'save-folder-order']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['save-settings', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+
+const mailFolderIds = new Set(['INBOX', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
+
+/** Team-wide order of the Gmail folders; an empty list keeps the built-in order. */
+async function mailFolderOrder(env) {
+	try {
+		const [row] = await db(env, 'supportos_mail_team_settings?select=folder_order&singleton=eq.true&limit=1') ?? [];
+		return Array.isArray(row?.folder_order) ? row.folder_order : [];
+	} catch {
+		return [];
+	}
+}
 
 export default async function handler(req, res) {
 	res.setHeader('Cache-Control', 'private, no-store');
@@ -404,8 +416,16 @@ export default async function handler(req, res) {
 			return send(200, { showImages: body.showImages });
 		}
 		if (action === 'list') {
-			const mailboxes = await accessMailboxes(env, user.id, admin);
-			return send(200, { configured: true, admin, canManageFolders, mailboxes, departments: await mailDepartments(env, mailboxes, canManageFolders) });
+			const [mailboxes, folderOrder] = await Promise.all([accessMailboxes(env, user.id, admin), mailFolderOrder(env)]);
+			return send(200, { configured: true, admin, canManageFolders, folderOrder, mailboxes, departments: await mailDepartments(env, mailboxes, canManageFolders) });
+		}
+		if (action === 'save-folder-order') {
+			const order = body?.order;
+			if (!Array.isArray(order) || order.length > 32 || order.some((id) => !mailFolderIds.has(id)) || new Set(order).size !== order.length)
+				throw mailError('Некорректный порядок папок.');
+			const updated = await db(env, 'supportos_mail_team_settings?singleton=eq.true', { folder_order: order, updated_by: user.id, updated_at: new Date().toISOString() }, 'PATCH', { returnRows: true });
+			if (!updated?.length) throw mailError('Настройки почты ещё не готовы на сервере.', 503);
+			return send(200, { folderOrder: order });
 		}
 		if (action === 'department-save' || action === 'department-delete') return send(200, await changeMailDepartment(env, action, body));
 		if (action === 'oauth-start') {
