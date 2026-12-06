@@ -15,6 +15,8 @@ import {
 } from "./notification-sound";
 import { useTeamNoticeAlerts } from "./team-notices";
 
+const unlockEvents = ["pointerdown", "pointerup", "click", "keydown"] as const;
+
 export function NotificationDelivery({ userId }: { userId: string }) {
 	const { showToast } = useToast();
 	const navigate = useNavigate();
@@ -81,12 +83,13 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 				}
 			}
 		};
-		window.addEventListener("pointerdown", unlock, true);
-		window.addEventListener("keydown", unlock, true);
+		// Touch screens grant the gesture on pointerup/click, not pointerdown.
+		for (const type of unlockEvents)
+			window.addEventListener(type, unlock, true);
 		window.addEventListener(notificationDeliveryEvent, deliver);
 		return () => {
-			window.removeEventListener("pointerdown", unlock, true);
-			window.removeEventListener("keydown", unlock, true);
+			for (const type of unlockEvents)
+				window.removeEventListener(type, unlock, true);
 			window.removeEventListener(notificationDeliveryEvent, deliver);
 		};
 	}, [navigate, showToast, userId]);

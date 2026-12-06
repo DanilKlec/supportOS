@@ -28,13 +28,11 @@ export function subscribeToChatwootEvents(
 		coaching?.onStatus?.("CHANNEL_ERROR");
 		return () => undefined;
 	}
+	// With `accessToken` supabase-js skips its own auth client, so the app keeps
+	// a single GoTrueClient (src/services/supabase-client.ts) per browser tab.
 	const client = createClient(url, key, {
+		accessToken: async () => accessToken,
 		realtime: { worker: typeof Worker !== "undefined" },
-		auth: {
-			persistSession: false,
-			autoRefreshToken: false,
-			detectSessionInUrl: false,
-		},
 	});
 	let disposed = false;
 	const channel = client
