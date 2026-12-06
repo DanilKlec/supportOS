@@ -5,7 +5,7 @@ import { useAuthStore } from "@/store/auth.store";
 type Notice = { key: string; title: string; stamp: string };
 export type ActivityNotice = Notice &
 	(
-		| { source: "chat"; conversationId: number }
+		| { source: "chat"; conversationId: number; assigned?: boolean }
 		| { source: "mail"; mailboxId: string; address?: string }
 		| { source: "ticket"; ticketId: string; detail?: string }
 	);

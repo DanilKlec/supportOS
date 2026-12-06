@@ -9,7 +9,14 @@ let audio: AudioContext | undefined;
 let lastChime = -Infinity;
 let enabledInMemory = true;
 
-export const soundSources = ["chat", "mail", "ticket", "team"] as const;
+/** "chat" is a new incoming chat message; "assign" is a chat assigned to you. */
+export const soundSources = [
+	"chat",
+	"assign",
+	"mail",
+	"ticket",
+	"team",
+] as const;
 export type SoundSource = (typeof soundSources)[number];
 
 // Recorded sounds, loudness-matched and served from /sounds/notifications.
@@ -34,18 +41,97 @@ const presets = {
 	helium: () => "Helium",
 } as const;
 
-export type SoundPreset = keyof typeof presets | "none";
+export type SoundPreset = keyof typeof presets | "custom" | "none";
 export const soundPresets = [
 	...(Object.keys(presets) as SoundPreset[]),
+	"custom",
 	"none",
 ] as const;
 
 export function soundPresetLabel(preset: SoundPreset) {
-	return preset === "none" ? t("Без звука") : presets[preset]();
+	if (preset === "none") return t("Без звука");
+	if (preset === "custom") return t("Свой звук");
+	return presets[preset]();
 }
 
-export function soundUrl(preset: Exclude<SoundPreset, "none">) {
+export function soundUrl(preset: keyof typeof presets) {
 	return `/sounds/notifications/${preset}.mp3`;
+}
+
+// An agent's own sound file, kept in this browser only.
+const customKey = "supportos:notification-sound-custom";
+export const customSoundLimit = 512 * 1024;
+type CustomSound = { name: string; data: string };
+let customInMemory: CustomSound | null = null;
+
+export function customSound(): CustomSound | null {
+	try {
+		const saved = JSON.parse(localStorage.getItem(customKey) ?? "null");
+		return saved &&
+			typeof saved.name === "string" &&
+			typeof saved.data === "string"
+			? saved
+			: null;
+	} catch {
+		return customInMemory;
+	}
+}
+
+function base64ToBuffer(data: string) {
+	const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+	return bytes.buffer;
+}
+
+function bufferToBase64(buffer: ArrayBuffer) {
+	const bytes = new Uint8Array(buffer);
+	let text = "";
+	for (let i = 0; i < bytes.length; i += 0x8000)
+		text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(text);
+}
+
+export type CustomSoundError = "too-large" | "not-audio" | "storage";
+
+/** Checks that the file is a playable sound, then saves it for this browser. */
+export async function saveCustomSound(
+	file: File,
+): Promise<CustomSoundError | null> {
+	if (file.size > customSoundLimit) return "too-large";
+	const data = await file.arrayBuffer();
+	if (typeof AudioContext !== "undefined") {
+		try {
+			audio ??= new AudioContext();
+			await audio.decodeAudioData(data.slice(0));
+		} catch {
+			return "not-audio";
+		}
+	}
+	const sound = { name: file.name, data: bufferToBase64(data) };
+	customInMemory = sound;
+	buffers.delete("custom");
+	try {
+		localStorage.setItem(customKey, JSON.stringify(sound));
+	} catch {
+		window.dispatchEvent(new Event(changed));
+		return "storage";
+	}
+	window.dispatchEvent(new Event(changed));
+	return null;
+}
+
+export function removeCustomSound() {
+	customInMemory = null;
+	buffers.delete("custom");
+	try {
+		localStorage.removeItem(customKey);
+	} catch {
+		/* Nothing saved. */
+	}
+	window.dispatchEvent(new Event(changed));
+}
+
+export function useCustomSound() {
+	return useSoundSync(customSound);
 }
 
 export type SoundChoices = Record<SoundSource, SoundPreset> & {
@@ -55,6 +141,7 @@ export type SoundChoices = Record<SoundSource, SoundPreset> & {
 
 export const defaultSoundChoices: SoundChoices = {
 	chat: "message",
+	assign: "login",
 	mail: "mail",
 	ticket: "info",
 	team: "success",
@@ -153,7 +240,16 @@ const buffers = new Map<SoundPreset, Promise<AudioBuffer | undefined>>();
 function loadSound(context: AudioContext, preset: SoundPreset) {
 	if (preset === "none") return Promise.resolve(undefined);
 	let buffer = buffers.get(preset);
-	if (!buffer) {
+	if (!buffer && preset === "custom") {
+		const custom = customSound();
+		if (!custom) return Promise.resolve(undefined);
+		buffer = context.decodeAudioData(base64ToBuffer(custom.data)).catch(() => {
+			buffers.delete(preset);
+			return undefined;
+		});
+		buffers.set(preset, buffer);
+	}
+	if (!buffer && preset !== "custom") {
 		buffer = fetch(soundUrl(preset))
 			.then((response) => {
 				if (!response.ok) throw new Error(String(response.status));
@@ -171,10 +267,21 @@ function loadSound(context: AudioContext, preset: SoundPreset) {
 }
 
 /** When several kinds of updates arrive at once, the most urgent one sounds. */
-const priority: SoundSource[] = ["chat", "ticket", "mail", "team"];
+const priority: SoundSource[] = ["chat", "assign", "ticket", "mail", "team"];
 
 export function soundForSources(sources: readonly string[]): SoundSource {
 	return priority.find((source) => sources.includes(source)) ?? "chat";
+}
+
+/** Picks the sound for a batch of delivered notices. */
+export function soundForNotices(
+	notices: readonly { source: string; assigned?: boolean }[],
+): SoundSource {
+	return soundForSources(
+		notices.map((notice) =>
+			notice.source === "chat" && notice.assigned ? "assign" : notice.source,
+		),
+	);
 }
 
 /**

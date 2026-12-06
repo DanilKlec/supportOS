@@ -11,7 +11,7 @@ import {
 import {
 	enableAudio,
 	playNotificationSound,
-	soundForSources,
+	soundForNotices,
 } from "./notification-sound";
 import { useTeamNoticeAlerts } from "./team-notices";
 
@@ -28,9 +28,7 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 			).detail;
 			if (!detail || detail.userId !== userId || detail.events.length === 0)
 				return;
-			playNotificationSound(
-				soundForSources(detail.events.map(({ source }) => source)),
-			);
+			playNotificationSound(soundForNotices(detail.events));
 			const first = detail.events[0];
 			const label =
 				detail.events.length === 1

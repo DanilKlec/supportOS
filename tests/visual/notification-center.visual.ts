@@ -105,7 +105,9 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 	await panel.getByRole("button", { name: "Прочитать всё" }).click();
 	await expect(bell).toHaveAccessibleName("Уведомления: 0 непрочитанных");
 	await panel.getByRole("button", { name: "Настройки уведомлений" }).click();
-	await panel.getByRole("button", { name: "Прослушать: Чаты" }).click();
+	await panel
+		.getByRole("button", { name: "Прослушать: Сообщение в чате" })
+		.click();
 	await expect(page.locator("html")).toHaveAttribute("data-chimed", "yes");
 	await panel.getByRole("combobox", { name: "Тикеты" }).selectOption("hojus");
 	await expect
@@ -121,11 +123,31 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 	await expect(
 		panel.getByRole("button", { name: "Прослушать: Почта" }),
 	).toBeDisabled();
+	await panel.locator('input[type="file"]').setInputFiles({
+		name: "ding.mp3",
+		mimeType: "audio/mpeg",
+		buffer: Buffer.alloc(2048, 1),
+	});
+	await expect(panel.getByText("Свой звук: ding.mp3")).toBeVisible();
+	await expect(
+		panel.getByRole("combobox", { name: "Назначен чат" }),
+	).toHaveValue("custom");
+	await page.screenshot({
+		path: info.outputPath("custom-sound.png"),
+		animations: "disabled",
+	});
+	await panel.getByRole("button", { name: "Удалить свой звук" }).click();
+	await expect(panel.getByText("Свой звук: ding.mp3")).toHaveCount(0);
+	await expect(
+		panel.getByRole("combobox", { name: "Назначен чат" }),
+	).toHaveValue("login");
 	await panel.getByRole("checkbox", { name: "Звуковой сигнал" }).uncheck();
 	await expect(
-		panel.getByRole("button", { name: "Прослушать: Чаты" }),
+		panel.getByRole("button", { name: "Прослушать: Сообщение в чате" }),
 	).toBeDisabled();
-	await expect(panel.getByRole("combobox", { name: "Чаты" })).toBeDisabled();
+	await expect(
+		panel.getByRole("combobox", { name: "Сообщение в чате" }),
+	).toBeDisabled();
 	await expect
 		.poll(() =>
 			page.evaluate(() => localStorage.getItem("supportos:chatwoot:sound")),

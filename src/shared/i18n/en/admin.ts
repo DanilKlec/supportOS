@@ -915,6 +915,21 @@ export const admin: Record<string, string> = {
 	"Прослушать: {source}": "Play: {source}",
 	Громкость: "Volume",
 	"Без звука": "Silent",
+	"Свой звук": "Custom sound",
+	"Назначен чат": "Chat assigned",
+	"Сообщение в чате": "Chat message",
+	"Свой звук: {name}": "Custom sound: {name}",
+	"Можно загрузить свой звук: MP3, WAV или M4A до 512 КБ.":
+		"You can upload your own sound: MP3, WAV or M4A up to 512 KB.",
+	Заменить: "Replace",
+	"Загрузить звук": "Upload sound",
+	"Удалить свой звук": "Remove custom sound",
+	"Файл больше 512 КБ. Выберите звук покороче.":
+		"The file is larger than 512 KB. Choose a shorter sound.",
+	"Этот файл не удалось воспроизвести как звук.":
+		"This file couldn't be played as a sound.",
+	"Браузер не дал сохранить звук: он будет работать до перезагрузки страницы.":
+		"The browser didn't let us save the sound: it will work until the page reloads.",
 	Вопрос: "Question",
 	Успех: "Success",
 	Подключение: "Connect",

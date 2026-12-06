@@ -110,6 +110,7 @@ export function ChatNotifications({
 				key: `chat:${alert.key}`,
 				source: "chat",
 				conversationId: alert.conversationId,
+				assigned: alert.assignment,
 				title: alert.assignment
 					? t("Вам назначен диалог")
 					: t("Новое сообщение в чате"),

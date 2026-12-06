@@ -55,7 +55,7 @@ describe("notification sounds", () => {
 	it("uses a different default sound for each kind of update", async () => {
 		const { sound } = await setup();
 		const defaults = sound.soundChoices();
-		expect(new Set(sound.soundSources.map((s) => defaults[s])).size).toBe(4);
+		expect(new Set(sound.soundSources.map((s) => defaults[s])).size).toBe(5);
 		expect(defaults.volume).toBe(70);
 	});
 
@@ -66,7 +66,9 @@ describe("notification sounds", () => {
 			sound.soundSources
 				.map((source) => {
 					const preset = sound.soundChoices()[source];
-					return preset === "none" ? "" : sound.soundUrl(preset);
+					return preset === "none" || preset === "custom"
+						? ""
+						: sound.soundUrl(preset);
 				})
 				.sort(),
 		);
@@ -123,6 +125,57 @@ describe("notification sounds", () => {
 		expect(sound.soundForSources(["team", "mail", "ticket"])).toBe("ticket");
 		expect(sound.soundForSources(["mail", "chat"])).toBe("chat");
 		expect(sound.soundForSources(["team"])).toBe("team");
+		expect(
+			sound.soundForNotices([
+				{ source: "chat", assigned: true },
+				{ source: "mail" },
+			]),
+		).toBe("assign");
+		expect(
+			sound.soundForNotices([
+				{ source: "chat", assigned: true },
+				{ source: "chat", assigned: false },
+			]),
+		).toBe("chat");
+	});
+});
+
+describe("custom sound", () => {
+	it("saves a playable file, plays it and can be removed", async () => {
+		const { sound, played } = await setup();
+		const file = new File([new Uint8Array([1, 2, 3, 4])], "ding.mp3", {
+			type: "audio/mpeg",
+		});
+		expect(await sound.saveCustomSound(file)).toBeNull();
+		expect(sound.customSound()).toEqual({ name: "ding.mp3", data: "AQIDBA==" });
+		localStorage.setItem(
+			"supportos:notification-sounds",
+			JSON.stringify({ chat: "custom" }),
+		);
+		await sound.enableAudio();
+		await sound.playNotificationSound("chat");
+		expect(played).toHaveLength(1);
+		sound.removeCustomSound();
+		expect(sound.customSound()).toBeNull();
+	});
+
+	it("rejects files over the size limit", async () => {
+		const { sound } = await setup();
+		const file = new File(
+			[new Uint8Array(sound.customSoundLimit + 1)],
+			"big.mp3",
+		);
+		expect(await sound.saveCustomSound(file)).toBe("too-large");
+		expect(sound.customSound()).toBeNull();
+	});
+
+	it("rejects files the browser cannot decode", async () => {
+		const { sound } = await setup();
+		AudioContext.prototype.decodeAudioData = async () => {
+			throw new Error("bad");
+		};
+		const file = new File([new Uint8Array([1])], "notes.txt");
+		expect(await sound.saveCustomSound(file)).toBe("not-audio");
 	});
 });
 
@@ -131,7 +184,7 @@ it("ships a file for every preset", async () => {
 	const { join } = await import("node:path");
 	const { soundPresets, soundUrl } = await import("./notification-sound");
 	for (const preset of soundPresets)
-		if (preset !== "none")
+		if (preset !== "none" && preset !== "custom")
 			expect(
 				existsSync(join(__dirname, "../../../public", soundUrl(preset))),
 			).toBe(true);
