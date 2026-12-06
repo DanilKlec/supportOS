@@ -12,83 +12,27 @@ let enabledInMemory = true;
 export const soundSources = ["chat", "mail", "ticket", "team"] as const;
 export type SoundSource = (typeof soundSources)[number];
 
-type Note = {
-	/** Start offset in seconds. */
-	at: number;
-	freq: number;
-	/** Frequency to glide to by the end of the note. */
-	to?: number;
-	dur: number;
-	wave?: OscillatorType;
-	/** Relative loudness, 1 = full preset volume. */
-	level?: number;
-};
-
-// All sounds are synthesized in the browser: no audio files to license or load.
+// Recorded tones from the Android Open Source Project (Apache License 2.0),
+// loudness-matched and served from /sounds/notifications. See NOTICE.txt there.
 const presets = {
-	chime: {
-		label: () => t("Двойной тон"),
-		notes: [
-			{ at: 0, freq: 740, dur: 0.11 },
-			{ at: 0.11, freq: 988, dur: 0.18 },
-		],
-	},
-	soft: {
-		label: () => t("Мягкий"),
-		notes: [
-			{ at: 0, freq: 523, dur: 0.22, wave: "triangle" },
-			{ at: 0.13, freq: 659, dur: 0.32, wave: "triangle" },
-		],
-	},
-	bell: {
-		label: () => t("Колокольчик"),
-		notes: [
-			{ at: 0, freq: 1319, dur: 0.9 },
-			{ at: 0, freq: 2637, dur: 0.45, level: 0.3 },
-			{ at: 0, freq: 3956, dur: 0.2, level: 0.12 },
-		],
-	},
-	drop: {
-		label: () => t("Капля"),
-		notes: [{ at: 0, freq: 1400, to: 420, dur: 0.16 }],
-	},
-	marimba: {
-		label: () => t("Маримба"),
-		notes: [
-			{ at: 0, freq: 784, dur: 0.16, wave: "triangle" },
-			{ at: 0.09, freq: 1047, dur: 0.16, wave: "triangle" },
-			{ at: 0.18, freq: 1319, dur: 0.3, wave: "triangle" },
-		],
-	},
-	ping: {
-		label: () => t("Пинг"),
-		notes: [{ at: 0, freq: 1568, dur: 0.22 }],
-	},
-	knock: {
-		label: () => t("Стук"),
-		notes: [
-			{ at: 0, freq: 220, to: 160, dur: 0.07, wave: "triangle", level: 1.4 },
-			{ at: 0.14, freq: 220, to: 160, dur: 0.07, wave: "triangle", level: 1.4 },
-		],
-	},
-	rise: {
-		label: () => t("Восходящий"),
-		notes: [
-			{ at: 0, freq: 587, dur: 0.1 },
-			{ at: 0.09, freq: 784, dur: 0.1 },
-			{ at: 0.18, freq: 988, dur: 0.1 },
-			{ at: 0.27, freq: 1175, dur: 0.22 },
-		],
-	},
-	urgent: {
-		label: () => t("Настойчивый"),
-		notes: [
-			{ at: 0, freq: 880, dur: 0.09, wave: "square", level: 0.45 },
-			{ at: 0.15, freq: 880, dur: 0.09, wave: "square", level: 0.45 },
-			{ at: 0.3, freq: 1175, dur: 0.14, wave: "square", level: 0.45 },
-		],
-	},
-} satisfies Record<string, { label: () => string; notes: Note[] }>;
+	adara: "Adara",
+	alya: "Alya",
+	arcturus: "Arcturus",
+	argon: "Argon",
+	bellatrix: "Bellatrix",
+	doink: "Doink",
+	gallium: "Gallium",
+	helium: "Helium",
+	hojus: "Hojus",
+	krypton: "Krypton",
+	mira: "Mira",
+	proxima: "Proxima",
+	selenium: "Selenium",
+	spica: "Spica",
+	syrma: "Syrma",
+	talitha: "Talitha",
+	tinkerbell: "Tinkerbell",
+} as const;
 
 export type SoundPreset = keyof typeof presets | "none";
 export const soundPresets = [
@@ -97,7 +41,11 @@ export const soundPresets = [
 ] as const;
 
 export function soundPresetLabel(preset: SoundPreset) {
-	return preset === "none" ? t("Без звука") : presets[preset].label();
+	return preset === "none" ? t("Без звука") : presets[preset];
+}
+
+export function soundUrl(preset: Exclude<SoundPreset, "none">) {
+	return `/sounds/notifications/${preset}.mp3`;
 }
 
 export type SoundChoices = Record<SoundSource, SoundPreset> & {
@@ -106,10 +54,10 @@ export type SoundChoices = Record<SoundSource, SoundPreset> & {
 };
 
 export const defaultSoundChoices: SoundChoices = {
-	chat: "chime",
-	mail: "soft",
-	ticket: "marimba",
-	team: "bell",
+	chat: "adara",
+	mail: "spica",
+	ticket: "argon",
+	team: "tinkerbell",
 	volume: 70,
 };
 
@@ -194,6 +142,32 @@ export async function enableAudio() {
 	} catch {
 		/* The browser may require a new user gesture. */
 	}
+	if (audio?.state === "running") {
+		const choices = soundChoices();
+		for (const source of soundSources) void loadSound(audio, choices[source]);
+	}
+}
+
+const buffers = new Map<SoundPreset, Promise<AudioBuffer | undefined>>();
+
+function loadSound(context: AudioContext, preset: SoundPreset) {
+	if (preset === "none") return Promise.resolve(undefined);
+	let buffer = buffers.get(preset);
+	if (!buffer) {
+		buffer = fetch(soundUrl(preset))
+			.then((response) => {
+				if (!response.ok) throw new Error(String(response.status));
+				return response.arrayBuffer();
+			})
+			.then((data) => context.decodeAudioData(data))
+			.catch(() => {
+				// Try again next time: the file may have failed on a flaky network.
+				buffers.delete(preset);
+				return undefined;
+			});
+		buffers.set(preset, buffer);
+	}
+	return buffer;
 }
 
 /** When several kinds of updates arrive at once, the most urgent one sounds. */
@@ -207,7 +181,7 @@ export function soundForSources(sources: readonly string[]): SoundSource {
  * Plays the sound chosen for `source`. `preset` overrides the choice, for
  * previewing a sound in settings.
  */
-export function playNotificationSound(
+export async function playNotificationSound(
 	source: SoundSource = "chat",
 	preset?: SoundPreset,
 ) {
@@ -221,26 +195,14 @@ export function playNotificationSound(
 	const choices = soundChoices();
 	const chosen = preset ?? choices[source];
 	if (chosen === "none" || choices.volume <= 0) return;
-	const now = context.currentTime;
-	lastChime = now;
-	const peak = 0.2 * (choices.volume / 100);
-	for (const note of presets[chosen].notes as Note[]) {
-		const start = now + note.at;
-		const end = start + note.dur;
-		const tone = context.createOscillator();
-		const gain = context.createGain();
-		tone.type = note.wave ?? "sine";
-		tone.frequency.setValueAtTime(note.freq, start);
-		if (note.to) tone.frequency.exponentialRampToValueAtTime(note.to, end);
-		gain.gain.setValueAtTime(0.0001, start);
-		gain.gain.exponentialRampToValueAtTime(
-			Math.max(0.0002, peak * (note.level ?? 1)),
-			start + 0.012,
-		);
-		gain.gain.exponentialRampToValueAtTime(0.0001, end);
-		tone.connect(gain);
-		gain.connect(context.destination);
-		tone.start(start);
-		tone.stop(end + 0.01);
-	}
+	lastChime = context.currentTime;
+	const buffer = await loadSound(context, chosen);
+	if (!buffer || context.state !== "running") return;
+	const sound = context.createBufferSource();
+	const gain = context.createGain();
+	sound.buffer = buffer;
+	gain.gain.setValueAtTime(choices.volume / 100, context.currentTime);
+	sound.connect(gain);
+	gain.connect(context.destination);
+	sound.start();
 }

@@ -1,0 +1,11 @@
+Notification sounds in this folder come from the Android Open Source Project
+(frameworks/base/data/sounds/notifications), Copyright (C) The Android Open
+Source Project, licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+Changes: converted from Ogg Vorbis to mono MP3 (96 kbit/s) and adjusted in
+volume so that all sounds play at a similar loudness.
+
+Files: adara, alya, arcturus, argon, bellatrix, gallium, helium, hojus,
+krypton, mira, proxima, selenium, spica, syrma, talitha (notifications/ogg);
+doink, tinkerbell (notifications).

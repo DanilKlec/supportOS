@@ -39,17 +39,17 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 					state = "running";
 					currentTime = 1;
 					destination = {};
-					createOscillator() {
+					async decodeAudioData(data: ArrayBuffer) {
+						// The real sound file was served by the app.
+						if (data.byteLength < 1000) throw new Error("not a sound file");
+						return {};
+					}
+					createBufferSource() {
 						return {
-							frequency: {
-								setValueAtTime() {},
-								exponentialRampToValueAtTime() {},
-							},
 							connect() {},
 							start() {
 								document.documentElement.dataset.chimed = "yes";
 							},
-							stop() {},
 						};
 					}
 					createGain() {
@@ -107,7 +107,7 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 	await panel.getByRole("button", { name: "Настройки уведомлений" }).click();
 	await panel.getByRole("button", { name: "Прослушать: Чаты" }).click();
 	await expect(page.locator("html")).toHaveAttribute("data-chimed", "yes");
-	await panel.getByRole("combobox", { name: "Тикеты" }).selectOption("urgent");
+	await panel.getByRole("combobox", { name: "Тикеты" }).selectOption("krypton");
 	await expect
 		.poll(() =>
 			page.evaluate(() =>
@@ -116,7 +116,7 @@ test("combines activity, plays a test sound and publishes a team announcement", 
 				),
 			),
 		)
-		.toMatchObject({ ticket: "urgent" });
+		.toMatchObject({ ticket: "krypton" });
 	await panel.getByRole("combobox", { name: "Почта" }).selectOption("none");
 	await expect(
 		panel.getByRole("button", { name: "Прослушать: Почта" }),
