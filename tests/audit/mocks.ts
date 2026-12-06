@@ -93,7 +93,11 @@ export async function installMocks(context: BrowserContext, role: string, log: L
 					case "get": return json({ ticket, canWork: true, attachments: [], events: [{ id: 1, kind: "created", body: "", data: {}, createdAt: fixedTime, actor: { id: "a", name: "Агент" } }] });
 					case "team": return json({ members: [{ id: userId, name: "Я" }] });
 					case "feed": return json({ cursor: 0, events: [] });
-					case "player": return json({ tickets: [] });
+					case "player": return json({ tickets: [{ id: "t-9", number: 9, type: "account_closure", teamId: "vip", status: "in_progress", title: "Закрыть аккаунт", createdAt: fixedTime }] });
+					case "report": {
+						const row = { created: 4, open: 2, overdue: 1, resolved: 2, resolvedOnTime: 0.5, reactionOnTime: 1, medianReactionMinutes: 12 };
+						return json({ days: Number(url.searchParams.get("days") ?? 7), total: row, teams: [{ id: "vip", name: "VIP-команда", ...row }] });
+					}
 				}
 				break;
 			case "/api/mail":

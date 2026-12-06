@@ -1,0 +1,5 @@
+Notification sounds for SupportOS.
+
+These sounds were synthesized for SupportOS (modal and FM synthesis, light
+reverb) by scripts/sounds/make-notification-sounds.py; they are not copies of
+any other product's sounds. MP3 128 kbit/s, loudness-matched.

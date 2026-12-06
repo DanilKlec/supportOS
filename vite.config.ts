@@ -4,13 +4,13 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { authorize } from "./server/_auth.js";
+import { workspaceApiPlugin } from "./server/_vite.js";
+import { chatwootPlugin } from "./server/chatwoot/_vite.js";
 import {
 	fetchGoogleSheet,
 	ProxyError,
 	readTargetUrl,
 } from "./server/google-sheets/fetch.js";
-import { workspaceApiPlugin } from "./server/_vite.js";
-import { chatwootPlugin } from "./server/chatwoot/_vite.js";
 import { loadSportsBettingLive } from "./server/sports-betting/_live.js";
 
 const GOOGLE_SHEETS_PROXY_PATH = "/api/google-sheets/fetch";
@@ -52,12 +52,7 @@ function googleSheetsProxyPlugin(): Plugin {
 				try {
 					const target = readTargetUrl({ url: requestUrl });
 					const sheet = await fetchGoogleSheet(target);
-					sendProxyText(
-						response,
-						sheet.status,
-						sheet.bytes,
-						sheet.contentType,
-					);
+					sendProxyText(response, sheet.status, sheet.bytes, sheet.contentType);
 				} catch (error) {
 					sendProxyText(
 						response,
@@ -189,6 +184,17 @@ export default defineConfig({
 				// Download sections on demand instead of fetching every page on login.
 				globPatterns: ["**/*.{ico,png,svg,webmanifest}"],
 				runtimeCaching: [
+					{
+						urlPattern: ({ url }) =>
+							url.origin === self.location.origin &&
+							/^\/sounds\/.*\.mp3$/.test(url.pathname),
+						handler: "CacheFirst",
+						options: {
+							cacheName: "supportos-sounds-v1",
+							cacheableResponse: { statuses: [200] },
+							expiration: { maxEntries: 30, maxAgeSeconds: 30 * 24 * 60 * 60 },
+						},
+					},
 					{
 						urlPattern: ({ url }) =>
 							url.origin === self.location.origin &&
