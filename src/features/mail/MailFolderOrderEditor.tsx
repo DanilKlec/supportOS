@@ -1,11 +1,8 @@
-import { ArrowDown, ArrowUp, Check, RotateCcw, X } from "lucide-react";
+import { Check, GripVertical, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/shared/i18n";
-import {
-	type folders,
-	moveItem,
-	visibleFolderCount,
-} from "./mail-workspace-model";
+import { type folders, visibleFolderCount } from "./mail-workspace-model";
+import { useFolderDrag } from "./useFolderDrag";
 
 type Folder = (typeof folders)[number];
 
@@ -27,12 +24,15 @@ export function MailFolderOrderEditor({
 	const [items, setItems] = useState(current);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
-	const [moved, setMoved] = useState<string>();
 	const unchanged = items.every(({ id }, index) => current[index]?.id === id);
-	const move = (index: number, step: -1 | 1) => {
-		setMoved(items[index].id);
-		setItems((list) => moveItem(list, index, step));
-	};
+	const drag = useFolderDrag(
+		items.map(({ id }) => id),
+		(order) =>
+			setItems((list) =>
+				order.flatMap((id) => list.find((item) => item.id === id) ?? []),
+			),
+		!saving,
+	);
 	const save = async () => {
 		setSaving(true);
 		setError("");
@@ -50,7 +50,11 @@ export function MailFolderOrderEditor({
 		<section className="mail-folder-order" aria-label={t("Порядок папок")}>
 			<header>
 				<h3>{t("Порядок папок")}</h3>
-				<p>{t("Порядок увидят все сотрудники")}</p>
+				<p>
+					{t(
+						"Перетащите папки в нужном порядке. Порядок увидят все сотрудники",
+					)}
+				</p>
 			</header>
 			<ol>
 				{items.map(({ id, title, icon: Icon }, index) => (
@@ -60,29 +64,14 @@ export function MailFolderOrderEditor({
 								{t("Ещё папки Gmail")}
 							</span>
 						)}
-						<div className="mail-folder-order-row" data-moved={moved === id}>
+						<div className="mail-folder-order-row" {...drag.rowProps(id)}>
+							<GripVertical
+								size={14}
+								aria-hidden="true"
+								className="mail-folder-order-grip"
+							/>
 							<Icon size={15} aria-hidden="true" />
 							<span>{title}</span>
-							<button
-								type="button"
-								className="mail-icon"
-								title={t("Выше")}
-								aria-label={t("Поднять «{title}»", { title })}
-								disabled={saving || index === 0}
-								onClick={() => move(index, -1)}
-							>
-								<ArrowUp size={14} aria-hidden="true" />
-							</button>
-							<button
-								type="button"
-								className="mail-icon"
-								title={t("Ниже")}
-								aria-label={t("Опустить «{title}»", { title })}
-								disabled={saving || index === items.length - 1}
-								onClick={() => move(index, 1)}
-							>
-								<ArrowDown size={14} aria-hidden="true" />
-							</button>
 						</div>
 					</li>
 				))}
@@ -99,10 +88,7 @@ export function MailFolderOrderEditor({
 					title={t("Порядок по умолчанию")}
 					aria-label={t("Порядок по умолчанию")}
 					disabled={saving}
-					onClick={() => {
-						setMoved(undefined);
-						setItems([...defaults]);
-					}}
+					onClick={() => setItems([...defaults])}
 				>
 					<RotateCcw size={14} aria-hidden="true" />
 				</button>

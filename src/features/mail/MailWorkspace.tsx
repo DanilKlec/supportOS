@@ -59,6 +59,7 @@ import {
 	visibleFolderCount,
 } from "./mail-workspace-model";
 import { MailFolderOrderEditor } from "./MailFolderOrderEditor";
+import { useFolderDrag } from "./useFolderDrag";
 import { useMailPushRefresh } from "./useMailPushRefresh";
 import "./mail.css";
 import "./mail-projects.css";
@@ -128,12 +129,28 @@ export function MailWorkspace() {
 	);
 	const saveFolderOrder = useMutation({
 		mutationFn: (order: string[]) => mailService.saveFolderOrder(order),
-		onSuccess: ({ folderOrder: saved }) => {
+		onMutate: (order) => {
+			// Show the new order at once; put the old one back if saving fails.
+			const previous = list.data?.folderOrder;
 			client.setQueryData<typeof list.data>(["mail", "list", userId], (data) =>
-				data ? { ...data, folderOrder: saved } : data,
+				data ? { ...data, folderOrder: order } : data,
+			);
+			return { previous };
+		},
+		onError: (error, _order, context) => {
+			client.setQueryData<typeof list.data>(["mail", "list", userId], (data) =>
+				data ? { ...data, folderOrder: context?.previous } : data,
+			);
+			setNotice(
+				error instanceof Error ? error.message : t("Не удалось сохранить"),
 			);
 		},
 	});
+	const folderDrag = useFolderDrag(
+		systemFolders.map(({ id }) => id),
+		(order) => saveFolderOrder.mutate(order),
+		canManageFolders,
+	);
 	const labels = useQuery({
 		queryKey: ["mail", "labels", boxId],
 		queryFn: ({ signal }) => mailService.labels(boxId, signal),
@@ -598,7 +615,11 @@ export function MailWorkspace() {
 									<nav
 										aria-label={t("Папки Gmail")}
 										className="mail-folders"
-										data-show-extra={showMoreFolders || activeExtraFolder}
+										data-show-extra={
+											showMoreFolders ||
+											activeExtraFolder ||
+											folderDrag.dragging
+										}
 									>
 										{systemFolders.map(({ id, title, icon: Icon }, index) => (
 											<button
@@ -606,6 +627,12 @@ export function MailWorkspace() {
 												key={id}
 												className="mail-nav"
 												data-extra={index >= visibleFolderCount}
+												{...folderDrag.rowProps(id)}
+												title={
+													canManageFolders
+														? t("Перетащите, чтобы изменить порядок")
+														: undefined
+												}
 												aria-pressed={
 													!queueMode &&
 													(id === "INBOX" ? isInbox : id === label)

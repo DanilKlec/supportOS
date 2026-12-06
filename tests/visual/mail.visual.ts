@@ -1334,11 +1334,10 @@ test("arrange the Gmail folder menu for the whole team", async ({ context, isMob
 	await menu.getByRole("button", { name: "Свернуть" }).click();
 	await menu.getByRole("button", { name: "Порядок папок" }).click();
 	const editor = page.getByRole("region", { name: "Порядок папок" });
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await expect(editor.getByRole("button", { name: "Поднять «Входящие»" })).toBeDisabled();
+	const editorRows = editor.locator(".mail-folder-order-row");
+	await expect(editor.getByRole("button", { name: /Поднять|Опустить/ })).toHaveCount(0);
+	await editorRows.filter({ hasText: "Спам" }).dragTo(editorRows.filter({ hasText: "Черновики" }), { targetPosition: { x: 20, y: 2 } });
+	await expect(editorRows.nth(3)).toContainText("Спам");
 	await page.screenshot({ path: info.outputPath("mail-folder-order.png") });
 	await editor.getByRole("button", { name: "Сохранить" }).click();
 	await expect(editor).toBeHidden();
@@ -1347,9 +1346,23 @@ test("arrange the Gmail folder menu for the whole team", async ({ context, isMob
 	await expect(menu.getByRole("button", { name: "Спам" })).toBeVisible();
 	await expect(menu.getByRole("button", { name: "Вся почта" })).toBeHidden();
 
+	// Dragging a folder in the menu saves the new order right away.
+	await menu.getByRole("button", { name: "Спам" }).dragTo(menu.getByRole("button", { name: "Входящие" }), { targetPosition: { x: 20, y: 2 } });
+	await expect.poll(() => saved.at(-1)).toEqual(["SPAM", "INBOX", "SENT", "STARRED", "DRAFT", "ALL", "IMPORTANT", "SNOOZED", "TRASH"]);
+	await expect.poll(names).toEqual(["Спам", "Входящие", "Отправленные", "Помеченные", "Черновики", "Вся почта", "Важные", "Отложенные", "Корзина"]);
+
+	// Dragging also works in the order editor.
+	await menu.getByRole("button", { name: "Порядок папок" }).click();
+	await editorRows.filter({ hasText: "Корзина" }).dragTo(editorRows.filter({ hasText: "Входящие" }), { targetPosition: { x: 20, y: 28 } });
+	await expect(editorRows.nth(2)).toContainText("Корзина");
+	await page.screenshot({ path: info.outputPath("mail-folder-order-drag.png") });
+	await editor.getByRole("button", { name: "Сохранить" }).click();
+	await expect.poll(() => saved.at(-1)).toEqual(["SPAM", "INBOX", "TRASH", "SENT", "STARRED", "DRAFT", "ALL", "IMPORTANT", "SNOOZED"]);
+
 	// Without the folder permission the order applies but cannot be changed.
 	canManageFolders = false;
 	await page.reload();
 	await expect(menu.getByRole("button", { name: "Спам" })).toBeVisible();
 	await expect(menu.getByRole("button", { name: "Порядок папок" })).toHaveCount(0);
+	await expect(menu.getByRole("button", { name: "Спам" })).not.toHaveAttribute("draggable", "true");
 });

@@ -3,8 +3,8 @@ import type { MailRow } from "@/services/mail.service";
 import {
 	applyLabelChanges,
 	labelChangesFor,
+	dropReorder,
 	labelCountGroups,
-	moveItem,
 	orderFolders,
 	systemCountIds,
 	threadClosingActions,
@@ -173,11 +173,15 @@ describe("orderFolders", () => {
 	});
 });
 
-describe("moveItem", () => {
-	it("swaps with the neighbour and leaves the ends in place", () => {
-		expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
-		expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
-		expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
-		expect(moveItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
+describe("dropReorder", () => {
+	const ids = ["a", "b", "c", "d"];
+	it("drops before or after the target", () => {
+		expect(dropReorder(ids, "d", "a", "before")).toEqual(["d", "a", "b", "c"]);
+		expect(dropReorder(ids, "a", "c", "after")).toEqual(["b", "c", "a", "d"]);
+		expect(dropReorder(ids, "a", "d", "after")).toEqual(["b", "c", "d", "a"]);
+	});
+	it("ignores drops on itself and unknown ids", () => {
+		expect(dropReorder(ids, "b", "b", "after")).toEqual(ids);
+		expect(dropReorder(ids, "x", "b", "after")).toEqual(ids);
 	});
 });
