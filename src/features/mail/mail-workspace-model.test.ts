@@ -5,7 +5,6 @@ import {
 	labelChangesFor,
 	dropReorder,
 	labelCountGroups,
-	moveItem,
 	orderFolders,
 	systemCountIds,
 	threadClosingActions,
@@ -171,15 +170,6 @@ describe("orderFolders", () => {
 			"SENT",
 			"TRASH",
 		]);
-	});
-});
-
-describe("moveItem", () => {
-	it("swaps with the neighbour and leaves the ends in place", () => {
-		expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
-		expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
-		expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
-		expect(moveItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
 	});
 });
 

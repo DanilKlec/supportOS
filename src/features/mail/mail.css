@@ -604,8 +604,9 @@
 	gap: 0.25rem;
 	min-height: 2rem;
 	min-width: 0;
-	padding-inline: 0.2rem 0;
+	padding-inline: 0.2rem 0.5rem;
 	border-radius: 0.5rem;
+	cursor: grab;
 	font-size: 0.78rem;
 }
 .mail-folder-order-row span {
@@ -645,15 +646,8 @@
 :is(.mail-folder-order-row, .mail-folders .mail-nav)[data-drop="after"]::before {
 	bottom: -1px;
 }
-.mail-folder-order-row[data-moved="true"] {
+.mail-folder-order-row:hover {
 	background: var(--mail-selected);
-}
-.mail-folder-order-row .mail-icon {
-	width: 1.5rem;
-	min-height: 1.6rem;
-}
-.mail-folder-order-row .mail-icon + .mail-icon {
-	margin-inline-start: -0.3rem;
 }
 .mail-folder-order-error {
 	color: var(--color-danger);

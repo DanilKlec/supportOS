@@ -41,15 +41,6 @@ export function orderFolders<T extends { id: string }>(
 	return [...ordered, ...list.filter(({ id }) => !placed.has(id))];
 }
 
-/** Moves one item a step up (-1) or down (+1); the ends stay put. */
-export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1) {
-	const target = index + step;
-	if (index < 0 || target < 0 || target >= list.length) return [...list];
-	const next = [...list];
-	[next[index], next[target]] = [next[target], next[index]];
-	return next;
-}
-
 /** Puts the dragged id before or after the target id. */
 export function dropReorder(
 	ids: readonly string[],

@@ -1334,11 +1334,10 @@ test("arrange the Gmail folder menu for the whole team", async ({ context, isMob
 	await menu.getByRole("button", { name: "Свернуть" }).click();
 	await menu.getByRole("button", { name: "Порядок папок" }).click();
 	const editor = page.getByRole("region", { name: "Порядок папок" });
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await editor.getByRole("button", { name: "Поднять «Спам»" }).click();
-	await expect(editor.getByRole("button", { name: "Поднять «Входящие»" })).toBeDisabled();
+	const editorRows = editor.locator(".mail-folder-order-row");
+	await expect(editor.getByRole("button", { name: /Поднять|Опустить/ })).toHaveCount(0);
+	await editorRows.filter({ hasText: "Спам" }).dragTo(editorRows.filter({ hasText: "Черновики" }), { targetPosition: { x: 20, y: 2 } });
+	await expect(editorRows.nth(3)).toContainText("Спам");
 	await page.screenshot({ path: info.outputPath("mail-folder-order.png") });
 	await editor.getByRole("button", { name: "Сохранить" }).click();
 	await expect(editor).toBeHidden();
@@ -1354,9 +1353,8 @@ test("arrange the Gmail folder menu for the whole team", async ({ context, isMob
 
 	// Dragging also works in the order editor.
 	await menu.getByRole("button", { name: "Порядок папок" }).click();
-	const rows = editor.locator(".mail-folder-order-row");
-	await rows.filter({ hasText: "Корзина" }).dragTo(rows.filter({ hasText: "Входящие" }), { targetPosition: { x: 20, y: 28 } });
-	await expect(rows.nth(2)).toContainText("Корзина");
+	await editorRows.filter({ hasText: "Корзина" }).dragTo(editorRows.filter({ hasText: "Входящие" }), { targetPosition: { x: 20, y: 28 } });
+	await expect(editorRows.nth(2)).toContainText("Корзина");
 	await page.screenshot({ path: info.outputPath("mail-folder-order-drag.png") });
 	await editor.getByRole("button", { name: "Сохранить" }).click();
 	await expect.poll(() => saved.at(-1)).toEqual(["SPAM", "INBOX", "TRASH", "SENT", "STARRED", "DRAFT", "ALL", "IMPORTANT", "SNOOZED"]);

@@ -564,12 +564,8 @@ export const mail: Record<string, string> = {
 	"Не удалось загрузить почту.": "Couldn't load email.",
 	"Не удалось загрузить тикеты.": "Couldn't load tickets.",
 	"Порядок папок": "Folder order",
-	"Перетащите папки или двигайте стрелками. Порядок увидят все сотрудники":
-		"Drag folders or use the arrows. Everyone on the team sees this order",
+	"Перетащите папки в нужном порядке. Порядок увидят все сотрудники":
+		"Drag the folders into order. Everyone on the team sees this order",
 	"Перетащите, чтобы изменить порядок": "Drag to change the order",
-	Выше: "Move up",
-	Ниже: "Move down",
-	"Поднять «{title}»": "Move “{title}” up",
-	"Опустить «{title}»": "Move “{title}” down",
 	"Порядок по умолчанию": "Default order",
 };
