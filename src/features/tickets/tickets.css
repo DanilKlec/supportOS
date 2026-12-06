@@ -205,6 +205,23 @@ button.ticket-source:hover {
 	align-items: flex-end;
 	gap: 0.45rem;
 }
+/* Controls in one row share the height of a small button. */
+.tickets-header > select.ui-input,
+.ticket-report-head select.ui-input,
+.ticket-controls > select.ui-input {
+	height: var(--ui-control-small-height);
+	font-size: 13px;
+}
+.ticket-controls {
+	align-items: center;
+}
+/* "Pick a ticket" sits in the middle of the empty pane, like in Mail. */
+.tickets-pane > .ticket-empty:only-child {
+	display: grid;
+	place-items: center;
+	min-height: 100%;
+	margin: 0;
+}
 .ticket-resolution .ui-field,
 .ticket-comment textarea,
 .ticket-comment input {
@@ -348,14 +365,14 @@ button.ticket-source:hover {
 	min-width: 14rem;
 	padding: 0 0.6rem;
 	border: 1px solid var(--color-border);
-	border-radius: 0.6rem;
+	border-radius: var(--ui-control-radius);
 	background: var(--color-surface);
 	color: var(--color-muted);
 }
 .ticket-search input {
 	flex: 1;
 	min-width: 0;
-	height: 2.25rem;
+	height: calc(var(--ui-control-small-height) - 2px);
 	background: transparent;
 	color: var(--color-foreground);
 	font-size: 0.82rem;
@@ -367,6 +384,16 @@ button.ticket-source:hover {
 @media (max-width: 760px) {
 	.ticket-search {
 		flex: 1 1 100%;
+	}
+	/* Tabs stay on one line and scroll instead of wrapping into two rows. */
+	.tickets-tabs {
+		max-width: 100%;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.tickets-tabs button {
+		flex: none;
+		white-space: nowrap;
 	}
 }
 .ticket-macros,

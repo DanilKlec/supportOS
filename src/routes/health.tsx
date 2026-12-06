@@ -120,7 +120,7 @@ export function HealthPage() {
 					</Link>
 				</header>
 
-				<section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+				<section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
 					<HealthStat
 						label={t("Активные бинды")}
 						value={report.stats.activeBinds}

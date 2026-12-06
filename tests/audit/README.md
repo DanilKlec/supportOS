@@ -21,3 +21,19 @@ AUDIT_STATES=states.json AUDIT_CLICK=support,shift npx playwright test -c tests/
 Chromium, если браузер Playwright не установлен), `AUDIT_OUT`.
 
 Набор прав ролей в `mocks.ts` снят с продакшн-базы 6 декабря 2026.
+
+## Визуальный обход
+
+`visual.audit.ts` снимает каждую страницу и каждую вкладку под ролями на
+десктопе (1440×900) и телефоне (390×844) и меряет в DOM: горизонтальный
+скролл страницы, обрезанный текст, мелкие зоны нажатия, текст меньше 11px и
+перекрытия. Итог — `test-results/visual-audit/<экран>-<роль>.json` и снимки.
+
+```sh
+AUDIT_CHROMIUM=/opt/pw-browsers/chromium npx playwright test -c tests/audit/playwright.audit.config.ts visual.audit
+```
+
+Переменные: `AUDIT_ROLES`, `AUDIT_VIEWPORTS` (desktop,mobile,laptop),
+`AUDIT_ROUTES` (пути через запятую), `AUDIT_SECTIONS=1` (разделы админки и QC),
+`AUDIT_OVERLAYS=creator,support` (для этих ролей ещё открывает окна и меню,
+до 90 секунд на страницу).

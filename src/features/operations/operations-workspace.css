@@ -332,17 +332,23 @@
 	.ops-page {
 		padding: 20px 15px;
 	}
+	/* .ui-field stacks label and control; here they sit in one row. */
 	.ops-mobile-nav {
 		display: flex;
+		flex-direction: row;
 		align-items: center;
 		gap: 12px;
 		padding: 12px 15px;
 		border-bottom: 1px solid var(--color-border);
+		color: var(--color-muted);
 		font-size: 12px;
 	}
 	.ops-mobile-nav select {
-		flex: 1;
+		flex: 1 1 auto;
+		width: auto;
+		height: var(--ui-control-height);
 		background: var(--color-surface);
+		color: var(--color-foreground);
 	}
 	.ops-row {
 		flex-wrap: wrap;
@@ -351,7 +357,7 @@
 		font-size: 23px;
 	}
 }
-@media (max-width: 480px) {
+@media (max-width: 360px) {
 	.ops-metrics {
 		grid-template-columns: minmax(0, 1fr);
 	}
