@@ -6,6 +6,7 @@ async function setup() {
 	vi.resetModules();
 	const played: { buffer: unknown; volume: number }[] = [];
 	const fetched: string[] = [];
+	const started: unknown[] = [];
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async (url: string) => {
@@ -14,6 +15,9 @@ async function setup() {
 		}),
 	);
 	class FakeContext {
+		constructor() {
+			started.push(this);
+		}
 		state = "running";
 		currentTime = 10;
 		destination = {};
@@ -43,7 +47,7 @@ async function setup() {
 	let volume = 0;
 	vi.stubGlobal("AudioContext", FakeContext);
 	const sound = await import("./notification-sound");
-	return { sound, played, fetched };
+	return { sound, played, fetched, started };
 }
 
 afterEach(() => {
