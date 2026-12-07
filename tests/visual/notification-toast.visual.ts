@@ -133,7 +133,11 @@ test("in the background SupportOS plays its own sound and a silent system alert"
 			static permission = "granted";
 			onclick: (() => void) | null = null;
 			constructor(title: string, options: NotificationOptions = {}) {
-				log.push({ title, body: options.body, silent: options.silent });
+				log.push({
+					title,
+					body: options.body,
+					silent: options.silent ?? undefined,
+				});
 			}
 			close() {}
 		}

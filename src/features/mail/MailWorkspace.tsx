@@ -16,6 +16,7 @@ import {
 	Pencil,
 	RefreshCw,
 	Search,
+	ShieldAlert,
 	Star,
 	UserRound,
 } from "lucide-react";
@@ -985,6 +986,19 @@ export function MailWorkspace() {
 																			{mailStatusLabels[row.state.status]}
 																		</span>
 																	)}
+																</span>
+															)}
+														{label !== "SPAM" &&
+															row.labels.includes("SPAM") && (
+																<span className="mail-row-tags">
+																	<span
+																		className="mail-tag"
+																		data-status="spam"
+																		title={t("Письмо лежит в папке «Спам»")}
+																	>
+																		<ShieldAlert size={11} aria-hidden="true" />
+																		{t("Из спама")}
+																	</span>
 																</span>
 															)}
 														{applied.length > 0 && (

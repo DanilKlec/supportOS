@@ -2224,6 +2224,13 @@
 .dark .mail-tag[data-status="reopened"] {
 	--mail-tag-fg: #fda4af;
 }
+.mail-tag[data-status="spam"] {
+	--mail-tag-bg: color-mix(in srgb, var(--color-warning) 16%, transparent);
+	--mail-tag-fg: var(--color-warning);
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
 .mail-queue-nav {
 	margin-bottom: 0.35rem;
 	font-weight: 650;

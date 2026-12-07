@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { MailRow } from "@/services/mail.service";
 import {
 	applyLabelChanges,
-	labelChangesFor,
 	dropReorder,
+	labelChangesFor,
 	labelCountGroups,
 	orderFolders,
 	systemCountIds,
@@ -41,7 +41,7 @@ describe("labelCountGroups", () => {
 		expect(systemCountIds).toBe(
 			"INBOX,STARRED,SENT,DRAFT,IMPORTANT,SPAM,TRASH",
 		);
-		expect(virtualCountIds).toBe("ALL,SNOOZED");
+		expect(virtualCountIds).toBe("ALL,SNOOZED,UNREAD");
 		expect(labelCountGroups(["c", "a", "b"], 2)).toEqual([
 			systemCountIds,
 			virtualCountIds,
@@ -170,6 +170,13 @@ describe("orderFolders", () => {
 			"SENT",
 			"TRASH",
 		]);
+	});
+
+	it("puts a folder added later next to its built-in neighbour", () => {
+		const withUnread = [list[0], { id: "UNREAD" }, ...list.slice(1)];
+		expect(
+			ids(orderFolders(withUnread, ["SENT", "INBOX", "SPAM", "TRASH"])),
+		).toEqual(["SENT", "INBOX", "UNREAD", "SPAM", "TRASH"]);
 	});
 });
 

@@ -303,6 +303,8 @@ export const mail: Record<string, string> = {
 	Помеченные: "Starred",
 	Отправленные: "Sent",
 	"Вся почта": "All mail",
+	"Из спама": "From spam",
+	"Письмо лежит в папке «Спам»": "This email is in Spam",
 	Важные: "Important",
 	Спам: "Spam",
 	Корзина: "Trash",
