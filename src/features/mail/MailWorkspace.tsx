@@ -87,6 +87,11 @@ export function MailWorkspace() {
 	const [query, setQuery] = useState("");
 	const [pages, setPages] = useState<string[]>([""]);
 	const [openRow, setOpenRow] = useState<{ boxId: string; row: MailRow }>();
+	// A letter opened from a notification or a ticket is read, as if clicked in the list.
+	const [readOnArrival, setReadOnArrival] = useState<{
+		box: string;
+		id: string;
+	}>();
 	const [queueMode, setQueueMode] = useState(false);
 	const [queueThread, setQueueThread] = useState(false);
 	const [composer, setComposer] = useState<OpenComposer>();
@@ -280,6 +285,11 @@ export function MailWorkspace() {
 		chooseBox(destination.mailboxId);
 		// A ticket opens its letter directly; the thread view loads the rest by id.
 		if (destination.threadId)
+			setReadOnArrival({
+				box: destination.mailboxId,
+				id: destination.threadId,
+			});
+		if (destination.threadId)
 			setOpenRow({
 				boxId: destination.mailboxId,
 				row: {
@@ -407,6 +417,11 @@ export function MailWorkspace() {
 				);
 		},
 	});
+	useEffect(() => {
+		if (!readOnArrival) return;
+		setReadOnArrival(undefined);
+		threadAction.mutate({ ...readOnArrival, action: "read" });
+	}, [readOnArrival, threadAction.mutate]);
 	const openDraft = useMutation({
 		mutationFn: ({ mailbox, id }: { mailbox: Mailbox; id: string }) =>
 			mailService.draft(mailbox.id, id),

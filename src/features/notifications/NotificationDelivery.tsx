@@ -40,7 +40,7 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 			).detail;
 			if (!detail || detail.userId !== userId || detail.events.length === 0)
 				return;
-			playNotificationSound(soundForNotices(detail.events));
+			const played = playNotificationSound(soundForNotices(detail.events));
 			const first = detail.events[0];
 			const single = detail.events.length === 1;
 			const label = single
@@ -69,20 +69,25 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 				typeof Notification !== "undefined" &&
 				Notification.permission === "granted"
 			) {
-				try {
-					const alert = new Notification("SupportOS", {
-						body: line ? `${label}\n${line}` : label,
-						icon: "/logo192.png",
-						tag: `supportos-${first.source}`,
-					});
-					alert.onclick = () => {
-						window.focus();
-						open();
-						alert.close();
-					};
-				} catch {
-					/* Some browsers require a service worker for system alerts. */
-				}
+				// The system alert stays silent when SupportOS's own sound played,
+				// so the agent hears the sound they chose, not the browser's.
+				void played.then((own) => {
+					try {
+						const alert = new Notification(label, {
+							body: line || "SupportOS",
+							icon: "/logo192.png",
+							tag: `supportos-${first.source}`,
+							silent: own,
+						});
+						alert.onclick = () => {
+							window.focus();
+							open();
+							alert.close();
+						};
+					} catch {
+						/* Some browsers require a service worker for system alerts. */
+					}
+				});
 			}
 		};
 		// Touch screens grant the gesture on pointerup/click, not pointerdown.
