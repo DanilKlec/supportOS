@@ -102,7 +102,7 @@ export async function installMocks(context: BrowserContext, role: string, log: L
 				break;
 			case "/api/mail":
 				switch (action) {
-					case "list": return json({ configured: true, admin: perms.includes("mail.manage"), mailboxes: [mailbox] });
+					case "list": return json({ configured: true, admin: perms.includes("mail.manage"), canManageFolders: perms.includes("mail.folders.manage"), mailboxes: [mailbox] });
 					case "folder": return json({ rows: [{ ...mailMessage, html: undefined }], next: null });
 					case "queue": return json({ rows: [{ ...mailMessage, mailboxId: mailbox.id, html: undefined }], next: null, total: 1 });
 					case "thread": return json({ messages: [mailMessage], before: null });

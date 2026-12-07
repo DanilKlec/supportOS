@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { type Page, test } from "@playwright/test";
+import { CLICKABLE, measure } from "./measure";
 import { installMocks, type Log } from "./mocks";
 
 // Visual quality pass: every page and every tab of it, per role and viewport.
@@ -22,85 +23,19 @@ const SIZES: Record<string, { width: number; height: number }> = {
 	mobile: { width: 390, height: 844 },
 };
 const OUT = process.env.AUDIT_OUT ?? "test-results/visual-audit";
+// Appearance: AUDIT_THEME=light|dark, AUDIT_PALETTE=glass|slate|neutral|contrast, AUDIT_ACCENT=#hex.
+const APPEARANCE: Record<string, string> = {
+	...(process.env.AUDIT_THEME ? { "supportos-theme-mode": process.env.AUDIT_THEME } : {}),
+	...(process.env.AUDIT_PALETTE ? { "supportos-palette:v2": process.env.AUDIT_PALETTE } : {}),
+	...(process.env.AUDIT_ACCENT ? { "supportos-accent:v3": process.env.AUDIT_ACCENT } : {}),
+};
 mkdirSync(`${OUT}/shots`, { recursive: true });
 
 const OVERLAY = '[role="dialog"], [role="menu"], [role="listbox"], dialog[open], [role="alertdialog"], [data-radix-popper-content-wrapper], [role="tooltip"]';
-const CLICKABLE = 'button, a[href], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"], summary, select, input[type="checkbox"], [role="button"]';
 
 async function settle(page: Page) {
 	await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
 	await page.waitForTimeout(350);
-}
-
-// All measurements run in the page. `scope` limits checks to an overlay.
-async function measure(page: Page, mobile: boolean, scope?: string) {
-	return page.evaluate(({ mobile, scope, CLICKABLE }) => {
-		const root: ParentNode = scope ? (Array.from(document.querySelectorAll(scope)).filter((e) => e.getBoundingClientRect().width > 0).at(-1) ?? document) : document;
-		const vw = window.innerWidth;
-		const issues: { kind: string; detail: string; el: string }[] = [];
-		const describe = (el: Element) => {
-			const cls = (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean).slice(0, 3).join(".");
-			const text = (el.getAttribute("aria-label") || (el as HTMLElement).innerText || "").trim().replace(/\s+/g, " ").slice(0, 50);
-			return `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ""}${text ? ` «${text}»` : ""}`;
-		};
-		const visible = (el: Element) => {
-			const r = el.getBoundingClientRect();
-			if (r.width < 2 || r.height < 2) return false;
-			const s = getComputedStyle(el);
-			return s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05;
-		};
-		const scrollsX = (el: Element | null) => {
-			for (let p = el?.parentElement; p; p = p.parentElement) {
-				const s = getComputedStyle(p);
-				if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) return true;
-				if (/(hidden|clip)/.test(s.overflowX)) return "clipped";
-			}
-			return false;
-		};
-		if (!scope && document.documentElement.scrollWidth > vw + 1) issues.push({ kind: "page-overflow-x", detail: `page is ${document.documentElement.scrollWidth}px wide at ${vw}px`, el: "html" });
-		const all = Array.from(root.querySelectorAll("body *")).length ? Array.from(root.querySelectorAll("*")) : [];
-		const fonts: Record<string, number> = {};
-		const heights: Record<string, number> = {};
-		const radii: Record<string, number> = {};
-		let seen = 0;
-		for (const el of all) {
-			if (!visible(el)) continue;
-			if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
-			seen++;
-			const r = el.getBoundingClientRect();
-			const s = getComputedStyle(el);
-			// Off-screen to the right without a scrolling parent.
-			if (r.right > vw + 2 && r.left < vw && !scrollsX(el) && s.position !== "fixed") issues.push({ kind: "past-viewport", detail: `right edge at ${Math.round(r.right)} > ${vw}`, el: describe(el) });
-			// Text that does not fit and is cut without an ellipsis.
-			const ownText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim());
-			if (ownText && el.scrollWidth > el.clientWidth + 2 && /(hidden|clip)/.test(s.overflowX) && s.textOverflow !== "ellipsis") issues.push({ kind: "clipped-text", detail: `${el.scrollWidth} in ${el.clientWidth}px`, el: describe(el) });
-			if (ownText && el.scrollHeight > el.clientHeight + 3 && /(hidden|clip)/.test(s.overflowY) && !s.webkitLineClamp?.match(/\d/) && el.clientHeight > 0 && s.textOverflow !== "ellipsis") issues.push({ kind: "clipped-text-y", detail: `${el.scrollHeight} in ${el.clientHeight}px`, el: describe(el) });
-			if (ownText) {
-				const fs = Number.parseFloat(s.fontSize);
-				fonts[`${fs}px/${s.fontWeight}`] = (fonts[`${fs}px/${s.fontWeight}`] ?? 0) + 1;
-				if (fs < 11) issues.push({ kind: "tiny-text", detail: `${fs}px`, el: describe(el) });
-			}
-			if (el.matches(CLICKABLE)) {
-				const h = Math.round(r.height);
-				if (el.matches("button, [role=button], select")) heights[h] = (heights[h] ?? 0) + 1;
-				radii[s.borderRadius] = (radii[s.borderRadius] ?? 0) + 1;
-				const min = mobile ? 40 : 24;
-				if ((r.width < min || r.height < min) && !el.matches("a:not([class])") && el.closest("[aria-hidden=true]") == null) issues.push({ kind: "small-target", detail: `${Math.round(r.width)}×${h}`, el: describe(el) });
-			}
-			// Overlapping text blocks: a text element covered by a sibling.
-			if (ownText && r.width > 0 && !el.matches("kbd")) {
-				const cx = r.left + Math.min(r.width / 2, 8), cy = r.top + r.height / 2;
-				if (cx > 0 && cy > 0 && cx < vw && cy < window.innerHeight) {
-					const top = document.elementFromPoint(cx, cy);
-					if (top && top !== el && !el.contains(top) && !top.contains(el) && !top.closest(scope ?? "#__none") && !(scope && !top.closest(scope))) {
-						const ts = getComputedStyle(top);
-						if (ts.pointerEvents !== "none" && !top.matches("[role=dialog] *, [role=dialog]") ) issues.push({ kind: "covered-text", detail: `covered by ${describe(top)}`, el: describe(el) });
-					}
-				}
-			}
-		}
-		return { issues, fonts, heights, radii, seen, title: document.querySelector("main h1, h1")?.textContent?.trim() ?? "" };
-	}, { mobile, scope, CLICKABLE });
 }
 
 type Shot = { role: string; vp: string; route: string; state: string; file: string; m: Awaited<ReturnType<typeof measure>> };
@@ -116,6 +51,7 @@ for (const vp of VIEWPORTS) {
 			const log: Log = { unknown: new Set(), writes: new Set() };
 			const context = await browser.newContext({ viewport: SIZES[vp], deviceScaleFactor: 1, ...(mobile ? { isMobile: true, hasTouch: true } : {}) });
 			await installMocks(context, role, log);
+			await context.addInitScript((a) => { for (const [k, v] of Object.entries(a)) localStorage.setItem(k, v); }, APPEARANCE);
 			const page = await context.newPage();
 			page.on("dialog", (d) => void d.dismiss().catch(() => {}));
 			const deadline = (ms: number) => Date.now() + ms;

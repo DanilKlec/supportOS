@@ -342,7 +342,7 @@ html.dark[data-palette="glass"]
 	:is(
 		.ui-button--secondary,
 		.shell-button,
-		.mail-button:not(.mail-button-primary, .mail-compose-trigger)
+		.mail-button:not([data-primary="true"], .mail-compose-trigger)
 	) {
 	background: var(--g-fill-2);
 	border-color: var(--g-line);
@@ -352,7 +352,7 @@ html.dark[data-palette="glass"]
 	:is(
 		.ui-button--secondary,
 		.shell-button,
-		.mail-button:not(.mail-button-primary, .mail-compose-trigger)
+		.mail-button:not([data-primary="true"], .mail-compose-trigger)
 	):hover:not(:disabled) {
 	background: var(--g-fill-3);
 	border-color: var(--g-line-strong);
@@ -368,7 +368,7 @@ html.dark[data-palette="glass"]
 	.ui-button--primary,
 	.login-submit,
 	.mail-compose-trigger,
-	.mail-button-primary,
+	.mail-button[data-primary="true"],
 	.supportos-inbox button.bg-accent
 ) {
 	background: var(--g-primary);
@@ -383,7 +383,7 @@ html.dark[data-palette="glass"]
 		.ui-button--primary,
 		.login-submit,
 		.mail-compose-trigger,
-		.mail-button-primary,
+		.mail-button[data-primary="true"],
 		.supportos-inbox button.bg-accent
 	):hover:not(:disabled) {
 	background: var(--g-primary-hover);
@@ -396,7 +396,7 @@ html.dark[data-palette="glass"]
 		.ui-button--primary,
 		.login-submit,
 		.mail-compose-trigger,
-		.mail-button-primary,
+		.mail-button[data-primary="true"],
 		.supportos-inbox button.bg-accent
 	):disabled {
 	opacity: 1;

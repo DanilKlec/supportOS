@@ -477,3 +477,10 @@ textarea.ui-input { height:auto; padding:10px var(--ui-control-padding-x); line-
 /* One page heading for tool pages: 22px title, 13px subtitle. */
 .page-title { font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; color: var(--color-foreground); text-wrap: balance; }
 @media (max-width: 640px) { .page-title { font-size: 20px; } }
+
+/* Pale status text (text-red-300, text-amber-200…) is written for dark surfaces.
+   In the light theme it is unreadable, so map it to the theme's own status colours. */
+html:not(.dark) :is(.text-red-200, .text-red-300, .text-red-400, .text-red-100\/80, .hover\:text-red-300:hover, .hover\:text-red-400:hover) { color: var(--color-danger); }
+html:not(.dark) :is(.text-amber-200, .text-amber-400, .text-yellow-200, .text-yellow-300, .text-yellow-400) { color: var(--color-warning); }
+html:not(.dark) :is(.text-emerald-300, .text-emerald-400, .text-green-300) { color: var(--color-success); }
+html:not(.dark) :is(.text-blue-300, .text-blue-400) { color: #1d4ed8; }
