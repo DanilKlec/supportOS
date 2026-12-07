@@ -79,7 +79,7 @@ it('adds KYC, Risk and VIP roles that put people on their teams, and moves ticke
 		create table public.supportos_role_permissions(role_id text references public.supportos_roles(id) on delete cascade,
 			permission_id text references public.supportos_permissions(id), primary key(role_id, permission_id));
 		insert into public.supportos_teams(id,name) values ('risk','Risk departament') on conflict (id) do nothing;`);
-	const sql = await readFile(new URL('../../supabase/migrations/20261207120000_team_roles_and_ticket_catalog.sql', import.meta.url), 'utf8');
+	const sql = await readFile(new URL('../../supabase/migrations/20261207130000_team_roles_and_ticket_catalog.sql', import.meta.url), 'utf8');
 	await pg.exec(sql);
 	await pg.exec(sql);
 	expect(await rows(`select role_id, string_agg(permission_id, ',' order by permission_id) p from public.supportos_role_permissions group by 1 order by 1`))
