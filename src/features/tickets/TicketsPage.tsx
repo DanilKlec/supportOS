@@ -1058,6 +1058,12 @@ export function TicketsPage() {
 	const [scope, setScope] = useState<Scope>();
 	const activeScope: Scope = scope ?? (inTeam ? "team" : "mine");
 	const [state, setState] = useState<"open" | "done" | "all">("open");
+	// Admins see every queue at once and may narrow it to one team.
+	const [team, setTeam] = useState("");
+	const queues = (meta.data?.teams ?? []).filter(
+		(item) => meta.data?.admin || meta.data?.myTeams.includes(item.id),
+	);
+	const teamFilter = activeScope === "team" ? team : "";
 	const [search, setSearch] = useState("");
 	const [query, setQuery] = useState("");
 	useEffect(() => {
@@ -1080,12 +1086,12 @@ export function TicketsPage() {
 		});
 	}, [destination, navigate]);
 	const list = useQuery({
-		queryKey: ["tickets", "list", activeScope, state, query],
+		queryKey: ["tickets", "list", activeScope, state, teamFilter, query],
 		queryFn: ({ signal }) =>
 			ticketsService.list(
 				activeScope === "report" ? "team" : activeScope,
 				state,
-				"",
+				teamFilter,
 				signal,
 				query,
 			),
@@ -1178,6 +1184,24 @@ export function TicketsPage() {
 							<option value="done">{t("Завершённые")}</option>
 							<option value="all">{t("Все")}</option>
 						</select>
+						{activeScope === "team" && queues.length > 1 && (
+							<select
+								className="ui-input"
+								aria-label={t("Команда")}
+								value={team}
+								onChange={(event) => {
+									setTeam(event.target.value);
+									setSelected(undefined);
+								}}
+							>
+								<option value="">{t("Все команды")}</option>
+								{queues.map((item) => (
+									<option key={item.id} value={item.id}>
+										{tv(item.name)}
+									</option>
+								))}
+							</select>
+						)}
 					</>
 				)}
 				{meta.data?.admin && <TeamAdministration meta={meta.data} />}
@@ -1216,7 +1240,11 @@ export function TicketsPage() {
 									? t(
 											"Вы ещё не создавали тикетов. Создать тикет можно из чата или письма.",
 										)
-									: t("Тикетов нет")}
+									: state === "open"
+										? t(
+												"Открытых тикетов нет. Решённые и закрытые — в фильтре «Все» или «Завершённые».",
+											)
+										: t("Тикетов нет")}
 							</p>
 						) : (
 							<ul>
@@ -1252,6 +1280,11 @@ export function TicketsPage() {
 													</span>
 												)}
 												<SlaBadge ticket={ticket} now={now} />
+												{activeScope === "team" && !teamFilter && (
+													<span className="ticket-muted">
+														{tv(teamName(meta.data, ticket.teamId))}
+													</span>
+												)}
 												<span className="ticket-muted">
 													{ticket.player.login || ticket.player.email}
 												</span>

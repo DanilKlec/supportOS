@@ -1119,7 +1119,10 @@ export const admin: Record<string, string> = {
 	"Удалить команду": "Delete team",
 	"{count} сотр.": "{count} members",
 	"роль: {name}": "role: {name}",
-	"тикеты: {count}": "tickets: {count}",
+	"типов тикетов: {count}": "ticket types: {count}",
+	"никто не получает тикеты": "no one gets its tickets",
+	"Тикеты этой команды видят только их авторы и те, у кого есть право «Управление тикетами».":
+		"Only their authors and people with the “Manage tickets” permission see this team's tickets.",
 	"ящики: {count}": "mailboxes: {count}",
 	"в чатах": "in chats",
 	Роль: "Role",

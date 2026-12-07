@@ -611,6 +611,8 @@ export const mail: Record<string, string> = {
 	"Вы ещё не создавали тикетов. Создать тикет можно из чата или письма.":
 		"You haven't created any tickets yet. You can create one from a chat or an email.",
 	"Тикетов нет": "No tickets",
+	"Открытых тикетов нет. Решённые и закрытые — в фильтре «Все» или «Завершённые».":
+		"No open tickets. Resolved and closed ones are under “All” or “Finished”.",
 	"Выберите тикет из списка": "Choose a ticket from the list",
 	"Не удалось загрузить почту.": "Couldn't load email.",
 	"Не удалось загрузить тикеты.": "Couldn't load tickets.",

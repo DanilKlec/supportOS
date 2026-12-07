@@ -215,7 +215,17 @@ function TeamRow({
 					{types.length > 0 && (
 						<Badge title={types.map((type) => type.name).join(", ")}>
 							<Ticket size={12} aria-hidden="true" />{" "}
-							{t("тикеты: {count}", { count: types.length })}
+							{t("типов тикетов: {count}", { count: types.length })}
+						</Badge>
+					)}
+					{types.length > 0 && team.members.length === 0 && (
+						<Badge
+							className="border-warning text-warning"
+							title={t(
+								"Тикеты этой команды видят только их авторы и те, у кого есть право «Управление тикетами».",
+							)}
+						>
+							{t("никто не получает тикеты")}
 						</Badge>
 					)}
 					{team.mailboxes.length > 0 && (

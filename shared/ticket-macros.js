@@ -3,7 +3,7 @@
 // team sees it.
 export const ticketMacros = [
 	{
-		id: 'ask_documents', name: 'Запросить документы', status: 'need_info', teams: ['risk', 'vip'],
+		id: 'ask_documents', name: 'Запросить документы', status: 'need_info', teams: ['kyc', 'risk', 'vip'],
 		comment: 'Попросите игрока прислать документы для верификации: фото документа, удостоверяющего личность, и подтверждение адреса (не старше 3 месяцев).',
 	},
 	{
