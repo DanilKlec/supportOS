@@ -25,6 +25,7 @@ export const productivity: Record<string, string> = {
 	"За этот период работы нет.": "No work in this period.",
 	"Загружаем настройки Zammad…": "Loading Zammad settings…",
 	"Загружаем тикеты Zammad…": "Loading Zammad tickets…",
+	"Загружаем тикеты…": "Loading tickets…",
 	"Закрыто тикетов": "Tickets closed",
 	"Итоги периода": "Period totals",
 	"Когда отвечаем": "When we reply",

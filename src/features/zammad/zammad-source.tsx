@@ -286,9 +286,12 @@ export function useZammadTicket(id: string | undefined) {
 export function ZammadSourceProvider({
 	children,
 	fallback,
+	offline,
 }: {
 	children: React.ReactNode;
 	fallback: React.ReactNode;
+	/** Shown instead of the demo tickets when Zammad is not connected. */
+	offline?: React.ReactNode;
 }) {
 	const meta = useQuery({
 		queryKey: ["zammad", "meta"],
@@ -303,5 +306,6 @@ export function ZammadSourceProvider({
 	if (meta.isPending) return <>{fallback}</>;
 	if (connected)
 		return <LiveProvider meta={connected}>{children}</LiveProvider>;
+	if (offline !== undefined) return <>{offline}</>;
 	return <MockProvider>{children}</MockProvider>;
 }

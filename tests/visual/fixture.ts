@@ -114,6 +114,8 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				return block();
 			network.reads.add(`${path}${action ? `?action=${action}` : ""}`);
 			if (path === "/api/notifications") return json({ notices: [] });
+			// Zammad is not connected here: the tickets section shows the built-in tickets.
+			if (path === "/api/zammad" && action === "meta") return json({ connected: false });
 			if (path === "/api/tickets" && action === "meta")
 				return json({ types: [], teams: [], myTeams: [], admin: false, waiting: 0 });
 			if (path === "/api/tickets" && action === "list") return json({ tickets: [] });
