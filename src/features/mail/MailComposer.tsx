@@ -35,6 +35,7 @@ import {
 	fillMailTemplate,
 	mailRecipientContext,
 } from "./mail-template-variables";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export const emptyMailDraft: MailDraft = {
 	to: "",
@@ -375,11 +376,7 @@ export function MailComposer({
 								}}
 							/>
 						)}
-						{bindError && (
-							<p className="mail-error" role="alert">
-								{bindError}
-							</p>
-						)}
+						<ErrorToast message={bindError} />
 						<fieldset className="contents" disabled={mutation.isPending}>
 							<legend className="sr-only">{t("Письмо")}</legend>
 							<div className="mail-recipient-line">
@@ -565,11 +562,7 @@ export function MailComposer({
 									))}
 								</ul>
 							)}
-							{error && (
-								<p role="alert" className="mail-error">
-									{error}
-								</p>
-							)}
+							<ErrorToast message={error} />
 							{confirmClose ? (
 								<div className="mail-notice">
 									<p>

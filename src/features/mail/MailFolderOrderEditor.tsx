@@ -3,6 +3,7 @@ import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { type folders, visibleFolderCount } from "./mail-workspace-model";
 import { useFolderDrag } from "./useFolderDrag";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type Folder = (typeof folders)[number];
 
@@ -76,11 +77,7 @@ export function MailFolderOrderEditor({
 					</li>
 				))}
 			</ol>
-			{error && (
-				<p className="mail-folder-order-error" role="alert">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 			<div className="mail-folder-order-actions">
 				<button
 					type="button"

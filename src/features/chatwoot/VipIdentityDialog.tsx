@@ -11,6 +11,7 @@ import {
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { ChatAvatar } from "./ChatAvatar";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export const vipProfilesKey = ["chatwoot", "vip-reply-profiles"] as const;
 export const vipChatIdentityKey = (id: number | null) =>
@@ -237,11 +238,7 @@ export function VipIdentityDialog({
 						/>
 					</label>
 				)}
-				{save.isError && (
-					<p className="text-sm text-danger" role="alert">
-						{save.error.message}
-					</p>
-				)}
+				<ErrorToast message={save.isError ? save.error.message : undefined} />
 				<div className="modal-actions flex flex-wrap justify-end gap-2">
 					{onEditProfiles && (
 						<Button

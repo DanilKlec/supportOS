@@ -6,6 +6,7 @@ import { mfaService } from "@/services/mfa.service";
 import { supabaseService } from "@/services/supabase.service";
 import "@/features/settings/account.css";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function AuthenticatorPanel() {
 	const [factors, setFactors] = useState<
@@ -140,11 +141,7 @@ export function AuthenticatorPanel() {
 					{t("Привязать Google")}
 				</button>
 			</div>
-			{error && (
-				<p role="alert" className="text-sm text-red-500">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 		</section>
 	);
 }

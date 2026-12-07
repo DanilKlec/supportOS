@@ -16,6 +16,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
 import { ticketNumber, ticketStatuses } from "../../../shared/ticket-types.js";
 import { mailPlayer, mailPlayerKey } from "./MailThreadOwner";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 /** Who wrote the letter: their chat profile, deposits and open tickets, beside the thread. */
 export function MailPlayerCard({
@@ -160,11 +161,7 @@ export function MailPlayerCard({
 							{t("В чатах нет контакта с этим email.")}
 						</p>
 					)}
-					{card.error && (
-						<p role="alert" className="mail-error">
-							{card.error.message}
-						</p>
-					)}
+					<ErrorToast message={card.error ? card.error.message : undefined} />
 					{openTickets.length > 0 && (
 						<ul
 							className="mail-player-tickets"

@@ -13,6 +13,7 @@ import { clearLegacyBonusRecords } from "@/store/bonus.store";
 import { clearLegacyBonusToolsRecords } from "@/store/bonus-tools.store";
 import { clearLegacyProjectEmailRecords } from "@/store/project-email.store";
 import { can } from "../../shared/access.js";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const serialize = (value: unknown): string =>
 	JSON.stringify(value, (_key, item: unknown) =>
@@ -259,11 +260,7 @@ export function useSharedPublication<Row>(
 									: writable && version > 0
 										? t("Вы используете свои настройки бонусов")
 										: ""}
-							{error && (
-								<p role="alert" className="text-red-400">
-									{error}
-								</p>
-							)}
+							<ErrorToast message={error} />
 						</div>
 						<div className="flex flex-wrap gap-2">
 							{dirty && (
@@ -330,11 +327,7 @@ export function useSharedPublication<Row>(
 											"Общая версия пока пустая. Добавьте данные и опубликуйте.",
 										)}
 					</p>
-					{error && (
-						<p role="alert" className="text-red-400">
-							{error}
-						</p>
-					)}
+					<ErrorToast message={error} />
 				</div>
 				<div className="ui-actions items-center flex flex-wrap gap-2">
 					{writable && ready && version === 0 && initial.current.length > 0 && (

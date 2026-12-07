@@ -64,6 +64,7 @@ import { useMailPushRefresh } from "./useMailPushRefresh";
 import "./mail.css";
 import "./mail-projects.css";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type OpenComposer = { box: Mailbox; draft: MailDraft };
 
@@ -508,11 +509,7 @@ export function MailWorkspace() {
 					</button>
 				</output>
 			)}
-			{operationError && (
-				<p className="mail-banner mail-error" role="alert">
-					{operationError.message}
-				</p>
-			)}
+			<ErrorToast message={operationError ? operationError.message : undefined} />
 			{list.isPending ? (
 				<ScreenSpinner label={t("Загружаем доступные ящики…")} cover={false} />
 			) : list.error ? (

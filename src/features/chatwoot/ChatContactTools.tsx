@@ -8,6 +8,7 @@ import {
 } from "@/services/chatwoot.service";
 import { localeTag, t } from "@/shared/i18n";
 import { ChatSearch } from "./ChatFilters";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 	const client = useQueryClient();
@@ -141,11 +142,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 							maxLength={2000}
 							onChange={(event) => setText(event.target.value)}
 						/>
-						{save.error && (
-							<p role="alert" className="text-xs chat-text-danger">
-								{save.error.message}
-							</p>
-						)}
+						<ErrorToast message={save.error ? save.error.message : undefined} />
 						<button
 							type="submit"
 							className="chat-contact-button"
@@ -195,11 +192,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 								value={search}
 								onChange={setSearch}
 							/>
-							{results.error && (
-								<p role="alert" className="text-xs chat-text-danger">
-									{results.error.message}
-								</p>
-							)}
+							<ErrorToast message={results.error ? results.error.message : undefined} />
 							{results.isSuccess && query.length > 1 && !choices.length && (
 								<p className="text-xs text-muted">
 									{t("Подходящие контакты не найдены.")}
@@ -224,11 +217,7 @@ export function ChatContactTools({ contact }: { contact: ChatwootContact }) {
 							</ul>
 						</>
 					)}
-					{merge.error && (
-						<p role="alert" className="text-xs chat-text-danger">
-							{merge.error.message}
-						</p>
-					)}
+					<ErrorToast message={merge.error ? merge.error.message : undefined} />
 				</section>
 			)}
 		</div>

@@ -7,6 +7,7 @@ import {
 	chatwootService,
 } from "@/services/chatwoot.service";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function VipProfilesSettings({
 	teamId,
@@ -87,11 +88,7 @@ export function VipProfilesSettings({
 					"Здесь можно привязать уже существующий профиль Chatwoot. Новые профили сотрудники VIP создают в своём меню агента.",
 				)}
 			</p>
-			{error && (
-				<p role="alert" className="text-xs chat-text-danger">
-					{error.message}
-				</p>
-			)}
+			<ErrorToast message={error ? error.message : undefined} />
 			{settings.isPending && (
 				<LoadingState message={t("Загружаем профили…")} />
 			)}

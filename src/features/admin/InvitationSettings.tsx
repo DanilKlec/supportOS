@@ -17,6 +17,7 @@ import {
 } from "../../../shared/staff-invitation.js";
 import "@/features/mail/mail.css";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function InvitationSettings() {
 	const client = useQueryClient();
@@ -178,11 +179,7 @@ export function InvitationSettings() {
 							{t("Хранилище шаблона ещё не настроено.")}
 						</p>
 					)}
-					{save.error && (
-						<p role="alert" className="text-sm text-danger">
-							{save.error.message}
-						</p>
-					)}
+					<ErrorToast message={save.error ? save.error.message : undefined} />
 					{save.isSuccess && (
 						<p role="status" className="text-sm text-muted">
 							{t("Шаблон сохранён")}

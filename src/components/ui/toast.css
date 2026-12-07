@@ -28,6 +28,11 @@
 	}
 }
 
+/* Groups only order errors above notifications; the cards still stack as one list. */
+.app-toasts-group {
+	display: contents;
+}
+
 .app-toast {
 	display: flex;
 	align-items: center;
@@ -84,6 +89,14 @@
 }
 .app-toast-icon[data-tone="team"] {
 	color: var(--color-warning);
+}
+/* Errors: same card, a red mark and a red edge so they are not read as news. */
+.app-toast[data-variant="error"] {
+	border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+}
+.app-toast-icon[data-tone="error"] {
+	background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+	color: var(--color-danger);
 }
 .app-toast-text {
 	display: flex;

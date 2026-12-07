@@ -7,6 +7,7 @@ import {
 	chatwootService,
 } from "@/services/chatwoot.service";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const fields = [
 	{ key: "name", label: t("Имя"), type: "text", maxLength: 160 },
@@ -118,11 +119,7 @@ export function ChatContactEditor({
 						/>
 					</label>
 				))}
-				{save.error && (
-					<p role="alert" className="chat-text-danger">
-						{save.error.message}
-					</p>
-				)}
+				<ErrorToast message={save.error ? save.error.message : undefined} />
 				<div className="flex flex-wrap gap-1.5">
 					<button
 						type="submit"

@@ -59,6 +59,7 @@ import { SharedBindEditor } from "./SharedBindEditor";
 import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 import "./shared-library.css";
 import { localeTag, t as tr } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const emptyStructure: LibraryStructure = { categories: [], folders: [] };
 export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
@@ -889,11 +890,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 									"Ответ исчезнет из общей базы команды. Переводы и история сохранятся в корзине; личные версии сотрудников сохранятся.",
 								)}
 					</p>
-					{removalError && (
-						<p role="alert" className="library-dialog-error">
-							{removalError}
-						</p>
-					)}
+					<ErrorToast message={removalError} />
 					<div className="ui-actions justify-end">
 						<Button
 							variant="secondary"

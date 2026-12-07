@@ -10,6 +10,7 @@ import {
 	mailService,
 } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export const mailStatusLabels: Record<MailThreadStatus, string> = {
 	open: t("Открыто"),
@@ -159,11 +160,7 @@ export function MailThreadOwner({
 					onClose={() => setTicketOpen(false)}
 				/>
 			)}
-			{change.error && (
-				<p role="alert" className="mail-error mail-owner-error">
-					{change.error.message}
-				</p>
-			)}
+			<ErrorToast message={change.error ? change.error.message : undefined} />
 		</div>
 	);
 }

@@ -54,6 +54,7 @@ import { SharedBindEditor } from "./SharedBindEditor";
 import { personalTree } from "./shared-tree";
 import "./shared-library.css";
 import { localeTag, t as tr } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function EmployeeBindsWorkbench({ onCommon }: { onCommon: () => void }) {
 	const user = useAuthStore((s) => s.session?.user);
@@ -827,11 +828,7 @@ function EmployeeLibraryCanvas({
 						{tr("» будет сброшена только для")} {employeeName(employee)}
 						{tr(". Сотрудник снова увидит общий оригинал.")}
 					</p>
-					{resetError && (
-						<p role="alert" className="library-error">
-							{resetError}
-						</p>
-					)}
+					<ErrorToast message={resetError} />
 					<div className="ui-actions justify-end">
 						<Button
 							variant="secondary"

@@ -2,6 +2,7 @@ import { Bookmark, Check, Plus, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { t } from "@/shared/i18n";
 import { useChatPopover } from "./useChatPopover";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type SavedView<Value> = { id: string; name: string; filters: Value };
 const viewLimit = 16;
@@ -196,11 +197,7 @@ export function ChatSavedViews<Value>({
 							{t("Сохранить текущие фильтры")}
 						</button>
 					)}
-					{error && (
-						<p role="alert" className="px-2 py-1 text-xs chat-text-danger">
-							{error}
-						</p>
-					)}
+					<ErrorToast message={error} />
 				</section>
 			)}
 		</div>

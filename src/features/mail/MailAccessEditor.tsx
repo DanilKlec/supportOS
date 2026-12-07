@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ShareRecipientPicker } from "@/features/shared-binds/ShareRecipientPicker";
 import { type MailboxAccess, mailService } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type Change =
 	| { kind: "grant"; email: string }
@@ -57,11 +58,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 	return (
 		<div className="mail-admin-body">
 			{access.isPending && <LoadingState message={t("Загрузка…")} />}
-			{access.error && (
-				<p role="alert" className="mail-error">
-					{access.error.message}
-				</p>
-			)}
+			<ErrorToast message={access.error ? access.error.message : undefined} />
 			<section
 				className="mail-access-section"
 				aria-label={t("Команды с доступом")}
@@ -279,11 +276,7 @@ export function MailAccessEditor({ box }: { box: string }) {
 					/>
 				</div>
 			</details>
-			{change.error && (
-				<p role="alert" className="mail-error">
-					{change.error.message}
-				</p>
-			)}
+			<ErrorToast message={change.error ? change.error.message : undefined} />
 			<button
 				type="button"
 				className="mail-button self-start"

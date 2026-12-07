@@ -7,6 +7,7 @@ import { t } from "@/shared/i18n";
 import { InboxModal } from "./InboxModal";
 import { vipProfilesKey } from "./VipIdentityDialog";
 import { VipProfileLibrary } from "./VipProfileLibrary";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const profileKey = ["chatwoot", "agent-profile"] as const;
 
@@ -93,7 +94,7 @@ function ProfileConnectionForm({ profileUrl, onSaving, onCancel, onConnected }: 
 				className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent" />
 			<span className="mt-1 block text-xs font-normal text-muted">{t("В настройках профиля Chatwoot найдите «Access Token». SupportOS проверит рабочую почту и сохранит токен в зашифрованном виде.")}</span>
 		</label>
-		{connect.isError && <p role="alert" className="text-xs chat-text-danger">{connect.error.message}</p>}
+		<ErrorToast message={connect.isError ? connect.error.message : undefined} />
 		<div className="flex justify-end gap-2">
 			{onCancel && <button type="button" disabled={connect.isPending} onClick={onCancel} className="rounded-lg border border-border px-3 py-2 text-xs">{t("Отмена")}</button>}
 			<button type="submit" disabled={token.trim().length < 16 || connect.isPending} className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50">{connect.isPending ? t("Подключаем…") : t("Подключить профиль")}</button>
@@ -167,7 +168,7 @@ function AgentAppearanceForm({ profile, onSaving, onReconnect }: { profile: Chat
 			<input value={name} maxLength={100} placeholder={profile.name || t("Введите имя")} disabled={save.isPending} onChange={(event) => { setDisplayName(event.target.value); save.reset(); }} className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent" />
 			<span className="mt-1 block text-xs font-normal text-muted">{t("Если оставить поле пустым, Chatwoot покажет имя из профиля.")}</span>
 		</label>
-		{(fileError || save.isError || disconnect.isError) && <p role="alert" className="text-xs chat-text-danger">{fileError || save.error?.message || disconnect.error?.message}</p>}
+		<ErrorToast message={(fileError || save.isError || disconnect.isError) ? fileError || save.error?.message || disconnect.error?.message : undefined} />
 		<div className="flex flex-wrap items-center justify-between gap-2">
 			{save.isSuccess && <output className="text-xs chat-text-success">{t("Профиль обновлён в Chatwoot")}</output>}
 			<button type="submit" disabled={!dirty || Boolean(fileError) || saving} className="ml-auto rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50">{save.isPending ? t("Сохраняем…") : t("Сохранить")}</button>

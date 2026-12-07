@@ -4,6 +4,7 @@ import { ArrowUpRight, Clock3, Headphones, ListFilter, RefreshCw } from "lucide-
 import { type FormEvent, useState } from "react";
 import { type ChatwootAgent, type ChatwootInbox, type ChatwootOperations, chatwootService } from "@/services/chatwoot.service";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const field = "h-9 min-w-0 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus-visible:outline-accent";
 const button = "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 text-xs hover:bg-surface-elevated disabled:opacity-50";
@@ -64,7 +65,7 @@ export function ChatOperationsPage({ agents, inboxes, canEdit, onOpen }: {
 				</header>
 				{tab === "overview" ? <>
 					{snapshot.isPending && <LoadingState message={t("Загружаем состояние очереди…")} />}
-					{snapshot.isError && <p role="alert" className="text-sm chat-text-danger">{snapshot.error.message}</p>}
+					<ErrorToast message={snapshot.isError ? snapshot.error.message : undefined} />
 					{data && <>
 						<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
 							{[
@@ -107,7 +108,7 @@ export function ChatOperationsPage({ agents, inboxes, canEdit, onOpen }: {
 						</div>
 					</>}
 				</> : <>
-					{(settings.isError || save.isError) && <p role="alert" className="text-sm chat-text-danger">{save.error?.message ?? settings.error?.message}</p>}
+					<ErrorToast message={(settings.isError || save.isError) ? save.error?.message ?? settings.error?.message : undefined} />
 					{settings.isPending && <LoadingState message={t("Загружаем настройки…")} />}
 					{settings.data && <div className="chat-support-panel max-w-2xl p-4">
 						<label className="flex flex-col gap-2 text-xs font-medium">{tab === "shifts" ? t("Агент") : t("Проект")}

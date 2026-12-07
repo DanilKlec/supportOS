@@ -4,6 +4,7 @@ import { Button, Input } from "@/components/ui";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import type { User } from "./account-types";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const accountActions = {
 	password: {
@@ -170,11 +171,7 @@ export function UserAccountActions({
 						"От 12 до 128 символов. Текущий пароль не показывается. Передайте новый пароль сотруднику лично.",
 					)}
 				</p>
-				{error && (
-					<p role="alert" className="text-sm text-red-400">
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error} />
 				<div className="employee-card-actions">
 					<Button
 						variant="primary"

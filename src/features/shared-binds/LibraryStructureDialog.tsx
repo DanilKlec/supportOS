@@ -8,6 +8,7 @@ import type {
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { descendants, folderPath, nodeLocation } from "./library-tree";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 export type StructureDialogState = {
 	kind: "category" | "folder" | "edit" | "move" | "delete";
 	node?: KnowledgeTreeNode;
@@ -288,11 +289,7 @@ export function LibraryStructureDialog({
 						</div>
 					</>
 				)}
-				{error && (
-					<p role="alert" className="library-error">
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error} />
 				<div className="ui-actions justify-end">
 					<Button variant="secondary" disabled={busy} onClick={onClose}>
 						{t("Отмена")}

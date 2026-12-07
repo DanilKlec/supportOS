@@ -29,6 +29,7 @@ import {
 import { MailHtmlPreview } from "./MailHtmlPreview";
 import { MailLayoutBuilder } from "./MailLayoutBuilder";
 import { importMailLayout } from "./mailLayoutImport";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const emptyTemplate: MailTemplateInput = { title: "", subject: "", body: "" };
 const formats = [
@@ -337,11 +338,7 @@ function TemplateCollection({
 							</section>
 						</div>
 					)}
-					{(importHtml.error || save.error) && (
-						<p className="mail-error" role="alert">
-							{(importHtml.error || save.error)?.message}
-						</p>
-					)}
+					<ErrorToast message={(importHtml.error || save.error) ? (importHtml.error || save.error)?.message : undefined} />
 					<div className="mail-template-actions">
 						<button
 							type="button"
@@ -469,11 +466,7 @@ function TemplateCollection({
 												{detail.data.body}
 											</p>
 										)}
-										{error && (
-											<p className="mail-error" role="alert">
-												{error}
-											</p>
-										)}
+										<ErrorToast message={error} />
 										{confirmDelete ? (
 											<div className="mail-notice">
 												<p>

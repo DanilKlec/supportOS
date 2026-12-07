@@ -6,6 +6,7 @@ import { sharedBindsService } from "@/services/shared-binds.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { aiInterfaceEnabled, can } from "../../../shared/access.js";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const canReadAI = (access: unknown) =>
 	aiInterfaceEnabled() && can(access, "tools");
@@ -144,11 +145,7 @@ export function AdminOverview({
 			</div>
 			<section className="rounded-2xl border border-border p-4">
 				<h3 className="mb-3 font-semibold">{t("Нужно выдать доступ")}</h3>
-				{accounts.error && (
-					<p role="alert" className="text-sm text-red-400">
-						{accounts.error.message}
-					</p>
-				)}
+				<ErrorToast message={accounts.error ? accounts.error.message : undefined} />
 				{incomplete && (
 					<p className="mb-3 text-xs text-amber-400">
 						{t("Загружено")} {accounts.data?.users.length} {t("из")}{" "}

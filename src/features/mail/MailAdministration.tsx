@@ -25,6 +25,7 @@ import { MailAccessGroups } from "./MailAccessGroups";
 import { MailboxIconFields, MailboxMark } from "./MailboxIcon";
 import "./mail.css";
 import { localeTag, t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const oauthSessionKey = "supportos:mail:oauth";
 
@@ -132,14 +133,7 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 	});
 	return (
 		<div className="ops-stack min-w-0">
-			{(returnError || finish.error) && (
-				<p
-					className="rounded-lg border border-danger/30 bg-surface p-3 text-sm text-danger"
-					role="alert"
-				>
-					{returnError || finish.error?.message}
-				</p>
-			)}
+			<ErrorToast message={(returnError || finish.error) ? returnError || finish.error?.message : undefined} />
 			{finish.isPending && <LoadingState message={t("Подключаем Gmail…")} />}
 			{finish.data && canConnect && (
 				<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-3">
@@ -210,11 +204,7 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 									)}
 						</output>
 					)}
-					{health.error && (
-						<p role="alert" className="mb-3 text-sm text-danger">
-							{health.error.message}
-						</p>
-					)}
+					<ErrorToast message={health.error ? health.error.message : undefined} />
 					{canConnect && broken.length > 0 && (
 						<div role="alert" className="mail-auth-alert">
 							<TriangleAlert size={16} aria-hidden="true" />
@@ -549,11 +539,7 @@ function MailAdministration({
 							)}
 						</p>
 					)}
-					{error && (
-						<p role="alert" className="mail-error">
-							{error.message}
-						</p>
-					)}
+					<ErrorToast message={error ? error.message : undefined} />
 					<button
 						type="submit"
 						className="mail-button self-start"

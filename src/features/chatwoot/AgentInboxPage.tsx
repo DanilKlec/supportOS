@@ -107,6 +107,7 @@ import { useInboxRealtime } from "./useInboxRealtime";
 import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIdentityDialog";
 import "./inbox-workspace.css";
 import { localeTag, t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type Scope = "mine" | "queue" | "history" | "active";
 type WorkspaceSection = "inbox" | "activity" | "team" | "archive" | "contacts" | "supervisor" | "settings";
@@ -733,18 +734,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 				canBrowseContacts={canManageAllChats}
 			/>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-			{(presence.isError || accepting.isError) && (
-				<div
-					role="alert"
-					className="border-b border-amber-500/20 bg-amber-500/5 px-4 py-2 text-xs chat-text-warning"
-				>
-					{presence.error instanceof Error
-						? presence.error.message
-						: accepting.error instanceof Error
-							? accepting.error.message
-							: t("Не удалось проверить статус агента")}
-				</div>
-			)}
+			<ErrorToast message={(presence.isError || accepting.isError) ? presence.error instanceof Error ? presence.error.message : accepting.error instanceof Error ? accepting.error.message : t("Не удалось проверить статус агента") : undefined} />
 			<div className="flex min-h-0 flex-1 flex-col">
 				{activeSection === "inbox" && <nav className="chat-scope-bar" aria-label={t("Списки диалогов")}>
 					<div className="chat-scope-tabs">
@@ -830,11 +820,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 									<ListChecks size={14} aria-hidden="true" /> {t("Выбрать несколько")}
 								</button>
 							)}
-						{takeConversation.isError && (
-							<div role="alert" className="border-b border-red-500/20 bg-red-500/5 px-3 py-2 text-[11px] chat-text-danger">
-								{takeConversation.error instanceof Error ? takeConversation.error.message : t("Не удалось взять чат")}
-							</div>
-						)}
+						<ErrorToast message={takeConversation.isError ? takeConversation.error instanceof Error ? takeConversation.error.message : t("Не удалось взять чат") : undefined} />
 						<div className="chat-list-results supportos-scroll min-h-0 flex-1 overflow-y-auto">
 							{conversations.isLoading ? (
 								<LoadingState message={t("Загружаем диалоги")} />
@@ -924,9 +910,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 									<ObservationHeader key={`${supervisionId}-${previewing}`} preview={previewing} watching={!previewing && watched.has(supervisionId)} watchPending={changeWatch.isPending}
 										onStop={() => changeWatch.mutate({ id: supervisionId, enabled: false })}
 										onClose={closeObservation} />
-									{changeWatch.isError && changeWatch.variables?.id === supervisionId && (
-										<p role="alert" className="border-b border-border px-3 py-2 text-xs chat-text-danger">{changeWatch.error.message}</p>
-									)}
+									<ErrorToast message={changeWatch.isError && changeWatch.variables?.id === supervisionId ? changeWatch.error.message : undefined} />
 									<ConversationPane key={supervisionId} id={supervisionId}
 										supervising={!previewing} readOnly={previewing} docked
 										resolveObserved={canManageAllChats ? {
@@ -2096,11 +2080,7 @@ function ConversationPane({
 						<button type="button" disabled={status.isPending} onClick={() => resolveChat(true)} className="rounded-md px-2 py-1 text-muted hover:bg-surface-elevated">{t("Завершить без тегов")}</button>
 					</div>
 				)}
-				{editError && contextTab !== "actions" && (
-					<div role="alert" className="border-b border-red-500/20 bg-red-500/5 px-4 py-2 text-[11px] chat-text-danger">
-						{editError.message}
-					</div>
-				)}
+				<ErrorToast message={editError && contextTab !== "actions" ? editError.message : undefined} />
 				{showCoachingTabs && <CoachingThreadTabs count={coachingNotes?.length ?? 0} privateOnly={privateOnly} onChange={changeThreadView} />}
 				{latestMessagesQuery.isError && messages.length > 0 && !privateOnly && (
 					<p role="status" className="flex flex-wrap items-center justify-between gap-1 border-b border-border px-3 py-1.5 text-xs text-muted">
@@ -2135,11 +2115,7 @@ function ConversationPane({
 							</button>
 						</div>
 					)}
-					{!privateOnly && olderMessagesError && (
-						<p role="alert" className="mb-3 text-center text-xs chat-text-danger">
-							{olderMessagesError}
-						</p>
-					)}
+					<ErrorToast message={!privateOnly && olderMessagesError ? olderMessagesError : undefined} />
 					{(privateOnly ? coaching.isLoading : latestMessagesQuery.isLoading && !visibleTimeline.length) ? (
 						<LoadingState className="h-full" message={privateOnly ? t("Загружаем подсказки…") : t("Загружаем переписку…")} />
 					) : (privateOnly ? coaching.isError : latestMessagesQuery.isError) && !visibleTimeline.length ? (
@@ -2351,14 +2327,8 @@ function ConversationPane({
 						</div>
 					</div>
 					</>}
-					{attachmentError && <p role="alert" className="mt-1 text-xs chat-text-danger">{attachmentError}</p>}
-					{send.isError && (
-						<p role="alert" className="mt-1 text-xs chat-text-danger">
-							{send.error instanceof Error
-								? send.error.message
-								: t("Не удалось отправить")}
-						</p>
-					)}
+					<ErrorToast message={attachmentError} />
+					<ErrorToast message={send.isError ? send.error instanceof Error ? send.error.message : t("Не удалось отправить") : undefined} />
 				</footer> : readOnly || inactive ? null : <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted">
 					<span>{canTake ? t("Возьмите диалог, чтобы ответить игроку.") : t("Диалог доступен для просмотра.")}</span>
 					{canTake && <button type="button" disabled={takeDisabled || take.isPending} onClick={() => { if (onTake) onTake(id); else take.mutate(); }} className="rounded-md bg-accent px-3 py-2 font-medium text-accent-foreground disabled:opacity-50">{t("Взять в работу")}</button>}
@@ -2388,7 +2358,7 @@ function ConversationPane({
 					</fieldset>}
 					</div>
 					{!showCustomer && canWrite ? <>
-						{editError && <p role="alert" className="mb-3 rounded-lg bg-red-500/5 px-2 py-1.5 text-xs chat-text-danger">{editError.message}</p>}
+						<ErrorToast message={editError ? editError.message : undefined} />
 						<ConversationActions key={tagPickerRequest} openTagPicker={tagPickerRequest > 0} conversation={conversation} agents={agents} teams={teams} labels={tagsForProject(labels, tagScope)} visibleTags={tags}
 							pending={{ agent: assign.isPending, team: assignTeam.isPending, priority: priority.isPending, status: status.isPending, tags: tagMutation.isPending }}
 							onAgent={assign.mutate} onTeam={assignTeam.mutate} onPriority={priority.mutate} onStatus={(value) => value.status === "resolved" && !value.snoozedUntil ? resolveChat() : status.mutate(value)} onTags={tagMutation.mutate} />
@@ -2563,7 +2533,7 @@ function CustomFieldValue({ definition, value, subjectId, conversationId, contac
 				{type === 7 ? <select id={fieldId} disabled={!canEdit} value={draft || "false"} onChange={(event) => setDraft(event.target.value)} className={className}><option value="false">{t("Нет")}</option><option value="true">{t("Да")}</option></select> : type === 6 ? <select id={fieldId} disabled={!canEdit} value={draft} onChange={(event) => setDraft(event.target.value)} className={className}><option value="">{t("Не выбрано")}</option>{(definition.attribute_values ?? []).map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input id={fieldId} disabled={!canEdit} type={type === 5 ? "date" : [1, 2, 3].includes(type) ? "number" : type === 4 ? "url" : "text"} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t("Не заполнено")} className={className} />}
 				{canEdit && draft !== (value == null ? (type === 7 ? "false" : "") : String(value)) && <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className="shrink-0 rounded-md border border-border px-2 py-1.5 text-[11px] hover:bg-surface-elevated disabled:opacity-50">{save.isPending ? "…" : t("Сохранить")}</button>}
 			</div>
-			{save.isError && <p role="alert" className="mt-1 text-[11px] chat-text-danger">{save.error instanceof Error ? save.error.message : t("Не удалось сохранить")}</p>}
+			<ErrorToast message={save.isError ? save.error instanceof Error ? save.error.message : t("Не удалось сохранить") : undefined} />
 		</div>
 	);
 }
@@ -2602,11 +2572,7 @@ function SetupCard({
 				<p className="text-xs leading-relaxed text-muted">
 					{t("Токен используется только сервером SupportOS. Для личного назначения почта агента Chatwoot должна совпадать с почтой SupportOS.")}
 				</p>
-				{error && (
-					<p role="alert" className="mt-3 text-xs chat-text-danger">
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error} />
 				<button
 					type="button"
 					onClick={onRetry}

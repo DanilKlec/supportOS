@@ -3,6 +3,7 @@ import { type CSSProperties, useState } from "react";
 import type { MailboxIcon } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
 import { labelPalette } from "./MailFolderTree";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 function fallbackTone(address: string) {
 	return Array.from(address.toLowerCase()).reduce(
@@ -208,11 +209,7 @@ export function MailboxIconFields({
 					</button>
 				)}
 			</div>
-			{error && (
-				<p className="mail-error" role="alert">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 		</fieldset>
 	);
 }

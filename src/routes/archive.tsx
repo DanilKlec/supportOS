@@ -10,6 +10,7 @@ import { t } from "@/shared/i18n";
 import { getBindTitle, searchBinds } from "@/shared/lib/bind-search";
 import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export const Route = createFileRoute("/archive")({
 	component: ArchivePage,
@@ -132,14 +133,7 @@ export function ArchivePage() {
 					/>
 				</div>
 
-				{error && (
-					<p
-						role="alert"
-						className="mb-4 rounded-lg border border-red-500/30 p-3 text-sm text-red-400"
-					>
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error} />
 				{visibleBinds.length === 0 ? (
 					<EmptyState
 						icon={query.trim() ? <Search size={20} /> : <Archive size={20} />}

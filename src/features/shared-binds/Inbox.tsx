@@ -61,6 +61,7 @@ import { type InboxItem, inboxItems } from "./inbox-items";
 import { useWorkspaceSharedBinds } from "./useWorkspaceSharedBinds";
 import "./notification-center.css";
 import { localeTag, t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type MaterialProfile = { baseline: Record<string, string>; read: string[] };
 // Retain existing material baselines and read marks when upgrading the inbox.
@@ -512,17 +513,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 												<Trash2 size={15} aria-hidden="true" />
 											</IconButton>
 										)}
-										{customError && (
-											<p role="alert">
-												{customError === "too-large"
-													? t("Файл больше 512 КБ. Выберите звук покороче.")
-													: customError === "not-audio"
-														? t("Этот файл не удалось воспроизвести как звук.")
-														: t(
-																"Браузер не дал сохранить звук: он будет работать до перезагрузки страницы.",
-															)}
-											</p>
-										)}
+										<ErrorToast message={customError ? customError === "too-large" ? t("Файл больше 512 КБ. Выберите звук покороче.") : customError === "not-audio" ? t("Этот файл не удалось воспроизвести как звук.") : t( "Браузер не дал сохранить звук: он будет работать до перезагрузки страницы.", ) : undefined} />
 									</div>
 								</div>
 								<label>
@@ -617,11 +608,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 										onChange={(event) => setMessage(event.target.value)}
 									/>
 								</label>
-								{publish.isError && (
-									<p role="alert" className="text-danger">
-										{publish.error.message}
-									</p>
-								)}
+								<ErrorToast message={publish.isError ? publish.error.message : undefined} />
 								<div className="notification-toolbar">
 									<Button
 										size="small"
@@ -658,11 +645,7 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 									</button>
 								))}
 						</fieldset>
-						{error && (
-							<p role="alert" className="text-sm text-danger">
-								{error}
-							</p>
-						)}
+						<ErrorToast message={error} />
 						{(team.isError || materialError) && (
 							<p className="notification-loading">
 								{team.isError

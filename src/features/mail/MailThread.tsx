@@ -21,6 +21,7 @@ import { MailHtmlPreview, plainFromMailPreview } from "./MailHtmlPreview";
 import { MailPlayerCard } from "./MailPlayerCard";
 import { MailThreadOwner } from "./MailThreadOwner";
 import { useMailImages } from "./useMailImages";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const formatter = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "medium",
@@ -173,11 +174,7 @@ function MessageCard({
 					))}
 				</div>
 			)}
-			{download.error && (
-				<p role="alert" className="mail-error">
-					{download.error.message}
-				</p>
-			)}
+			<ErrorToast message={download.error ? download.error.message : undefined} />
 			<footer className="mail-message-actions">
 				<button
 					type="button"
@@ -313,11 +310,7 @@ export function MailThread({
 								{t("Более ранние письма")}
 							</button>
 						)}
-						{thread.error && (
-							<p role="alert" className="mail-error">
-								{thread.error.message}
-							</p>
-						)}
+						<ErrorToast message={thread.error ? thread.error.message : undefined} />
 						{messages.map((message) => (
 							<MessageCard
 								key={message.id}
