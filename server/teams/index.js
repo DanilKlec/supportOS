@@ -1,6 +1,7 @@
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { chatTeamsForDirectory, deleteChatTeam, pushTeamToChat } from '../chatwoot/index.js';
+import { loadCatalog } from '../tickets/catalog.js';
 import {
 	activeUserId, addTeamMember, assertTeamDeletable, checkedTeamId, deleteTeam, importChatTeams, listTeams, loadTeam, removeTeamMember,
 	saveTeam, teamEmails,
@@ -16,6 +17,14 @@ async function staffEmails(env) {
 export async function syncTeamToChat(env, teamId, staff) {
 	try {
 		const team = await loadTeam(env, teamId);
+		// A team switched off for chats keeps no chat team.
+		if (!team.in_chats) {
+			if (team.chatwoot_team_id) {
+				await deleteChatTeam(env, team.chatwoot_team_id);
+				await db(env, `supportos_teams?id=eq.${team.id}`, { chatwoot_team_id: null }, 'PATCH');
+			}
+			return { ok: true, missing: [] };
+		}
 		const result = await pushTeamToChat(env, team, await teamEmails(env, team.id), staff ?? await staffEmails(env));
 		if (result.chatwootTeamId && Number(team.chatwoot_team_id) !== result.chatwootTeamId)
 			await db(env, `supportos_teams?id=eq.${team.id}`, { chatwoot_team_id: result.chatwootTeamId }, 'PATCH');
@@ -43,7 +52,7 @@ async function directory(env) {
 			const staffSet = new Set(staff);
 			const agentEmails = new Set(state.agents.map(({ email }) => email));
 			const chatById = new Map(state.teams.map((team) => [team.id, team]));
-			for (const team of await db(env, 'supportos_teams?select=id,chatwoot_team_id')) {
+			for (const team of await db(env, 'supportos_teams?select=id,chatwoot_team_id&in_chats=is.true')) {
 				const emails = await teamEmails(env, team.id);
 				const inChats = emails.filter((email) => agentEmails.has(email));
 				const current = chatById.get(Number(team.chatwoot_team_id));
@@ -61,12 +70,22 @@ async function directory(env) {
 		console.warn('team directory chat sync failed', error?.status ?? '', error?.message ?? error);
 		chat = { connected: true, error: 'Чаты сейчас недоступны. Команды сохранятся и попадут в чаты при следующем открытии.' };
 	}
-	const [teams, roles, people] = await Promise.all([
+	const [teams, roles, people, catalog] = await Promise.all([
 		listTeams(env),
-		db(env, 'supportos_roles?select=id,name&order=name'),
+		db(env, 'supportos_roles?select=id,name,grants:supportos_role_permissions(permission_id)&order=name'),
 		db(env, 'supportos_users?select=id,display_name,email&status=eq.active&order=email'),
+		loadCatalog(env),
 	]);
-	return { teams: teams.map((team) => ({ ...team, noChatAccount: missing[team.id] ?? [] })), roles, people, chat };
+	return {
+		teams: teams.map((team) => ({
+			...team,
+			noChatAccount: missing[team.id] ?? [],
+			ticketTypes: catalog.types.filter((type) => type.team === team.id && !type.archived).map(({ id, name }) => ({ id, name })),
+		})),
+		roles: roles.map(({ grants, ...role }) => ({ ...role, chats: (grants ?? []).some(({ permission_id }) => permission_id === 'chats.use') })),
+		people,
+		chat,
+	};
 }
 
 export default async function handler(req, res) {

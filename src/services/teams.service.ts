@@ -15,13 +15,18 @@ export type Team = {
 	role_id: string | null;
 	role: { id: string; name: string } | null;
 	chatwoot_team_id: number | null;
+	/** The team has a group in chats; allowed only when its role may use chats. */
+	in_chats: boolean;
 	members: TeamMember[];
 	mailboxes: string[];
 	noChatAccount: string[];
+	/** Ticket types sent to this team, from the ticket directory. */
+	ticketTypes: { id: string; name: string }[];
 };
 export type TeamDirectory = {
 	teams: Team[];
-	roles: { id: string; name: string }[];
+	/** `chats`: the role grants the chats permission. */
+	roles: { id: string; name: string; chats: boolean }[];
 	people: { id: string; display_name: string; email: string }[];
 	chat: { connected: boolean; error: string };
 };
@@ -58,6 +63,7 @@ export const teamsService = {
 		name: string;
 		description: string;
 		roleId: string | null;
+		inChats?: boolean;
 	}) => request<{ team: Team; chat: TeamChatResult }>("save", team),
 	addMember: (team: string, userId: string) =>
 		request<{ chat: TeamChatResult }>("member", { team, userId }),

@@ -7,7 +7,16 @@ export type TicketField = {
 	required?: boolean;
 	options?: string[];
 };
-export type TicketType = { id: string; name: string; team: string; priority: TicketPriority; fields: TicketField[] };
+export type TicketType = {
+	id: string;
+	name: string;
+	team: string;
+	priority: TicketPriority;
+	fields: TicketField[];
+	/** Set for types from the admin directory. */
+	position?: number;
+	archived?: boolean;
+};
 export const ticketTypes: TicketType[];
 export const ticketStatuses: Record<TicketStatus, string>;
 export const ticketPriorities: Record<TicketPriority, string>;

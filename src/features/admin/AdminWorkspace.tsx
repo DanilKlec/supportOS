@@ -47,6 +47,11 @@ const TeamDirectory = lazy(() =>
 		default: module.TeamDirectory,
 	})),
 );
+const TicketCatalog = lazy(() =>
+	import("./TicketCatalog").then((module) => ({
+		default: module.TicketCatalog,
+	})),
+);
 const LoginReport = lazy(() =>
 	import("@/features/accounts/LoginReport").then((module) => ({
 		default: module.LoginReport,
@@ -145,6 +150,8 @@ export function AdminWorkspace() {
 					/>
 				) : active === "teams" ? (
 					<TeamDirectory />
+				) : active === "ticket-catalog" ? (
+					<TicketCatalog />
 				) : active === "logins" ? (
 					<LoginReport />
 				) : active === "access" ? (

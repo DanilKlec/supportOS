@@ -14,6 +14,8 @@ afterEach(() => vi.restoreAllMocks());
 it("suggests the team from the type, lets the agent pick another team and one person on it", async () => {
 	vi.spyOn(ticketsService, "meta").mockResolvedValue({
 		types: [],
+		macros: [],
+		catalogStored: true,
 		myTeams: [],
 		admin: false,
 		waiting: 0,

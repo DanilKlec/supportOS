@@ -46,6 +46,7 @@ function world() {
 			if (id && sub && method === 'GET') return Response.json(chat.get(Number(id)).members.map((agent) => ({ id: agent })));
 			if (id && sub && method === 'PATCH') { chat.get(Number(id)).members = body.user_ids; return Response.json([]); }
 			if (id && method === 'PATCH') { chat.get(Number(id)).name = body.name; return Response.json({}); }
+			if (id && method === 'DELETE') { chat.delete(Number(id)); return new Response(null, { status: 204 }); }
 			throw new Error(`Unexpected chat request ${method} ${path}`);
 		}
 		const table = url.pathname.split('/').at(-1);
@@ -54,7 +55,8 @@ function world() {
 			if (method === 'POST') { const row = { description: '', role_id: null, chatwoot_team_id: null, ...body }; teams.push(row); return Response.json([row]); }
 			const id = eq(url, 'id');
 			if (method === 'PATCH') { const row = teams.find((team) => team.id === id); Object.assign(row, body); return Response.json([row]); }
-			const rows = id ? teams.filter((team) => team.id === id) : teams;
+			let rows = id ? teams.filter((team) => team.id === id) : teams;
+			if (url.searchParams.get('in_chats') === 'is.true') rows = rows.filter((team) => team.in_chats);
 			return Response.json(rows.map((team) => ({ ...team, role: null })));
 		}
 		if (table === 'supportos_team_members') {
@@ -78,7 +80,9 @@ function world() {
 			const id = url.searchParams.get('id') ?? '';
 			return Response.json(id ? users.filter((user) => id.includes(user.id)) : users);
 		}
-		if (['supportos_mailbox_team_access', 'supportos_roles', 'supportos_chatwoot_widget_settings', 'supportos_tickets'].includes(table))
+		if (table === 'supportos_role_permissions')
+			return Response.json(url.searchParams.get('role_id') === 'eq.support' ? [{ role_id: 'support' }] : []);
+		if (['supportos_mailbox_team_access', 'supportos_roles', 'supportos_ticket_types', 'supportos_ticket_macros', 'supportos_chatwoot_source_teams', 'supportos_chatwoot_widget_settings', 'supportos_tickets'].includes(table))
 			return Response.json([]);
 		throw new Error(`Unexpected request ${method} ${table}`);
 	}));
@@ -109,7 +113,7 @@ test('a new team and its people appear in chats; removing someone takes them out
 	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 	identities.actor = { id: admin, access: { status: 'active', permissions: ['work', 'users.manage'] } };
 	const state = world();
-	const created = await call('POST', 'save', { name: 'Финансы', description: '', roleId: null });
+	const created = await call('POST', 'save', { name: 'Финансы', description: '', roleId: null, inChats: true });
 	expect(created.status).toBe(200);
 	expect(created.body.chat.ok).toBe(true);
 	expect(state.calls).toContain('POST chat/teams');
@@ -121,4 +125,29 @@ test('a new team and its people appear in chats; removing someone takes them out
 	expect(state.chat.get(7).members).toEqual([]);
 	// Ticket teams stay: a team that gets a ticket type cannot be deleted.
 	expect((await call('POST', 'delete', { id: 'vip' })).status).toBe(409);
+});
+
+test('a team joins chats only when its role allows chats, and leaves them when switched off', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: admin, access: { status: 'active', permissions: ['work', 'users.manage'] } };
+	const state = world();
+	const roles = [{ id: 'kyc', name: 'KYC' }, { id: 'support', name: 'Support' }];
+	const fetch = globalThis.fetch;
+	vi.stubGlobal('fetch', vi.fn(async (href, options) => {
+		const url = new URL(href);
+		if (url.pathname.endsWith('/supportos_roles') && url.searchParams.get('id')) return Response.json(roles.filter(({ id }) => `eq.${id}` === url.searchParams.get('id')));
+		return fetch(href, options);
+	}));
+	// KYC only opens tickets: its team stays out of chats.
+	const refused = await call('POST', 'save', { name: 'KYC', description: '', roleId: 'kyc', inChats: true });
+	expect(refused.status).toBe(409);
+	const quiet = await call('POST', 'save', { name: 'KYC', description: '', roleId: 'kyc', inChats: false });
+	expect(quiet.status).toBe(200);
+	expect(state.calls).not.toContain('POST chat/teams');
+	// Support may use chats: switched on, its chat team appears; switched off, it goes away.
+	const team = (await call('POST', 'save', { name: 'Support', description: '', roleId: 'support', inChats: true })).body.team;
+	expect(state.teams.find(({ id }) => id === team.id).chatwoot_team_id).toBe(7);
+	await call('POST', 'save', { id: team.id, name: 'Support', description: '', roleId: 'support', inChats: false });
+	expect(state.chat.has(7)).toBe(false);
+	expect(state.teams.find(({ id }) => id === team.id).chatwoot_team_id).toBe(null);
 });

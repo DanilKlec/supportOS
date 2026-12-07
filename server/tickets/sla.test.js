@@ -88,6 +88,7 @@ function backend({ teams = [], ticket, files = [], tickets, requests = [] }) {
 		if (table === 'supportos_tickets' && method === 'POST') return Response.json([{ id: ticketId, number: 12, status: 'new', ...JSON.parse(options.body) }]);
 		if (table === 'supportos_tickets') return Response.json(ticket ? [ticket] : []);
 		if (table === 'supportos_ticket_events') return Response.json(method === 'POST' ? null : []);
+		if (['supportos_ticket_types', 'supportos_ticket_macros'].includes(table)) return Response.json([]);
 		throw new Error(`Unexpected request ${parsed.pathname}`);
 	}));
 	return writes;

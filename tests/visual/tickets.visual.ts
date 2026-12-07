@@ -1,3 +1,4 @@
+import { ticketMacros } from "../../shared/ticket-macros.js";
 import { fixedTime, userId } from "./data";
 import { expect, test } from "./fixture";
 
@@ -6,6 +7,7 @@ const meta = {
 	statuses: { new: "Новый", in_progress: "В работе", need_info: "Нужна информация", resolved: "Решён", rejected: "Отклонён", closed: "Закрыт" },
 	priorities: { normal: "Обычный", high: "Высокий", urgent: "Срочный" },
 	teams: [{ id: "vip", name: "VIP-команда" }, { id: "finance", name: "Финансы" }], myTeams: ["vip"], admin: true, waiting: 2, overdue: 1,
+	macros: ticketMacros, catalogStored: true,
 };
 const minutesAgo = (minutes: number) => new Date(Date.parse(fixedTime) - minutes * 60_000).toISOString();
 const ticket = (n: number, extra = {}) => ({
@@ -125,4 +127,23 @@ test("ticket notifications have their own filter and open the ticket", async ({ 
 	await page.screenshot({ path: info.outputPath("ticket-notifications.png") });
 	await page.getByRole("button", { name: "Открыть тикет" }).first().click();
 	await expect(page).toHaveURL(/tickets/);
+});
+
+test("ticket directory: types with their team, list fields and macros", async ({ context, page }, info) => {
+	const types = [
+		...meta.types,
+		{ id: "verification", name: "Верификация", team: "kyc", priority: "normal", fields: [{ id: "documents", label: "Документы получены", kind: "select", required: false, options: ["Да", "Нет", "Частично"] }] },
+		{ id: "old", name: "Старый тип", team: "finance", priority: "normal", fields: [], archived: true },
+	];
+	const teams = [...meta.teams, { id: "kyc", name: "KYC" }];
+	await context.route("**/api/tickets?**", (route) => route.fulfill({ json: { ...meta, types, teams } }));
+	await page.goto("/admin#ticket-catalog");
+	const list = page.getByRole("list", { name: "Типы тикетов" });
+	await list.getByText("Закрытие аккаунта").click();
+	const closure = list.locator("details").first();
+	await expect(closure.getByRole("combobox", { name: "Команда, которая получает тикет" })).toHaveValue("vip");
+	await expect(closure.getByRole("textbox", { name: "Варианты списка Причина" })).toHaveValue("Не устраивает сервис\nДругое");
+	await expect(list.getByText("в архиве")).toBeVisible();
+	await expect(page.getByRole("list", { name: "Макросы" }).getByText("Запросить документы")).toBeVisible();
+	await page.screenshot({ path: info.outputPath(`ticket-catalog-${info.project.name}.png`), fullPage: true });
 });

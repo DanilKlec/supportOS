@@ -1,4 +1,5 @@
 import { t } from "@/shared/i18n";
+import type { TicketMacro } from "../../shared/ticket-macros.js";
 import type {
 	TicketPriority,
 	TicketStatus,
@@ -96,7 +97,11 @@ export type TicketReport = {
 	teams: (TicketTeamReport & { id: string; name: string })[];
 };
 export type TicketMeta = {
+	/** Every type, archived ones included, as the admin ordered them. */
 	types: TicketType[];
+	macros: TicketMacro[];
+	/** False until the ticket directory migration runs: the lists then come from the code and cannot be edited. */
+	catalogStored: boolean;
 	teams: { id: string; name: string }[];
 	myTeams: string[];
 	admin: boolean;
@@ -183,7 +188,12 @@ export const ticketsService = {
 			signal,
 		),
 	mail: (id: string, signal?: AbortSignal) =>
-		request<{ messages: TicketMailMessage[] }>("mail", { id }, undefined, signal),
+		request<{ messages: TicketMailMessage[] }>(
+			"mail",
+			{ id },
+			undefined,
+			signal,
+		),
 	mailAttachment: (id: string, message: string, file: string) =>
 		request<{ name: string; type: string; data: string }>("mail-attachment", {
 			id,
@@ -236,6 +246,12 @@ export const ticketsService = {
 			id,
 			...(download ? { download: "1" } : {}),
 		}),
+	saveType: (type: Omit<TicketType, "id"> & { id?: string }) =>
+		request<{ type: TicketType }>("catalog-type", {}, type),
+	saveMacro: (macro: Omit<TicketMacro, "id"> & { id?: string }) =>
+		request<{ macro: TicketMacro }>("catalog-macro", {}, macro),
+	removeMacro: (id: string) =>
+		request<{ macro: null }>("catalog-macro", {}, { id, remove: true }),
 	team: (team: string, signal?: AbortSignal) =>
 		request<{ members: TicketPerson[] }>("team", { team }, undefined, signal),
 	teamAdd: (team: string, email: string) =>

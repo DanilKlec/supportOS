@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { db } from '../supabase-rest.js';
-import { ticketTypes } from '../../shared/ticket-types.js';
+import { loadCatalog } from '../tickets/catalog.js';
 
 // One team directory for tickets, chats and mail. Members are added by hand or
 // come from the team's role; supportos_team_membership joins both.
@@ -8,7 +8,7 @@ export const teamIdPattern = /^[a-z][a-z0-9_-]{1,39}$/;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const roleIdPattern = /^[a-z][a-z0-9_]{1,39}$/;
 const list = (ids) => `in.(${[...new Set(ids)].join(',')})`;
-const teamFields = 'id,name,description,role_id,chatwoot_team_id';
+const teamFields = 'id,name,description,role_id,chatwoot_team_id,in_chats';
 
 export function teamError(message, status = 400) {
 	return Object.assign(new Error(message), { status, expose: true });
@@ -98,12 +98,24 @@ async function roleId(env, value) {
 	return role.id;
 }
 
+/** A team linked to a role joins chats only if that role may use chats; a team without a role is up to the admin. */
+export async function roleAllowsChats(env, role) {
+	if (!role) return true;
+	const [grant] = await db(env, `supportos_role_permissions?select=role_id&role_id=eq.${role}&permission_id=eq.chats.use&limit=1`) ?? [];
+	return Boolean(grant);
+}
+
 /** Creates or edits a team: name, description and the role whose people join it. */
 export async function saveTeam(env, actor, body) {
 	const name = teamName(body.name);
 	const description = typeof body.description === 'string' ? body.description.trim() : '';
 	if (description.length > 400) throw teamError('Описание команды должно быть не длиннее 400 символов.');
 	const fields = { name, description, role_id: await roleId(env, body.roleId), updated_at: new Date().toISOString() };
+	if (typeof body.inChats === 'boolean') {
+		if (body.inChats && !await roleAllowsChats(env, fields.role_id))
+			throw teamError('Роль команды не даёт доступа к чатам. Выберите другую роль или добавьте ей право «Чаты».', 409);
+		fields.in_chats = body.inChats;
+	}
 	if (body.id) {
 		const rows = await db(env, `supportos_teams?id=eq.${checkedTeamId(body.id)}`, fields, 'PATCH', { returnRows: true }).catch(duplicateName);
 		if (!rows?.length) throw teamError('Команда не найдена.', 404);
@@ -173,13 +185,14 @@ export async function importChatTeams(env, chatTeams, teams) {
 		const users = await usersByEmail(env, chat.emails);
 		let team = teams.find((item) => !item.chatwoot_team_id && sameTeamName(item.name) && sameTeamName(item.name) === sameTeamName(chat.name));
 		if (team) {
-			await db(env, `supportos_teams?id=eq.${team.id}`, { chatwoot_team_id: Number(chat.id), updated_at: new Date().toISOString() }, 'PATCH');
+			await db(env, `supportos_teams?id=eq.${team.id}`, { chatwoot_team_id: Number(chat.id), in_chats: true, updated_at: new Date().toISOString() }, 'PATCH');
 			team.chatwoot_team_id = Number(chat.id);
+			team.in_chats = true;
 		} else {
 			let name = String(chat.name ?? '').trim().slice(0, 80) || `Чат-команда ${chat.id}`;
 			if (teams.some((item) => item.name.toLowerCase() === name.toLowerCase())) name = `${name.slice(0, 70)} (чаты)`;
 			[team] = await db(env, 'supportos_teams', {
-				id: newTeamId(), name, description: String(chat.description ?? '').slice(0, 400), chatwoot_team_id: Number(chat.id),
+				id: newTeamId(), name, description: String(chat.description ?? '').slice(0, 400), chatwoot_team_id: Number(chat.id), in_chats: true,
 			}, 'POST', { returnRows: true });
 			teams.push(team);
 		}
@@ -192,7 +205,8 @@ export async function importChatTeams(env, chatTeams, teams) {
 
 /** A team in use by tickets cannot be deleted; its history would lose its queue. */
 export async function assertTeamDeletable(env, id) {
-	if (ticketTypes.some((type) => type.team === id)) throw teamError('Эта команда получает тикеты своего типа. Её можно переименовать, но не удалить.', 409);
+	const { types } = await loadCatalog(env, { fresh: true });
+	if (types.some((type) => type.team === id)) throw teamError('Эта команда получает тикеты своего типа. Её можно переименовать, но не удалить.', 409);
 	const [ticket] = await db(env, `supportos_tickets?select=id&team_id=eq.${id}&limit=1`) ?? [];
 	if (ticket) throw teamError('В этой команде есть тикеты. Переименуйте команду или уберите из неё людей.', 409);
 }

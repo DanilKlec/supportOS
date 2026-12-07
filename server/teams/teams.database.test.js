@@ -69,3 +69,35 @@ it('keeps names unique, links one chat team per team and stays closed to browser
 		has_table_privilege('service_role','public.supportos_mailbox_team_access','insert') grants`))[0];
 	expect(acl).toEqual({ teams: false, membership: false, server: true, grants: true });
 });
+
+it('adds KYC, Risk and VIP roles that put people on their teams, and moves ticket lists into directories', async () => {
+	// The parts of roles and permissions this migration reads, as they are in production.
+	await pg.exec(`alter table public.supportos_roles add column description text not null default '',
+			add column is_system boolean not null default false, add column level smallint not null default 0;
+		create table public.supportos_permissions(id text primary key);
+		insert into public.supportos_permissions values ('work'),('tickets.use'),('chats.use');
+		create table public.supportos_role_permissions(role_id text references public.supportos_roles(id) on delete cascade,
+			permission_id text references public.supportos_permissions(id), primary key(role_id, permission_id));
+		insert into public.supportos_teams(id,name) values ('risk','Risk departament') on conflict (id) do nothing;`);
+	const sql = await readFile(new URL('../../supabase/migrations/20261207120000_team_roles_and_ticket_catalog.sql', import.meta.url), 'utf8');
+	await pg.exec(sql);
+	await pg.exec(sql);
+	expect(await rows(`select role_id, string_agg(permission_id, ',' order by permission_id) p from public.supportos_role_permissions group by 1 order by 1`))
+		.toEqual([{ role_id: 'kyc', p: 'tickets.use,work' }, { role_id: 'risk', p: 'tickets.use,work' }, { role_id: 'vip', p: 'tickets.use,work' }]);
+	// VIP was linked to QC above and keeps it; KYC and Risk take their new roles.
+	expect(await rows(`select id, role_id from public.supportos_teams where id in ('kyc','risk','vip') order by id`))
+		.toEqual([{ id: 'kyc', role_id: 'kyc' }, { id: 'risk', role_id: 'risk' }, { id: 'vip', role_id: 'qc' }]);
+	await pg.query(`insert into public.supportos_user_roles values ($1,'kyc')`, [user(2)]);
+	expect(await rows(`select user_id from public.supportos_team_membership where team_id='kyc'`)).toEqual([{ user_id: user(2) }]);
+	// Only the team already in chats stays there.
+	expect(await rows(`select id from public.supportos_teams where in_chats order by id`)).toEqual([{ id: 'vip' }]);
+	const types = await rows(`select id, team_id from public.supportos_ticket_types order by position`);
+	expect(types.find(({ id }) => id === 'verification').team_id).toBe('kyc');
+	expect(types).toHaveLength(7);
+	expect(await rows(`select count(*)::int n from public.supportos_ticket_macros`)).toEqual([{ n: 6 }]);
+	// A team that gets a ticket type cannot be deleted from under it.
+	await expect(pg.query(`delete from public.supportos_teams where id='kyc'`)).rejects.toMatchObject({ code: '23001' });
+	const acl = (await rows(`select has_table_privilege('authenticated','public.supportos_ticket_types','select') browser,
+		has_table_privilege('service_role','public.supportos_ticket_macros','update') server`))[0];
+	expect(acl).toEqual({ browser: false, server: true });
+});

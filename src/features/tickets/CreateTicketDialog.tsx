@@ -48,8 +48,18 @@ export function CreateTicketDialog({
 }) {
 	const client = useQueryClient();
 	const { showToast } = useToast();
-	const [typeId, setTypeId] = useState(ticketTypes[0].id);
-	const type = ticketTypes.find(({ id }) => id === typeId) ?? ticketTypes[0];
+	const meta = useQuery({
+		queryKey: ["tickets", "meta"],
+		queryFn: ({ signal }) => ticketsService.meta(signal),
+		staleTime: 60_000,
+	});
+	// Types come from the admin directory; the built-in list covers the first load.
+	const types = (
+		meta.data?.types.length ? meta.data.types : ticketTypes
+	).filter((item) => !item.archived);
+	const [typeId, setTypeId] = useState("");
+	const type =
+		types.find(({ id }) => id === typeId) ?? types[0] ?? ticketTypes[0];
 	const [title, setTitle] = useState(initialTitle);
 	const [details, setDetails] = useState("");
 	const [priority, setPriority] = useState<TicketPriority | "">("");
@@ -58,11 +68,6 @@ export function CreateTicketDialog({
 	const [teamChoice, setTeamChoice] = useState("");
 	const team = teamChoice || type.team;
 	const [assignee, setAssignee] = useState("");
-	const meta = useQuery({
-		queryKey: ["tickets", "meta"],
-		queryFn: ({ signal }) => ticketsService.meta(signal),
-		staleTime: 60_000,
-	});
 	const teams = meta.data?.teams ?? [];
 	const members = useQuery({
 		queryKey: ["tickets", "team", team],
@@ -132,7 +137,7 @@ export function CreateTicketDialog({
 					<Field label={t("Тип")}>
 						<select
 							className={input}
-							value={typeId}
+							value={type.id}
 							onChange={(event) => {
 								setTypeId(event.target.value);
 								setFields({});
@@ -140,7 +145,7 @@ export function CreateTicketDialog({
 								setAssignee("");
 							}}
 						>
-							{ticketTypes.map(({ id, name }) => (
+							{types.map(({ id, name }) => (
 								<option key={id} value={id}>
 									{tv(name)}
 								</option>

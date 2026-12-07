@@ -507,6 +507,19 @@ function TicketLetter({ ticketId }: { ticketId: string }) {
 	);
 }
 
+/** A type from the admin directory; the built-in list until the directory loads. */
+function typeOf(meta: TicketMeta | undefined, id: string) {
+	return meta?.types.find((type) => type.id === id) ?? ticketType(id);
+}
+
+/** Macros the ticket's team may apply. */
+function macrosFor(meta: TicketMeta | undefined, team: string) {
+	if (!meta) return ticketMacrosFor(team);
+	return (meta.macros ?? []).filter(
+		(macro) => !macro.archived && (!macro.teams || macro.teams.includes(team)),
+	);
+}
+
 function teamName(meta: TicketMeta | undefined, id: string) {
 	return meta?.teams.find((team) => team.id === id)?.name ?? id;
 }
@@ -645,7 +658,7 @@ function TicketDetail({
 				{detail.error?.message ?? t("Тикет не найден.")}
 			</p>
 		);
-	const type = ticketType(ticket.type);
+	const type = typeOf(meta, ticket.type);
 	const canWork = detail.data.canWork;
 	const busy = update.isPending || note.isPending;
 	return (
@@ -886,7 +899,7 @@ function TicketDetail({
 							value=""
 							disabled={busy}
 							onChange={(event) => {
-								const macro = ticketMacrosFor(ticket.teamId).find(
+								const macro = macrosFor(meta, ticket.teamId).find(
 									({ id: macroId }) => macroId === event.target.value,
 								);
 								if (!macro) return;
@@ -895,7 +908,7 @@ function TicketDetail({
 							}}
 						>
 							<option value="">{t("Макрос…")}</option>
-							{ticketMacrosFor(ticket.teamId).map((macro) => (
+							{macrosFor(meta, ticket.teamId).map((macro) => (
 								<option key={macro.id} value={macro.id}>
 									{tv(macro.name)}
 								</option>
@@ -1259,7 +1272,8 @@ export function TicketsPage() {
 											<span className="ticket-row-top">
 												<span>
 													{ticketNumber(ticket.number)} ·{" "}
-													{tv(ticketType(ticket.type)?.name) ?? ticket.type}
+													{tv(typeOf(meta.data, ticket.type)?.name) ??
+														ticket.type}
 												</span>
 												<time>{when(ticket.createdAt)}</time>
 											</span>

@@ -31,6 +31,7 @@ function storage({ teams = [], ticket } = {}) {
 		if (table === 'supportos_tickets') return Response.json(ticket ? [ticket] : []);
 		if (table === 'supportos_ticket_events') return Response.json(options.method === 'POST' ? null : []);
 		if (table === 'supportos_ticket_attachments') return Response.json([]);
+		if (['supportos_ticket_types', 'supportos_ticket_macros'].includes(table)) return Response.json([]);
 		throw new Error(`Unexpected request ${table}`);
 	}));
 	return writes;
@@ -97,6 +98,7 @@ test('the ticket feed tells each person only about events meant for them', async
 			{ id: 44, kind: 'created', data: {}, created_at: '2026-12-04T10:03:00Z', actor: null, ticket: ticket({ id: other, author_id: other, assignee_id: null }) },
 			{ id: 45, kind: 'assignee', data: { to: agent }, created_at: '2026-12-04T10:04:00Z', actor: null, ticket: ticket({ assignee_id: agent }) },
 		]);
+		if (['supportos_ticket_types', 'supportos_ticket_macros'].includes(table)) return Response.json([]);
 		throw new Error(`Unexpected request ${table}`);
 	}));
 	const start = await call('GET', 'feed');

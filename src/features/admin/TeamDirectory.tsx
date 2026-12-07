@@ -19,13 +19,12 @@ import {
 } from "@/components/ui";
 import { Panel } from "@/features/operations/OperationsWorkspace";
 import {
+	type TeamDirectory as Directory,
 	type Team,
 	type TeamChatResult,
-	type TeamDirectory as Directory,
 	teamsService,
 } from "@/services/teams.service";
 import { t } from "@/shared/i18n";
-import { ticketTypes } from "../../../shared/ticket-types.js";
 import "./teams.css";
 
 const key = ["teams", "directory"];
@@ -156,8 +155,12 @@ function TeamRow({
 	const [title, setTitle] = useState(team.name);
 	const [description, setDescription] = useState(team.description);
 	const [roleId, setRoleId] = useState(team.role_id ?? "");
+	const [inChats, setInChats] = useState(team.in_chats);
+	// A team with a role joins chats only if that role may use chats.
+	const role = directory.roles.find(({ id }) => id === roleId);
+	const chatsAllowed = !role || role.chats;
 	const [userId, setUserId] = useState("");
-	const types = ticketTypes.filter((type) => type.team === team.id);
+	const types = team.ticketTypes ?? [];
 	const memberIds = new Set(team.members.map(({ id }) => id));
 	const candidates = directory.people.filter(({ id }) => !memberIds.has(id));
 	const save = useMutation({
@@ -167,6 +170,7 @@ function TeamRow({
 				name: title.trim(),
 				description: description.trim(),
 				roleId: roleId || null,
+				inChats: inChats && chatsAllowed,
 			}),
 		onSuccess: ({ chat }) => onChanged(chat),
 	});
@@ -187,8 +191,24 @@ function TeamRow({
 	const dirty =
 		title.trim() !== team.name ||
 		description.trim() !== team.description ||
-		(roleId || null) !== team.role_id;
+		(roleId || null) !== team.role_id ||
+		(inChats && chatsAllowed) !== team.in_chats;
 	const error = save.error ?? member.error ?? remove.error;
+	const submit = async () => {
+		// Leaving chats removes the team's chat group, so ask first.
+		if (team.in_chats && !(inChats && chatsAllowed)) {
+			const ok = await confirmAction({
+				title: t("Убрать команду «{name}» из чатов?", { name: team.name }),
+				description: t(
+					"Группа команды в чатах будет удалена. Сотрудники останутся в команде и в тикетах.",
+				),
+				confirmLabel: t("Убрать из чатов"),
+				danger: true,
+			});
+			if (!ok) return;
+		}
+		save.mutate();
+	};
 	const askDelete = async () => {
 		const ok = await confirmAction({
 			title: t("Удалить команду «{name}»?", { name: team.name }),
@@ -234,7 +254,7 @@ function TeamRow({
 							{t("ящики: {count}", { count: team.mailboxes.length })}
 						</Badge>
 					)}
-					{team.chatwoot_team_id ? (
+					{team.in_chats && team.chatwoot_team_id ? (
 						<Badge>
 							<MessagesSquare size={12} aria-hidden="true" /> {t("в чатах")}
 						</Badge>
@@ -245,7 +265,7 @@ function TeamRow({
 						className="team-fields"
 						onSubmit={(event) => {
 							event.preventDefault();
-							if (title.trim() && dirty) save.mutate();
+							if (title.trim() && dirty) void submit();
 						}}
 					>
 						<label>
@@ -281,6 +301,27 @@ function TeamRow({
 								maxLength={400}
 								onChange={(event) => setDescription(event.target.value)}
 							/>
+						</label>
+						<label className="team-wide team-check">
+							<input
+								type="checkbox"
+								checked={inChats && chatsAllowed}
+								disabled={!chatsAllowed}
+								onChange={(event) => setInChats(event.target.checked)}
+							/>
+							<span>
+								{t("Группа команды в чатах")}
+								<small className="block text-muted">
+									{chatsAllowed
+										? t(
+												"Люди команды с аккаунтом в чатах попадут в одноимённую группу.",
+											)
+										: t(
+												"Роль «{name}» не даёт доступа к чатам: команда работает только в тикетах и почте.",
+												{ name: role?.name ?? "" },
+											)}
+								</small>
+							</span>
 						</label>
 						<p className="team-wide text-sm text-muted">
 							{t(
