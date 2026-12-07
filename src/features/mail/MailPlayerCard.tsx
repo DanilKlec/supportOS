@@ -10,11 +10,10 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { depositTags, totalDepositFrom } from "@/features/chatwoot/chat-tags";
 import { mailService } from "@/services/mail.service";
-import { ticketsService } from "@/services/tickets.service";
-import { t, tv } from "@/shared/i18n";
+import { zammadService } from "@/services/zammad.service";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { canAccessPage } from "../../../shared/access.js";
-import { ticketNumber, ticketStatuses } from "../../../shared/ticket-types.js";
 import { mailPlayer, mailPlayerKey } from "./MailThreadOwner";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 
@@ -62,12 +61,8 @@ export function MailPlayerCard({
 	});
 	const contact = card.data?.contact ?? null;
 	const tickets = useQuery({
-		queryKey: ["tickets", "player", contact?.login ?? "", email],
-		queryFn: ({ signal }) =>
-			ticketsService.player(
-				{ email, ...(contact?.login ? { login: contact.login } : {}) },
-				signal,
-			),
+		queryKey: ["zammad", "player", email.trim().toLowerCase()],
+		queryFn: ({ signal }) => zammadService.player(email, signal),
 		enabled: Boolean(email) && !card.isPending,
 		staleTime: 60_000,
 		retry: false,
@@ -171,12 +166,7 @@ export function MailPlayerCard({
 								<li key={ticket.id}>
 									<button
 										type="button"
-										disabled={!ticket.title}
-										title={
-											ticket.title
-												? t("Открыть тикет")
-												: t("Тикет другой команды, открыть его может она")
-										}
+										title={t("Открыть тикет")}
 										onClick={() =>
 											void navigate({
 												to: "/tickets",
@@ -184,9 +174,7 @@ export function MailPlayerCard({
 											})
 										}
 									>
-										{ticketNumber(ticket.number)} ·{" "}
-										{tv(ticketStatuses[ticket.status])}
-										{ticket.title ? ` · ${ticket.title}` : ""}
+										#{ticket.number} · {ticket.title}
 									</button>
 								</li>
 							))}

@@ -4,6 +4,8 @@ import { ticketSlaDeadlines, ticketSlaState } from '../../shared/ticket-types.js
 
 const identities = vi.hoisted(() => ({ actor: undefined }));
 vi.mock('../_auth.js', () => ({ requireUser: async () => identities.actor }));
+const zammad = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock('../zammad/source-tickets.js', () => ({ createSourceTicket: zammad.create }));
 const agent = '50000000-0000-4000-8000-000000000001';
 const vipManager = '50000000-0000-4000-8000-000000000002';
 const ticketId = '50000000-0000-4000-8000-0000000000aa';
@@ -98,18 +100,6 @@ const baseTicket = { id: ticketId, number: 12, type: 'payment', team_id: 'financ
 	player: {}, fields: {}, source: {}, source_kind: 'manual', author: { id: agent }, assignee: null, created_at: created,
 	first_response_at: null, response_due_at: '2026-12-05T11:00:00.000Z', resolve_due_at: '2026-12-05T18:00:00.000Z', sla_paused_at: null };
 
-test('a new ticket gets its SLA deadlines from the priority', async () => {
-	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
-	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
-	const writes = backend({});
-	const result = await call('POST', 'create', { type: 'payment', title: 'Вывод завис', player: { login: 'P1' }, fields: {} });
-	expect(result.status).toBe(201);
-	const insert = writes.find(({ table, method }) => table === 'supportos_tickets' && method === 'POST').body;
-	expect(Date.parse(insert.response_due_at) - Date.parse(insert.created_at)).toBe(60 * minute);
-	expect(Date.parse(insert.resolve_due_at) - Date.parse(insert.created_at)).toBe(480 * minute);
-	expect(result.body.ticket).toMatchObject({ firstResponseAt: null, responseDueAt: insert.response_due_at });
-});
-
 test('the author attaches a screenshot and the team opens it through a short signed link', async () => {
 	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'], display_name: 'Агент' } };
@@ -153,12 +143,11 @@ test('the author can hand a new ticket to one person on the receiving team', asy
 	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
 	let writes = backend({ teams: ['finance'] });
+	zammad.create.mockResolvedValueOnce({ id: '7', number: '72007' });
 	const created = await call('POST', 'create', { type: 'payment', title: 'Вывод завис', player: { login: 'P1' }, fields: {}, assignee: vipManager });
 	expect(created.status).toBe(201);
-	expect(writes.find(({ table, method }) => table === 'supportos_tickets' && method === 'POST').body).toMatchObject({ assignee_id: vipManager, team_id: 'finance' });
-	// The assignee hears about it through the usual "assigned to you" event.
-	expect(writes.filter(({ table }) => table === 'supportos_ticket_events').map(({ body }) => [body.kind, body.data]))
-		.toEqual([['created', {}], ['assignee', { from: null, to: vipManager }]]);
+	expect(zammad.create).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ assignee: vipManager, team: 'finance' }));
+	expect(writes).toEqual([]);
 
 	writes = backend({ teams: [] });
 	expect((await call('POST', 'create', { type: 'payment', title: 'x', player: { login: 'P1' }, fields: {}, assignee: vipManager })).status).toBe(409);
@@ -170,9 +159,11 @@ test('the author can send a ticket to another team than its type suggests', asyn
 	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
 	let writes = backend({ teams: ['risk'] });
+	zammad.create.mockResolvedValueOnce({ id: '7', number: '72007' });
 	const created = await call('POST', 'create', { type: 'payment', team: 'risk', title: 'Проверить платёж', player: { login: 'P1' }, fields: {}, assignee: vipManager });
 	expect(created.status).toBe(201);
-	expect(writes.find(({ table, method }) => table === 'supportos_tickets' && method === 'POST').body).toMatchObject({ team_id: 'risk', assignee_id: vipManager });
+	expect(zammad.create).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ assignee: vipManager, team: 'risk' }));
+	expect(writes).toEqual([]);
 	writes = backend({});
 	expect((await call('POST', 'create', { type: 'payment', team: 'nobody', title: 'x', player: { login: 'P1' }, fields: {} })).status).toBe(400);
 	expect((await call('POST', 'create', { type: 'payment', team: 'Bad Team!', title: 'x', player: { login: 'P1' }, fields: {} })).status).toBe(400);

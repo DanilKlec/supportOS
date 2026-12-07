@@ -25,7 +25,6 @@ it("suggests the team from the type, lets the agent pick another team and one pe
 			{ id: "finance", name: "Финансы" },
 		],
 	});
-	vi.spyOn(ticketsService, "player").mockResolvedValue({ tickets: [] });
 	const team = vi
 		.spyOn(ticketsService, "team")
 		.mockImplementation(async (id) => ({

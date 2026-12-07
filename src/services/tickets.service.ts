@@ -122,6 +122,12 @@ export type TicketDraft = {
 	sourceKind: TicketSourceKind;
 	source: TicketSource;
 };
+export type CreatedTicket = {
+	id: string;
+	number: string;
+	title: string;
+	url: string;
+};
 export type TicketChange = {
 	id: string;
 	status?: TicketStatus;
@@ -238,7 +244,7 @@ export const ticketsService = {
 			canDelete?: boolean;
 		}>("get", { id }, undefined, signal),
 	create: (draft: TicketDraft) =>
-		request<{ ticket: Ticket }>("create", {}, draft),
+		request<{ ticket: CreatedTicket }>("create", {}, draft),
 	update: (change: TicketChange) =>
 		request<{ ticket: Ticket }>("update", {}, change),
 	comment: (id: string, body: string) =>

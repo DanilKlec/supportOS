@@ -6,6 +6,9 @@ const mail = vi.hoisted(() => ({ thread: vi.fn(), attachment: vi.fn(), access: v
 vi.mock('../_auth.js', () => ({ requireUser: async () => identities.actor }));
 vi.mock('../mail/index.js', () => ({ ticketMailThread: mail.thread, ticketMailAttachment: mail.attachment }));
 vi.mock('../mail/access.js', () => ({ hasMailboxAccess: mail.access }));
+vi.mock('../zammad/source-tickets.js', () => ({
+	createSourceTicket: async () => ({ id: '7', number: '72007' }),
+}));
 
 const agent = '50000000-0000-4000-8000-000000000001';
 const vipManager = '50000000-0000-4000-8000-000000000002';

@@ -383,6 +383,8 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const [searchRequest, setSearchRequest] = useState({ scope: listScope, text: search, email });
 	const navigate = useNavigate();
 	const destination = useRouterState({ select: (state) => state.location.state.workspaceSearch });
+	const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+	const ticketChatId = Number(new URLSearchParams(searchStr).get("chatId"));
 	useEffect(() => {
 		if (!destination || !("archiveEmail" in destination)) return;
 		const archiveQuery = destination.archiveEmail;
@@ -672,12 +674,11 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		openTakenChat(id, {});
 	});
 	useEffect(() => {
-		if (!destination || !("chatId" in destination)) return;
-		if (Number.isSafeInteger(destination.chatId) && destination.chatId > 0) {
-			openAlertChat(destination.chatId);
-		}
-		void navigate({ to: "/inbox", replace: true, state: (previous) => ({ ...previous, workspaceSearch: undefined }) });
-	}, [destination, navigate]);
+		const chatId = destination && "chatId" in destination ? destination.chatId : ticketChatId;
+		if (!Number.isSafeInteger(chatId) || chatId <= 0) return;
+		openAlertChat(chatId);
+		void navigate({ to: "/inbox", replace: true, search: {}, state: (previous) => ({ ...previous, workspaceSearch: undefined }) });
+	}, [destination, navigate, ticketChatId]);
 	const prefetchQueue = () => {
 		if (scope === "queue" || activeSection !== "inbox") return;
 		const queueFilters = listFilters.queue;

@@ -37,21 +37,14 @@ function storage({ teams = [], ticket } = {}) {
 	return writes;
 }
 
-test('an agent creates an account-closure ticket for the VIP team from a chat', async () => {
+test('invalid account-closure requests never reach Zammad', async () => {
 	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
 	identities.actor = { id: agent, access: { status: 'active', permissions: ['work'] } };
 	const writes = storage();
-	const created = await call('POST', 'create', {
-		type: 'account_closure', title: 'Игрок просит закрыть аккаунт', fields: { reason: 'Не устраивает сервис' },
-		player: { login: 'Player1', email: 'PLAYER@Example.test' }, sourceKind: 'chat', source: { conversationId: 77 },
-	});
-	expect(created.status).toBe(201);
-	expect(created.body.ticket).toMatchObject({ number: 12, teamId: 'vip', priority: 'high', player: { login: 'Player1', email: 'player@example.test' }, source: { conversationId: 77 } });
-	expect(writes.map(({ table }) => table)).toEqual(['supportos_tickets', 'supportos_ticket_events']);
-	expect(writes[0].body).toMatchObject({ type: 'account_closure', team_id: 'vip', author_id: agent, source_kind: 'chat' });
 	expect((await call('POST', 'create', { type: 'account_closure', title: 'x', player: { login: 'P' }, fields: {} })).status).toBe(400);
 	expect((await call('POST', 'create', { type: 'account_closure', title: 'x', player: {}, fields: { reason: 'Другое' } })).status).toBe(400);
 	expect((await call('POST', 'create', { type: 'unknown', title: 'x', player: { login: 'P' } })).status).toBe(400);
+	expect(writes).toEqual([]);
 });
 
 test('only the receiving team changes a ticket; the author can read and comment', async () => {
