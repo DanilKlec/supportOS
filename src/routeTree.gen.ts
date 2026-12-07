@@ -23,6 +23,7 @@ import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as ManualRouteImport } from './routes/manual'
+import { Route as ProductivityRouteImport } from './routes/productivity'
 import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
 import { Route as QcRouteImport } from './routes/qc'
 import { Route as RecentRouteImport } from './routes/recent'
@@ -110,6 +111,11 @@ const MailRoute = MailRouteImport.update({
 const ManualRoute = ManualRouteImport.update({
   id: '/manual',
   path: '/manual',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductivityRoute = ProductivityRouteImport.update({
+  id: '/productivity',
+  path: '/productivity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectEmailsRoute = ProjectEmailsRouteImport.update({
@@ -218,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
   '/manual': typeof ManualRoute
+  '/productivity': typeof ProductivityRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
   '/manual': typeof ManualRoute
+  '/productivity': typeof ProductivityRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
   '/manual': typeof ManualRoute
+  '/productivity': typeof ProductivityRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -323,6 +332,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mail'
     | '/manual'
+    | '/productivity'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mail'
     | '/manual'
+    | '/productivity'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mail'
     | '/manual'
+    | '/productivity'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -426,6 +438,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MailRoute: typeof MailRoute
   ManualRoute: typeof ManualRoute
+  ProductivityRoute: typeof ProductivityRoute
   ProjectEmailsRoute: typeof ProjectEmailsRoute
   QcRoute: typeof QcRoute
   RecentRoute: typeof RecentRoute
@@ -544,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/manual'
       fullPath: '/manual'
       preLoaderRoute: typeof ManualRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/productivity': {
+      id: '/productivity'
+      path: '/productivity'
+      fullPath: '/productivity'
+      preLoaderRoute: typeof ProductivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/project-emails': {
@@ -690,6 +710,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MailRoute: MailRoute,
   ManualRoute: ManualRoute,
+  ProductivityRoute: ProductivityRoute,
   ProjectEmailsRoute: ProjectEmailsRoute,
   QcRoute: QcRoute,
   RecentRoute: RecentRoute,

@@ -16,7 +16,7 @@ export function chatwootPlugin() {
 			}
 			server.middlewares.use(async (req, res, next) => {
 				const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
-				if (!['/api/chatwoot', '/api/chatwoot/webhook', '/api/mail', '/api/mail/callback', '/api/tickets', '/api/teams'].includes(pathname)) return next();
+				if (!['/api/chatwoot', '/api/chatwoot/webhook', '/api/mail', '/api/mail/callback', '/api/tickets', '/api/teams', '/api/zammad', '/api/zammad/webhook'].includes(pathname)) return next();
 				return handler(req, res);
 			});
 		},

@@ -690,3 +690,13 @@
 	font-weight: 650;
 	white-space: nowrap;
 }
+
+.zammad-actions-start {
+	justify-content: flex-start;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.zammad-connection[data-error="true"] .zammad-live {
+	background: #f87171;
+	box-shadow: 0 0 0 3px color-mix(in srgb, #f87171 25%, transparent);
+}

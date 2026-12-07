@@ -46,6 +46,7 @@ export function routePermission(path, hash='') {
  if(path==='/settings/users'||path.startsWith('/settings/users/')) return 'users.manage';
  if(path==='/import/google-sheets'||path.startsWith('/import/google-sheets/')) return 'knowledge.write';
  if(path==='/team')return 'monitor.read';
+ if(path==='/productivity')return 'team.stats';
  if(path.startsWith('/people/'))return 'work';
  if(path==='/health')return 'knowledge.write';
  if(path==='/archive')return 'binds.read';

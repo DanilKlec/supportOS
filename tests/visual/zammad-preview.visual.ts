@@ -41,6 +41,9 @@ test("zammad preview: board, list, ticket and new ticket", async ({
 	page,
 }, info) => {
 	await setup(context);
+	await page.route("**/api/zammad?**", (route) =>
+		route.fulfill({ json: { connected: false } }),
+	);
 	const name = info.project.name;
 	await page.goto("/zammad");
 	const main = page.getByRole("main", { name: "Все открытые" });
@@ -85,12 +88,81 @@ test("zammad preview: board, list, ticket and new ticket", async ({
 	await page.screenshot({ path: info.outputPath(`05-new-ticket-${name}.png`) });
 });
 
-test("zammad preview: admin settings", async ({ context, page }, info) => {
+test("zammad: admin settings", async ({ context, page }, info) => {
 	await setup(context);
+	await page.route("**/api/zammad?**", (route) => {
+		const action = new URL(route.request().url()).searchParams.get("action");
+		if (action !== "admin")
+			return route.fulfill({ json: { connected: false } });
+		return route.fulfill({
+			json: {
+				connected: true,
+				baseUrl: "https://reftg.zammad.com",
+				hasToken: true,
+				hasSecret: true,
+				syncEnabled: true,
+				lastSyncAt: new Date(Date.now() - 3 * 60_000).toISOString(),
+				lastError: null,
+				webhookUrl: "https://support-os.vercel.app/api/zammad/webhook",
+				groups: [
+					{ id: 1, name: "Users", active: true, team_id: "tech" },
+					{ id: 2, name: "Финансы", active: true, team_id: "finance" },
+					{ id: 3, name: "VIP", active: true, team_id: "vip" },
+					{ id: 4, name: "Архив", active: false, team_id: null },
+				],
+				teams: [
+					{ id: "finance", name: "Финансы" },
+					{ id: "vip", name: "VIP-команда" },
+					{ id: "kyc", name: "KYC" },
+					{ id: "tech", name: "Тех. отдел" },
+				],
+				agents: [
+					{
+						id: 3,
+						name: "Мария Белова",
+						email: "maria@corp.test",
+						linked: true,
+					},
+					{
+						id: 4,
+						name: "Айдар Нуриев",
+						email: "aidar@corp.test",
+						linked: false,
+					},
+				],
+				deliveries: [
+					{
+						id: "d3",
+						trigger_name: "SupportOS",
+						ticket_id: 31057,
+						ok: true,
+						note: "",
+						received_at: new Date(Date.now() - 2 * 60_000).toISOString(),
+					},
+					{
+						id: "d2",
+						trigger_name: "SupportOS",
+						ticket_id: 31058,
+						ok: true,
+						note: "",
+						received_at: new Date(Date.now() - 9 * 60_000).toISOString(),
+					},
+					{
+						id: "d1",
+						trigger_name: "SupportOS",
+						ticket_id: 31041,
+						ok: false,
+						note: "Zammad не отвечает. Проверьте адрес и попробуйте позже.",
+						received_at: new Date(Date.now() - 40 * 60_000).toISOString(),
+					},
+				],
+			},
+		});
+	});
 	await page.goto("/admin#zammad");
 	await expect(
-		page.getByRole("combobox", { name: "Группа Zammad для команды Финансы" }),
-	).toHaveValue("Финансы");
+		page.getByRole("combobox", { name: "Команда для группы Финансы" }),
+	).toHaveValue("finance");
 	await page.screenshot({
 		path: info.outputPath(`06-settings-${info.project.name}.png`),
 	});
@@ -99,5 +171,101 @@ test("zammad preview: admin settings", async ({ context, page }, info) => {
 		.evaluate((node) => node.scrollIntoView({ block: "end" }));
 	await page.screenshot({
 		path: info.outputPath(`07-settings-webhook-${info.project.name}.png`),
+	});
+});
+
+function figures(seed: number) {
+	return {
+		created: 40 + seed,
+		closed: 36 + seed,
+		replies: 120 + seed * 3,
+		notes: 18 + seed,
+		touched: 44 + seed,
+		firstResponses: 38 + seed,
+		frtMedianMin: 14 + seed,
+		resolutionMedianMin: 260 + seed * 10,
+		slaBreaches: 3 + (seed % 3),
+		reopened: 2,
+		openNow: 9 + seed,
+	};
+}
+
+const statsFixture = (() => {
+	const people = [
+		["Анна Котова", "finance"],
+		["Игорь Лебедев", "vip"],
+		["Мария Соколова", "kyc"],
+		["Олег Петров", "risk"],
+		["Дмитрий Орлов", "finance"],
+	];
+	const end = Date.UTC(2026, 11, 7);
+	return {
+		connected: true,
+		lastSyncAt: "2026-12-07T21:30:00Z",
+		from: "2026-11-30T00:00:00Z",
+		to: "2026-12-07T21:30:00Z",
+		totals: { ...figures(60), unassignedOpen: 4 },
+		before: figures(48),
+		agents: people.map(([name], i) => ({
+			id: i + 2,
+			name,
+			email: `agent${i}@example.test`,
+			userId: null,
+			...figures(10 - i * 2),
+			before: figures(8 - i),
+		})),
+		teams: [
+			["finance", "Финансы"],
+			["vip", "VIP-команда"],
+			["kyc", "KYC"],
+			["risk", "Risk"],
+		].map(([id, name], i) => ({
+			id,
+			name,
+			...figures(20 - i * 4),
+			before: figures(16 - i * 3),
+		})),
+		daily: Array.from({ length: 7 }, (_, i) => ({
+			date: new Date(end - (6 - i) * 86400000).toISOString().slice(0, 10),
+			created: [14, 17, 12, 19, 22, 9, 11][i],
+			closed: [12, 15, 14, 16, 20, 10, 9][i],
+			replies: [40, 52, 38, 61, 70, 22, 30][i],
+		})),
+		heatmap: Array.from({ length: 7 }, (_, d) =>
+			Array.from({ length: 24 }, (_, h) =>
+				h < 8 || h > 21 ? (h + d) % 3 : 4 + ((h * 7 + d * 5) % 11),
+			),
+		),
+	};
+})();
+
+test("zammad: team productivity", async ({ context, page }, info) => {
+	await setup(context);
+	await page.route("**/api/accounts?action=me", (route) =>
+		route.fulfill({
+			json: {
+				access: {
+					userId: "visual-user",
+					status: "active",
+					roles: [{ id: "admin", name: "Администратор" }],
+					permissions: ["work", "tickets.use", "tickets.manage", "team.stats"],
+				},
+			},
+		}),
+	);
+	await page.route("**/api/zammad?**", (route) =>
+		route.fulfill({
+			json:
+				new URL(route.request().url()).searchParams.get("action") === "stats"
+					? statsFixture
+					: { connected: true },
+		}),
+	);
+	await page.goto("/productivity");
+	await expect(page.getByText("Анна Котова").first()).toBeVisible();
+	await page.waitForTimeout(500);
+	await page.screenshot({
+		path: info.outputPath(`06-productivity-${info.project.name}.png`),
+		fullPage: true,
 	});
 });

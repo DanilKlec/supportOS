@@ -58,6 +58,7 @@ const sectionLabels: Record<string, string> = {
 	"/health": t("Качество материалов"),
 	"/admin": t("Администрирование"),
 	"/team": t("Активность команды"),
+	"/productivity": t("Продуктивность команды"),
 	"/bonuses": t("Бонусы"),
 	"/project-emails": t("Почты проектов"),
 	"/settings": t("Личный кабинет"),

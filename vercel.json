@@ -10,6 +10,8 @@
     { "source": "/api/mail/push", "destination": "/api/chatwoot?surface=mail-push" },
     { "source": "/api/tickets", "destination": "/api/chatwoot?surface=tickets" },
     { "source": "/api/teams", "destination": "/api/chatwoot?surface=teams" },
+    { "source": "/api/zammad/webhook", "destination": "/api/chatwoot?surface=zammad&action=webhook" },
+    { "source": "/api/zammad", "destination": "/api/chatwoot?surface=zammad" },
     { "source": "/((?!api(?:/|$)|assets(?:/|$)|.*\\.).*)", "destination": "/index.html" }
   ],
   "headers": [

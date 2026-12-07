@@ -7,6 +7,7 @@ import { mail } from "./mail";
 import { profile } from "./profile";
 import { server } from "./server";
 import { workspace } from "./workspace";
+import { productivity } from "./productivity";
 import { zammad } from "./zammad";
 
 export const en = {
@@ -20,4 +21,5 @@ export const en = {
 	...auth,
 	...profile,
 	...zammad,
+	...productivity,
 };

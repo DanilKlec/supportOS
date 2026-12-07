@@ -11,7 +11,9 @@ export type ZammadState =
 	| "open"
 	| "pending reminder"
 	| "pending close"
-	| "closed";
+	| "closed"
+	// A connected Zammad may have its own states.
+	| (string & {});
 export type ZammadPriority = 1 | 2 | 3;
 export type ZammadChannel = "email" | "chat" | "phone" | "web" | "telegram";
 export type ZammadArticle = {
@@ -41,6 +43,10 @@ export type ZammadTicket = {
 	escalationAt: string | null;
 	pendingUntil: string | null;
 	articles: ZammadArticle[];
+	/** Messages in the ticket when the list does not carry them. */
+	articleCount?: number;
+	/** Zammad state type of a live ticket: new, open, pending reminder, closed… */
+	stateType?: string;
 	/** Player found in SupportOS by the customer's email. */
 	player?: {
 		login: string;
@@ -92,16 +98,19 @@ export const me = "Мария Белова";
 export type Overview = {
 	id: string;
 	name: string;
-	match: (ticket: ZammadTicket, now: number) => boolean;
+	match: (ticket: ZammadTicket, now: number, me: string | null) => boolean;
 };
-const active = (ticket: ZammadTicket) => ticket.state !== "closed";
+const closedTypes = new Set(["closed", "merged", "removed"]);
+const typeOf = (ticket: ZammadTicket) => ticket.stateType ?? ticket.state;
+const active = (ticket: ZammadTicket) => !closedTypes.has(typeOf(ticket));
 export const overviews: Overview[] = [
 	{
 		id: "mine",
 		name: "Мои назначенные",
-		match: (ticket) =>
+		match: (ticket, _now, me) =>
+			Boolean(me) &&
 			ticket.owner === me &&
-			(ticket.state === "new" || ticket.state === "open"),
+			(typeOf(ticket) === "new" || typeOf(ticket) === "open"),
 	},
 	{
 		id: "unassigned",
@@ -111,8 +120,10 @@ export const overviews: Overview[] = [
 	{
 		id: "pending",
 		name: "Мои ожидающие",
-		match: (ticket) =>
-			ticket.owner === me && ticket.state.startsWith("pending"),
+		match: (ticket, _now, me) =>
+			Boolean(me) &&
+			ticket.owner === me &&
+			typeOf(ticket).startsWith("pending"),
 	},
 	{
 		id: "escalated",
