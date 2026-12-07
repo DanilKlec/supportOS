@@ -26,8 +26,10 @@ Chromium, если браузер Playwright не установлен), `AUDIT_
 
 `visual.audit.ts` снимает каждую страницу и каждую вкладку под ролями на
 десктопе (1440×900) и телефоне (390×844) и меряет в DOM: горизонтальный
-скролл страницы, обрезанный текст, мелкие зоны нажатия, текст меньше 11px и
-перекрытия. Итог — `test-results/visual-audit/<экран>-<роль>.json` и снимки.
+скролл страницы, обрезанный текст, мелкие зоны нажатия, текст меньше 11px,
+перекрытия и контраст текста к его реальному фону (`low-contrast-control` для
+кнопок и ссылок, `low-contrast-text` для остального; порог 3:1, у неактивных
+кнопок 1.8:1). Итог — `test-results/visual-audit/<экран>-<роль>.json` и снимки.
 
 ```sh
 AUDIT_CHROMIUM=/opt/pw-browsers/chromium npx playwright test -c tests/audit/playwright.audit.config.ts visual.audit
@@ -36,4 +38,16 @@ AUDIT_CHROMIUM=/opt/pw-browsers/chromium npx playwright test -c tests/audit/play
 Переменные: `AUDIT_ROLES`, `AUDIT_VIEWPORTS` (desktop,mobile,laptop),
 `AUDIT_ROUTES` (пути через запятую), `AUDIT_SECTIONS=1` (разделы админки и QC),
 `AUDIT_OVERLAYS=creator,support` (для этих ролей ещё открывает окна и меню,
-до 90 секунд на страницу).
+до 90 секунд на страницу), `AUDIT_THEME` (light, dark), `AUDIT_PALETTE` (glass,
+slate, neutral, contrast), `AUDIT_ACCENT` (#цвет акцента). Замеры вынесены в
+`measure.ts`.
+
+## Контраст главных кнопок
+
+`contrast.audit.ts` открывает панели, до которых обход не доходит (порядок папок
+почты, окно значка ящика в админке), и проверяет, что у главных кнопок читаемый
+текст во всех темах и палитрах на десктопе и телефоне. Около 30 секунд.
+
+```sh
+AUDIT_CHROMIUM=/opt/pw-browsers/chromium npx playwright test -c tests/audit/playwright.audit.config.ts contrast.audit
+```
