@@ -163,6 +163,7 @@ test('50 employees can open a shared inbox while counters refresh for 50 mailbox
 		expect(status).toBe(200);
 		expect(body.stats).toHaveLength(50);
 		expect(body.stats[0].unread).toBe(5);
+		expect(body.stats[0].recentThreadId).toBe('recent');
 		expect(body.stats.find(({ id }) => id === boxes[49].id)?.unread).toBeNull();
 	}
 	expect(calls).toEqual({ list: 1, metadata: 16, counters: 149 });

@@ -335,6 +335,8 @@ export const common: Record<string, string> = {
 	"Открыть раздел": "Open section",
 	"Новых уведомлений: {length}": "New notifications: {length}",
 	Открыть: "Open",
+	"Закрыть уведомление": "Dismiss notification",
+	"Открыть письмо": "Open email",
 	"Объявления команды временно недоступны.":
 		"Team announcements are temporarily unavailable.",
 	"Новое объявление команды": "New team announcement",

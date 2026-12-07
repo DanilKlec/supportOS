@@ -25,6 +25,8 @@ import { useMailNotificationPreference } from "@/features/mail/useMailNotificati
 import {
 	type ActivityNotice,
 	markNotificationsRead,
+	noticeDestination,
+	noticeDetail,
 	openNotificationCenterEvent,
 	useNotificationProfile,
 } from "@/features/notifications/notification-feed";
@@ -260,21 +262,8 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 					throw new Error(t("Бинд больше недоступен. Обновите уведомления."));
 				state.openBind(target.id);
 				await navigate({ to: "/binds" });
-			} else if (item.source === "chat") {
-				await navigate({
-					to: "/inbox",
-					state: { workspaceSearch: { chatId: item.conversationId } },
-				});
-			} else if (item.source === "ticket") {
-				await navigate({
-					to: "/tickets",
-					state: { workspaceSearch: { ticketId: item.ticketId } },
-				});
-			} else if (item.source === "mail") {
-				await navigate({
-					to: "/mail",
-					state: { workspaceSearch: { mailboxId: item.mailboxId } },
-				});
+			} else if (item.source !== "team") {
+				await navigate(noticeDestination(item));
 			}
 			markNotificationsRead(userId, [item.key]);
 			setOpen(false);
@@ -740,8 +729,8 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 											{item.source === "ticket" && item.detail && (
 												<p>{item.detail}</p>
 											)}
-											{item.source === "mail" && item.address && (
-												<p>{item.address}</p>
+											{item.source === "mail" && noticeDetail(item) && (
+												<p>{noticeDetail(item)}</p>
 											)}
 											<div className="notification-entry-actions">
 												{item.source !== "team" && (
@@ -756,7 +745,9 @@ export function Inbox({ onLibraryDemand }: { onLibraryDemand?: () => void }) {
 															: item.source === "chat"
 																? t("Открыть чат")
 																: item.source === "mail"
-																	? t("Открыть ящик")
+																	? item.threadId
+																		? t("Открыть письмо")
+																		: t("Открыть ящик")
 																	: item.source === "ticket"
 																		? t("Открыть тикет")
 																		: t("Открыть бинд")}

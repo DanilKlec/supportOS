@@ -1,0 +1,169 @@
+/* Toasts: small cards in the corner. A notification is one line of title,
+   one muted line of detail and the whole card opens what it is about. */
+.app-toasts {
+	position: fixed;
+	z-index: 50;
+	right: 12px;
+	left: 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+	pointer-events: none;
+}
+.app-toasts[data-placement="bottom"] {
+	bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.app-toasts[data-placement="top"] {
+	top: calc(3.75rem + env(safe-area-inset-top));
+}
+@media (min-width: 640px) {
+	.app-toasts {
+		left: auto;
+		right: 16px;
+		width: 340px;
+	}
+	.app-toasts[data-placement="bottom"] {
+		bottom: calc(16px + env(safe-area-inset-bottom));
+	}
+}
+
+.app-toast {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	max-width: 340px;
+	min-height: 44px;
+	padding: 4px;
+	border: 1px solid var(--color-border);
+	border-radius: 12px;
+	background: var(--color-surface-elevated);
+	color: var(--color-foreground);
+	box-shadow: 0 12px 32px -14px rgb(0 0 0 / 55%);
+	pointer-events: auto;
+}
+.app-toast-main {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding: 4px 4px 4px 8px;
+	border-radius: 9px;
+	text-align: left;
+}
+.app-toast[data-linked="true"] .app-toast-main {
+	padding-left: 4px;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+.app-toast[data-linked="true"] .app-toast-main:hover {
+	background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+.app-toast-main:focus-visible,
+.app-toast-close:focus-visible,
+.app-toast-action:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 1px;
+}
+.app-toast-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--color-foreground) 7%, transparent);
+	color: var(--color-foreground);
+}
+.app-toast-icon[data-tone="mail"] {
+	color: var(--color-success);
+}
+.app-toast-icon[data-tone="ticket"] {
+	color: var(--color-accent);
+}
+.app-toast-icon[data-tone="team"] {
+	color: var(--color-warning);
+}
+.app-toast-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+.app-toast-title {
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 18px;
+	overflow-wrap: anywhere;
+}
+.app-toast[data-linked="true"] .app-toast-title,
+.app-toast-detail {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.app-toast-detail {
+	color: var(--color-muted);
+	font-size: 12px;
+	line-height: 16px;
+}
+.app-toast-go {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 1px;
+	color: var(--color-muted);
+	font-size: 12px;
+	font-weight: 500;
+}
+.app-toast-main:hover .app-toast-go {
+	color: var(--color-foreground);
+}
+.app-toast-action {
+	flex: none;
+	height: 28px;
+	padding: 0 10px;
+	border-radius: 8px;
+	color: var(--color-accent);
+	font-size: 12px;
+	font-weight: 600;
+}
+.app-toast-action:hover {
+	background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.app-toast-close {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	margin-left: 2px;
+	border-radius: 8px;
+	color: var(--color-muted);
+}
+.app-toast-close:hover {
+	background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+	color: var(--color-foreground);
+}
+
+html.dark[data-palette="glass"] .app-toast {
+	border-color: var(--g-line-strong);
+	background: var(--glass-sheen), var(--g-float);
+	backdrop-filter: blur(28px) saturate(170%);
+	box-shadow:
+		var(--g-rim),
+		0 18px 44px -18px rgb(0 0 0 / 80%);
+}
+@media (prefers-reduced-transparency: reduce) {
+	html.dark[data-palette="glass"] .app-toast {
+		background: var(--color-surface-elevated);
+		backdrop-filter: none;
+	}
+}
+@media (max-width: 639px) {
+	.app-toast {
+		max-width: none;
+	}
+}

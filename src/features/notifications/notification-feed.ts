@@ -1,12 +1,20 @@
 import { useEffect } from "react";
 import { create } from "zustand";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 
 type Notice = { key: string; title: string; stamp: string };
 export type ActivityNotice = Notice &
 	(
 		| { source: "chat"; conversationId: number; assigned?: boolean }
-		| { source: "mail"; mailboxId: string; address?: string }
+		| {
+				source: "mail";
+				mailboxId: string;
+				address?: string;
+				threadId?: string;
+				from?: string;
+				subject?: string;
+		  }
 		| { source: "ticket"; ticketId: string; detail?: string }
 	);
 export type DeliveredNotice = ActivityNotice | (Notice & { source: "team" });
@@ -127,4 +135,48 @@ export function publishNotifications(
 				}),
 			);
 	});
+}
+
+/** Where a notice leads: the chat, the ticket or the letter itself. */
+export function noticeDestination(notice: ActivityNotice) {
+	if (notice.source === "chat")
+		return {
+			to: "/inbox",
+			state: { workspaceSearch: { chatId: notice.conversationId } },
+		} as const;
+	if (notice.source === "ticket")
+		return {
+			to: "/tickets",
+			state: { workspaceSearch: { ticketId: notice.ticketId } },
+		} as const;
+	return {
+		to: "/mail",
+		state: {
+			workspaceSearch: {
+				mailboxId: notice.mailboxId,
+				threadId: notice.threadId,
+				subject: notice.subject,
+			},
+		},
+	} as const;
+}
+
+/** Sender name without the address: "Иван <ivan@x.com>" → "Иван". */
+export function senderName(from?: string) {
+	const value = from?.trim() ?? "";
+	const name = value
+		.replace(/<[^>]*>/, "")
+		.replace(/^"|"$/g, "")
+		.trim();
+	return name || value.replace(/^<|>$/g, "");
+}
+
+/** One short line under the notice title. */
+export function noticeDetail(notice: ActivityNotice) {
+	if (notice.source === "chat")
+		return `${t("Диалог #")}${notice.conversationId}`;
+	if (notice.source === "ticket") return notice.detail ?? "";
+	const sender = senderName(notice.from);
+	const parts = [sender, notice.subject].filter(Boolean);
+	return parts.length ? parts.join(" · ") : (notice.address ?? "");
 }

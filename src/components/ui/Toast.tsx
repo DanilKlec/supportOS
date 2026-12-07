@@ -1,30 +1,83 @@
-import { useToast } from "#/shared/hooks/useToast";
+import { ChevronRight, X } from "lucide-react";
+import { type Toast, useToast } from "#/shared/hooks/useToast";
+import { t } from "@/shared/i18n";
+import "./toast.css";
 
 export function ToastContainer({ aboveChat = false }: { aboveChat?: boolean }) {
-	const { toasts } = useToast();
+	const { toasts, dismissToast } = useToast();
 
 	return (
 		<div
 			aria-live="polite"
-			className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col gap-2 sm:left-auto sm:right-4 sm:w-96 ${aboveChat ? "top-[calc(3.75rem+env(safe-area-inset-top))]" : "bottom-[calc(1rem+env(safe-area-inset-bottom))]"}`}
+			className="app-toasts"
+			data-placement={aboveChat ? "top" : "bottom"}
 		>
 			{toasts.map((toast) => (
-				<div
+				<ToastCard
 					key={toast.id}
-					className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm text-foreground shadow-lg animate-slide-up"
+					toast={toast}
+					onClose={() => dismissToast(toast.id)}
+				/>
+			))}
+		</div>
+	);
+}
+
+function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
+	const { action, detail, icon, message, tone } = toast;
+	const text = (
+		<span className="app-toast-text">
+			<span className="app-toast-title">{message}</span>
+			{detail && <span className="app-toast-detail">{detail}</span>}
+		</span>
+	);
+	// A notification is one target: the whole card opens it.
+	const linked = Boolean(action && icon);
+	const open = () => {
+		action?.onClick();
+		onClose();
+	};
+	return (
+		<div className="app-toast animate-slide-up" data-linked={linked}>
+			{linked ? (
+				<button
+					type="button"
+					className="app-toast-main"
+					onClick={open}
+					aria-label={`${message}${detail ? `. ${detail}` : ""}. ${action?.label}`}
 				>
-					<span>{toast.message}</span>
-					{toast.action && (
-						<button
-							type="button"
-							onClick={toast.action.onClick}
-							className="ui-button ui-button--primary pointer-events-auto font-medium text-accent hover:bg-accent/10"
-						>
-							{toast.action.label}
+					<span className="app-toast-icon" data-tone={tone}>
+						{icon}
+					</span>
+					{text}
+					<span className="app-toast-go" aria-hidden="true">
+						{action?.label}
+						<ChevronRight size={14} />
+					</span>
+				</button>
+			) : (
+				<div className="app-toast-main">
+					{icon && (
+						<span className="app-toast-icon" data-tone={tone}>
+							{icon}
+						</span>
+					)}
+					{text}
+					{action && (
+						<button type="button" className="app-toast-action" onClick={open}>
+							{action.label}
 						</button>
 					)}
 				</div>
-			))}
+			)}
+			<button
+				type="button"
+				className="app-toast-close"
+				onClick={onClose}
+				aria-label={t("Закрыть уведомление")}
+			>
+				<X size={14} aria-hidden="true" />
+			</button>
 		</div>
 	);
 }
