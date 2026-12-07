@@ -1,10 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
+import { Bell, Mail, Megaphone, MessagesSquare, Ticket } from "lucide-react";
 import { useEffect } from "react";
 import { useToast } from "@/shared/hooks/useToast";
 import { t } from "@/shared/i18n";
 import {
 	type DeliveredNotice,
 	markNotificationsRead,
+	noticeDestination,
+	noticeDetail,
 	notificationDeliveryEvent,
 	openNotificationCenterEvent,
 } from "./notification-feed";
@@ -14,6 +17,13 @@ import {
 	soundForNotices,
 } from "./notification-sound";
 import { useTeamNoticeAlerts } from "./team-notices";
+
+const sourceIcons = {
+	chat: MessagesSquare,
+	mail: Mail,
+	ticket: Ticket,
+	team: Megaphone,
+} as const;
 
 const unlockEvents = ["pointerdown", "pointerup", "click", "keydown"] as const;
 
@@ -32,42 +42,36 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 				return;
 			playNotificationSound(soundForNotices(detail.events));
 			const first = detail.events[0];
-			const label =
-				detail.events.length === 1
-					? first.title
-					: t("Новых уведомлений: {length}", { length: detail.events.length });
+			const single = detail.events.length === 1;
+			const label = single
+				? first.title
+				: t("Новых уведомлений: {length}", { length: detail.events.length });
+			const activity = single && first.source !== "team" ? first : undefined;
+			const line = activity ? noticeDetail(activity) : "";
 			const open = () => {
-				if (detail.events.length > 1 || first.source === "team") {
+				if (!activity) {
 					window.dispatchEvent(new Event(openNotificationCenterEvent));
 					return;
 				}
-				if (first.source === "chat") {
-					void navigate({
-						to: "/inbox",
-						state: { workspaceSearch: { chatId: first.conversationId } },
-					});
-				} else if (first.source === "ticket") {
-					void navigate({
-						to: "/tickets",
-						state: { workspaceSearch: { ticketId: first.ticketId } },
-					});
-				} else {
-					void navigate({
-						to: "/mail",
-						state: { workspaceSearch: { mailboxId: first.mailboxId } },
-					});
-				}
-				markNotificationsRead(userId, [first.key]);
+				void navigate(noticeDestination(activity));
+				markNotificationsRead(userId, [activity.key]);
 			};
+			const Icon = single ? sourceIcons[first.source] : Bell;
 			if (!document.hidden && document.hasFocus()) {
-				showToast(label, { action: { label: t("Открыть"), onClick: open } });
+				showToast(label, {
+					action: { label: t("Открыть"), onClick: open },
+					detail: line,
+					icon: <Icon size={16} aria-hidden="true" />,
+					tone: single ? first.source : undefined,
+					duration: 7000,
+				});
 			} else if (
 				typeof Notification !== "undefined" &&
 				Notification.permission === "granted"
 			) {
 				try {
 					const alert = new Notification("SupportOS", {
-						body: label,
+						body: line ? `${label}\n${line}` : label,
 						icon: "/logo192.png",
 						tag: `supportos-${first.source}`,
 					});

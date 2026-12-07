@@ -58,6 +58,9 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 					source: "mail",
 					mailboxId: status.id,
 					address: mailbox.address,
+					threadId: status.recentThreadId,
+					from: status.recentFrom,
+					subject: status.recentSubject,
 					title: t("Новое входящее письмо"),
 					stamp: new Date(now).toISOString(),
 				});

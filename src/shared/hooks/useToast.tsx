@@ -11,17 +11,25 @@ interface ToastAction {
 	onClick: () => void;
 }
 
-interface Toast {
+interface ToastOptions {
+	action?: ToastAction;
+	duration?: number;
+	/** A second, muted line: who wrote, which ticket, which letter. */
+	detail?: string;
+	/** Shown in a small tile on the left; makes the whole toast open the action. */
+	icon?: ReactNode;
+	/** Colours the icon like the notification center does. */
+	tone?: string;
+}
+
+export interface Toast extends Omit<ToastOptions, "duration"> {
 	id: number;
 	message: string;
-	action?: ToastAction;
 }
 
 interface ToastContextValue {
-	showToast: (
-		message: string,
-		options?: { action?: ToastAction; duration?: number },
-	) => void;
+	showToast: (message: string, options?: ToastOptions) => void;
+	dismissToast: (id: number) => void;
 	toasts: Toast[];
 }
 
@@ -32,22 +40,23 @@ let toastId = 0;
 export function ToastProvider({ children }: { children: ReactNode }) {
 	const [toasts, setToasts] = useState<Toast[]>([]);
 
+	const dismissToast = useCallback((id: number) => {
+		setToasts((prev) => prev.filter((t) => t.id !== id));
+	}, []);
+
 	const showToast = useCallback(
-		(
-			message: string,
-			options?: { action?: ToastAction; duration?: number },
-		) => {
+		(message: string, options?: ToastOptions) => {
 			const id = ++toastId;
-			setToasts((prev) => [...prev, { id, message, action: options?.action }]);
-			setTimeout(() => {
-				setToasts((prev) => prev.filter((t) => t.id !== id));
-			}, options?.duration ?? 3500);
+			const { duration, ...rest } = options ?? {};
+			// A burst of alerts keeps only the three newest on screen.
+			setToasts((prev) => [...prev.slice(-2), { id, message, ...rest }]);
+			setTimeout(() => dismissToast(id), duration ?? 3500);
 		},
-		[],
+		[dismissToast],
 	);
 
 	return (
-		<ToastContext.Provider value={{ showToast, toasts }}>
+		<ToastContext.Provider value={{ showToast, dismissToast, toasts }}>
 			{children}
 		</ToastContext.Provider>
 	);

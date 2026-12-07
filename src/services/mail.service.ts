@@ -25,6 +25,9 @@ export type MailStats = {
 	unread: number | null;
 	recentId?: string;
 	recentDate?: number | null;
+	recentThreadId?: string;
+	recentFrom?: string;
+	recentSubject?: string;
 	reconnect?: boolean;
 };
 export type MailLabelColor = { backgroundColor: string; textColor: string };
