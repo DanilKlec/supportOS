@@ -619,4 +619,10 @@ export const mail: Record<string, string> = {
 		"Drag the folders into order. Everyone on the team sees this order",
 	"Перетащите, чтобы изменить порядок": "Drag to change the order",
 	"Порядок по умолчанию": "Default order",
+	"Удаление тикета": "Ticket deletion",
+	"Удалить тикет {ticketNumber}?": "Delete ticket {ticketNumber}?",
+	"Тикет, его история, комментарии и файлы удалятся без возможности восстановления. Запись об удалении останется в журнале аудита.":
+		"The ticket, its history, comments and files will be deleted permanently. A record of the deletion stays in the audit log.",
+	Удалить: "Delete",
+	"Удалить тикет": "Delete ticket",
 };

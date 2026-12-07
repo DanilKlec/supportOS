@@ -1142,4 +1142,5 @@ export const admin: Record<string, string> = {
 		"Enter a message on the left and press “Prepare answer”. The sources used appear below.",
 	"Например: ru, en, de · пусто — любой":
 		"For example: ru, en, de · empty means any",
+	"Тикет удалён": "Ticket deleted",
 };

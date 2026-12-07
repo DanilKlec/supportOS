@@ -43,6 +43,7 @@ export function AuditPanel({
 							),
 							"role.save": tr("Сохранение роли"),
 							"role.delete": tr("Удаление роли"),
+							"ticket.delete": tr("Тикет удалён"),
 						}[row.action] ?? row.action}{" "}
 						·{" "}
 						{row.after_data?.email ??

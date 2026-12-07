@@ -114,3 +114,37 @@ test('the ticket feed tells each person only about events meant for them', async
 	expect(query.get('ticket.or')).toBe(`(author_id.eq.${agent},assignee_id.eq.${agent})`);
 	expect((await call('GET', 'feed', undefined, '&after=-1')).status).toBe(400);
 });
+
+test('only someone with "tickets.delete" deletes a ticket, its rows go through the database function and its files are removed', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	const calls = [];
+	const stub = (removed) => vi.stubGlobal('fetch', vi.fn(async (url, options = {}) => {
+		const parsed = new URL(url);
+		const table = parsed.pathname.split('/').at(-1);
+		calls.push({ path: parsed.pathname, method: options.method ?? 'GET', body: options.body });
+		if (table === 'supportos_team_membership') return Response.json([]);
+		if (table === 'supportos_delete_ticket') return new Response(JSON.stringify(removed), { headers: { 'Content-Type': 'application/json' } });
+		if (parsed.pathname.includes('/storage/')) return Response.json([]);
+		throw new Error(`Unexpected request ${parsed.pathname}`);
+	}));
+
+	// A team lead who manages every queue still cannot delete.
+	identities.actor = { id: vipManager, access: { status: 'active', permissions: ['work', 'tickets.use', 'tickets.manage'] } };
+	stub(null);
+	expect((await call('POST', 'delete', { id: ticketId })).status).toBe(403);
+	expect(calls.some(({ path }) => path.endsWith('supportos_delete_ticket'))).toBe(false);
+	expect((await call('GET', 'delete', undefined, `&id=${ticketId}`)).status).toBe(405);
+
+	identities.actor = { id: agent, access: { status: 'active', permissions: ['work', 'tickets.use', 'tickets.manage', 'tickets.delete'] } };
+	calls.length = 0;
+	stub({ number: 12, paths: [`${ticketId}/50000000-0000-4000-8000-0000000000bb`] });
+	const deleted = await call('POST', 'delete', { id: ticketId });
+	expect(deleted).toEqual({ status: 200, body: { ok: true, number: 12 } });
+	const rpc = calls.find(({ path }) => path.endsWith('supportos_delete_ticket'));
+	expect(JSON.parse(rpc.body)).toEqual({ p_actor: agent, p_ticket: ticketId });
+	expect(calls.some(({ path, method }) => path.includes('/storage/') && method === 'DELETE')).toBe(true);
+
+	stub(null);
+	expect((await call('POST', 'delete', { id: ticketId })).status).toBe(404);
+	expect((await call('POST', 'delete', { id: 'nope' })).status).toBe(400);
+});

@@ -215,6 +215,16 @@ button.ticket-source:hover {
 .ticket-controls {
 	align-items: center;
 }
+/* Deleting sits apart at the very end, so it is never pressed by mistake. */
+.ticket-delete {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+	margin-top: 0.75rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--color-border);
+}
 /* "Pick a ticket" sits in the middle of the empty pane, like in Mail. */
 .tickets-pane > .ticket-empty:only-child {
 	display: grid;

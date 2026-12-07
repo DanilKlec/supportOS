@@ -18,7 +18,7 @@ const ticketSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', '
 	'source_kind', 'source', 'resolution', 'created_at', 'updated_at', 'resolved_at', ...slaColumns(), person('author'), person('assignee')].join(',');
 const listSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', 'title', 'player', 'source_kind',
 	'created_at', 'updated_at', ...slaColumns(), person('author'), person('assignee')].join(',');
-const postActions = new Set(['create', 'update', 'comment', 'attach', 'merge', 'team-add', 'team-remove']);
+const postActions = new Set(['create', 'update', 'comment', 'attach', 'merge', 'delete', 'team-add', 'team-remove']);
 const attachmentSelect = 'id,name,mime,size,created_at,uploaded_by:supportos_users!supportos_ticket_attachments_uploaded_by_fkey(id,display_name,email)';
 
 function slaColumns() {
@@ -195,7 +195,7 @@ function fieldsInput(type, raw) {
 
 async function context(env, user) {
 	const admin = can(user.access, 'tickets.manage');
-	return { admin, teams: new Set(await userTeamIds(env, user.id)) };
+	return { admin, canDelete: can(user.access, 'tickets.delete'), teams: new Set(await userTeamIds(env, user.id)) };
 }
 
 const canWork = (ctx, ticket) => ctx.admin || ctx.teams.has(ticket.team_id);
@@ -340,7 +340,7 @@ export default async function handler(req, res) {
 				db(env, `supportos_ticket_attachments?select=${attachmentSelect}&ticket_id=eq.${row.id}&order=created_at`),
 			]);
 			return send(200, {
-				ticket, canWork: canWork(ctx, row),
+				ticket, canWork: canWork(ctx, row), canDelete: ctx.canDelete,
 				events: (events ?? []).map((event) => ({ id: event.id, kind: event.kind, body: event.body, data: event.data, createdAt: event.created_at, actor: name(event.actor) })),
 				attachments: (attachments ?? []).map((file) => ({
 					id: file.id, name: file.name, mime: file.mime, size: file.size, createdAt: file.created_at, uploadedBy: name(file.uploaded_by),
@@ -514,6 +514,19 @@ export default async function handler(req, res) {
 				`Присоединён дубликат ${ticketNumber(row.number)}: ${row.title}${row.details ? `\n\n${row.details}` : ''}`.slice(0, 4000), { mergedFrom: row.id });
 			await db(env, `supportos_tickets?id=eq.${target.id}`, { updated_at: at }, 'PATCH');
 			return send(200, { ticket: shape(saved), into: { id: target.id, number: target.number } });
+		}
+
+		if (action === 'delete') {
+			// Gone for good: the ticket, its history and its files. Only roles with
+			// "tickets.delete" (admin, creator); the database checks the permission again.
+			if (!ctx.canDelete) throw fail('Удалять тикеты может администратор.', 403);
+			if (!uuid.test(body.id ?? '')) throw fail('Некорректный тикет.');
+			const removed = await db(env, 'rpc/supportos_delete_ticket', { p_actor: user.id, p_ticket: body.id });
+			if (!removed) throw fail('Тикет не найден.', 404);
+			// Files go after the rows: a file left behind is only storage, a row without its file would break the ticket.
+			const paths = Array.isArray(removed.paths) ? removed.paths.filter((path) => typeof path === 'string') : [];
+			if (paths.length) await bucket(env).remove(paths).catch(() => {});
+			return send(200, { ok: true, number: removed.number });
 		}
 
 		if (action === 'report') {
