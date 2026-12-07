@@ -1,5 +1,3 @@
--- SupportOS: полная схема для нового проекта (все миграции supabase/migrations по порядку)
-
 -- ===== 20260908201639_supportos_agent_monitor.sql =====
 -- Run once in Supabase SQL editor. Server-only tables; no browser access.
 create table if not exists public.monitor_agents (
@@ -127,7 +125,6 @@ create index if not exists monitor_assignments_agent on public.monitor_assignmen
 create index if not exists monitor_assignment_audit_day on public.monitor_assignment_audit(day, at desc, id desc);
 
 
-
 -- ===== 20260909184303_monitor_schedule_import.sql =====
 -- Atomic monthly replacement for employees explicitly included in the upload.
 -- Only the authenticated supervisor API may invoke this through service_role.
@@ -171,7 +168,6 @@ begin
 end $$;
 revoke execute on function public.monitor_import_schedule(date,jsonb,jsonb,text) from public,anon,authenticated;
 grant execute on function public.monitor_import_schedule(date,jsonb,jsonb,text) to service_role;
-
 
 -- ===== 20260909195000_personal_accounts_access_control.sql =====
 -- Shared content schema with roles sourced only from server-owned Auth metadata.
@@ -265,7 +261,6 @@ do $$ declare table_name text; p record; begin
  end loop;
 end $$;
 
-
 -- ===== 20260909195505_shared_ai_guidance.sql =====
 create table if not exists public.supportos_ai_guidance (
  id text primary key check(id='main'), content text not null default '' check(length(content)<=16000),
@@ -275,7 +270,6 @@ alter table public.supportos_ai_guidance enable row level security;
 revoke all on public.supportos_ai_guidance from public,anon,authenticated;
 grant all on public.supportos_ai_guidance to service_role;
 insert into public.supportos_ai_guidance(id) values('main') on conflict do nothing;
-
 
 -- ===== 20260910055041_database_managed_roles_and_permissions.sql =====
 -- Apply after access-control.sql. Existing metadata is imported once, never used
@@ -488,7 +482,6 @@ end $$;
 revoke all on function public.supportos_rbac_change(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_rbac_change(uuid,text,jsonb) to service_role;
 
-
 -- ===== 20260910111633_personal_bind_versions_and_management.sql =====
 -- Personal versions keep their shared source. Managers act through an audited RPC.
 with added as (
@@ -550,7 +543,6 @@ begin
 end $$;
 revoke all on function public.supportos_personal_bind_change(uuid,uuid,text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_personal_bind_change(uuid,uuid,text,text,jsonb) to service_role;
-
 
 -- ===== 20260911074631_shared_content_publications.sql =====
 -- Shared publications are only writable through the audited server RPC.
@@ -617,7 +609,6 @@ begin
 end; $$;
 revoke all on function public.supportos_import_common_binds(uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_import_common_binds(uuid,jsonb) to service_role;
-
 
 -- ===== 20260911075217_shared_bonus_tools_and_import_conflicts.sql =====
 -- Shared publications are only writable through the audited server RPC.
@@ -688,7 +679,6 @@ end; $$;
 revoke all on function public.supportos_import_common_binds(uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_import_common_binds(uuid,jsonb) to service_role;
 
-
 -- ===== 20260911123349_personal_bonus_catalogs.sql =====
 -- Personal bonus documents never change a team's published catalog.
 create table if not exists public.supportos_personal_content (
@@ -723,7 +713,6 @@ begin
 end; $$;
 revoke all on function public.supportos_save_personal_content(uuid,text,integer,jsonb,text) from public,anon,authenticated;
 grant execute on function public.supportos_save_personal_content(uuid,text,integer,jsonb,text) to service_role;
-
 
 -- ===== 20260911130101_bind_branches_sharing_history.sql =====
 -- Branch selection and explicitly addressed, read-only personal shares.
@@ -872,7 +861,6 @@ end; $$;
 revoke all on function public.supportos_bind_branch_action(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_bind_branch_action(uuid,text,jsonb) to service_role;
 
-
 -- ===== 20260913013531_bind_branch_recipient_decline.sql =====
 create or replace function public.supportos_bind_branch_action(actor uuid, operation text, payload jsonb default '{}')
 returns jsonb language plpgsql security invoker set search_path='' as $$
@@ -965,7 +953,6 @@ end; $$;
 revoke all on function public.supportos_bind_branch_action(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_bind_branch_action(uuid,text,jsonb) to service_role;
 
-
 -- ===== 20260914072540_knowledge_signals.sql =====
 -- Apply after the existing schema.sql. No customer messages are stored.
 create table if not exists public.supportos_bind_feedback (
@@ -1024,7 +1011,6 @@ begin
 end $$;
 revoke all on function public.supportos_knowledge_signal(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_knowledge_signal(uuid,text,jsonb) to service_role;
-
 
 -- ===== 20260914072551_admin_ai_runtime.sql =====
 -- Extend the existing private runtime document; no second knowledge/project store.
@@ -1101,7 +1087,6 @@ returns jsonb language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.supportos_rbac_list_users(text,integer,text,text) from public,anon,authenticated;
 grant execute on function public.supportos_rbac_list_users(text,integer,text,text) to service_role;
-
 
 -- ===== 20260923081810_telegram_registration.sql =====
 -- Server-only challenges. Telegram tokens and passwords are never persisted here.
@@ -1194,7 +1179,6 @@ grant execute on function public.supportos_tg_begin(uuid,text,text,text,text) to
 grant execute on function public.supportos_tg_confirm(text,bigint,text) to service_role;
 grant execute on function public.supportos_tg_claim(text) to service_role;
 grant execute on function public.supportos_tg_finish(uuid) to service_role;
-
 
 -- ===== 20260923192252_telegram_login_2fa.sql =====
 -- Apply only alongside the 2FA-aware application. This changes access for the whole DB.
@@ -1386,7 +1370,6 @@ end $$;
 revoke all on function public.supportos_tg_login_state(uuid,uuid), public.supportos_tg_login_begin(uuid,uuid,uuid,text,text,text,boolean),public.supportos_tg_login_decide(text,bigint,text),public.supportos_tg_login_cancel(uuid,uuid),public.supportos_tg_link_begin(uuid,uuid,uuid,text),public.supportos_tg_link_verify(text,bigint,text),public.supportos_tg_link_review(uuid,uuid,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.supportos_tg_login_state(uuid,uuid), public.supportos_tg_login_begin(uuid,uuid,uuid,text,text,text,boolean),public.supportos_tg_login_decide(text,bigint,text),public.supportos_tg_login_cancel(uuid,uuid),public.supportos_tg_link_begin(uuid,uuid,uuid,text),public.supportos_tg_link_verify(text,bigint,text),public.supportos_tg_link_review(uuid,uuid,uuid,boolean) to service_role;
 
-
 -- ===== 20260923194400_telegram_password_confirmation.sql =====
 -- Auth owns password hashing and validation. A deferred guard checks the one-use
 -- server permit after Auth has updated app_metadata in the same transaction.
@@ -1480,7 +1463,6 @@ create constraint trigger supportos_password_telegram_guard after update of encr
 revoke all on function public.supportos_password_begin(uuid,uuid,uuid,text,text,text,text,text), public.supportos_password_decide(text,bigint,boolean), public.supportos_password_claim(text,text) from public,anon,authenticated;
 grant execute on function public.supportos_password_begin(uuid,uuid,uuid,text,text,text,text,text), public.supportos_password_decide(text,bigint,boolean), public.supportos_password_claim(text,text) to service_role;
 
-
 -- ===== 20260929070633_server_only_supportos_grants.sql =====
 -- SupportOS business content is accessed through authenticated server APIs.
 -- The server validates the caller's RBAC permissions before using service_role.
@@ -1554,7 +1536,6 @@ $$;
 comment on function public.supportos_access(text) is
  'Authenticated EXECUTE is retained for existing row-scoped RLS policies only. SupportOS browser data access uses authenticated /api routes with server-side RBAC; this helper evaluates the caller''s own app-metadata permissions.';
 
-
 -- ===== 20261007184859_active_user_sessions.sql =====
 -- Auth has no public list-sessions API. Keep the narrow auth.sessions reader
 -- outside the exposed schema, callable only with server-verified identity.
@@ -1606,7 +1587,6 @@ grant execute on function public.supportos_list_own_sessions(uuid, uuid) to serv
 
 comment on function public.supportos_list_own_sessions(uuid, uuid) is
   'Server-only own-session metadata; subject and sid must come from verified Auth claims. No tokens, IPs or cross-user listing.';
-
 
 -- ===== 20261007191041_login_security_history.sql =====
 -- Append-only security history. No Auth objects are created or altered.
@@ -1777,7 +1757,6 @@ revoke all on function public.supportos_login_history(uuid,uuid,uuid,bigint) fro
 grant execute on function public.supportos_login_history(uuid,uuid,uuid,bigint) to service_role;
 
 comment on table public.supportos_login_events is 'Append-only SupportOS security events from committed workflows; no raw IP/UA, passwords or tokens. Not an audit of out-of-band Supabase Dashboard actions.';
-
 
 -- ===== 20261007194247_telegram_critical_confirmation.sql =====
 -- Extension of the existing Telegram challenge architecture: same linked identity,
@@ -1965,7 +1944,6 @@ grant execute on function public.supportos_critical_begin(uuid,uuid,text,jsonb,u
  public.supportos_critical_state(uuid,uuid,uuid,boolean),public.supportos_critical_decide(text,bigint,text),
  public.supportos_critical_execute(uuid,uuid,text,jsonb,uuid,text),public.supportos_critical_sessions_completed(uuid,uuid,uuid) to service_role;
 comment on table public.supportos_telegram_critical_requests is 'Critical confirmations using the existing SupportOS Telegram bot/webhook. Payload and callback/browser credentials are stored only as hashes.';
-
 
 -- ===== 20261007203642_critical_security_access_audit.sql =====
 -- Reuse the access journal. No new audit table, no managed auth DDL or backfill.
@@ -2181,7 +2159,6 @@ revoke all on public.supportos_access_audit from public,anon,authenticated,servi
 grant select,insert on public.supportos_access_audit to service_role;
 comment on table public.supportos_access_audit is 'Append-only SupportOS access/Admin/security audit. Safe snapshots only; no credentials. Read via authorized Accounts API.';
 
-
 -- ===== 20261007204222_audit_registration_claim_completion.sql =====
 -- A registration claim already checked expiry. Auth can finish after that
 -- deadline; audit the actual committed creation, not an invented fresh login.
@@ -2216,7 +2193,6 @@ begin
 end $$;
 revoke all on function supportos_private.audit_account_creation() from public,anon,authenticated,service_role;
 
-
 -- ===== 20261007205438_restrict_access_helper_execute.sql =====
 -- No browser/server runtime RPC caller. Only legacy authenticated RLS policies
 -- reference this helper, on business tables already closed to browser roles.
@@ -2243,7 +2219,6 @@ revoke execute on function public.supportos_access(text) from public,anon,authen
 grant execute on function public.supportos_access(text) to service_role;
 comment on function public.supportos_access(text) is
  'Legacy service-only compatibility helper using current database RBAC for auth.uid(), not JWT metadata. No direct browser RPC. Legacy RLS callers remain on server-only tables; browser EXECUTE is intentionally revoked.';
-
 
 -- ===== 20261007210927_harden_all_supportos_relation_grants.sql =====
 -- React -> authenticated /api -> server RBAC -> Supabase. No browser table exceptions.
@@ -2314,7 +2289,6 @@ begin
  end loop;
 end $$;
 
-
 -- ===== 20261008070104_useful_business_fk_indexes.sql =====
 -- Workload audit: docs/foreign-key-index-audit.md.
 -- Add only missing leading-key indexes with a real branch/signal query or
@@ -2348,7 +2322,6 @@ create index if not exists supportos_bind_shares_owner_idx
 -- find source shares across all owners/recipients. Existing keys lead elsewhere.
 create index if not exists supportos_bind_shares_source_idx
  on public.supportos_bind_shares using btree (source_id);
-
 
 -- ===== 20261008105546_normalized_support_content.sql =====
 -- Normalized SupportOS reference data. Data migration is intentionally separate.
@@ -2513,7 +2486,6 @@ grant usage, select on sequence
  public.supportos_currency_tables_id_seq,
  public.supportos_currency_rows_id_seq
 to service_role;
-
 
 -- ===== 20261008105550_backfill_normalized_support_content.sql =====
 -- Backfill normalized reference tables from the published shared-content rows.
@@ -3071,7 +3043,6 @@ begin
   before_counts, source_counts, after_counts;
 end $$;
 
-
 -- ===== 20261008105611_map_legacy_knowledge_structure.sql =====
 -- Map the legacy knowledge structure onto existing shared database binds.
 -- The embedded payload contains structure plus one-way normalized identifiers only.
@@ -3477,7 +3448,6 @@ $migration$;
 
 
 
-
 -- ===== 20261008114523_normalized_content_revisions.sql =====
 -- Atomic CRUD for normalized shared content. The legacy JSON store remains read-only.
 create table if not exists public.supportos_content_revisions (
@@ -3540,7 +3510,6 @@ left join public.supportos_shared_content legacy on legacy.id = dataset.id
 where dataset.has_rows
 on conflict (id) do nothing;
 
-
 -- ===== 20261008114703_ensure_shared_knowledge_category.sql =====
 -- Existing shared imports and personal forks already reference this ID.
 -- Restore the missing container without recategorizing DB-only/personal binds.
@@ -3548,7 +3517,6 @@ insert into public.supportos_categories(id,owner_id,name,order_index)
 select 'supportos-shared',null,'Общие материалы',1000
 where exists(select 1 from public.supportos_binds where category_id='supportos-shared')
 on conflict(id) do nothing;
-
 
 -- ===== 20261009052938_normalized_team_glossary.sql =====
 -- Published QC glossary is the only team terminology source. Drafts and history
@@ -3652,7 +3620,6 @@ create trigger supportos_sync_published_glossary
  after update of document on public.supportos_ai_guidance
  for each row execute function public.supportos_sync_published_glossary();
 
-
 -- ===== 20261009052941_ai_feedback_reviews.sql =====
 -- Negative Assistant feedback becomes a minimal QC review item. Customer text
 -- is never persisted: answer_ref is a one-way SHA-256 reference computed by API.
@@ -3673,7 +3640,6 @@ create index if not exists supportos_ai_feedback_reviews_open_idx
 alter table public.supportos_ai_feedback_reviews enable row level security;
 revoke all on public.supportos_ai_feedback_reviews from public, anon, authenticated;
 grant all on public.supportos_ai_feedback_reviews to service_role;
-
 
 -- ===== 20261009082433_normalized_content_publication_rpc.sql =====
 -- Complete the normalized read/revision rollout with the existing server-only
@@ -3987,7 +3953,6 @@ grant execute on function public.supportos_publish_normalized_content(uuid, text
 
 -- Make the newly installed RPCs discoverable by the Data API.
 notify pgrst, 'reload schema';
-
 
 -- ===== 20261009085144_safe_normalized_content_publication.sql =====
 -- Reconcile normalized publications without unqualified DELETEs.
@@ -4313,7 +4278,6 @@ grant execute on function public.supportos_publish_normalized_content(uuid, text
 -- Make the newly installed RPCs discoverable by the Data API.
 notify pgrst, 'reload schema';
 
-
 -- ===== 20261013102133_google_authenticator_auth.sql =====
 -- Deploy together with the Google Authenticator application. Existing accounts,
 -- roles and audit history are retained. Legacy SQL names remain for compatibility
@@ -4508,7 +4472,6 @@ revoke all on function public.supportos_record_mfa_login(uuid,uuid,text,text) fr
 grant execute on function public.supportos_record_mfa_login(uuid,uuid,text,text) to service_role;
 notify pgrst,'reload schema';
 
-
 -- ===== 20261013104812_optional_mfa_enrollment.sql =====
 -- MFA is opt-in from account settings. Once any verified factor exists, every
 -- application session still needs a live verified TOTP factor and an AAL2 JWT.
@@ -4563,7 +4526,6 @@ begin
  return false;
 end $$;
 notify pgrst,'reload schema';
-
 
 -- ===== 20261014111330_admin_account_management.sql =====
 -- Auth remains responsible for password hashing and deleting identities. The
@@ -4682,7 +4644,6 @@ revoke all on function public.supportos_account_action_completed(uuid,uuid,uuid)
 grant execute on function public.supportos_account_action_completed(uuid,uuid,uuid) to service_role;
 notify pgrst,'reload schema';
 
-
 -- ===== 20261014112108_admin_password_session_completion.sql =====
 -- A login can race the external Auth call. Revoke again after a successful
 -- password update, before recording completion, so that those sessions close too.
@@ -4701,7 +4662,6 @@ begin
  return jsonb_build_object('ok',true);
 end $$;
 notify pgrst,'reload schema';
-
 
 -- ===== 20261014112652_admin_account_confirmation_dialog.sql =====
 -- Password changes and deletion use the administrator's live application
@@ -4749,7 +4709,6 @@ end $$;
 revoke all on function public.supportos_prepare_account_action(uuid,uuid,text,jsonb,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.supportos_prepare_account_action(uuid,uuid,text,jsonb,uuid,text,text) to service_role;
 notify pgrst,'reload schema';
-
 
 -- ===== 20261014114417_admin_create_confirmation_dialog.sql =====
 -- Password changes and deletion use the administrator's live application
@@ -4806,7 +4765,6 @@ end $$;
 revoke all on function public.supportos_prepare_account_action(uuid,uuid,text,jsonb,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.supportos_prepare_account_action(uuid,uuid,text,jsonb,uuid,text,text) to service_role;
 notify pgrst,'reload schema';
-
 
 -- ===== 20261014114917_admin_access_confirmation_dialog.sql =====
 -- Access changes use the administrator's verified application session and an ordinary confirmation.
@@ -4867,7 +4825,6 @@ end $$;
 revoke all on function public.supportos_prepare_account_action(uuid,uuid,text,jsonb,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.supportos_prepare_account_action(uuid,uuid,text,jsonb,uuid,text,text) to service_role;
 notify pgrst,'reload schema';
-
 
 -- ===== 20261014122016_admin_user_security.sql =====
 -- Ordinary administrator confirmation; authorization always uses the live session and database RBAC.
@@ -5025,7 +4982,6 @@ begin
 end $$;
 notify pgrst,'reload schema';
 
-
 -- ===== 20261014162453_shared_library_editor.sql =====
 -- Shared folder edits are atomic and cannot touch personal libraries.
 create function public.supportos_shared_tree_change(actor uuid,sid uuid,entity text,operation text,payload jsonb) returns jsonb
@@ -5145,7 +5101,6 @@ grant execute on function public.supportos_shared_bind_location_guard() to servi
 create trigger supportos_shared_bind_location_guard before insert or update of owner_id,category_id,folder_id
 on public.supportos_binds for each row execute function public.supportos_shared_bind_location_guard();
 notify pgrst,'reload schema';
-
 
 -- ===== 20261014164837_shared_library_remove_containers.sql =====
 -- Remove obsolete shared containers without deleting any bind or translation.
@@ -5291,7 +5246,6 @@ create constraint trigger supportos_library_folder_reference_guard after insert 
  deferrable initially deferred for each row execute function public.supportos_library_folder_reference_guard();
 notify pgrst,'reload schema';
 
-
 -- ===== 20261014202340_shared_bind_archive.sql =====
 -- Remove shared answers without destroying translations, history or personal versions.
 create function public.supportos_shared_bind_archive(actor uuid,sid uuid,item_id text,expected timestamptz,archived boolean) returns jsonb
@@ -5318,7 +5272,6 @@ begin
 end $$;
 revoke all on function public.supportos_shared_bind_archive(uuid,uuid,text,timestamptz,boolean) from public,anon,authenticated;
 grant execute on function public.supportos_shared_bind_archive(uuid,uuid,text,timestamptz,boolean) to service_role;
-
 
 -- ===== 20261015054816_bind_tree_order.sql =====
 alter table public.supportos_binds add column if not exists order_index integer not null default 0;
@@ -5391,7 +5344,6 @@ end $$;
 revoke all on function public.supportos_bind_transfer(uuid,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.supportos_bind_transfer(uuid,uuid,jsonb) to service_role;
 
-
 -- ===== 20261111185421_chatwoot_agent_routing.sql =====
 create table public.supportos_chatwoot_presence (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -5463,7 +5415,6 @@ end;
 $$;
 revoke all on function public.supportos_chatwoot_claim_route(bigint, bigint[]) from public, anon, authenticated;
 grant execute on function public.supportos_chatwoot_claim_route(bigint, bigint[]) to service_role;
-
 
 -- ===== 20261112120000_chatwoot_widget_settings.sql =====
 create table if not exists public.supportos_chatwoot_widget_settings (
@@ -5566,7 +5517,6 @@ $$;
 revoke all on function public.supportos_chatwoot_claim_route_with_capacity(bigint, bigint[], jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.supportos_chatwoot_claim_route_with_capacity(bigint, bigint[], jsonb, jsonb) to service_role;
 
-
 -- ===== 20261119045353_chatwoot_webhooks_realtime.sql =====
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
@@ -5649,7 +5599,6 @@ drop trigger if exists supportos_chatwoot_event_broadcast on public.supportos_ch
 create trigger supportos_chatwoot_event_broadcast
   after insert on public.supportos_chatwoot_webhook_events
   for each row execute function private.broadcast_supportos_chatwoot_event();
-
 
 -- ===== 20261119045359_chatwoot_atomic_router_leases.sql =====
 alter table public.supportos_chatwoot_router_state
@@ -5813,7 +5762,6 @@ alter table public.supportos_chatwoot_operations enable row level security;
 revoke all on public.supportos_chatwoot_operations from public, anon, authenticated;
 grant select, update on public.supportos_chatwoot_operations to service_role;
 
-
 -- ===== 20261119045403_chatwoot_supervision.sql =====
 create table public.supportos_chatwoot_supervision (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -5853,7 +5801,6 @@ $$;
 
 revoke execute on function public.supportos_chatwoot_set_supervision(uuid, bigint, bigint, boolean) from public, anon, authenticated;
 grant execute on function public.supportos_chatwoot_set_supervision(uuid, bigint, bigint, boolean) to service_role;
-
 
 -- ===== 20261119045408_chatwoot_coaching_notes.sql =====
 create table public.supportos_chatwoot_coaching_notes (
@@ -5940,7 +5887,6 @@ create trigger supportos_chatwoot_coaching_broadcast
   after insert on public.supportos_chatwoot_coaching_notes
   for each row execute function private.broadcast_supportos_chatwoot_coaching_note();
 
-
 -- ===== 20261119222248_shared_mailboxes.sql =====
 create table public.supportos_mailboxes (
   id uuid primary key default gen_random_uuid(),
@@ -5987,7 +5933,6 @@ $$;
 revoke all on function public.supportos_connect_gmail_mailbox(text, text, uuid) from public, anon, authenticated;
 grant execute on function public.supportos_connect_gmail_mailbox(text, text, uuid) to service_role;
 
-
 -- ===== 20261120054123_shared_mail_templates.sql =====
 create table public.supportos_mail_templates (
   id uuid primary key default gen_random_uuid(),
@@ -6005,7 +5950,6 @@ alter table public.supportos_mail_templates enable row level security;
 revoke all on public.supportos_mail_templates from public, anon, authenticated;
 grant select, insert, update, delete on public.supportos_mail_templates to service_role;
 
-
 -- ===== 20261120055203_personal_mail_templates.sql =====
 alter table public.supportos_mail_templates
   alter column mailbox_id drop not null,
@@ -6017,12 +5961,10 @@ create unique index supportos_mail_templates_owner_title_idx
   on public.supportos_mail_templates (owner_id, lower(title))
   where owner_id is not null;
 
-
 -- ===== 20261120225320_html_mail_templates.sql =====
 alter table public.supportos_mail_templates
   add column html text check (char_length(html) between 1 and 220000),
   add column layout jsonb check (layout is null or (html is not null and jsonb_typeof(layout) = 'object'));
-
 
 -- ===== 20261124100123_chatwoot_disconnect_handoff.sql =====
 alter table public.supportos_chatwoot_presence
@@ -6169,28 +6111,23 @@ grant execute on function public.supportos_chatwoot_record_presence(uuid, bigint
   public.supportos_chatwoot_complete_handoff(uuid, uuid, bigint, timestamptz)
   to service_role;
 
-
 -- ===== 20261124100150_chatwoot_handoff_scheduler_extensions.sql =====
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
-
 
 -- ===== 20261124100212_restrict_chatwoot_handoff_scheduler.sql =====
 revoke all on schema net from public, anon, authenticated;
 revoke all on all tables in schema net from public, anon, authenticated;
 revoke all on all functions in schema net from public, anon, authenticated;
 
-
 -- ===== 20261124100329_chatwoot_handoff_http_extension.sql =====
 create extension if not exists http with schema extensions;
-
 
 -- ===== 20261125200728_chatwoot_agent_capacity_range.sql =====
 alter table public.supportos_chatwoot_agent_limits
   drop constraint supportos_chatwoot_agent_limits_max_active_chats_check,
   add constraint supportos_chatwoot_agent_limits_max_active_chats_check
     check (max_active_chats between 1 and 250);
-
 
 -- ===== 20261125211116_chatwoot_inbox_operator_groups.sql =====
 alter table public.supportos_chatwoot_widget_settings
@@ -6200,7 +6137,6 @@ alter table public.supportos_chatwoot_widget_settings
 
 create index supportos_chatwoot_widget_settings_operator_teams_idx
   on public.supportos_chatwoot_widget_settings using gin (operator_team_ids);
-
 
 -- ===== 20261125211944_chatwoot_route_update_broadcast.sql =====
 create function private.broadcast_supportos_chatwoot_assignment()
@@ -6234,7 +6170,6 @@ create trigger supportos_chatwoot_assignment_broadcast
     and old.operation_previous_agent_id is distinct from new.chatwoot_agent_id)
   execute function private.broadcast_supportos_chatwoot_assignment();
 
-
 -- ===== 20261126064502_chatwoot_personal_profiles.sql =====
 create table public.supportos_chatwoot_personal_profiles (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -6246,7 +6181,6 @@ create table public.supportos_chatwoot_personal_profiles (
 alter table public.supportos_chatwoot_personal_profiles enable row level security;
 revoke all on public.supportos_chatwoot_personal_profiles from public, anon, authenticated;
 grant select, insert, update, delete on public.supportos_chatwoot_personal_profiles to service_role;
-
 
 -- ===== 20261126080134_chatwoot_balance_active_load.sql =====
 create or replace function public.supportos_chatwoot_reserve_conversation(
@@ -6327,7 +6261,6 @@ begin
 end;
 $$;
 
-
 -- ===== 20261126115719_mail_sender_attribution.sql =====
 create table public.supportos_mail_senders (
   mailbox_id uuid not null references public.supportos_mailboxes(id) on delete cascade,
@@ -6342,7 +6275,6 @@ create index supportos_mail_senders_sender_idx on public.supportos_mail_senders 
 alter table public.supportos_mail_senders enable row level security;
 revoke all on public.supportos_mail_senders from public, anon, authenticated, service_role;
 grant select, insert on public.supportos_mail_senders to service_role;
-
 
 -- ===== 20261127160457_staff_invitation_template.sql =====
 create table public.supportos_staff_invitation_settings (
@@ -6380,7 +6312,6 @@ $$;
 revoke all on function public.supportos_claim_staff_invitation(uuid) from public, anon, authenticated;
 grant execute on function public.supportos_claim_staff_invitation(uuid) to service_role;
 
-
 -- ===== 20261127210256_mail_mailbox_icons.sql =====
 alter table public.supportos_mailboxes
   add column icon jsonb,
@@ -6411,7 +6342,6 @@ revoke all on function public.supportos_connect_gmail_mailbox_with_icon(text, te
 grant execute on function public.supportos_connect_gmail_mailbox_with_icon(text, text, uuid, jsonb)
   to service_role;
 
-
 -- ===== 20261201084100_team_announcements.sql =====
 create table public.supportos_team_announcements (
   id uuid primary key,
@@ -6428,7 +6358,6 @@ create index supportos_team_announcements_author_idx on public.supportos_team_an
 alter table public.supportos_team_announcements enable row level security;
 revoke all on public.supportos_team_announcements from public, anon, authenticated, service_role;
 grant select, insert on public.supportos_team_announcements to service_role;
-
 
 -- ===== 20261201112352_chatwoot_vip_profiles.sql =====
 create table public.supportos_chatwoot_vip_profiles (
@@ -6452,13 +6381,11 @@ alter table public.supportos_chatwoot_vip_profiles enable row level security;
 revoke all on public.supportos_chatwoot_vip_profiles from public, anon, authenticated, service_role;
 grant select, insert, update (enabled) on public.supportos_chatwoot_vip_profiles to service_role;
 
-
 -- ===== 20261201112832_chatwoot_vip_profile_credentials.sql =====
 alter table public.supportos_chatwoot_vip_profiles
   add column sealed_token text check (char_length(sealed_token) between 58 and 720);
 
 grant update (sealed_token) on public.supportos_chatwoot_vip_profiles to service_role;
-
 
 -- ===== 20261201120502_chatwoot_vip_chat_identity.sql =====
 drop index public.supportos_chatwoot_vip_current_operator_idx;
@@ -6523,7 +6450,6 @@ $$;
 revoke all on function public.supportos_choose_vip_chat_identity(text, uuid, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.supportos_choose_vip_chat_identity(text, uuid, bigint, bigint) to service_role;
 
-
 -- ===== 20261202162113_archive_chatwoot_account_3_cutover.sql =====
 -- Run only after the production Chatwoot API is paused and in-flight requests have drained.
 -- Archive the current account's unscoped state before changing CHATWOOT_* credentials.
@@ -6583,7 +6509,6 @@ update public.supportos_chatwoot_router_state set
 where id = 'main';
 
 
-
 -- ===== 20261202225000_drop_agent_monitor.sql =====
 -- The agent monitor was removed from the app on 2026-11-27 (LiveChat removal).
 -- Its tables, sequences and RPCs are no longer read or written by any code.
@@ -6601,7 +6526,6 @@ drop table if exists public.monitor_assignments;
 drop table if exists public.monitor_observations;
 drop table if exists public.monitor_agents;
 drop table if exists public.monitor_control;
-
 
 -- ===== 20261202230000_ai_rate_limit.sql =====
 -- Per-user limit on AI generation requests. Each call counts against a
@@ -6666,7 +6590,6 @@ $$;
 
 revoke all on function public.supportos_ai_take_quota(uuid, integer, integer) from public, anon, authenticated;
 grant execute on function public.supportos_ai_take_quota(uuid, integer, integer) to service_role;
-
 
 -- ===== 20261204114653_mail_thread_states.sql =====
 -- Who works on a mail thread and where it stands. Gmail stays the source of
@@ -6740,7 +6663,6 @@ $$;
 
 revoke all on function public.supportos_mail_update_thread(uuid, text, uuid, boolean, uuid, text, boolean, uuid) from public, anon, authenticated;
 grant execute on function public.supportos_mail_update_thread(uuid, text, uuid, boolean, uuid, text, boolean, uuid) to service_role;
-
 
 -- ===== 20261204115916_tickets.sql =====
 -- Built-in tickets: an agent hands a player's request from a chat or a letter
@@ -6818,7 +6740,6 @@ insert into public.supportos_ticket_teams (id, name) values
   ('risk', 'Риск и верификация'),
   ('tech', 'Технический отдел');
 
-
 -- ===== 20261204130442_mail_access_groups.sql =====
 -- Mailbox health: Google revokes the refresh token after a password change,
 -- a 2FA reset or a removed permission. The server records it, so the admin
@@ -6893,7 +6814,6 @@ grant select, insert, update, delete on public.supportos_mail_groups, public.sup
   public.supportos_mailbox_group_access, public.supportos_mailbox_exclusions to service_role;
 grant select on public.supportos_mailbox_access to service_role;
 
-
 -- ===== 20261204190212_mail_departments.sql =====
 -- Departments (Support, VIP and so on) group the shared mailboxes for everyone:
 -- an agent sees the departments of the mailboxes they can open.
@@ -6948,7 +6868,6 @@ revoke all on function public.supportos_mail_save_department(uuid, text, smallin
 grant execute on function public.supportos_mail_save_department(uuid, text, smallint, uuid[])
   to service_role;
 
-
 -- ===== 20261204222228_granular_permissions.sql =====
 -- Separate permissions for chats, mail and tickets instead of one 'work', and
 -- permissions for actions that the code used to grant by role name.
@@ -6982,7 +6901,6 @@ where h.role_id='creator'
  or (h.work and h.role_id='qc' and a.id in ('chats.quality','team.notices'))
 on conflict do nothing;
 
-
 -- ===== 20261204231618_mail_push.sql =====
 -- Gmail push (Pub/Sub): when the mailbox's watch ends, on which topic, and when
 -- Gmail last reported a change. The mail screens re-read a mailbox after a push.
@@ -6993,12 +6911,10 @@ alter table public.supportos_mailboxes
 
 create index supportos_mailboxes_pushed_at_idx on public.supportos_mailboxes (pushed_at desc nulls last);
 
-
 -- ===== 20261205131519_mail_history_probe.sql =====
 alter table public.supportos_mailboxes
   add column if not exists history_id text check (history_id is null or history_id ~ '^[0-9]{1,30}$');
 comment on column public.supportos_mailboxes.history_id is 'Last Gmail historyId seen by the fast change probe; a different value means the mailbox changed.';
-
 
 -- ===== 20261205160447_mail_user_settings.sql =====
 create table public.supportos_mail_user_settings (
@@ -7010,7 +6926,6 @@ comment on table public.supportos_mail_user_settings is 'Personal mail reading s
 alter table public.supportos_mail_user_settings enable row level security;
 revoke all on public.supportos_mail_user_settings from public, anon, authenticated, service_role;
 grant select, insert, update on public.supportos_mail_user_settings to service_role;
-
 
 -- ===== 20261205170000_staff_permission_overrides_and_profile.sql =====
 -- Individual permissions on top of roles: a grant adds a permission from the
@@ -7308,7 +7223,6 @@ end $function$;
 revoke all on function public.supportos_staff_profile(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.supportos_staff_profile(uuid,uuid,jsonb) to service_role;
 
-
 -- ===== 20261205180000_creator_edits_all_accounts.sql =====
 -- Creator can edit every account: other Creators (roles, status, permissions, password,
 -- 2FA, sessions, deletion) and their own name, roles and individual permissions.
@@ -7432,7 +7346,6 @@ begin
 end $function$;
 
 
-
 -- ===== 20261205181000_login_history_device_ip_source.sql =====
 -- Sign-in history shows whether the sign-in came from a computer, phone or tablet,
 -- the SupportOS page it came from, and the IP address. Only new sign-ins carry
@@ -7511,7 +7424,6 @@ begin
   return jsonb_build_object('events',result,'nextCursor',cursor);
 end $function$;
 
-
 -- ===== 20261205190000_own_profile_and_avatar.sql =====
 -- Everyone can change their own name and avatar in My account.
 -- Avatars live in a public Storage bucket under <user id>/<random id>.<ext>;
@@ -7562,7 +7474,6 @@ begin
 end $function$;
 revoke all on function public.supportos_update_own_profile(uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.supportos_update_own_profile(uuid,jsonb) to service_role;
-
 
 -- ===== 20261205201321_profile_history_login_ip_source.sql =====
 -- Sign-in entries in an employee profile's history carry the device type,
@@ -7650,7 +7561,6 @@ end $function$;
 revoke all on function public.supportos_staff_profile(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.supportos_staff_profile(uuid,uuid,jsonb) to service_role;
 
-
 -- ===== 20261205210655_ticket_sla_and_attachments.sql =====
 -- SLA for tickets: each priority has a time for the team's first reaction and
 -- for the resolution. The clock runs around the clock and stops while the team
@@ -7715,7 +7625,6 @@ begin
   end if;
 end $$;
 
-
 -- ===== 20261205212332_login_report.sql =====
 -- Sign-ins of all staff in one report for administrators: who, when, the
 -- device, the IP address and the page the sign-in came from.
@@ -7745,7 +7654,6 @@ begin
 end $function$;
 revoke all on function public.supportos_login_report(uuid,uuid,uuid,bigint) from public, anon, authenticated;
 grant execute on function public.supportos_login_report(uuid,uuid,uuid,bigint) to service_role;
-
 
 -- ===== 20261205220000_role_hierarchy.sql =====
 -- Role hierarchy: Support < Shift < QC < Admin < Creator. Staff manage only
@@ -7919,7 +7827,6 @@ exception when serialization_failure then return jsonb_build_object('error','con
  when raise_exception or invalid_text_representation or check_violation then return jsonb_build_object('error','invalid');
 end $function$;
 
-
 -- ===== 20261206064721_mail_folder_order.sql =====
 -- Team-wide order of the Gmail folders in the mail sidebar (Inbox, Starred, Sent…).
 -- Whoever has 'mail.folders.manage' (admin, Creator or a personal grant) changes it;
@@ -7937,7 +7844,6 @@ create index supportos_mail_team_settings_updated_by_idx on public.supportos_mai
 alter table public.supportos_mail_team_settings enable row level security;
 revoke all on public.supportos_mail_team_settings from public, anon, authenticated, service_role;
 grant select, update on public.supportos_mail_team_settings to service_role;
-
 
 
 -- ===== 20261206120000_unified_teams.sql =====
@@ -7978,18 +7884,18 @@ create view public.supportos_team_membership with (security_invoker = true) as
   join public.supportos_users u on u.id = r.user_id and u.status = 'active';
 
 -- Mail access groups become teams. A group with the same name as a team joins it.
-create temporary table mail_group_team as
+create table public.supportos_tmp_mail_group_team as
   select g.id as group_id,
     coalesce((select t.id from public.supportos_teams t where lower(btrim(t.name)) = lower(btrim(g.name))),
       'g' || replace(g.id::text, '-', '')) as team_id,
     g.name, g.created_by, g.created_at
   from public.supportos_mail_groups g;
 insert into public.supportos_teams (id, name, created_by, created_at)
-  select team_id, name, created_by, created_at from mail_group_team
+  select team_id, name, created_by, created_at from public.supportos_tmp_mail_group_team
   on conflict (id) do nothing;
 insert into public.supportos_team_members (team_id, user_id, added_by, created_at)
   select mt.team_id, gm.user_id, gm.added_by, gm.created_at
-  from public.supportos_mail_group_members gm join mail_group_team mt on mt.group_id = gm.group_id
+  from public.supportos_mail_group_members gm join public.supportos_tmp_mail_group_team mt on mt.group_id = gm.group_id
   on conflict do nothing;
 
 create table public.supportos_mailbox_team_access (
@@ -8003,7 +7909,7 @@ create index supportos_mailbox_team_access_team_idx on public.supportos_mailbox_
 create index supportos_mailbox_team_access_granted_by_idx on public.supportos_mailbox_team_access (granted_by);
 insert into public.supportos_mailbox_team_access (mailbox_id, team_id, granted_by, created_at)
   select a.mailbox_id, mt.team_id, a.granted_by, a.created_at
-  from public.supportos_mailbox_group_access a join mail_group_team mt on mt.group_id = a.group_id
+  from public.supportos_mailbox_group_access a join public.supportos_tmp_mail_group_team mt on mt.group_id = a.group_id
   on conflict do nothing;
 
 -- Who can open a mailbox: direct access, or a team's access minus exclusions.
@@ -8021,7 +7927,7 @@ create view public.supportos_mailbox_access with (security_invoker = true) as
     where e.mailbox_id = a.mailbox_id and e.user_id = tm.user_id
   );
 
-drop table mail_group_team;
+drop table public.supportos_tmp_mail_group_team;
 drop table public.supportos_mailbox_group_access, public.supportos_mail_group_members, public.supportos_mail_groups;
 
 alter table public.supportos_mailbox_team_access enable row level security;
@@ -8114,7 +8020,6 @@ end $function$;
 revoke all on function public.supportos_staff_profile(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.supportos_staff_profile(uuid,uuid,jsonb) to service_role;
 
-
 -- ===== 20261206180000_permission_names_ru.sql =====
 -- Russian names for permissions that were still shown in English in "Роли и доступы".
 update public.supportos_permissions set name = 'Проверка ответов ИИ' where id = 'ai.playground';
@@ -8123,7 +8028,6 @@ update public.supportos_permissions set name = 'Правила ответов И
 update public.supportos_permissions set name = 'Использование помощника ответа' where id = 'composer.use';
 update public.supportos_permissions set name = 'Публикация материалов ИИ' where id = 'ai.publish';
 update public.supportos_permissions set name = 'Общие инструкции ИИ' where id = 'ai.train';
-
 
 -- ===== 20261207110000_ticket_delete.sql =====
 -- Deleting a ticket for good. Roles admin and creator get the new permission
@@ -8170,7 +8074,6 @@ end $$;
 revoke all on function public.supportos_delete_ticket(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.supportos_delete_ticket(uuid,uuid) to service_role;
 
-
 -- ===== 20261207120000_role_level_service_grant.sql =====
 -- Fix: saving staff roles and editing roles failed with "Нет права изменять эти доступы".
 -- 20261205220000_role_hierarchy revoked role_level() from everyone but never granted it
@@ -8178,7 +8081,6 @@ grant execute on function public.supportos_delete_ticket(uuid,uuid) to service_r
 -- mentioned in a statement, so supportos_rbac_change() hit insufficient_privilege even
 -- for Creator, and supportos_prepare_account_action() reported it as "forbidden".
 grant execute on function supportos_private.role_level(uuid) to service_role;
-
 
 -- ===== 20261207130000_team_roles_and_ticket_catalog.sql =====
 -- 1. Roles KYC, Risk and VIP: for now they only open tickets. Each role is
