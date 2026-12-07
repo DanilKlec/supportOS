@@ -168,6 +168,25 @@ function Connection({ data }: { data: ZammadAdmin }) {
 
 function Groups({ data }: { data: ZammadAdmin }) {
 	const client = useQueryClient();
+	const { showToast } = useToast();
+	const [problems, setProblems] = useState<string[]>([]);
+	const teams = useMutation({
+		mutationFn: zammadService.syncTeams,
+		onSuccess: async (result) => {
+			setProblems(result.problems);
+			showToast(
+				t(
+					"Команды перенесены: новых групп {groups}, новых агентов {created}, обновлено доступов {updated}.",
+					{
+						groups: result.groupsCreated + result.groupsLinked,
+						created: result.agentsCreated,
+						updated: result.agentsUpdated,
+					},
+				),
+			);
+			await client.invalidateQueries({ queryKey: adminKey });
+		},
+	});
 	const link = useMutation({
 		mutationFn: ({ group, team }: { group: number; team: string | null }) =>
 			zammadService.linkGroup(group, team),
@@ -181,10 +200,32 @@ function Groups({ data }: { data: ZammadAdmin }) {
 			</h4>
 			<p className="ticket-muted">
 				{t(
-					"Сотрудник видит тикеты тех групп Zammad, которые связаны с его командами в SupportOS. Статистика по командам считается по этим связям.",
+					"Команды настраиваются в SupportOS. Каждая команда — группа в Zammad, её участники становятся агентами этой группы. Это происходит само раз в 10 минут, кнопка запускает сразу. Группу без команды можно связать с командой вручную.",
 				)}
 			</p>
-			<ErrorToast message={link.error?.message ?? null} />
+			<div className="zammad-actions-end zammad-actions-start">
+				<Button
+					size="small"
+					variant="secondary"
+					loading={teams.isPending}
+					disabled={!data.connected}
+					onClick={() => teams.mutate()}
+				>
+					<RefreshCcw size={14} aria-hidden="true" />{" "}
+					{t("Перенести команды в Zammad")}
+				</Button>
+			</div>
+			{problems.length > 0 && (
+				<div className="ticket-muted" role="status">
+					<p>{t("Не всё получилось:")}</p>
+					<ul>
+						{problems.map((problem) => (
+							<li key={problem}>{problem}</li>
+						))}
+					</ul>
+				</div>
+			)}
+			<ErrorToast message={(link.error ?? teams.error)?.message ?? null} />
 			{data.groups.length === 0 ? (
 				<p className="ticket-muted">
 					{t("Группы появятся после проверки подключения.")}

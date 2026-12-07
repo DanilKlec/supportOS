@@ -12,6 +12,7 @@ import {
 	Search,
 	Send,
 	Tag,
+	Ticket,
 	UserRound,
 } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useState } from "react";
@@ -749,6 +750,25 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 
 type View = "board" | "list";
 
+/**
+ * The tickets section: Zammad tickets once Zammad is connected, otherwise
+ * the built-in tickets, so nothing breaks before the connection exists.
+ */
+export function TicketsSection({ offline }: { offline: React.ReactNode }) {
+	return (
+		<ZammadSourceProvider
+			offline={offline}
+			fallback={
+				<div className="zammad-page" aria-busy="true">
+					<p className="ticket-muted">{t("Загружаем тикеты…")}</p>
+				</div>
+			}
+		>
+			<ZammadScreen />
+		</ZammadSourceProvider>
+	);
+}
+
 export function ZammadPage() {
 	return (
 		<ZammadSourceProvider
@@ -809,7 +829,15 @@ function ZammadScreen() {
 		<div className="zammad-page">
 			<header className="zammad-header">
 				<h1 className="page-title">
-					<ZammadMark size={18} /> Zammad
+					{source.live ? (
+						<>
+							<Ticket size={18} aria-hidden="true" /> {t("Тикеты")}
+						</>
+					) : (
+						<>
+							<ZammadMark size={18} /> Zammad
+						</>
+					)}
 				</h1>
 				{!source.live && (
 					<span

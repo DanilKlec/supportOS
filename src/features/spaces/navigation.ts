@@ -15,7 +15,6 @@ export const spaces = [
 			{ label: t("Чаты"), to: "/inbox" },
 			{ label: t("Почта"), to: "/mail" },
 			{ label: t("Тикеты"), to: "/tickets" },
-			{ label: "Zammad", to: "/zammad" },
 			{ label: t("Личный архив"), to: "/archive" },
 		],
 	},
@@ -64,8 +63,7 @@ export type SpaceItem = {
 export function canonicalPage(path: string, hash = "") {
 	path = path.replace(/\/+$/, "") || "/";
 	hash = hash.replace(/^#/, "");
-	if (path === "/" && hash.startsWith("bind="))
-		return { to: "/binds", hash };
+	if (path === "/" && hash.startsWith("bind=")) return { to: "/binds", hash };
 	if (["/", "/binds"].includes(path) && hash.startsWith("composer"))
 		return { to: "/assistant", hash };
 	const legacyAI: Record<string, string> = {
@@ -117,8 +115,7 @@ export function spaceFor(path: string) {
 	if (path === "/inbox") return spaces[0];
 	if (path === "/bonus-tools") return spaces[1];
 	// The Google Sheets import is a tool page, not part of the personal account.
-	if (["/settings/ai", "/settings/translator"].includes(path))
-		return spaces[3];
+	if (["/settings/ai", "/settings/translator"].includes(path)) return spaces[3];
 	return spaces.find((s) => s.items.some((i) => i.to === path));
 }
 

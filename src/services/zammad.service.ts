@@ -157,6 +157,14 @@ export const zammadService = {
 		request<{ ok: true; as: string; groups: number }>("check", {}, {}),
 	sync: () =>
 		request<{ copied: number; complete: boolean; at: string }>("sync", {}, {}),
+	syncTeams: () =>
+		request<{
+			groupsCreated: number;
+			groupsLinked: number;
+			agentsCreated: number;
+			agentsUpdated: number;
+			problems: string[];
+		}>("teams-sync", {}, {}),
 	linkGroup: (groupId: number, teamId: string | null) =>
 		request<{ ok: true }>("group-team", {}, { groupId, teamId }),
 	stats: (from: string, to: string, tz: string, signal?: AbortSignal) =>

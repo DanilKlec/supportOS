@@ -1,8 +1,27 @@
 import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
-export const Route = createFileRoute("/tickets")({
-	component: lazyRouteComponent(
-		() => import("@/features/tickets/TicketsPage"),
-		"TicketsPage",
-	),
-});
+const BuiltInTickets = lazy(() =>
+	import("@/features/tickets/TicketsPage").then((module) => ({
+		default: module.TicketsPage,
+	})),
+);
+
+const TicketsSection = lazyRouteComponent(
+	() => import("@/features/zammad/ZammadPage"),
+	"TicketsSection",
+);
+
+function TicketsRoute() {
+	return (
+		<TicketsSection
+			offline={
+				<Suspense fallback={null}>
+					<BuiltInTickets />
+				</Suspense>
+			}
+		/>
+	);
+}
+
+export const Route = createFileRoute("/tickets")({ component: TicketsRoute });
