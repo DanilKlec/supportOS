@@ -206,6 +206,8 @@ export const ticketsService = {
 			{},
 			{ id, into },
 		),
+	remove: (id: string) =>
+		request<{ ok: true; number: number }>("delete", {}, { id }),
 	report: (days: number, signal?: AbortSignal) =>
 		request<TicketReport>("report", { days: String(days) }, undefined, signal),
 	feed: (after: number | null, signal?: AbortSignal) =>
@@ -232,6 +234,8 @@ export const ticketsService = {
 			events: TicketEvent[];
 			attachments: TicketAttachment[];
 			canWork: boolean;
+			/** Admin and creator: the ticket may be deleted for good. */
+			canDelete?: boolean;
 		}>("get", { id }, undefined, signal),
 	create: (draft: TicketDraft) =>
 		request<{ ticket: Ticket }>("create", {}, draft),

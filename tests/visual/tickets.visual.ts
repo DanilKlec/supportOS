@@ -29,7 +29,7 @@ for (const state of ["data", "error"] as const) {
 				case "meta": return route.fulfill({ json: meta });
 				case "list": if (url.searchParams.get("q")) return route.fulfill({ json: { tickets: url.searchParams.get("q") === "T-13" ? [ticket(13)] : [] } });
 					return route.fulfill({ json: { tickets: [ticket(12), ticket(13, { status: "in_progress", priority: "normal", assignee: { id: userId, name: "visual" }, firstResponseAt: minutesAgo(30), resolveDueAt: minutesAgo(-40) }), ticket(14, { status: "need_info", firstResponseAt: minutesAgo(30), slaPausedAt: minutesAgo(10) })] } });
-				case "get": return route.fulfill({ json: { ticket: ticket(12), canWork: true, attachments: [
+				case "get": return route.fulfill({ json: { ticket: ticket(12), canWork: true, canDelete: true, attachments: [
 					{ id: "f1", name: "скрин-баланса.png", mime: "image/png", size: 182_000, createdAt: "2026-12-04T10:04:00Z", uploadedBy: { id: "a", name: "Агент Мария" } },
 					{ id: "f2", name: "выписка.pdf", mime: "application/pdf", size: 1_400_000, createdAt: "2026-12-04T10:05:00Z", uploadedBy: { id: "a", name: "Агент Мария" } },
 				], events: [
@@ -75,6 +75,14 @@ for (const state of ["data", "error"] as const) {
 		await expect(detail.getByText(/Реакция просрочена на/)).toBeVisible();
 		await expect(detail.getByRole("button", { name: /выписка\.pdf/ })).toBeVisible();
 		await expect(detail.getByRole("button", { name: "Прикрепить файл" })).toBeVisible();
+		// Admins delete a ticket only after a confirmation that says it cannot be undone.
+		await detail.getByRole("button", { name: "Удалить тикет" }).click();
+		const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+		await expect(confirm.getByText("Удалить тикет T-12?")).toBeVisible();
+		await expect(confirm.getByText(/без возможности восстановления/)).toBeVisible();
+		await page.screenshot({ path: info.outputPath(`ticket-delete-confirm-${info.project.name}.png`) });
+		await confirm.getByRole("button", { name: "Отмена" }).click();
+		await expect(detail).toBeVisible();
 		// Teams without mailbox access read the letter right in the ticket.
 		await detail.getByText("Письмо, из которого создан тикет").click();
 		await expect(detail.getByText(/Прошу закрыть мой аккаунт ivan77/)).toBeVisible();
