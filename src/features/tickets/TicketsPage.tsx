@@ -12,6 +12,7 @@ import {
 	Paperclip,
 	Search,
 	Ticket as TicketIcon,
+	Trash2,
 	UserRound,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -583,6 +584,56 @@ function TicketSourceLine({ ticket }: { ticket: Ticket }) {
 	return null;
 }
 
+function DeleteTicket({
+	ticket,
+	onDone,
+}: {
+	ticket: Ticket;
+	onDone: () => void;
+}) {
+	const client = useQueryClient();
+	const remove = useMutation({
+		mutationFn: () => ticketsService.remove(ticket.id),
+		onSuccess: () => {
+			client.removeQueries({ queryKey: ["tickets", "detail", ticket.id] });
+			void client.invalidateQueries({ queryKey: ["tickets"] });
+			onDone();
+		},
+	});
+	return (
+		<section className="ticket-delete" aria-label={t("Удаление тикета")}>
+			<Button
+				size="small"
+				variant="danger-quiet"
+				disabled={remove.isPending}
+				onClick={async () => {
+					if (
+						await confirmAction({
+							title: t("Удалить тикет {ticketNumber}?", {
+								ticketNumber: ticketNumber(ticket.number),
+							}),
+							description: t(
+								"Тикет, его история, комментарии и файлы удалятся без возможности восстановления. Запись об удалении останется в журнале аудита.",
+							),
+							confirmLabel: t("Удалить"),
+							danger: true,
+						})
+					)
+						remove.mutate();
+				}}
+			>
+				<Trash2 size={13} aria-hidden="true" />{" "}
+				{remove.isPending ? t("Удаляем…") : t("Удалить тикет")}
+			</Button>
+			{remove.error && (
+				<p role="alert" className="ticket-error">
+					{remove.error.message}
+				</p>
+			)}
+		</section>
+	);
+}
+
 function TicketDetail({
 	id,
 	meta,
@@ -947,6 +998,9 @@ function TicketDetail({
 					</Button>
 				</form>
 			</section>
+			{detail.data.canDelete && (
+				<DeleteTicket ticket={ticket} onDone={onBack} />
+			)}
 		</article>
 	);
 }

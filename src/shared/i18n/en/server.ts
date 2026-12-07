@@ -895,4 +895,6 @@ export const server: Record<string, string> = {
 		"Chats are unavailable right now. Teams are saved and will reach chats the next time this page opens.",
 	"Справочник команд временно недоступен.":
 		"The team directory is temporarily unavailable.",
+	"Удалять тикеты может администратор.":
+		"Only an administrator can delete tickets.",
 };
