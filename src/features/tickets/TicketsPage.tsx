@@ -44,6 +44,7 @@ import {
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
 import { localeTag, t, tv } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type Scope = "team" | "assigned" | "mine" | "report";
 const dateFormat = new Intl.DateTimeFormat(localeTag(), {
@@ -232,11 +233,7 @@ function TicketFiles({
 					{t("Скриншоты, выписки, документы до 2,5 МБ")}
 				</p>
 			)}
-			{(upload.error || open.error) && (
-				<p role="alert" className="ticket-error">
-					{(upload.error ?? open.error)?.message}
-				</p>
-			)}
+			<ErrorToast message={(upload.error || open.error) ? (upload.error ?? open.error)?.message : undefined} />
 		</section>
 	);
 }
@@ -385,11 +382,7 @@ function MergeTicket({
 			<span className="ticket-muted">
 				{t("Этот тикет закроется, его суть перейдёт в основной.")}
 			</span>
-			{merge.error && (
-				<p role="alert" className="ticket-error">
-					{merge.error.message}
-				</p>
-			)}
+			<ErrorToast message={merge.error ? merge.error.message : undefined} />
 		</form>
 	);
 }
@@ -499,11 +492,7 @@ function TicketLetter({ ticketId }: { ticketId: string }) {
 					))}
 				</ol>
 			)}
-			{file.error && (
-				<p role="alert" className="ticket-error">
-					{file.error.message}
-				</p>
-			)}
+			<ErrorToast message={file.error ? file.error.message : undefined} />
 		</details>
 	);
 }
@@ -638,11 +627,7 @@ function DeleteTicket({
 				<Trash2 size={13} aria-hidden="true" />{" "}
 				{remove.isPending ? t("Удаляем…") : t("Удалить тикет")}
 			</Button>
-			{remove.error && (
-				<p role="alert" className="ticket-error">
-					{remove.error.message}
-				</p>
-			)}
+			<ErrorToast message={remove.error ? remove.error.message : undefined} />
 		</section>
 	);
 }
@@ -920,11 +905,7 @@ function TicketDetail({
 					<strong>{t("Итог:")}</strong> {ticket.resolution}
 				</p>
 			)}
-			{(update.error || note.error) && (
-				<p role="alert" className="ticket-error">
-					{(update.error ?? note.error)?.message}
-				</p>
-			)}
+			<ErrorToast message={(update.error || note.error) ? (update.error ?? note.error)?.message : undefined} />
 			<TicketFiles
 				ticketId={ticket.id}
 				files={detail.data.attachments ?? []}
@@ -1104,11 +1085,7 @@ function TeamAdministration({ meta }: { meta: TicketMeta }) {
 						{t("Добавить")}
 					</Button>
 				</form>
-				{change.error && (
-					<p role="alert" className="ticket-error">
-						{change.error.message}
-					</p>
-				)}
+				<ErrorToast message={change.error ? change.error.message : undefined} />
 			</div>
 		</details>
 	);

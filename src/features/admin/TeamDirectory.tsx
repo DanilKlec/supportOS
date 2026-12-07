@@ -26,6 +26,7 @@ import {
 } from "@/services/teams.service";
 import { t } from "@/shared/i18n";
 import "./teams.css";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const key = ["teams", "directory"];
 const person = (user: { display_name: string; email: string }) =>
@@ -93,11 +94,7 @@ export function TeamDirectory() {
 						<Plus size={16} aria-hidden="true" /> {t("Создать команду")}
 					</Button>
 				</form>
-				{create.error && (
-					<p role="alert" className="text-sm text-danger">
-						{create.error.message}
-					</p>
-				)}
+				<ErrorToast message={create.error ? create.error.message : undefined} />
 				{(notice || data?.chat.error) && (
 					<p role="status" className="team-warning">
 						{notice || data?.chat.error}
@@ -354,11 +351,7 @@ function TeamRow({
 							)}
 						</div>
 					</form>
-					{error && (
-						<p role="alert" className="text-sm text-danger">
-							{error.message}
-						</p>
-					)}
+					<ErrorToast message={error ? error.message : undefined} />
 					{team.noChatAccount.length > 0 && (
 						<p className="team-warning">
 							{t("Нет аккаунта в чатах, в чатах их не будет: {list}", {

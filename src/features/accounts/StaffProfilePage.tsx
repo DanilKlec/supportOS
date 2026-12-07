@@ -45,6 +45,7 @@ import { UserAccountActions } from "./UserAccountActions";
 import { EditUser, InvitationStatus } from "./UserDetails";
 import "./employee-dialog.css";
 import "./staff-profile.css";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const sectionLabels: Record<ProfileSection, string> = {
 	overview: t("Обзор"),
@@ -935,11 +936,7 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 		<div className="staff-profile-access">
 			{dialogs}
 			{protection && <p className="employee-info">{protection}</p>}
-			{error && (
-				<p role="alert" className="text-red-400">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 			{notice && <output className="staff-profile-notice">{notice}</output>}
 			{editable ? (
 				<EditUser
@@ -1071,11 +1068,7 @@ function SecuritySection({ profile }: { profile: StaffProfile }) {
 	return (
 		<div className="staff-profile-grid">
 			{dialogs}
-			{error && (
-				<p role="alert" className="text-red-400">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 			{notice && <output className="staff-profile-notice">{notice}</output>}
 			<section className="staff-profile-card">
 				{disabled && (
@@ -1103,7 +1096,7 @@ function BindsSection({ userId }: { userId: string }) {
 	return (
 		<SectionCard title={t("Личные бинды")}>
 			{binds.isPending && <LoadingState message={t("Загрузка…")} />}
-			{binds.isError && <p role="alert">{binds.error.message}</p>}
+			<ErrorToast message={binds.isError ? binds.error.message : undefined} />
 			{binds.data &&
 				(binds.data.length ? (
 					<div className="space-y-2">

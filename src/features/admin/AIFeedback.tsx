@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 export function AIFeedback({
 	project,
 	language,
@@ -105,11 +106,7 @@ export function AIFeedback({
 					</p>
 				</div>
 			)}
-			{error && (
-				<p role="alert" className="text-sm">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 		</div>
 	);
 }

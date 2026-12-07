@@ -6,6 +6,7 @@ import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { Panel } from "@/features/operations/OperationsWorkspace";
 import { type MailGroup, mailService } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type GroupChange =
 	| { kind: "save"; name: string; id?: string }
@@ -64,11 +65,7 @@ export function MailAccessGroups() {
 					<UsersRound size={15} aria-hidden="true" />{" "}
 					{t("Создать или изменить команду")}
 				</Link>
-				{change.error && (
-					<p role="alert" className="text-sm text-danger">
-						{change.error.message}
-					</p>
-				)}
+				<ErrorToast message={change.error ? change.error.message : undefined} />
 				{groups.isPending ? (
 					<LoadingState message={t("Загружаем команды…")} />
 				) : groups.error ? (

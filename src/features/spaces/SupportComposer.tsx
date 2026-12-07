@@ -38,6 +38,7 @@ import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 import { can } from "../../../shared/access.js";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const modes = [
 	["answer", t("Ответ")],
@@ -717,11 +718,7 @@ export function SupportComposer() {
 							</div>
 						)}
 
-						{error && (
-							<p role="alert" className="text-sm text-danger">
-								{error}
-							</p>
-						)}
+						<ErrorToast message={error} />
 						<section
 							className="rounded-xl border border-border"
 							aria-labelledby={controlId + "-answer-label"}

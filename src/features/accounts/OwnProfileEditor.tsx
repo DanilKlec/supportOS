@@ -7,6 +7,7 @@ import { t } from "@/shared/i18n";
 import { prepareAvatar } from "@/shared/lib/avatar";
 import "@/features/settings/account.css";
 import { useAuthStore } from "@/store/auth.store";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type Saved = { display_name: string | null; avatar_path: string | null };
 
@@ -154,11 +155,7 @@ export function OwnProfileEditor({
 					</Button>
 				</div>
 			</form>
-			{error && (
-				<p role="alert" className="text-sm text-red-400">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 			{notice && <output className="text-sm text-muted">{notice}</output>}
 		</section>
 	);

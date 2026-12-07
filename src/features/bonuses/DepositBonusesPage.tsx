@@ -60,6 +60,7 @@ import { useCurrencyRates } from "./deposit-bonuses/useCurrencyRates";
 import { useDepositBonusCatalog } from "./deposit-bonuses/useDepositBonusCatalog";
 import { useDepositBonusImport } from "./deposit-bonuses/useDepositBonusImport";
 import { useBonusToolsData } from "./useBonusToolsData";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function DepositBonusesPage({
 	management = false,
@@ -728,11 +729,7 @@ export function DepositBonusesPage({
 						</button>
 					</div>
 				)}
-				{ratesError && (
-					<p role="alert" className="mb-4 text-xs text-amber-400">
-						{ratesError}
-					</p>
-				)}
+				<ErrorToast message={ratesError} />
 				{managementView === "editor" ? (
 					editor("bonus")
 				) : managementView === "project" ? (

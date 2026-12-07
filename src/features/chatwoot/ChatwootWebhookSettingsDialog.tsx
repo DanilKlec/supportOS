@@ -4,6 +4,7 @@ import { useState } from "react";
 import { chatwootService } from "@/services/chatwoot.service";
 import { localeTag, t } from "@/shared/i18n";
 import { InboxModal } from "./InboxModal";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function ChatwootWebhookSettingsDialog({ onClose }: { onClose: () => void }) {
 	const client = useQueryClient();
@@ -57,7 +58,7 @@ export function ChatwootWebhookSettingsDialog({ onClose }: { onClose: () => void
 							<button type="button" disabled={secret.trim().length < 16 || save.isPending} onClick={() => save.mutate(false)} className="h-9 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground disabled:opacity-50">{save.isPending ? t("Сохраняю…") : t("Сохранить")}</button>
 						</div>
 					</div>
-					{(settings.isError || save.isError) && <p role="alert" className="text-xs chat-text-danger">{save.error instanceof Error ? save.error.message : settings.error instanceof Error ? settings.error.message : t("Не удалось настроить вебхук")}</p>}
+					<ErrorToast message={(settings.isError || save.isError) ? save.error instanceof Error ? save.error.message : settings.error instanceof Error ? settings.error.message : t("Не удалось настроить вебхук") : undefined} />
 					{settings.data?.configured && <p role="status" className="text-xs text-muted">
 						{settings.data.lastReceivedAt
 							? t("Последнее принятое событие · {value}", { value: new Date(settings.data.lastReceivedAt).toLocaleString(localeTag()) })

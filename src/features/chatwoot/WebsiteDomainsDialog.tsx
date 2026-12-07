@@ -25,6 +25,7 @@ import {
 } from "@/services/chatwoot.service";
 import { t } from "@/shared/i18n";
 import { InboxModal } from "./InboxModal";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type SourceForm = {
 	id?: number;
@@ -440,13 +441,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 									</div>
 								</div>
 							)}
-							{remove.isError && (
-								<p role="alert" className="mb-4 text-xs chat-text-danger">
-									{remove.error instanceof Error
-										? remove.error.message
-										: t("Не удалось удалить источник")}
-								</p>
-							)}
+							<ErrorToast message={remove.isError ? remove.error instanceof Error ? remove.error.message : t("Не удалось удалить источник") : undefined} />
 						</div>
 						<footer className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-5 py-3">
 							<button
@@ -866,16 +861,7 @@ export function WebsiteDomainsDialog({ onClose, canDelete }: { onClose: () => vo
 								{t("Шаг 2 из 2 · Доступ к диалогам")}
 							</span>
 							<div className="flex items-center gap-2">
-								{save.isError && (
-									<span
-										role="alert"
-										className="max-w-60 text-[11px] chat-text-danger"
-									>
-										{save.error instanceof Error
-											? save.error.message
-											: t("Не удалось сохранить источник")}
-									</span>
-								)}
+								<ErrorToast message={save.isError ? save.error instanceof Error ? save.error.message : t("Не удалось сохранить источник") : undefined} />
 								<button
 									type="button"
 									disabled={

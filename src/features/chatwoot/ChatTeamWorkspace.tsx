@@ -19,6 +19,7 @@ import { t } from "@/shared/i18n";
 import { ChatAvatar } from "./ChatAvatar";
 import { ChatSearch } from "./ChatFilters";
 import { ChatwootCapacityPanel } from "./ChatwootCapacityPanel";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function TeamWorkspace({
 	agents,
@@ -381,11 +382,7 @@ function InviteAgentForm({ onAdded }: { onAdded: () => void }) {
 			>
 				{invite.isPending ? t("Добавляем…") : t("Добавить в Chatwoot")}
 			</button>
-			{invite.isError && (
-				<p role="alert" className="text-xs chat-text-danger sm:col-span-3">
-					{invite.error.message}
-				</p>
-			)}
+			<ErrorToast message={invite.isError ? invite.error.message : undefined} />
 			{invite.isSuccess && (
 				<output className="text-xs chat-text-success sm:col-span-3">
 					{invite.data.alreadyLinked

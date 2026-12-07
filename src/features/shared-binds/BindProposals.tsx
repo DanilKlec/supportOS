@@ -5,6 +5,7 @@ import { localeTag, t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import { BindDiff } from "./BindDiff";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function BindProposals({
 	sourceId,
@@ -64,11 +65,7 @@ export function BindProposals({
 						: "—"}
 				</span>
 			</h2>
-			{(error || proposals.error) && (
-				<p role="alert" className="mt-3 text-sm text-red-400">
-					{error || proposals.error?.message}
-				</p>
-			)}
+			<ErrorToast message={(error || proposals.error) ? error || proposals.error?.message : undefined} />
 			{proposals.isPending && (
 				<p className="mt-3 text-sm text-muted">{t("Загрузка предложений…")}</p>
 			)}

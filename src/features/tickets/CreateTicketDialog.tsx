@@ -19,6 +19,7 @@ import {
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
 import { t, tv } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const input = "ui-input w-full";
 
@@ -302,11 +303,7 @@ export function CreateTicketDialog({
 						onChange={(event) => setDetails(event.target.value)}
 					/>
 				</Field>
-				{create.error && (
-					<p role="alert" className="ticket-error">
-						{create.error.message}
-					</p>
-				)}
+				<ErrorToast message={create.error ? create.error.message : undefined} />
 				<div className="ui-actions">
 					<Button
 						type="button"

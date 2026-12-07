@@ -4,6 +4,7 @@ import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useBindLinksStore } from "@/store/bind-links.store";
 import type { BindLinks } from "./bind-links";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 export function BindLinkEditor({
 	base,
 	locals,
@@ -100,11 +101,7 @@ export function BindLinkEditor({
 					))}
 				</div>
 			)}
-			{error && (
-				<p role="alert" className="mb-3 text-sm text-red-400">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 			<div className="ui-actions items-center flex flex-wrap gap-2">
 				<button
 					type="button"

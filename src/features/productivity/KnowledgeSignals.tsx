@@ -7,6 +7,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useBonusStore } from "@/store/bonus.store";
 import { can } from "../../../shared/access.js";
 import { safeKnowledgeTopic } from "../../../shared/knowledge-gap.js";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 async function signals<T>(action: string, payload?: object): Promise<T> {
 	const response = await authenticatedFetch(
@@ -75,7 +76,7 @@ export function KnowledgeGapButton() {
 							{t("Нужна короткая тема без чувствительных данных.")}
 						</p>
 					)}
-					{save.error && <p role="alert">{save.error.message}</p>}
+					<ErrorToast message={save.error ? save.error.message : undefined} />
 					<button
 						type="button"
 						disabled={!safeKnowledgeTopic(topic) || save.isPending}
@@ -127,11 +128,7 @@ export function BindFeedback({ bindId }: { bindId: string }) {
 					</button>
 				))}
 			</div>
-			{(save.error || query.error) && (
-				<p role="alert" className="text-sm">
-					{(save.error || query.error)?.message}
-				</p>
-			)}
+			<ErrorToast message={(save.error || query.error) ? (save.error || query.error)?.message : undefined} />
 		</div>
 	);
 }

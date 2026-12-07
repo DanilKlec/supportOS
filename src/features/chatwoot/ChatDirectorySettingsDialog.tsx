@@ -6,6 +6,7 @@ import { type ChatDirectoryItem, type ChatDirectoryKind, type ChatwootAgent, cha
 import { t } from "@/shared/i18n";
 import { InboxModal } from "./InboxModal";
 import { VipProfilesSettings } from "./VipProfilesSettings";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const control = "rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus-visible:border-accent";
 const button = "inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs hover:bg-surface-elevated disabled:opacity-50";
@@ -68,7 +69,7 @@ export function ChatDirectorySettingsDialog({ agents, nativeProfiles, onClose }:
 						{items.map((item) => <button type="button" disabled={busy} key={item.id} aria-pressed={selected?.id === item.id} onClick={() => choose(item)} className={`block w-full truncate rounded-lg px-3 py-2 text-left text-xs hover:bg-surface-elevated ${selected?.id === item.id ? "bg-accent/10 text-accent" : ""}`}>{item.title ?? item.name ?? `#${item.id}`}</button>)}
 					</aside>
 					<div className="min-w-0 p-3 sm:p-4">
-						{error && <p role="alert" className="mb-3 rounded-lg bg-red-500/10 p-2 text-xs chat-text-danger">{error.message}</p>}
+						<ErrorToast message={error ? error.message : undefined} />
 						{editingMembers && selected ? <TeamMembers key={selected.id} id={selected.id} agents={agents} onClose={() => setEditingMembers(false)} /> : editingProfiles && selected && !nativeProfiles ? (
 							<VipProfilesSettings key={selected.id} teamId={selected.id} agents={agents} onClose={() => setEditingProfiles(false)} />
 						) : (
@@ -121,7 +122,7 @@ function TeamMembers({ id, agents, onClose }: { id: number; agents: ChatwootAgen
 	});
 	return <div className="space-y-3 text-xs">
 		<h3 className="font-semibold">{t("Участники команды")}</h3>
-		{(query.error || save.error) && <p role="alert" className="chat-text-danger">{(query.error || save.error)?.message}</p>}
+		<ErrorToast message={(query.error || save.error) ? (query.error || save.error)?.message : undefined} />
 		{query.isPending && <p className="text-muted">{t("Загрузка участников…")}</p>}
 		{query.data && <label className="block space-y-1"><span>{t("Найти участника")}</span><input className={`${control} w-full`} placeholder={t("Имя или почта")} value={search} onChange={(event) => setSearch(event.target.value)} /></label>}
 		<div className="max-h-60 space-y-1 overflow-auto">

@@ -22,6 +22,7 @@ import {
 	MailFolderTree,
 	MailLabelChip,
 } from "./MailFolderTree";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type CreateLabel = (name: string, color?: MailLabelColor) => Promise<unknown>;
 
@@ -172,11 +173,7 @@ function MailLabelCreator({
 					{saving ? t("Создаём…") : t("Создать")}
 				</button>
 			</div>
-			{error && (
-				<p className="mail-error" role="alert">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 		</form>
 	);
 }
@@ -221,7 +218,7 @@ function MailFolderEditor({ label, onEdit, onDelete, onClose }: FolderActions & 
 						<button type="button" className="mail-button mail-delete" disabled={busy} onClick={() => { setError(""); setRemoving(true); }}>{t("Удалить папку…")}</button>
 					</>
 				)}
-				{error && <p role="alert" className="mail-error">{error}</p>}
+				<ErrorToast message={error} />
 				<div className="mail-label-form-actions">
 					<button type="button" className="mail-button" disabled={busy} onClick={onClose}>{t("Отмена")}</button>
 					<button type="submit" className={removing ? "mail-button mail-delete" : "mail-button"} data-primary={!removing} disabled={busy || (!removing && !name.trim())}>
@@ -519,11 +516,7 @@ function MailThreadPicker({
 						</div>
 					</>
 				)}
-				{error && (
-					<p role="alert" className="mail-picker-error mail-error">
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error} />
 			</div>
 			{!creating && (
 				<div className="mail-picker-footer">

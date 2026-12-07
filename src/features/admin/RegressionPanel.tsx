@@ -7,6 +7,7 @@ import {
 	type RegressionResult,
 	runRegression,
 } from "./regression";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type Case = RegressionCase & { kind: string; enabled: boolean; status: string };
 export function RegressionPanel({
@@ -201,11 +202,7 @@ export function RegressionPanel({
 					className="rounded-lg border border-border p-3 space-y-2"
 				>
 					<h4 className="font-semibold">{result.name}</h4>
-					{result.error && (
-						<p role="alert" className="text-sm text-red-400">
-							{result.error}
-						</p>
-					)}
+					<ErrorToast message={result.error} />
 					{result.production && result.draft && (
 						<p className="text-sm">
 							{result.production.evaluation.passed &&

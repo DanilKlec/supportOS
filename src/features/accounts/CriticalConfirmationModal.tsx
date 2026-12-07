@@ -11,6 +11,7 @@ import {
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function CriticalConfirmationModal({
 	request,
@@ -144,11 +145,7 @@ export function CriticalConfirmationModal({
 									: t("Проверяем подтверждение…")}
 				</output>
 			)}
-			{(error || state.error) && (
-				<p role="alert" className="mt-3 text-sm text-red-500">
-					{error || state.error?.message}
-				</p>
-			)}
+			<ErrorToast message={(error || state.error) ? error || state.error?.message : undefined} />
 			<div className="ui-actions mt-4 gap-2 border-t border-border pt-4">
 				{proof && (
 					<Button

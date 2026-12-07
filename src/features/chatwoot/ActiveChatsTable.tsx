@@ -42,6 +42,7 @@ import { ChatSavedViews, readViewFields } from "./ChatSavedViews";
 import { projectTagScope, searchProjectTags, tagsForProject } from "./chat-tags";
 import { useChatPolling } from "./useChatPolling";
 import { useChatPopover } from "./useChatPopover";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const filtersDefault: ActiveChatFilters = {
 	mode: "all",
@@ -534,14 +535,7 @@ export function ActiveChatsTable({
 					))}
 				</ChatFilterPanel>
 			</div>
-			{(watchingError || resolveError) && (
-				<p
-					role="alert"
-					className="shrink-0 border-b border-red-500/20 px-3 py-2 text-xs chat-text-danger"
-				>
-					{resolveError || watchingError}
-				</p>
-			)}
+			<ErrorToast message={(watchingError || resolveError) ? resolveError || watchingError : undefined} />
 			{query.data?.searchTruncated && (
 				<p className="shrink-0 border-b border-border px-3 py-1.5 text-xs text-muted">
 					{t("Найдено много совпадений. Уточните имя или email.")}

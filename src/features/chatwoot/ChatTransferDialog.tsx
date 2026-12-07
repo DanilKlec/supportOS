@@ -12,6 +12,7 @@ import { BaseModal } from "@/shared/modals/BaseModal";
 import { ChatAvatar } from "./ChatAvatar";
 import "./chat-transfer.css";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const availabilityRank = (target: ChatTransferTarget) => {
 	if (!target.online) return 3;
@@ -222,11 +223,7 @@ export function ChatTransferDialog({
 						/>
 					</label>
 				)}
-				{transfer.isError && (
-					<p role="alert" className="text-sm chat-text-danger">
-						{transfer.error.message}
-					</p>
-				)}
+				<ErrorToast message={transfer.isError ? transfer.error.message : undefined} />
 				<div className="modal-actions chat-transfer-actions">
 					{department && (
 						<span className="chat-transfer-destination">

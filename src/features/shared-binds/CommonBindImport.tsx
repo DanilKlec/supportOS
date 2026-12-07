@@ -8,6 +8,7 @@ import { t as tr } from "@/shared/i18n";
 import { pluralRu } from "@/shared/lib/plural";
 import { BindDiff } from "./BindDiff";
 import { bindChange } from "./bind-diff";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 interface ImportTranslation {
 	language?: unknown;
@@ -250,11 +251,7 @@ export function CommonBindImport() {
 				</button>
 			</div>
 			{busy && <output className="mt-3 text-muted">{tr("Обработка…")}</output>}
-			{error && (
-				<p role="alert" className="mt-3 text-red-400">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error} />
 			{message && <output className="mt-3 text-emerald-400">{message}</output>}
 			{!!rows.length && (
 				<div className="mt-4">

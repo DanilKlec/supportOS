@@ -11,6 +11,7 @@ import {
 import { t } from "@/shared/i18n";
 import { ChatAvatar } from "./ChatAvatar";
 import { vipProfilesKey } from "./VipIdentityDialog";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function VipProfileLibrary({
 	data,
@@ -238,11 +239,7 @@ function VipProfileForm({
 					alt={t("Предпросмотр фото")}
 				/>
 			)}
-			{(fileError || save.error) && (
-				<p role="alert" className="text-xs text-danger">
-					{fileError || save.error?.message}
-				</p>
-			)}
+			<ErrorToast message={(fileError || save.error) ? fileError || save.error?.message : undefined} />
 			<div className="flex justify-end gap-2">
 				<Button
 					type="button"

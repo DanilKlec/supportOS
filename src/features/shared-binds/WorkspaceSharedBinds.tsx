@@ -32,6 +32,7 @@ import {
 	useWorkspaceSharedBinds,
 } from "./useWorkspaceSharedBinds";
 import { workspaceTreeBinds } from "./workspace-tree";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function matchLocalBind(base: Bind, locals: Bind[]) {
 	const exact = locals.find(
@@ -90,11 +91,7 @@ export function WorkspaceTree({
 	const nodes = filterNodes(tree);
 	return (
 		<section aria-label={tr("Материалы")} className="workspace-tree-section">
-			{(common.error || personal.error) && (
-				<p role="alert" className="p-2 text-xs text-red-400">
-					{(common.error ?? personal.error)?.message}
-				</p>
-			)}
+			<ErrorToast message={(common.error || personal.error) ? (common.error ?? personal.error)?.message : undefined} />
 			{common.isPending && <LoadingState message={tr("Загружаем бинды…")} />}
 			<Tree
 				nodes={nodes}
@@ -428,11 +425,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 						</button>
 					</div>
 				</div>
-				{error && !shareOpen && (
-					<p role="alert" className="text-sm text-red-400">
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error && !shareOpen ? error : undefined} />
 				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div className="min-w-0">
 						<p className="mb-2 text-xs text-muted">
@@ -553,11 +546,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 							{tr("История основной и моей веток · последние 50 версий")}
 						</h2>
 						{history.isPending && <LoadingState message={tr("Загрузка…")} />}
-						{history.error && (
-							<p role="alert" className="text-red-400">
-								{history.error.message}
-							</p>
-						)}
+						<ErrorToast message={history.error ? history.error.message : undefined} />
 						{history.data?.map((revision) => (
 							<details
 								key={revision.id}
@@ -645,7 +634,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 						<p className="mb-4 text-sm">
 							{tr("После отказа вы вернётесь к своей или общей версии бинда.")}
 						</p>
-						{error && <p role="alert">{error}</p>}
+						<ErrorToast message={error} />
 						<div className="ui-actions items-center flex gap-3">
 							<button
 								type="button"
@@ -765,11 +754,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 								{tr("Предоставить доступ")}
 							</button>
 						</form>
-						{error && (
-							<p role="alert" className="mt-3 text-sm text-red-400">
-								{error}
-							</p>
-						)}
+						<ErrorToast message={error} />
 						<h3 className="mb-2 mt-5 text-xs font-semibold text-muted">
 							{tr("У кого есть доступ")}
 						</h3>

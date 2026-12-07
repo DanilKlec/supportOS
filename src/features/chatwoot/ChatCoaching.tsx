@@ -13,6 +13,7 @@ import {
 import { useEffect, useId, useRef } from "react";
 import "./chat-coaching.css";
 import { t } from "@/shared/i18n";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export type CoachingRecipient = { id: number; name: string | null };
 
@@ -176,11 +177,7 @@ export function CoachingComposer({
 								</button>
 							</div>
 						)}
-						{error && (
-							<p role="alert" className="text-xs chat-text-danger">
-								{error}
-							</p>
-						)}
+						<ErrorToast message={error} />
 						<div className="chat-coaching-controls">
 							{sent ? (
 								<output className="inline-flex items-center gap-1 text-[11px] chat-text-success">

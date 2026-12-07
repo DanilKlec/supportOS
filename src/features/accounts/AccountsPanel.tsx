@@ -23,6 +23,7 @@ import { RolesWorkspace } from "./RolesWorkspace";
 import { roleLevel } from "./role-level";
 import { CreateUser } from "./UserDetails";
 import { UsersTable } from "./UsersTable";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export { accessApi } from "./access-api";
 export type { ManagedRole } from "./account-types";
@@ -213,11 +214,7 @@ export function AccountsPanel({
 				</Button>
 			)}
 			{busy && <LoadingState message={t("Загрузка…")} />}
-			{error && !create && (
-				<p role="alert" className="text-red-400">
-					{error}
-				</p>
-			)}
+			<ErrorToast message={error && !create ? error : undefined} />
 			{notice && <output>{notice}</output>}
 			{tab === "overview" && usersAllowed && (
 				<AdminOverview
@@ -278,11 +275,7 @@ export function AccountsPanel({
 							onClose={() => setCreate(false)}
 							closeDisabled={busy}
 						>
-							{error && (
-								<p role="alert" className="mb-4 text-red-400">
-									{error}
-								</p>
-							)}
+							<ErrorToast message={error} />
 							<CreateUser
 								key="create"
 								roles={assignable}

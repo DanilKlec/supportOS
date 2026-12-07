@@ -27,6 +27,7 @@ import { useKnowledgeStore } from "@/store";
 import { useAuthStore } from "@/store/auth.store";
 import { BindDiff } from "./BindDiff";
 import { draftKey, readDraft, removeDraft, writeDraft } from "./bind-drafts";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const inputClass = "w-full";
 function EditorFrame({
@@ -484,14 +485,7 @@ export function SharedBindEditor({
 								"После сохранения этот ответ будет доступен всей команде. Пустые языковые версии не публикуются.",
 							)}
 				</p>
-				{error && (
-					<p
-						role="alert"
-						className="rounded-xl border border-red-400/25 bg-red-400/5 p-3 text-sm text-red-400"
-					>
-						{error}
-					</p>
-				)}
+				<ErrorToast message={error} />
 				<fieldset
 					disabled={saving || !!recovery || !!conflict || conflictLoading}
 					className="space-y-4 disabled:opacity-60"
