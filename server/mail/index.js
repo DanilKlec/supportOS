@@ -197,11 +197,16 @@ async function folder(env, boxId, g, url, withStates = true) {
 	}
 	if (label === 'STARRED') params.set('q', `${search} is:starred`.trim());
 	else if (label === 'SNOOZED') params.set('q', `${search} in:snoozed`.trim());
+	// Unread across the mailbox, spam included (the row carries SPAM, the screen marks it); the trash stays out.
+	else if (label === 'UNREAD') {
+		params.append('labelIds', 'UNREAD');
+		params.set('q', `${search} -in:trash`.trim());
+	}
 	else if (label !== 'ALL') {
 		params.append('labelIds', safeId(label));
 		if (label.startsWith('CATEGORY_')) params.append('labelIds', 'INBOX');
 	}
-	if (label === 'TRASH' || label === 'SPAM') params.set('includeSpamTrash', 'true');
+	if (label === 'TRASH' || label === 'SPAM' || label === 'UNREAD') params.set('includeSpamTrash', 'true');
 	params.set('fields', 'threads(id,snippet),nextPageToken');
 	const result = await g(`/threads?${params}`);
 	const rows = await collect(result.threads ?? [], (item) => threadRow(g, item, label));
@@ -422,7 +427,7 @@ const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
 const postActions = new Set(['save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
-const mailFolderIds = new Set(['INBOX', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
+const mailFolderIds = new Set(['INBOX', 'UNREAD', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
 
 /** Team-wide order of the Gmail folders; an empty list keeps the built-in order. */
 async function mailFolderOrder(env) {
@@ -736,7 +741,7 @@ export default async function handler(req, res) {
 			}
 			if (!affected && (operation === 'read' || operation === 'unread') && Array.isArray(thread?.messages) && thread.messages.length &&
 				thread.messages.every(({ labelIds }) => Array.isArray(labelIds))) {
-				affected = ['ALL', 'INBOX', 'SNOOZED', 'SPAM', 'TRASH', ...new Set(thread.messages.flatMap(({ labelIds }) => labelIds ?? []))];
+				affected = ['ALL', 'UNREAD', 'INBOX', 'SNOOZED', 'SPAM', 'TRASH', ...new Set(thread.messages.flatMap(({ labelIds }) => labelIds ?? []))];
 			}
 			invalidateFolderCounts(box.id, affected);
 			statsCache.delete(box.id);

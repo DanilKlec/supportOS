@@ -1,6 +1,7 @@
 /** Folder lists and label bookkeeping for the mail workspace, free of React. */
 import {
 	Archive,
+	CircleDot,
 	FileText,
 	Inbox,
 	Mail,
@@ -12,8 +13,12 @@ import {
 import type { MailLabelChanges, MailRow } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
 
+/** Folders that appeared after teams could save an order. */
+const foldersAddedLater = new Set(["UNREAD"]);
+
 export const folders = [
 	{ id: "INBOX", title: t("Входящие"), icon: Inbox },
+	{ id: "UNREAD", title: t("Непрочитанные"), icon: CircleDot },
 	{ id: "STARRED", title: t("Помеченные"), icon: Star },
 	{ id: "SENT", title: t("Отправленные"), icon: Send },
 	{ id: "DRAFT", title: t("Черновики"), icon: FileText },
@@ -38,7 +43,20 @@ export function orderFolders<T extends { id: string }>(
 	const byId = new Map(list.map((item) => [item.id, item]));
 	const ordered = [...new Set(order)].flatMap((id) => byId.get(id) ?? []);
 	const placed = new Set(ordered.map(({ id }) => id));
-	return [...ordered, ...list.filter(({ id }) => !placed.has(id))];
+	const rest = list.filter(
+		({ id }) => !placed.has(id) && !foldersAddedLater.has(id),
+	);
+	const result = [...ordered, ...rest];
+	// A folder added after the team saved its order goes right after its
+	// built-in neighbour instead of hiding at the very end.
+	for (const id of foldersAddedLater) {
+		const item = byId.get(id);
+		if (!item || placed.has(id)) continue;
+		const index = list.indexOf(item);
+		const neighbour = index > 0 ? list[index - 1] : undefined;
+		result.splice(neighbour ? result.indexOf(neighbour) + 1 : 0, 0, item);
+	}
+	return result;
 }
 
 /** Puts the dragged id before or after the target id. */
@@ -56,10 +74,10 @@ export function dropReorder(
 	return rest;
 }
 
-export const virtualCountIds = "ALL,SNOOZED";
+export const virtualCountIds = "ALL,SNOOZED,UNREAD";
 export const systemCountIds = folders
 	.map(({ id }) => id)
-	.filter((id) => id !== "ALL" && id !== "SNOOZED")
+	.filter((id) => !virtualCountIds.split(",").includes(id))
 	.join(",");
 
 export const categories = [
@@ -139,6 +157,8 @@ export function applyLabelChanges(
 
 /** Removing INBOX also takes a thread out of every inbox category. */
 export function threadLeavesFolder(folderLabel: string, remove: Set<string>) {
+	// Like Gmail, a letter just read stays in «Непрочитанные» until the list reloads.
+	if (folderLabel === "UNREAD") return false;
 	return (
 		remove.has(folderLabel) ||
 		(remove.has("INBOX") && folderLabel.startsWith("CATEGORY_"))

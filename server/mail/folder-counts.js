@@ -3,6 +3,10 @@ const counters = new Map();
 async function countVirtualFolder(gmail, id) {
 	const params = new URLSearchParams({ maxResults: '500', fields: 'messages(id),nextPageToken', labelIds: 'UNREAD' });
 	if (id === 'SNOOZED') params.set('q', 'is:snoozed');
+	if (id === 'UNREAD') {
+		params.set('includeSpamTrash', 'true');
+		params.set('q', '-in:trash');
+	}
 	let count = 0;
 	let token;
 	do {
@@ -26,7 +30,7 @@ export function folderCount(gmail, mailbox, id) {
 	if (cached?.expires > Date.now()) return cached.promise;
 	const value = { expires: Date.now() + 20_000 };
 	const field = id === 'DRAFT' ? 'messagesTotal' : 'messagesUnread';
-	value.promise = (id === 'ALL' || id === 'SNOOZED'
+	value.promise = (id === 'ALL' || id === 'SNOOZED' || id === 'UNREAD'
 		? countVirtualFolder(gmail, id)
 		: gmail(`/labels/${id}?fields=${field}`).then((label) => label[field] ?? 0)
 	).catch((error) => {

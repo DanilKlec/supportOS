@@ -289,25 +289,26 @@ export function soundForNotices(
 
 /**
  * Plays the sound chosen for `source`. `preset` overrides the choice, for
- * previewing a sound in settings.
+ * previewing a sound in settings. Resolves true when SupportOS's own sound
+ * started, so a system alert can stay silent instead of chiming twice.
  */
 export async function playNotificationSound(
 	source: SoundSource = "chat",
 	preset?: SoundPreset,
-) {
+): Promise<boolean> {
 	const context = audio;
 	if (
 		context?.state !== "running" ||
 		!soundEnabled() ||
 		context.currentTime - lastChime < 0.35
 	)
-		return;
+		return false;
 	const choices = soundChoices();
 	const chosen = preset ?? choices[source];
-	if (chosen === "none" || choices.volume <= 0) return;
+	if (chosen === "none" || choices.volume <= 0) return false;
 	lastChime = context.currentTime;
 	const buffer = await loadSound(context, chosen);
-	if (!buffer || context.state !== "running") return;
+	if (!buffer || context.state !== "running") return false;
 	const sound = context.createBufferSource();
 	const gain = context.createGain();
 	sound.buffer = buffer;
@@ -315,4 +316,5 @@ export async function playNotificationSound(
 	sound.connect(gain);
 	gain.connect(context.destination);
 	sound.start();
+	return true;
 }
