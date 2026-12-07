@@ -157,7 +157,8 @@ function resolveName(list, value, label) {
 	return found.id;
 }
 
-async function handleWebhook(req, res) {
+/** Zammad's webhook. Takes the original request: the signature covers its raw bytes. */
+export async function handleWebhook(req, res) {
 	res.setHeader('Content-Type', 'application/json; charset=utf-8');
 	res.setHeader('Cache-Control', 'no-store');
 	const send = (status, data) => { res.statusCode = status; return res.end(JSON.stringify(data)); };
