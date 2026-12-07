@@ -35,18 +35,26 @@ create view public.supportos_team_membership with (security_invoker = true) as
   join public.supportos_users u on u.id = r.user_id and u.status = 'active';
 
 -- Mail access groups become teams. A group with the same name as a team joins it.
-create table public.supportos_tmp_mail_group_team as
+with mt as (
   select g.id as group_id,
     coalesce((select t.id from public.supportos_teams t where lower(btrim(t.name)) = lower(btrim(g.name))),
       'g' || replace(g.id::text, '-', '')) as team_id,
     g.name, g.created_by, g.created_at
-  from public.supportos_mail_groups g;
+  from public.supportos_mail_groups g
+)
 insert into public.supportos_teams (id, name, created_by, created_at)
-  select team_id, name, created_by, created_at from public.supportos_tmp_mail_group_team
+  select team_id, name, created_by, created_at from mt
   on conflict (id) do nothing;
+with mt as (
+  select g.id as group_id,
+    coalesce((select t.id from public.supportos_teams t where lower(btrim(t.name)) = lower(btrim(g.name))),
+      'g' || replace(g.id::text, '-', '')) as team_id,
+    g.name, g.created_by, g.created_at
+  from public.supportos_mail_groups g
+)
 insert into public.supportos_team_members (team_id, user_id, added_by, created_at)
   select mt.team_id, gm.user_id, gm.added_by, gm.created_at
-  from public.supportos_mail_group_members gm join public.supportos_tmp_mail_group_team mt on mt.group_id = gm.group_id
+  from public.supportos_mail_group_members gm join mt on mt.group_id = gm.group_id
   on conflict do nothing;
 
 create table public.supportos_mailbox_team_access (
@@ -58,9 +66,16 @@ create table public.supportos_mailbox_team_access (
 );
 create index supportos_mailbox_team_access_team_idx on public.supportos_mailbox_team_access (team_id, mailbox_id);
 create index supportos_mailbox_team_access_granted_by_idx on public.supportos_mailbox_team_access (granted_by);
+with mt as (
+  select g.id as group_id,
+    coalesce((select t.id from public.supportos_teams t where lower(btrim(t.name)) = lower(btrim(g.name))),
+      'g' || replace(g.id::text, '-', '')) as team_id,
+    g.name, g.created_by, g.created_at
+  from public.supportos_mail_groups g
+)
 insert into public.supportos_mailbox_team_access (mailbox_id, team_id, granted_by, created_at)
   select a.mailbox_id, mt.team_id, a.granted_by, a.created_at
-  from public.supportos_mailbox_group_access a join public.supportos_tmp_mail_group_team mt on mt.group_id = a.group_id
+  from public.supportos_mailbox_group_access a join mt on mt.group_id = a.group_id
   on conflict do nothing;
 
 -- Who can open a mailbox: direct access, or a team's access minus exclusions.
@@ -78,7 +93,6 @@ create view public.supportos_mailbox_access with (security_invoker = true) as
     where e.mailbox_id = a.mailbox_id and e.user_id = tm.user_id
   );
 
-drop table public.supportos_tmp_mail_group_team;
 drop table public.supportos_mailbox_group_access, public.supportos_mail_group_members, public.supportos_mail_groups;
 
 alter table public.supportos_mailbox_team_access enable row level security;
