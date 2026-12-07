@@ -86,7 +86,12 @@ export async function saveSettings(env, patch) {
 	await upsert(env, 'supportos_zammad_settings', { id: 1, ...patch, updated_at: new Date().toISOString() });
 }
 
-/** Calls the Zammad REST API. onBehalfOf makes the change appear as that agent's. */
+/**
+ * Calls the Zammad REST API. onBehalfOf makes the change appear as that agent's.
+ * @param {any} cfg
+ * @param {string} path
+ * @param {{ method?: string, body?: unknown, onBehalfOf?: string | null, timeout?: number }} [options]
+ */
 export async function zammad(cfg, path, { method = 'GET', body, onBehalfOf, timeout = 15_000 } = {}) {
 	if (!cfg?.connected) throw zammadError('Zammad не подключён.', 409, 'not-connected');
 	let response;

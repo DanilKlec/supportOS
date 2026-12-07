@@ -152,7 +152,13 @@ export async function syncDirectory(env, cfg) {
 	return dir;
 }
 
-/** Copies one ticket with its tags, and its messages when they changed. */
+/**
+ * Copies one ticket with its tags, and its messages when they changed.
+ * @param {any} env
+ * @param {any} cfg
+ * @param {number | string} id
+ * @param {{ known?: any, ticket?: any }} [options]
+ */
 export async function syncTicket(env, cfg, id, { known, ticket: given } = {}) {
 	const dir = await directory(cfg);
 	const ticket = given ?? await zammad(cfg, `tickets/${id}?expand=true`);
