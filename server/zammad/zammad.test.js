@@ -1,0 +1,118 @@
+import { createHmac } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { checkedBaseUrl, openSecret, sealSecret, validSignature } from './client.js';
+import { breachedSla, median, productivity } from './stats.js';
+import { articleRow, ticketEvents, ticketRow } from './sync.js';
+
+const env = { SUPABASE_SERVICE_ROLE_KEY: 'service-key-for-tests' };
+const states = new Map([
+	[1, { id: 1, name: 'new', type: 'new' }],
+	[2, { id: 2, name: 'open', type: 'open' }],
+	[4, { id: 4, name: 'closed', type: 'closed' }],
+]);
+
+describe('zammad credentials', () => {
+	it('seals and opens a token for one purpose only', () => {
+		const sealed = sealSecret(env, 'abc-token', 'zammad-token');
+		expect(sealed).not.toContain('abc-token');
+		expect(openSecret(env, sealed, 'zammad-token')).toBe('abc-token');
+		expect(openSecret(env, sealed, 'zammad-webhook')).toBeNull();
+		expect(openSecret({ SUPABASE_SERVICE_ROLE_KEY: 'other' }, sealed, 'zammad-token')).toBeNull();
+	});
+
+	it('accepts only a public https address', () => {
+		expect(checkedBaseUrl('https://acme.zammad.com/')).toBe('https://acme.zammad.com');
+		for (const bad of ['http://acme.zammad.com', 'https://localhost', 'https://10.0.0.1', 'https://a.zammad.com/?x=1', 'nonsense'])
+			expect(() => checkedBaseUrl(bad)).toThrow();
+	});
+
+	it('checks the webhook signature over the raw body', () => {
+		const raw = Buffer.from('{"ticket":{"id":5}}');
+		const good = createHmac('sha256', 'secret').update(raw).digest('hex');
+		expect(validSignature('secret', raw, { 'x-hub-signature-256': `sha256=${good}` })).toBe(true);
+		expect(validSignature('secret', raw, { 'x-hub-signature-256': 'sha256=00' })).toBe(false);
+		const sha1 = createHmac('sha1', 'secret').update(raw).digest('hex');
+		expect(validSignature('secret', raw, { 'x-hub-signature': `sha1=${sha1}` })).toBe(true);
+		expect(validSignature(null, raw, { 'x-hub-signature': `sha1=${sha1}` })).toBe(false);
+		expect(validSignature('secret', raw, {})).toBe(false);
+	});
+});
+
+describe('zammad copy', () => {
+	it('maps a ticket and treats user 1 as nobody', () => {
+		const row = ticketRow({
+			id: 7, number: '31001', title: 'Вывод', state_id: 2, state: 'open', priority_id: 3, group_id: 2, owner_id: 1,
+			customer_id: 9, customer: 'Player@Example.com', create_article_type: 'email', article_count: 2,
+			created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T11:00:00Z',
+		}, states, ['vip']);
+		expect(row).toMatchObject({ id: 7, state: 'open', state_type: 'open', owner_id: null, customer_email: 'player@example.com', channel: 'email', tags: ['vip'] });
+	});
+
+	it('turns HTML messages into plain text', () => {
+		const row = articleRow({ id: 1, ticket_id: 7, sender: 'Agent', type: 'email', internal: false, content_type: 'text/html', body: '<p>Здравствуйте,<br>деньги <b>отправлены</b></p><img src="x">', created_at: '2026-12-01T10:05:00Z' });
+		expect(row.body).toBe('Здравствуйте,\nденьги отправлены');
+	});
+
+	it('records reopenings and owner changes', () => {
+		const before = { state: 'closed', state_type: 'closed', owner_id: 3 };
+		const after = { id: 7, state: 'open', state_type: 'open', owner_id: 4, updated_at: '2026-12-02T09:00:00.000Z' };
+		expect(ticketEvents(before, after).map((event) => event.kind)).toEqual(['state', 'reopen', 'owner']);
+		expect(ticketEvents(null, after)).toEqual([]);
+	});
+});
+
+describe('productivity', () => {
+	const day = Date.parse('2026-12-01T00:00:00Z');
+	const h = (hours) => new Date(day + hours * 3_600_000).toISOString();
+	const tickets = [
+		{ id: 1, group_id: 10, owner_id: 3, state_type: 'closed', created_at: h(1), close_at: h(5), first_response_at: h(1.5), first_response_escalation_at: h(2), close_escalation_at: null },
+		{ id: 2, group_id: 10, owner_id: 4, state_type: 'open', created_at: h(2), close_at: null, first_response_at: h(4), first_response_escalation_at: h(3), close_escalation_at: null },
+		{ id: 3, group_id: 20, owner_id: null, state_type: 'new', created_at: h(3), close_at: null, first_response_at: null, first_response_escalation_at: null, close_escalation_at: null },
+		{ id: 4, group_id: 10, owner_id: 3, state_type: 'closed', created_at: h(-30), close_at: h(-20), first_response_at: h(-29), first_response_escalation_at: null, close_escalation_at: null },
+	];
+	const articles = [
+		{ ticket_id: 1, sender: 'Agent', internal: false, created_by_id: 3, created_at: h(1.5) },
+		{ ticket_id: 1, sender: 'Agent', internal: true, created_by_id: 4, created_at: h(1.6) },
+		{ ticket_id: 2, sender: 'Agent', internal: false, created_by_id: 4, created_at: h(4) },
+		{ ticket_id: 2, sender: 'Customer', internal: false, created_by_id: 9, created_at: h(2) },
+		{ ticket_id: 4, sender: 'Agent', internal: false, created_by_id: 3, created_at: h(-21) },
+	];
+	const result = productivity({
+		tickets, articles, events: [{ ticket_id: 2, kind: 'reopen', at: h(6) }],
+		users: [{ id: 3, name: 'Мария', email: 'm@x', agent: true, user_id: 'u3' }, { id: 4, name: 'Айдар', email: 'a@x', agent: true, user_id: null }],
+		groups: [{ id: 10, team_id: 'support' }, { id: 20, team_id: null }],
+		teams: [{ id: 'support', name: 'Поддержка' }],
+		from: day, to: day + 86_400_000, now: day + 10 * 3_600_000, tz: 'UTC',
+	});
+
+	it('counts the period totals and the period before', () => {
+		expect(result.totals).toMatchObject({ created: 3, closed: 1, replies: 2, notes: 1, slaBreaches: 1, reopened: 1, openNow: 2, unassignedOpen: 1 });
+		expect(result.totals.frtMedianMin).toBe(75);
+		expect(result.totals.resolutionMedianMin).toBe(240);
+		expect(result.before).toMatchObject({ closed: 1, replies: 1 });
+	});
+
+	it('credits the first reply to whoever wrote it', () => {
+		const maria = result.agents.find((agent) => agent.id === 3);
+		const aidar = result.agents.find((agent) => agent.id === 4);
+		expect(maria).toMatchObject({ closed: 1, replies: 1, firstResponses: 1, frtMedianMin: 30, userId: 'u3' });
+		expect(maria.before.closed).toBe(1);
+		expect(aidar).toMatchObject({ replies: 1, notes: 1, touched: 2, firstResponses: 1, frtMedianMin: 120, slaBreaches: 1, reopened: 1, openNow: 1 });
+	});
+
+	it('rolls tickets up to teams through their groups', () => {
+		expect(result.teams).toEqual([expect.objectContaining({ id: 'support', name: 'Поддержка', closed: 1, created: 2 })]);
+	});
+
+	it('lays replies out by day and hour', () => {
+		expect(result.daily).toEqual([{ date: '2026-12-01', created: 3, closed: 1, replies: 2 }]);
+		expect(result.heatmap[1][1]).toBe(1);
+		expect(result.heatmap[1][4]).toBe(1);
+	});
+
+	it('has small helpers that hold up', () => {
+		expect(median([])).toBeNull();
+		expect(median([3, 1, 2, 10])).toBe(2.5);
+		expect(breachedSla({ first_response_at: null, first_response_escalation_at: h(1) }, day + 2 * 3_600_000)).toBe(true);
+	});
+});

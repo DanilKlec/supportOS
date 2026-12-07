@@ -23,6 +23,7 @@ import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as ManualRouteImport } from './routes/manual'
+import { Route as ProductivityRouteImport } from './routes/productivity'
 import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
 import { Route as QcRouteImport } from './routes/qc'
 import { Route as RecentRouteImport } from './routes/recent'
@@ -31,6 +32,7 @@ import { Route as SportsBettingRouteImport } from './routes/sports-betting'
 import { Route as TeamRouteImport } from './routes/team'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TranslatorRouteImport } from './routes/translator'
+import { Route as ZammadRouteImport } from './routes/zammad'
 import { Route as AiAssistantRouteImport } from './routes/ai/assistant'
 import { Route as AiKnowledgeRouteImport } from './routes/ai/knowledge'
 import { Route as AiTranslatorRouteImport } from './routes/ai/translator'
@@ -111,6 +113,11 @@ const ManualRoute = ManualRouteImport.update({
   path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductivityRoute = ProductivityRouteImport.update({
+  id: '/productivity',
+  path: '/productivity',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectEmailsRoute = ProjectEmailsRouteImport.update({
   id: '/project-emails',
   path: '/project-emails',
@@ -149,6 +156,11 @@ const TicketsRoute = TicketsRouteImport.update({
 const TranslatorRoute = TranslatorRouteImport.update({
   id: '/translator',
   path: '/translator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZammadRoute = ZammadRouteImport.update({
+  id: '/zammad',
+  path: '/zammad',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiAssistantRoute = AiAssistantRouteImport.update({
@@ -212,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
   '/manual': typeof ManualRoute
+  '/productivity': typeof ProductivityRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -220,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
+  '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
@@ -245,6 +259,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
   '/manual': typeof ManualRoute
+  '/productivity': typeof ProductivityRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -253,6 +268,7 @@ export interface FileRoutesByTo {
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
+  '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
@@ -279,6 +295,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mail': typeof MailRoute
   '/manual': typeof ManualRoute
+  '/productivity': typeof ProductivityRoute
   '/project-emails': typeof ProjectEmailsRoute
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
@@ -287,6 +304,7 @@ export interface FileRoutesById {
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
+  '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
@@ -314,6 +332,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mail'
     | '/manual'
+    | '/productivity'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -322,6 +341,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/tickets'
     | '/translator'
+    | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
     | '/ai/translator'
@@ -347,6 +367,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mail'
     | '/manual'
+    | '/productivity'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -355,6 +376,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/tickets'
     | '/translator'
+    | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
     | '/ai/translator'
@@ -380,6 +402,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mail'
     | '/manual'
+    | '/productivity'
     | '/project-emails'
     | '/qc'
     | '/recent'
@@ -388,6 +411,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/tickets'
     | '/translator'
+    | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
     | '/ai/translator'
@@ -414,6 +438,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MailRoute: typeof MailRoute
   ManualRoute: typeof ManualRoute
+  ProductivityRoute: typeof ProductivityRoute
   ProjectEmailsRoute: typeof ProjectEmailsRoute
   QcRoute: typeof QcRoute
   RecentRoute: typeof RecentRoute
@@ -422,6 +447,7 @@ export interface RootRouteChildren {
   TeamRoute: typeof TeamRoute
   TicketsRoute: typeof TicketsRoute
   TranslatorRoute: typeof TranslatorRoute
+  ZammadRoute: typeof ZammadRoute
   AiAssistantRoute: typeof AiAssistantRoute
   AiKnowledgeRoute: typeof AiKnowledgeRoute
   AiTranslatorRoute: typeof AiTranslatorRoute
@@ -533,6 +559,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/productivity': {
+      id: '/productivity'
+      path: '/productivity'
+      fullPath: '/productivity'
+      preLoaderRoute: typeof ProductivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/project-emails': {
       id: '/project-emails'
       path: '/project-emails'
@@ -587,6 +620,13 @@ declare module '@tanstack/react-router' {
       path: '/translator'
       fullPath: '/translator'
       preLoaderRoute: typeof TranslatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zammad': {
+      id: '/zammad'
+      path: '/zammad'
+      fullPath: '/zammad'
+      preLoaderRoute: typeof ZammadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai/assistant': {
@@ -670,6 +710,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MailRoute: MailRoute,
   ManualRoute: ManualRoute,
+  ProductivityRoute: ProductivityRoute,
   ProjectEmailsRoute: ProjectEmailsRoute,
   QcRoute: QcRoute,
   RecentRoute: RecentRoute,
@@ -678,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   TeamRoute: TeamRoute,
   TicketsRoute: TicketsRoute,
   TranslatorRoute: TranslatorRoute,
+  ZammadRoute: ZammadRoute,
   AiAssistantRoute: AiAssistantRoute,
   AiKnowledgeRoute: AiKnowledgeRoute,
   AiTranslatorRoute: AiTranslatorRoute,

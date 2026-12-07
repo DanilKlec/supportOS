@@ -1,0 +1,702 @@
+/* Zammad integration preview: overviews, board and list, ticket zoom, settings.
+ * Glass variables come from dark-glass.css; other themes use plain surfaces. */
+.zammad-page {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	height: 100%;
+	min-height: 0;
+	padding: 1rem;
+}
+.zammad-mark path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.zammad-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+}
+.zammad-header .page-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+}
+.zammad-header-spacer {
+	flex: 1;
+}
+.zammad-preview-tag {
+	padding: 0.05rem 0.5rem;
+	border: 1px dashed color-mix(in srgb, var(--color-warning) 60%, transparent);
+	border-radius: 999px;
+	color: var(--color-warning);
+	font-size: max(11px, 0.68rem);
+	font-weight: 650;
+}
+.zammad-connection {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.75rem);
+}
+.zammad-live {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 999px;
+	background: var(--color-success);
+	box-shadow: 0 0 0 3px
+		color-mix(in srgb, var(--color-success) 22%, transparent);
+}
+.zammad-search {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	width: min(100%, 17rem);
+	height: var(--ui-control-small-height, 2.1rem);
+	padding: 0 0.7rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.7rem;
+	background: var(--g-fill-1, var(--color-surface));
+	color: var(--color-muted);
+}
+.zammad-search input {
+	flex: 1;
+	min-width: 0;
+	background: transparent;
+	color: var(--color-foreground);
+	font-size: 0.82rem;
+	outline: none;
+}
+.zammad-group-filter {
+	width: auto;
+}
+.zammad-view,
+.zammad-composer-tabs {
+	display: inline-flex;
+	gap: 0.15rem;
+	padding: 0.2rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.7rem;
+	background: var(--g-fill-1, var(--color-surface));
+}
+.zammad-view button,
+.zammad-composer-tabs button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.3rem 0.65rem;
+	border-radius: 0.5rem;
+	color: var(--color-muted);
+	font-size: 0.78rem;
+	font-weight: 650;
+}
+.zammad-view button[aria-selected="true"],
+.zammad-composer-tabs button[aria-selected="true"] {
+	background: var(--g-fill-3, var(--color-surface-elevated));
+	color: var(--color-foreground);
+}
+.zammad-body {
+	display: grid;
+	grid-template-columns: 13.5rem minmax(0, 1fr);
+	gap: 0.75rem;
+	flex: 1;
+	min-height: 0;
+}
+.zammad-overviews,
+.zammad-column,
+.zammad-table-wrap,
+.zammad-side-card,
+.zammad-card-panel {
+	border: 1px solid var(--g-line, var(--color-border));
+	border-top-color: var(--g-line-strong, var(--color-border));
+	border-radius: var(--g-radius, 0.85rem);
+	background: var(--glass-sheen, none), var(--g-fill-1, var(--color-surface));
+	box-shadow: var(--g-rim, none);
+}
+.zammad-overviews {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	padding: 0.6rem;
+	overflow: auto;
+}
+.zammad-overviews-title {
+	padding: 0.2rem 0.5rem 0.4rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.7rem);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+.zammad-overviews button {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.45rem 0.6rem;
+	border-radius: 0.6rem;
+	color: var(--color-muted);
+	font-size: 0.84rem;
+	text-align: left;
+}
+.zammad-overviews button:hover {
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	color: var(--color-foreground);
+}
+.zammad-overviews button[aria-current="true"] {
+	background: var(--g-fill-3, var(--color-surface-elevated));
+	color: var(--color-foreground);
+	font-weight: 650;
+}
+.zammad-overviews button[data-alert="true"] .zammad-count {
+	background: color-mix(in srgb, var(--color-danger) 22%, transparent);
+	color: var(--color-danger);
+}
+.zammad-overviews .zammad-reset {
+	justify-content: flex-start;
+	margin-top: auto;
+	font-size: max(11px, 0.72rem);
+}
+.zammad-count {
+	min-width: 1.4rem;
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	color: var(--color-muted);
+	font-size: max(11px, 0.7rem);
+	font-weight: 700;
+	text-align: center;
+}
+.zammad-main {
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+/* Board */
+.zammad-board {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(13.25rem, 1fr);
+	gap: 0.65rem;
+	height: 100%;
+	min-height: 0;
+	overflow-x: auto;
+	padding-bottom: 0.25rem;
+}
+.zammad-column {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	transition:
+		border-color 0.15s,
+		background-color 0.15s;
+}
+.zammad-column[data-over="true"] {
+	border-color: var(--zammad-state);
+	background: color-mix(in srgb, var(--zammad-state) 8%, transparent);
+}
+.zammad-column > header {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.7rem 0.8rem 0.5rem;
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+.zammad-column > header .zammad-count {
+	margin-left: auto;
+}
+.zammad-dot {
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 999px;
+	background: var(--zammad-state);
+	box-shadow: 0 0 10px color-mix(in srgb, var(--zammad-state) 60%, transparent);
+}
+.zammad-column-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.2rem 0.55rem 0.6rem;
+	overflow-y: auto;
+}
+.zammad-column-empty {
+	padding: 1.2rem 0.5rem;
+	border: 1px dashed var(--g-line-strong, var(--color-border));
+	border-radius: 0.7rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.75rem);
+	text-align: center;
+}
+.zammad-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.65rem 0.7rem 0.6rem 0.8rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.75rem;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	text-align: left;
+	cursor: grab;
+	transition:
+		transform 0.12s,
+		border-color 0.12s,
+		background-color 0.12s;
+}
+.zammad-card::before {
+	content: "";
+	position: absolute;
+	inset: 0.55rem auto 0.55rem 0;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: transparent;
+}
+.zammad-card[data-priority="3"]::before {
+	background: var(--color-danger);
+}
+.zammad-card[data-priority="1"]::before {
+	background: var(--g-line-strong, var(--color-border));
+}
+.zammad-card:hover {
+	transform: translateY(-1px);
+	border-color: var(--g-line-strong, var(--color-border));
+	background: var(--g-fill-3, var(--color-surface-elevated));
+}
+.zammad-card:active {
+	cursor: grabbing;
+}
+.zammad-card-top,
+.zammad-card-bottom {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.72rem);
+}
+.zammad-number {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: max(11px, 0.74rem);
+	color: var(--color-muted);
+}
+.zammad-group {
+	margin-left: auto;
+	padding: 0.02rem 0.45rem;
+	border-radius: 999px;
+	background: var(--g-fill-2, var(--color-surface));
+	font-weight: 600;
+}
+.zammad-card-title {
+	font-size: 0.86rem;
+	font-weight: 650;
+	line-height: 1.3;
+}
+.zammad-card-customer {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.76rem);
+}
+.zammad-card-spacer {
+	flex: 1;
+}
+.zammad-messages {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+}
+.zammad-sla {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	width: fit-content;
+	padding: 0.05rem 0.45rem;
+	border-radius: 999px;
+	font-size: max(11px, 0.7rem);
+	font-weight: 650;
+	white-space: nowrap;
+}
+.zammad-sla[data-tone="late"] {
+	background: color-mix(in srgb, var(--color-danger) 18%, transparent);
+	color: var(--color-danger);
+}
+.zammad-sla[data-tone="soon"] {
+	background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+	color: var(--color-warning);
+}
+.zammad-sla[data-tone="calm"] {
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	color: var(--color-muted);
+}
+.zammad-priority {
+	color: var(--color-danger);
+	font-weight: 650;
+}
+.zammad-avatar {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 1.45rem;
+	height: 1.45rem;
+	border-radius: 999px;
+	background: linear-gradient(160deg, #e4e6ec, #a9adb9);
+	color: #0b0c10;
+	font-size: 11px;
+	font-weight: 750;
+}
+.zammad-avatar[data-empty="true"] {
+	border: 1px dashed var(--g-line-strong, var(--color-border));
+	background: transparent;
+	color: var(--color-muted);
+}
+
+/* List */
+.zammad-table-wrap {
+	height: 100%;
+	overflow: auto;
+}
+.zammad-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.83rem;
+}
+.zammad-table th {
+	position: sticky;
+	top: 0;
+	padding: 0.6rem 0.7rem;
+	background: var(--g-float, var(--color-surface));
+	color: var(--color-muted);
+	font-size: max(11px, 0.72rem);
+	font-weight: 650;
+	text-align: left;
+	white-space: nowrap;
+}
+.zammad-table td {
+	padding: 0.55rem 0.7rem;
+	border-top: 1px solid var(--g-line, var(--color-border));
+	white-space: nowrap;
+}
+.zammad-table tbody tr {
+	cursor: pointer;
+}
+.zammad-table tbody tr:hover {
+	background: var(--g-fill-2, var(--color-surface-elevated));
+}
+.zammad-table tr[data-priority="3"] td:first-child {
+	box-shadow: inset 3px 0 0 var(--color-danger);
+}
+.zammad-row-title {
+	max-width: 22rem;
+	overflow: hidden;
+	font-weight: 600;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.zammad-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-weight: 600;
+}
+
+/* Ticket zoom */
+.ops-drawer > section.zammad-zoom {
+	max-width: min(1040px, 100vw);
+}
+.zammad-zoom .modal-body {
+	padding: 0;
+}
+.zammad-zoom-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 17rem;
+	gap: 0;
+	min-height: 100%;
+}
+.zammad-conversation {
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+	padding: 1rem;
+}
+.zammad-articles {
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+}
+.zammad-articles li {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.55rem;
+}
+.zammad-articles li[data-sender="agent"] {
+	flex-direction: row-reverse;
+}
+.zammad-bubble {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	max-width: min(36rem, 85%);
+	padding: 0.6rem 0.8rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	font-size: 0.85rem;
+}
+.zammad-articles li[data-sender="agent"] .zammad-bubble {
+	border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
+	background: var(--g-fill-3, var(--color-surface-elevated));
+}
+.zammad-articles li[data-internal="true"] .zammad-bubble,
+.zammad-composer[data-internal="true"] .ui-input {
+	border-color: color-mix(in srgb, var(--color-warning) 45%, transparent);
+	background: color-mix(in srgb, var(--color-warning) 9%, transparent);
+}
+.zammad-bubble-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.72rem);
+}
+.zammad-bubble-head strong {
+	color: var(--color-foreground);
+}
+.zammad-bubble-body {
+	white-space: pre-wrap;
+	line-height: 1.45;
+}
+.zammad-composer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-top: auto;
+	padding-top: 0.8rem;
+	border-top: 1px solid var(--g-line, var(--color-border));
+}
+.zammad-composer-tabs {
+	width: fit-content;
+}
+.zammad-composer-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+}
+.zammad-composer-foot .ui-input {
+	width: auto;
+}
+.zammad-composer-foot .ui-button,
+.zammad-actions-end .ui-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+.zammad-side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.7rem;
+	padding: 1rem;
+	border-left: 1px solid var(--g-line, var(--color-border));
+}
+.zammad-side-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 0.8rem;
+	font-size: 0.82rem;
+}
+.zammad-side-card h4 {
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+.zammad-customer {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+}
+.zammad-customer > span:last-child {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.zammad-player dl {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 0.7rem;
+}
+.zammad-player dt {
+	color: var(--color-muted);
+}
+.zammad-tags {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+}
+.zammad-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.1rem 0.5rem;
+	border: 1px solid var(--g-line-strong, var(--color-border));
+	border-radius: 999px;
+	font-size: max(11px, 0.72rem);
+}
+.zammad-tag:hover {
+	border-color: var(--color-danger);
+	color: var(--color-danger);
+}
+.zammad-tag-input {
+	width: 4.5rem;
+	padding: 0.1rem 0.4rem;
+	border-radius: 999px;
+	background: transparent;
+	font-size: max(11px, 0.72rem);
+	outline: none;
+}
+.zammad-actions-end {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
+}
+
+@media (max-width: 900px) {
+	.zammad-body {
+		grid-template-columns: 1fr;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.zammad-overviews {
+		flex-direction: row;
+		overflow-x: auto;
+		padding: 0.4rem;
+	}
+	.zammad-overviews-title,
+	.zammad-overviews .zammad-reset {
+		display: none;
+	}
+	.zammad-overviews button {
+		flex: none;
+	}
+	.zammad-zoom-grid {
+		grid-template-columns: 1fr;
+	}
+	.zammad-side {
+		border-left: 0;
+		border-top: 1px solid var(--g-line, var(--color-border));
+	}
+}
+@media (max-width: 640px) {
+	.zammad-search {
+		width: 100%;
+		order: 10;
+	}
+	.zammad-connection,
+	.zammad-header-spacer {
+		display: none;
+	}
+	.zammad-board {
+		grid-auto-columns: 82%;
+		scroll-snap-type: x mandatory;
+	}
+	.zammad-column {
+		scroll-snap-align: start;
+	}
+}
+
+/* Settings */
+.zammad-settings {
+	display: grid;
+	gap: 1rem;
+	padding: 1rem;
+}
+.zammad-card-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.7rem;
+	padding: 0.9rem 1rem;
+}
+.zammad-card-panel > h4 {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.9rem;
+	font-weight: 700;
+}
+.zammad-card-panel > h4 > :last-child:not(svg) {
+	margin-left: auto;
+	font-weight: 500;
+}
+.zammad-ok {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--color-success);
+	font-size: 0.78rem;
+	font-weight: 650;
+}
+.zammad-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.7rem;
+}
+.zammad-settings .zammad-table td {
+	white-space: normal;
+}
+.zammad-settings .zammad-table tbody tr {
+	cursor: default;
+}
+.zammad-checks {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 0.45rem 1rem;
+	font-size: 0.83rem;
+}
+.zammad-checks label {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+}
+.zammad-checks input {
+	margin-top: 0.2rem;
+}
+.zammad-copy {
+	display: flex;
+	gap: 0.4rem;
+}
+.zammad-copy .ui-input {
+	flex: 1;
+	min-width: 0;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.78rem;
+}
+.zammad-fail {
+	color: var(--color-danger);
+}
+.zammad-direction {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	font-weight: 650;
+	white-space: nowrap;
+}
+
+.zammad-actions-start {
+	justify-content: flex-start;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.zammad-connection[data-error="true"] .zammad-live {
+	background: #f87171;
+	box-shadow: 0 0 0 3px color-mix(in srgb, #f87171 25%, transparent);
+}

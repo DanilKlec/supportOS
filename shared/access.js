@@ -26,14 +26,14 @@ export function can(access, permission) {
 }
 export function canTrain(access) { return ['ai.train','ai.rules','ai.playground','ai.tests','ai.publish'].some(permission=>can(access,permission)); }
 export function canAdmin(access) { return ['users.manage','roles.manage','technical'].some(permission=>can(access,permission)); }
-export const adminPermissions = {overview:'users.manage',users:'users.manage',roles:'roles.manage',teams:'users.manage','ticket-catalog':'tickets.manage',mailboxes:'users.manage','invitation-template':'users.manage',audit:'users.manage',logins:'users.manage',knowledge:'ai.train',rules:'ai.rules',projects:'ai.train',glossary:'ai.train',playground:'ai.playground',tests:'ai.tests',feedback:'ai.train',access:'users.manage','platform-projects':'technical',integrations:'technical','integrations-settings':'technical','integrations-ai':'technical','integrations-translator':'technical',jobs:'technical','system-health':'technical',ai:'technical',models:'technical',learning:'technical',usage:'technical',logs:'technical',flags:'technical'};
+export const adminPermissions = {overview:'users.manage',users:'users.manage',roles:'roles.manage',teams:'users.manage','ticket-catalog':'tickets.manage',zammad:'tickets.manage',mailboxes:'users.manage','invitation-template':'users.manage',audit:'users.manage',logins:'users.manage',knowledge:'ai.train',rules:'ai.rules',projects:'ai.train',glossary:'ai.train',playground:'ai.playground',tests:'ai.tests',feedback:'ai.train',access:'users.manage','platform-projects':'technical',integrations:'technical','integrations-settings':'technical','integrations-ai':'technical','integrations-translator':'technical',jobs:'technical','system-health':'technical',ai:'technical',models:'technical',learning:'technical',usage:'technical',logs:'technical',flags:'technical'};
 export const qcPermissions={binds:'knowledge.write',emails:'projects.read',bonuses:'bonuses.read',problems:'knowledge.write',outdated:'knowledge.write',overview:'knowledge.write',inbox:'knowledge.write',candidates:'knowledge.write',proposals:'knowledge.write',materials:'knowledge.write',gaps:'knowledge.write',conflicts:'knowledge.write',duplicates:'knowledge.write',languages:'knowledge.write',reviews:'knowledge.write',trends:'knowledge.write',history:'knowledge.write'};
 export function routePermission(path, hash='') {
  path=path.replace(/\/+$/,'')||'/';
  hash=hash.replace(/^#/,'');if(path==='/qc'||path==='/admin'&&hash.startsWith('mailboxes?'))hash=hash.split('?')[0];
  if(path==='/inbox')return 'chats.use';
  if(path==='/mail')return 'mail.use';
- if(path==='/tickets')return 'tickets.use';
+ if(path==='/tickets'||path==='/zammad')return 'tickets.use';
  if(path==='/qc')return qcPermissions[hash||'overview']??'knowledge.write';
  if(path==='/admin')return adminPermissions[hash] ?? (hash==='qc'?'knowledge.write':['integrations','system'].includes(hash)?'technical':'work');
  if(path==='/settings'&&hash.startsWith('integrations'))return 'technical';
@@ -46,6 +46,7 @@ export function routePermission(path, hash='') {
  if(path==='/settings/users'||path.startsWith('/settings/users/')) return 'users.manage';
  if(path==='/import/google-sheets'||path.startsWith('/import/google-sheets/')) return 'knowledge.write';
  if(path==='/team')return 'monitor.read';
+ if(path==='/productivity')return 'team.stats';
  if(path.startsWith('/people/'))return 'work';
  if(path==='/health')return 'knowledge.write';
  if(path==='/archive')return 'binds.read';

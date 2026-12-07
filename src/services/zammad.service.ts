@@ -1,0 +1,164 @@
+import type { ZammadTicket } from "@/features/zammad/zammad-mock";
+import { t } from "@/shared/i18n";
+import { authenticatedFetch } from "./authenticated-fetch";
+
+export type ZammadMeta =
+	| { connected: false }
+	| {
+			connected: true;
+			baseUrl: string;
+			lastSyncAt: string | null;
+			lastError: string | null;
+			me: string | null;
+			groups: string[];
+			agents: string[];
+			states: { name: string; type: string }[];
+	  };
+
+export type ZammadDelivery = {
+	id: string;
+	trigger_name: string;
+	ticket_id: number | null;
+	ok: boolean;
+	note: string;
+	received_at: string;
+};
+
+export type ZammadConnection = {
+	connected: boolean;
+	baseUrl: string;
+	hasToken: boolean;
+	hasSecret: boolean;
+	syncEnabled: boolean;
+	lastSyncAt: string | null;
+	lastError: string | null;
+	deliveries: ZammadDelivery[];
+};
+
+export type ZammadAdmin = ZammadConnection & {
+	webhookUrl: string;
+	groups: {
+		id: number;
+		name: string;
+		active: boolean;
+		team_id: string | null;
+	}[];
+	teams: { id: string; name: string }[];
+	agents: { id: number; name: string; email: string; linked: boolean }[];
+};
+
+export type Figures = {
+	created: number;
+	closed: number;
+	replies: number;
+	notes: number;
+	touched: number;
+	firstResponses: number;
+	frtMedianMin: number | null;
+	resolutionMedianMin: number | null;
+	slaBreaches: number;
+	reopened: number;
+	openNow: number;
+};
+
+export type ProductivityStats = {
+	connected: boolean;
+	lastSyncAt: string | null;
+	from: string;
+	to: string;
+	totals: Figures & { unassignedOpen: number };
+	before: Figures;
+	agents: (Figures & {
+		id: number;
+		name: string;
+		email: string;
+		userId: string | null;
+		before: Figures;
+	})[];
+	teams: (Figures & { id: string; name: string; before: Figures })[];
+	daily: { date: string; created: number; closed: number; replies: number }[];
+	heatmap: number[][];
+};
+
+async function request<T>(
+	action: string,
+	query: Record<string, string> = {},
+	body?: unknown,
+	signal?: AbortSignal,
+): Promise<T> {
+	const response = await authenticatedFetch(
+		`/api/zammad?${new URLSearchParams({ action, ...query })}`,
+		body === undefined
+			? { signal }
+			: {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(body),
+				},
+	);
+	const result = await response.json().catch(() => ({}));
+	if (!response.ok)
+		throw Object.assign(
+			new Error(result.error ?? t("Zammad временно недоступен.")),
+			{ status: response.status, code: result.code },
+		);
+	return result;
+}
+
+export type TicketChange = {
+	state?: string;
+	priority?: number;
+	group?: string;
+	owner?: string | null;
+	pendingUntil?: string | null;
+	addTags?: string[];
+	removeTags?: string[];
+};
+
+export const zammadService = {
+	meta: (signal?: AbortSignal) =>
+		request<ZammadMeta>("meta", {}, undefined, signal),
+	list: (q = "", signal?: AbortSignal) =>
+		request<{ tickets: ZammadTicket[]; lastSyncAt: string | null }>(
+			"list",
+			q ? { q } : {},
+			undefined,
+			signal,
+		),
+	ticket: (id: string, signal?: AbortSignal) =>
+		request<{ ticket: ZammadTicket }>("ticket", { id }, undefined, signal),
+	update: (id: string, change: TicketChange) =>
+		request<{ ticket: ZammadTicket }>("update", {}, { id, ...change }),
+	article: (id: string, body: string, internal: boolean, state?: string) =>
+		request<{ ticket: ZammadTicket }>(
+			"article",
+			{},
+			{ id, body, internal, ...(state ? { state } : {}) },
+		),
+	create: (input: {
+		title: string;
+		group: string;
+		customerEmail: string;
+		body: string;
+		priority: number;
+		owner?: string | null;
+		internal: boolean;
+	}) => request<{ ticket: ZammadTicket }>("create", {}, input),
+	admin: (signal?: AbortSignal) =>
+		request<ZammadAdmin>("admin", {}, undefined, signal),
+	saveSettings: (input: {
+		baseUrl?: string;
+		token?: string;
+		newSecret?: boolean;
+		syncEnabled?: boolean;
+	}) => request<ZammadConnection & { secret?: string }>("settings", {}, input),
+	disconnect: () => request<ZammadConnection>("disconnect", {}, {}),
+	check: () =>
+		request<{ ok: true; as: string; groups: number }>("check", {}, {}),
+	sync: () =>
+		request<{ copied: number; complete: boolean; at: string }>("sync", {}, {}),
+	linkGroup: (groupId: number, teamId: string | null) =>
+		request<{ ok: true }>("group-team", {}, { groupId, teamId }),
+	stats: (from: string, to: string, tz: string, signal?: AbortSignal) =>
+		request<ProductivityStats>("stats", { from, to, tz }, undefined, signal),
+};

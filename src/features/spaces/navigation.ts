@@ -15,6 +15,7 @@ export const spaces = [
 			{ label: t("Чаты"), to: "/inbox" },
 			{ label: t("Почта"), to: "/mail" },
 			{ label: t("Тикеты"), to: "/tickets" },
+			{ label: "Zammad", to: "/zammad" },
 			{ label: t("Личный архив"), to: "/archive" },
 		],
 	},
@@ -34,6 +35,7 @@ export const spaces = [
 		title: t("Команда"),
 		items: [
 			{ label: t("Активность"), to: "/team" },
+			{ label: t("Продуктивность"), to: "/productivity" },
 		],
 	},
 	{

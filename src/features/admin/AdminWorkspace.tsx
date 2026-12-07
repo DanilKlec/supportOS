@@ -47,6 +47,11 @@ const TeamDirectory = lazy(() =>
 		default: module.TeamDirectory,
 	})),
 );
+const ZammadSettings = lazy(() =>
+	import("@/features/zammad/ZammadSettings").then((module) => ({
+		default: module.ZammadSettings,
+	})),
+);
 const TicketCatalog = lazy(() =>
 	import("./TicketCatalog").then((module) => ({
 		default: module.TicketCatalog,
@@ -152,6 +157,8 @@ export function AdminWorkspace() {
 					<TeamDirectory />
 				) : active === "ticket-catalog" ? (
 					<TicketCatalog />
+				) : active === "zammad" ? (
+					<ZammadSettings />
 				) : active === "logins" ? (
 					<LoginReport />
 				) : active === "access" ? (

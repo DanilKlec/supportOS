@@ -6,15 +6,22 @@ import mailCallback from '../mail/callback.js';
 import mailPush from '../mail/push.js';
 import tickets from '../tickets/index.js';
 import teams from '../teams/index.js';
+import zammad from '../zammad/index.js';
 
 export default async function chatwootHttp(req, res) {
 	const url = new URL(req.url ?? '/', 'http://localhost');
 	const surface = url.searchParams.get('surface');
 	if (url.pathname === '/api/mail/callback' || surface === 'mail-callback') return mailCallback(req, res);
+	// The Zammad webhook is signed over its original bytes: it reads the body itself.
+	if (url.pathname === '/api/zammad/webhook' || (surface === 'zammad' && url.searchParams.get('action') === 'webhook')) {
+		url.searchParams.set('action', 'webhook');
+		return zammad(Object.create(req, { url: { value: url.pathname + url.search } }), res);
+	}
 	const proxyHandler = url.pathname === '/api/mail/push' || surface === 'mail-push' ? mailPush
 		: url.pathname === '/api/mail' || surface === 'mail' ? mail
 		: url.pathname === '/api/tickets' || surface === 'tickets' ? tickets
-		: url.pathname === '/api/teams' || surface === 'teams' ? teams : proxy;
+		: url.pathname === '/api/teams' || surface === 'teams' ? teams
+		: url.pathname === '/api/zammad' || surface === 'zammad' ? zammad : proxy;
 	if (proxyHandler === proxy && (url.pathname === '/api/chatwoot/webhook' || url.searchParams.get('action') === 'webhook')) {
 		return webhook(req, res);
 	}
