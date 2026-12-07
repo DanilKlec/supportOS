@@ -25,6 +25,10 @@ updates:
       # Biome is pinned to match the $schema version in biome.json.
       - dependency-name: "@biomejs/biome"
         update-types: [version-update:semver-minor, version-update:semver-major]
+      # Production runs on Node 24.x (Vercel project setting). Keep the types
+      # on that major; raise it together with the Node version in Vercel and CI.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
