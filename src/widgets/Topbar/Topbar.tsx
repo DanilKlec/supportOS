@@ -53,6 +53,7 @@ const sectionLabels: Record<string, string> = {
 	"/inbox": t("Чаты"),
 	"/mail": t("Рабочая почта"),
 	"/tickets": t("Тикеты"),
+	"/zammad": "Zammad",
 	"/qc": t("Контроль качества"),
 	"/health": t("Качество материалов"),
 	"/admin": t("Администрирование"),

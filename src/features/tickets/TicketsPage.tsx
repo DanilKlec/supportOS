@@ -45,10 +45,6 @@ import {
 import "./tickets.css";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { ErrorToast } from "@/shared/errors/error-toasts";
-import {
-	PlaneRowBadge,
-	PlaneTicketPanel,
-} from "@/features/plane/PlaneTicketPanel";
 
 type Scope = "team" | "assigned" | "mine" | "report";
 const dateFormat = new Intl.DateTimeFormat(localeTag(), {
@@ -650,7 +646,6 @@ function TicketDetail({
 	onOpen: (id: string) => void;
 }) {
 	const client = useQueryClient();
-	const userEmail = useAuthStore((state) => state.session?.user.email);
 	const detail = useQuery({
 		queryKey: ["tickets", "detail", id],
 		queryFn: ({ signal }) => ticketsService.get(id, signal),
@@ -911,11 +906,6 @@ function TicketDetail({
 				</p>
 			)}
 			<ErrorToast message={(update.error || note.error) ? (update.error ?? note.error)?.message : undefined} />
-			<PlaneTicketPanel
-				ticket={ticket}
-				canWork={canWork}
-				userName={userEmail?.split("@")[0] || t("Сотрудник поддержки")}
-			/>
 			<TicketFiles
 				ticketId={ticket.id}
 				files={detail.data.attachments ?? []}
@@ -1335,7 +1325,6 @@ export function TicketsPage() {
 													</span>
 												)}
 												<SlaBadge ticket={ticket} now={now} />
-												<PlaneRowBadge ticket={ticket} />
 												{activeScope === "team" && !teamFilter && (
 													<span className="ticket-muted">
 														{tv(teamName(meta.data, ticket.teamId))}

@@ -31,6 +31,7 @@ import { Route as SportsBettingRouteImport } from './routes/sports-betting'
 import { Route as TeamRouteImport } from './routes/team'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TranslatorRouteImport } from './routes/translator'
+import { Route as ZammadRouteImport } from './routes/zammad'
 import { Route as AiAssistantRouteImport } from './routes/ai/assistant'
 import { Route as AiKnowledgeRouteImport } from './routes/ai/knowledge'
 import { Route as AiTranslatorRouteImport } from './routes/ai/translator'
@@ -151,6 +152,11 @@ const TranslatorRoute = TranslatorRouteImport.update({
   path: '/translator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZammadRoute = ZammadRouteImport.update({
+  id: '/zammad',
+  path: '/zammad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiAssistantRoute = AiAssistantRouteImport.update({
   id: '/ai/assistant',
   path: '/ai/assistant',
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
+  '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
@@ -253,6 +260,7 @@ export interface FileRoutesByTo {
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
+  '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
+  '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
   '/ai/translator': typeof AiTranslatorRoute
@@ -322,6 +331,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/tickets'
     | '/translator'
+    | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
     | '/ai/translator'
@@ -355,6 +365,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/tickets'
     | '/translator'
+    | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
     | '/ai/translator'
@@ -388,6 +399,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/tickets'
     | '/translator'
+    | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
     | '/ai/translator'
@@ -422,6 +434,7 @@ export interface RootRouteChildren {
   TeamRoute: typeof TeamRoute
   TicketsRoute: typeof TicketsRoute
   TranslatorRoute: typeof TranslatorRoute
+  ZammadRoute: typeof ZammadRoute
   AiAssistantRoute: typeof AiAssistantRoute
   AiKnowledgeRoute: typeof AiKnowledgeRoute
   AiTranslatorRoute: typeof AiTranslatorRoute
@@ -589,6 +602,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TranslatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zammad': {
+      id: '/zammad'
+      path: '/zammad'
+      fullPath: '/zammad'
+      preLoaderRoute: typeof ZammadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ai/assistant': {
       id: '/ai/assistant'
       path: '/ai/assistant'
@@ -678,6 +698,7 @@ const rootRouteChildren: RootRouteChildren = {
   TeamRoute: TeamRoute,
   TicketsRoute: TicketsRoute,
   TranslatorRoute: TranslatorRoute,
+  ZammadRoute: ZammadRoute,
   AiAssistantRoute: AiAssistantRoute,
   AiKnowledgeRoute: AiKnowledgeRoute,
   AiTranslatorRoute: AiTranslatorRoute,

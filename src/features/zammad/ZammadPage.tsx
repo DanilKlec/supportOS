@@ -1,0 +1,895 @@
+import {
+	AlarmClock,
+	Columns3,
+	Globe,
+	List,
+	Lock,
+	Mail,
+	MessageCircle,
+	Phone,
+	Plus,
+	RotateCcw,
+	Search,
+	Send,
+	Tag,
+	UserRound,
+} from "lucide-react";
+import { type DragEvent, useEffect, useMemo, useState } from "react";
+import { Button, EmptyState, Field } from "@/components/ui";
+import { localeTag, t, tv } from "@/shared/i18n";
+import { initials } from "@/shared/lib/avatar";
+import { BaseModal } from "@/shared/modals/BaseModal";
+import {
+	addArticle,
+	createZammadTicket,
+	overviews,
+	resetZammad,
+	subscribeZammad,
+	updateZammadTicket,
+	type ZammadChannel,
+	type ZammadPriority,
+	type ZammadState,
+	type ZammadTicket,
+	zammadAgents,
+	zammadGroups,
+	zammadInstance,
+	zammadPriorities,
+	zammadStates,
+	zammadTickets,
+} from "./zammad-mock";
+import "../tickets/tickets.css";
+import "./zammad.css";
+
+const relative = new Intl.RelativeTimeFormat(localeTag(), { numeric: "auto" });
+export function ago(at: string, now = Date.now()) {
+	const minutes = Math.round((Date.parse(at) - now) / 60_000);
+	if (Math.abs(minutes) < 1) return t("только что");
+	if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
+	const hours = Math.round(minutes / 60);
+	if (Math.abs(hours) < 24) return relative.format(hours, "hour");
+	return relative.format(Math.round(hours / 24), "day");
+}
+
+function useZammadTickets() {
+	const [tickets, setTickets] = useState(zammadTickets);
+	useEffect(() => subscribeZammad(() => setTickets(zammadTickets())), []);
+	return tickets;
+}
+function useNow() {
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), 30_000);
+		return () => clearInterval(timer);
+	}, []);
+	return now;
+}
+
+const channelIcons: Record<ZammadChannel, typeof Mail> = {
+	email: Mail,
+	chat: MessageCircle,
+	phone: Phone,
+	web: Globe,
+	telegram: Send,
+};
+const channelNames: Record<ZammadChannel, string> = {
+	email: "Email",
+	chat: t("Чат"),
+	phone: t("Телефон"),
+	web: t("Веб-форма"),
+	telegram: "Telegram",
+};
+const stateOf = (id: ZammadState) =>
+	zammadStates.find((state) => state.id === id) ?? zammadStates[0];
+
+export function ZammadMark({ size = 16 }: { size?: number }) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox="0 0 16 16"
+			aria-hidden="true"
+			className="zammad-mark"
+		>
+			<path d="M3 3h10L3 13h10" />
+		</svg>
+	);
+}
+
+function short(ms: number) {
+	const minutes = Math.max(1, Math.round(Math.abs(ms) / 60_000));
+	if (minutes < 60) return t("{count} мин", { count: minutes });
+	const hours = Math.round(minutes / 60);
+	if (hours < 24) return t("{count} ч", { count: hours });
+	return t("{count} д", { count: Math.round(hours / 24) });
+}
+
+function Sla({
+	ticket,
+	now,
+	compact = false,
+}: {
+	ticket: ZammadTicket;
+	now: number;
+	compact?: boolean;
+}) {
+	if (ticket.state === "closed") return null;
+	let tone = "calm";
+	let text: string;
+	let full: string;
+	if (ticket.pendingUntil) {
+		const left = Date.parse(ticket.pendingUntil) - now;
+		const closing = ticket.state === "pending close";
+		full = closing
+			? t("закроется {when}", { when: ago(ticket.pendingUntil, now) })
+			: t("напомнит {when}", { when: ago(ticket.pendingUntil, now) });
+		text = closing
+			? t("закрытие · {time}", { time: short(left) })
+			: t("напомнит · {time}", { time: short(left) });
+	} else if (ticket.escalationAt) {
+		const left = Date.parse(ticket.escalationAt) - now;
+		tone = left <= 0 ? "late" : "soon";
+		full =
+			left <= 0
+				? t("эскалация {when}", { when: ago(ticket.escalationAt, now) })
+				: t("SLA {when}", { when: ago(ticket.escalationAt, now) });
+		text =
+			left <= 0
+				? t("SLA −{time}", { time: short(left) })
+				: t("SLA · {time}", { time: short(left) });
+	} else return null;
+	return (
+		<span className="zammad-sla" data-tone={tone} title={full}>
+			<AlarmClock size={12} aria-hidden="true" />
+			{compact ? text : full}
+		</span>
+	);
+}
+
+function Avatar({ name }: { name: string | null }) {
+	return (
+		<span
+			className="zammad-avatar"
+			data-empty={!name}
+			title={name ?? t("Не назначен")}
+		>
+			{name ? initials(name) : <UserRound size={12} aria-hidden="true" />}
+		</span>
+	);
+}
+
+function TicketCard({
+	ticket,
+	now,
+	onOpen,
+}: {
+	ticket: ZammadTicket;
+	now: number;
+	onOpen: () => void;
+}) {
+	const Channel = channelIcons[ticket.channel];
+	return (
+		<button
+			type="button"
+			className="zammad-card"
+			draggable
+			data-priority={ticket.priority}
+			onDragStart={(event) => {
+				event.dataTransfer.setData("text/zammad-ticket", ticket.id);
+				event.dataTransfer.effectAllowed = "move";
+			}}
+			onClick={onOpen}
+		>
+			<span className="zammad-card-top">
+				<span className="zammad-number">#{ticket.number}</span>
+				<Channel size={13} aria-label={channelNames[ticket.channel]} />
+				<span className="zammad-group">{tv(ticket.group)}</span>
+			</span>
+			<span className="zammad-card-title">{ticket.title}</span>
+			<span className="zammad-card-customer">
+				{ticket.customer.name}
+				{ticket.priority === 3 && (
+					<span className="zammad-priority">{t("Высокий")}</span>
+				)}
+			</span>
+			<span className="zammad-card-bottom">
+				<Sla ticket={ticket} now={now} compact />
+				<span className="zammad-card-spacer" />
+				<span
+					className="zammad-messages"
+					title={t("Сообщений: {count}", { count: ticket.articles.length })}
+				>
+					<MessageCircle size={12} aria-hidden="true" />
+					{ticket.articles.length}
+				</span>
+				<Avatar name={ticket.owner} />
+			</span>
+		</button>
+	);
+}
+
+function Board({
+	tickets,
+	now,
+	onOpen,
+}: {
+	tickets: ZammadTicket[];
+	now: number;
+	onOpen: (id: string) => void;
+}) {
+	const [over, setOver] = useState<ZammadState>();
+	const drop = (state: ZammadState) => (event: DragEvent) => {
+		event.preventDefault();
+		setOver(undefined);
+		const id = event.dataTransfer.getData("text/zammad-ticket");
+		if (id) updateZammadTicket(id, { state, pendingUntil: null });
+	};
+	return (
+		<div className="zammad-board">
+			{zammadStates.map((state) => {
+				const column = tickets.filter((ticket) => ticket.state === state.id);
+				return (
+					<section
+						key={state.id}
+						className="zammad-column"
+						aria-label={tv(state.name)}
+						data-over={over === state.id}
+						style={{ "--zammad-state": state.color } as React.CSSProperties}
+						onDragOver={(event) => {
+							event.preventDefault();
+							setOver(state.id);
+						}}
+						onDragLeave={() => setOver(undefined)}
+						onDrop={drop(state.id)}
+					>
+						<header>
+							<span className="zammad-dot" aria-hidden="true" />
+							{tv(state.name)}
+							<span className="zammad-count">{column.length}</span>
+						</header>
+						<div className="zammad-column-body">
+							{column.length === 0 ? (
+								<p className="zammad-column-empty">
+									{t("Перетащите тикет сюда")}
+								</p>
+							) : (
+								column.map((ticket) => (
+									<TicketCard
+										key={ticket.id}
+										ticket={ticket}
+										now={now}
+										onOpen={() => onOpen(ticket.id)}
+									/>
+								))
+							)}
+						</div>
+					</section>
+				);
+			})}
+		</div>
+	);
+}
+
+function Table({
+	tickets,
+	now,
+	onOpen,
+}: {
+	tickets: ZammadTicket[];
+	now: number;
+	onOpen: (id: string) => void;
+}) {
+	return (
+		<div className="zammad-table-wrap">
+			<table className="zammad-table">
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>{t("Тема")}</th>
+						<th>{t("Клиент")}</th>
+						<th>{t("Группа")}</th>
+						<th>{t("Статус")}</th>
+						<th>SLA</th>
+						<th>{t("Владелец")}</th>
+						<th>{t("Обновлён")}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{tickets.map((ticket) => {
+						const state = stateOf(ticket.state);
+						return (
+							<tr
+								key={ticket.id}
+								data-priority={ticket.priority}
+								onClick={() => onOpen(ticket.id)}
+							>
+								<td className="zammad-number">{ticket.number}</td>
+								<td>
+									<button
+										type="button"
+										className="zammad-row-title"
+										onClick={(event) => {
+											event.stopPropagation();
+											onOpen(ticket.id);
+										}}
+									>
+										{ticket.title}
+									</button>
+								</td>
+								<td>{ticket.customer.name}</td>
+								<td>{tv(ticket.group)}</td>
+								<td>
+									<span
+										className="zammad-state"
+										style={
+											{ "--zammad-state": state.color } as React.CSSProperties
+										}
+									>
+										<span className="zammad-dot" aria-hidden="true" />
+										{tv(state.name)}
+									</span>
+								</td>
+								<td>
+									<Sla ticket={ticket} now={now} compact />
+								</td>
+								<td>{ticket.owner ?? "—"}</td>
+								<td>
+									<span className="ticket-muted">
+										{ago(ticket.updatedAt, now)}
+									</span>
+								</td>
+							</tr>
+						);
+					})}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
+function TicketZoom({
+	ticket,
+	now,
+	onClose,
+}: {
+	ticket: ZammadTicket;
+	now: number;
+	onClose: () => void;
+}) {
+	const [internal, setInternal] = useState(false);
+	const [body, setBody] = useState("");
+	const [next, setNext] = useState<ZammadState | "">("");
+	const [tag, setTag] = useState("");
+	const update = (change: Partial<ZammadTicket>) =>
+		updateZammadTicket(ticket.id, change);
+	return (
+		<BaseModal
+			title={`#${ticket.number} · ${ticket.title}`}
+			size="xl"
+			placement="right"
+			onClose={onClose}
+			className="zammad-zoom"
+		>
+			<div className="zammad-zoom-grid">
+				<div className="zammad-conversation">
+					<ol className="zammad-articles">
+						{ticket.articles.map((article) => {
+							const Channel =
+								article.type === "note" ? Lock : channelIcons[article.type];
+							return (
+								<li
+									key={article.id}
+									data-sender={article.sender}
+									data-internal={article.internal}
+								>
+									<Avatar name={article.from} />
+									<div className="zammad-bubble">
+										<span className="zammad-bubble-head">
+											<strong>{article.from}</strong>
+											<Channel size={12} aria-hidden="true" />
+											{article.internal
+												? t("внутренняя заметка")
+												: article.type === "note"
+													? ""
+													: channelNames[article.type]}
+											<span className="ticket-muted">
+												· {ago(article.at, now)}
+											</span>
+										</span>
+										<span className="zammad-bubble-body">{article.body}</span>
+									</div>
+								</li>
+							);
+						})}
+					</ol>
+					<form
+						className="zammad-composer"
+						data-internal={internal}
+						onSubmit={(event) => {
+							event.preventDefault();
+							if (!body.trim()) return;
+							addArticle(ticket.id, body.trim(), internal, next || undefined);
+							setBody("");
+							setNext("");
+						}}
+					>
+						<div
+							className="zammad-composer-tabs"
+							role="tablist"
+							aria-label={t("Тип сообщения")}
+						>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={!internal}
+								onClick={() => setInternal(false)}
+							>
+								{t("Ответ клиенту · {channel}", {
+									channel: channelNames[ticket.channel],
+								})}
+							</button>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={internal}
+								onClick={() => setInternal(true)}
+							>
+								<Lock size={12} aria-hidden="true" /> {t("Внутренняя заметка")}
+							</button>
+						</div>
+						<textarea
+							className="ui-input ticket-textarea"
+							rows={3}
+							aria-label={t("Текст сообщения")}
+							placeholder={
+								internal
+									? t("Заметку увидят только агенты")
+									: t("Ответ уйдёт клиенту через Zammad")
+							}
+							value={body}
+							onChange={(event) => setBody(event.target.value)}
+						/>
+						<div className="zammad-composer-foot">
+							<select
+								className="ui-input"
+								aria-label={t("Статус после отправки")}
+								value={next}
+								onChange={(event) =>
+									setNext(event.target.value as ZammadState | "")
+								}
+							>
+								<option value="">{t("Статус не менять")}</option>
+								{zammadStates.map((state) => (
+									<option key={state.id} value={state.id}>
+										{t("→ {state}", { state: tv(state.name) })}
+									</option>
+								))}
+							</select>
+							<Button
+								type="submit"
+								size="small"
+								variant="primary"
+								disabled={!body.trim()}
+							>
+								<Send size={14} aria-hidden="true" />{" "}
+								{internal ? t("Сохранить заметку") : t("Отправить")}
+							</Button>
+						</div>
+					</form>
+				</div>
+				<aside className="zammad-side">
+					<section className="zammad-side-card" aria-label={t("Тикет")}>
+						<Field label={t("Статус")}>
+							<select
+								className="ui-input w-full"
+								value={ticket.state}
+								onChange={(event) =>
+									update({
+										state: event.target.value as ZammadState,
+										pendingUntil: null,
+									})
+								}
+							>
+								{zammadStates.map((state) => (
+									<option key={state.id} value={state.id}>
+										{tv(state.name)}
+									</option>
+								))}
+							</select>
+						</Field>
+						<Field label={t("Приоритет")}>
+							<select
+								className="ui-input w-full"
+								value={ticket.priority}
+								onChange={(event) =>
+									update({
+										priority: Number(event.target.value) as ZammadPriority,
+									})
+								}
+							>
+								{Object.entries(zammadPriorities).map(([id, name]) => (
+									<option key={id} value={id}>
+										{tv(name)}
+									</option>
+								))}
+							</select>
+						</Field>
+						<Field label={t("Группа")}>
+							<select
+								className="ui-input w-full"
+								value={ticket.group}
+								onChange={(event) => update({ group: event.target.value })}
+							>
+								{zammadGroups.map((group) => (
+									<option key={group}>{group}</option>
+								))}
+							</select>
+						</Field>
+						<Field label={t("Владелец")}>
+							<select
+								className="ui-input w-full"
+								value={ticket.owner ?? ""}
+								onChange={(event) =>
+									update({ owner: event.target.value || null })
+								}
+							>
+								<option value="">{t("Не назначен")}</option>
+								{zammadAgents.map((agent) => (
+									<option key={agent}>{agent}</option>
+								))}
+							</select>
+						</Field>
+						<Sla ticket={ticket} now={now} />
+						<div className="zammad-tags">
+							{ticket.tags.map((name) => (
+								<button
+									type="button"
+									key={name}
+									className="zammad-tag"
+									title={t("Убрать тег")}
+									onClick={() =>
+										update({
+											tags: ticket.tags.filter((item) => item !== name),
+										})
+									}
+								>
+									<Tag size={11} aria-hidden="true" />
+									{name}
+								</button>
+							))}
+							<form
+								onSubmit={(event) => {
+									event.preventDefault();
+									const value = tag.trim().toLowerCase();
+									if (value && !ticket.tags.includes(value))
+										update({ tags: [...ticket.tags, value] });
+									setTag("");
+								}}
+							>
+								<input
+									className="zammad-tag-input"
+									aria-label={t("Новый тег")}
+									placeholder={t("+ тег")}
+									value={tag}
+									onChange={(event) => setTag(event.target.value)}
+								/>
+							</form>
+						</div>
+					</section>
+					<section className="zammad-side-card" aria-label={t("Клиент")}>
+						<h4>{t("Клиент")}</h4>
+						<p className="zammad-customer">
+							<Avatar name={ticket.customer.name} />
+							<span>
+								<strong>{ticket.customer.name}</strong>
+								<span className="ticket-muted">{ticket.customer.email}</span>
+							</span>
+						</p>
+					</section>
+					<section
+						className="zammad-side-card zammad-player"
+						aria-label={t("Игрок в SupportOS")}
+					>
+						<h4>{t("Игрок в SupportOS")}</h4>
+						{ticket.player ? (
+							<>
+								<dl>
+									<dt>{t("Логин")}</dt>
+									<dd>{ticket.player.login}</dd>
+									<dt>{t("Проект")}</dt>
+									<dd>{ticket.player.project}</dd>
+									<dt>{t("Сегмент")}</dt>
+									<dd>{ticket.player.segment}</dd>
+									<dt>{t("Баланс")}</dt>
+									<dd>{ticket.player.balance}</dd>
+								</dl>
+								<p className="ticket-muted">
+									{ticket.player.ticket
+										? t("Связан с тикетом SupportOS {ticket}", {
+												ticket: ticket.player.ticket,
+											})
+										: t("Найден по email клиента")}
+								</p>
+							</>
+						) : (
+							<p className="ticket-muted">
+								{t(
+									"Игрок с таким email не найден. Можно привязать вручную по логину.",
+								)}
+							</p>
+						)}
+					</section>
+				</aside>
+			</div>
+		</BaseModal>
+	);
+}
+
+function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
+	const [title, setTitle] = useState("");
+	const [group, setGroup] = useState(zammadGroups[0]);
+	const [priority, setPriority] = useState<ZammadPriority>(2);
+	const [name, setName] = useState("");
+	const [email, setEmail] = useState("");
+	const [body, setBody] = useState("");
+	const ready = title.trim() && email.includes("@") && body.trim();
+	return (
+		<BaseModal title={t("Новый тикет в Zammad")} size="lg" onClose={onClose}>
+			<form
+				className="ui-form ticket-form"
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (!ready) return;
+					const ticket = createZammadTicket({
+						title: title.trim(),
+						group,
+						priority,
+						customer: { name: name.trim() || email, email: email.trim() },
+						body: body.trim(),
+					});
+					onClose(ticket.id);
+				}}
+			>
+				<Field label={t("Тема")}>
+					<input
+						className="ui-input w-full"
+						value={title}
+						onChange={(event) => setTitle(event.target.value)}
+					/>
+				</Field>
+				<div className="ticket-form-row">
+					<Field label={t("Имя клиента")}>
+						<input
+							className="ui-input w-full"
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+					</Field>
+					<Field label="Email">
+						<input
+							className="ui-input w-full"
+							type="email"
+							value={email}
+							onChange={(event) => setEmail(event.target.value)}
+						/>
+					</Field>
+				</div>
+				<div className="ticket-form-row">
+					<Field label={t("Группа")}>
+						<select
+							className="ui-input w-full"
+							value={group}
+							onChange={(event) => setGroup(event.target.value)}
+						>
+							{zammadGroups.map((item) => (
+								<option key={item}>{item}</option>
+							))}
+						</select>
+					</Field>
+					<Field label={t("Приоритет")}>
+						<select
+							className="ui-input w-full"
+							value={priority}
+							onChange={(event) =>
+								setPriority(Number(event.target.value) as ZammadPriority)
+							}
+						>
+							{Object.entries(zammadPriorities).map(([id, label]) => (
+								<option key={id} value={id}>
+									{tv(label)}
+								</option>
+							))}
+						</select>
+					</Field>
+				</div>
+				<Field label={t("Первое письмо клиенту")}>
+					<textarea
+						className="ui-input ticket-textarea w-full"
+						rows={5}
+						value={body}
+						onChange={(event) => setBody(event.target.value)}
+					/>
+				</Field>
+				<div className="zammad-actions-end">
+					<Button variant="ghost" onClick={() => onClose()}>
+						{t("Отмена")}
+					</Button>
+					<Button type="submit" variant="primary" disabled={!ready}>
+						{t("Создать тикет")}
+					</Button>
+				</div>
+			</form>
+		</BaseModal>
+	);
+}
+
+type View = "board" | "list";
+
+export function ZammadPage() {
+	const tickets = useZammadTickets();
+	const now = useNow();
+	const [overview, setOverview] = useState("open");
+	const [view, setView] = useState<View>(
+		() =>
+			(localStorage.getItem("supportos-zammad-view") as View | null) ?? "board",
+	);
+	const [query, setQuery] = useState("");
+	const [group, setGroup] = useState("");
+	const [open, setOpen] = useState<string>();
+	const [creating, setCreating] = useState(false);
+	useEffect(() => localStorage.setItem("supportos-zammad-view", view), [view]);
+
+	const current =
+		overviews.find((item) => item.id === overview) ?? overviews[0];
+	const shown = useMemo(() => {
+		const needle = query.trim().toLowerCase();
+		return tickets
+			.filter((ticket) => current.match(ticket, now))
+			.filter((ticket) => !group || ticket.group === group)
+			.filter(
+				(ticket) =>
+					!needle ||
+					[
+						ticket.number,
+						ticket.title,
+						ticket.customer.name,
+						ticket.customer.email,
+						ticket.player?.login ?? "",
+						...ticket.tags,
+					].some((value) => value.toLowerCase().includes(needle)),
+			)
+			.sort(
+				(a, b) =>
+					b.priority - a.priority ||
+					Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+			);
+	}, [tickets, current, group, query, now]);
+	const zoom = tickets.find((ticket) => ticket.id === open);
+
+	return (
+		<div className="zammad-page">
+			<header className="zammad-header">
+				<h1 className="page-title">
+					<ZammadMark size={18} /> Zammad
+				</h1>
+				<span
+					className="zammad-preview-tag"
+					title={t(
+						"Zammad не подключён: тикеты и сообщения придуманы для показа",
+					)}
+				>
+					{t("Превью")}
+				</span>
+				<span className="zammad-connection">
+					<span className="zammad-live" aria-hidden="true" />
+					{zammadInstance.url.replace("https://", "")}
+				</span>
+				<div className="zammad-header-spacer" />
+				<label className="zammad-search">
+					<Search size={14} aria-hidden="true" />
+					<input
+						aria-label={t("Поиск тикетов Zammad")}
+						placeholder={t("Номер, тема, клиент, логин, тег")}
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
+					/>
+				</label>
+				<select
+					className="ui-input zammad-group-filter"
+					aria-label={t("Группа")}
+					value={group}
+					onChange={(event) => setGroup(event.target.value)}
+				>
+					<option value="">{t("Все группы")}</option>
+					{zammadGroups.map((item) => (
+						<option key={item}>{item}</option>
+					))}
+				</select>
+				<div className="zammad-view" role="tablist" aria-label={t("Вид")}>
+					<button
+						type="button"
+						role="tab"
+						aria-selected={view === "board"}
+						onClick={() => setView("board")}
+					>
+						<Columns3 size={14} aria-hidden="true" /> {t("Доска")}
+					</button>
+					<button
+						type="button"
+						role="tab"
+						aria-selected={view === "list"}
+						onClick={() => setView("list")}
+					>
+						<List size={14} aria-hidden="true" /> {t("Список")}
+					</button>
+				</div>
+				<Button
+					size="small"
+					variant="primary"
+					onClick={() => setCreating(true)}
+				>
+					<Plus size={14} aria-hidden="true" /> {t("Новый тикет")}
+				</Button>
+			</header>
+			<div className="zammad-body">
+				<nav className="zammad-overviews" aria-label={t("Обзоры Zammad")}>
+					<p className="zammad-overviews-title">{t("Обзоры")}</p>
+					{overviews.map((item) => {
+						const count = tickets.filter((ticket) =>
+							item.match(ticket, now),
+						).length;
+						return (
+							<button
+								type="button"
+								key={item.id}
+								aria-current={item.id === overview ? "true" : undefined}
+								data-alert={item.id === "escalated" && count > 0}
+								onClick={() => setOverview(item.id)}
+							>
+								<span>{tv(item.name)}</span>
+								<span className="zammad-count">{count}</span>
+							</button>
+						);
+					})}
+					<button
+						type="button"
+						className="zammad-reset"
+						onClick={resetZammad}
+						title={t("Вернуть придуманные тикеты к началу")}
+					>
+						<RotateCcw size={12} aria-hidden="true" /> {t("Сбросить демо")}
+					</button>
+				</nav>
+				<main className="zammad-main" aria-label={tv(current.name)}>
+					{shown.length === 0 ? (
+						<EmptyState
+							icon={<Search size={22} aria-hidden="true" />}
+							title={t("Тикетов нет")}
+							description={t(
+								"В этом обзоре с такими фильтрами ничего не нашлось.",
+							)}
+						/>
+					) : view === "board" ? (
+						<Board tickets={shown} now={now} onOpen={setOpen} />
+					) : (
+						<Table tickets={shown} now={now} onOpen={setOpen} />
+					)}
+				</main>
+			</div>
+			{zoom && (
+				<TicketZoom
+					ticket={zoom}
+					now={now}
+					onClose={() => setOpen(undefined)}
+				/>
+			)}
+			{creating && (
+				<NewTicket
+					onClose={(id) => {
+						setCreating(false);
+						if (id) setOpen(id);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
