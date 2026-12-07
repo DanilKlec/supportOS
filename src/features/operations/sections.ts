@@ -24,6 +24,7 @@ import {
 	SlidersHorizontal,
 	ThumbsUp,
 	Ticket,
+	SquareKanban,
 	Users,
 	UsersRound,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const adminIcons: Record<string, LucideIcon> = {
 	roles: KeyRound,
 	teams: UsersRound,
 	"ticket-catalog": Ticket,
+	plane: SquareKanban,
 	logins: LogIn,
 	access: ShieldCheck,
 	mailboxes: Mail,
@@ -95,6 +97,12 @@ export const adminSections: WorkspaceSection[] = [
 		t("Справочник тикетов"),
 		t("Команда"),
 		t("Типы тикетов и куда они уходят, списки выбора в полях и макросы."),
+	],
+	[
+		"plane",
+		t("Plane"),
+		t("Команда"),
+		t("Превью: задачи для разработчиков из тикетов и обратная синхронизация."),
 	],
 	[
 		"logins",

@@ -47,6 +47,11 @@ const TeamDirectory = lazy(() =>
 		default: module.TeamDirectory,
 	})),
 );
+const PlaneSettings = lazy(() =>
+	import("@/features/plane/PlaneSettings").then((module) => ({
+		default: module.PlaneSettings,
+	})),
+);
 const TicketCatalog = lazy(() =>
 	import("./TicketCatalog").then((module) => ({
 		default: module.TicketCatalog,
@@ -152,6 +157,8 @@ export function AdminWorkspace() {
 					<TeamDirectory />
 				) : active === "ticket-catalog" ? (
 					<TicketCatalog />
+				) : active === "plane" ? (
+					<PlaneSettings />
 				) : active === "logins" ? (
 					<LoginReport />
 				) : active === "access" ? (
