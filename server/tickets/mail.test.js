@@ -34,6 +34,7 @@ function backend(teams = []) {
 		if (table === 'supportos_tickets' && options.method === 'POST') return Response.json([{ id: ticketId, number: 13, status: 'new', ...JSON.parse(options.body) }]);
 		if (table === 'supportos_tickets') return Response.json([ticket]);
 		if (table === 'supportos_ticket_events') return Response.json(null);
+		if (['supportos_ticket_types', 'supportos_ticket_macros'].includes(table)) return Response.json([]);
 		throw new Error(`Unexpected request ${table}`);
 	}));
 	return writes;

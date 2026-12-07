@@ -14,8 +14,15 @@ export const ticketTypes = [
 		fields: [],
 	},
 	{
-		id: 'verification', name: 'Верификация', team: 'risk', priority: 'normal',
+		id: 'verification', name: 'Верификация', team: 'kyc', priority: 'normal',
 		fields: [{ id: 'documents', label: 'Документы получены', kind: 'select', options: ['Да', 'Нет', 'Частично'] }],
+	},
+	{
+		id: 'risk_check', name: 'Проверка Risk', team: 'risk', priority: 'normal',
+		fields: [
+			{ id: 'reason', label: 'Причина', kind: 'select', required: true,
+				options: ['Мультиаккаунт', 'Подозрительные ставки', 'Подозрительный платёж', 'Другое'] },
+		],
 	},
 	{
 		id: 'payment', name: 'Платёж / вывод', team: 'finance', priority: 'high',

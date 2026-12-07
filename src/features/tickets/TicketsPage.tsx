@@ -508,6 +508,19 @@ function TicketLetter({ ticketId }: { ticketId: string }) {
 	);
 }
 
+/** A type from the admin directory; the built-in list until the directory loads. */
+function typeOf(meta: TicketMeta | undefined, id: string) {
+	return meta?.types.find((type) => type.id === id) ?? ticketType(id);
+}
+
+/** Macros the ticket's team may apply. */
+function macrosFor(meta: TicketMeta | undefined, team: string) {
+	if (!meta) return ticketMacrosFor(team);
+	return (meta.macros ?? []).filter(
+		(macro) => !macro.archived && (!macro.teams || macro.teams.includes(team)),
+	);
+}
+
 function teamName(meta: TicketMeta | undefined, id: string) {
 	return meta?.teams.find((team) => team.id === id)?.name ?? id;
 }
@@ -696,7 +709,7 @@ function TicketDetail({
 				{detail.error?.message ?? t("Тикет не найден.")}
 			</p>
 		);
-	const type = ticketType(ticket.type);
+	const type = typeOf(meta, ticket.type);
 	const canWork = detail.data.canWork;
 	const busy = update.isPending || note.isPending;
 	return (
@@ -937,7 +950,7 @@ function TicketDetail({
 							value=""
 							disabled={busy}
 							onChange={(event) => {
-								const macro = ticketMacrosFor(ticket.teamId).find(
+								const macro = macrosFor(meta, ticket.teamId).find(
 									({ id: macroId }) => macroId === event.target.value,
 								);
 								if (!macro) return;
@@ -946,7 +959,7 @@ function TicketDetail({
 							}}
 						>
 							<option value="">{t("Макрос…")}</option>
-							{ticketMacrosFor(ticket.teamId).map((macro) => (
+							{macrosFor(meta, ticket.teamId).map((macro) => (
 								<option key={macro.id} value={macro.id}>
 									{tv(macro.name)}
 								</option>
@@ -1112,6 +1125,12 @@ export function TicketsPage() {
 	const [scope, setScope] = useState<Scope>();
 	const activeScope: Scope = scope ?? (inTeam ? "team" : "mine");
 	const [state, setState] = useState<"open" | "done" | "all">("open");
+	// Admins see every queue at once and may narrow it to one team.
+	const [team, setTeam] = useState("");
+	const queues = (meta.data?.teams ?? []).filter(
+		(item) => meta.data?.admin || meta.data?.myTeams.includes(item.id),
+	);
+	const teamFilter = activeScope === "team" ? team : "";
 	const [search, setSearch] = useState("");
 	const [query, setQuery] = useState("");
 	useEffect(() => {
@@ -1134,12 +1153,12 @@ export function TicketsPage() {
 		});
 	}, [destination, navigate]);
 	const list = useQuery({
-		queryKey: ["tickets", "list", activeScope, state, query],
+		queryKey: ["tickets", "list", activeScope, state, teamFilter, query],
 		queryFn: ({ signal }) =>
 			ticketsService.list(
 				activeScope === "report" ? "team" : activeScope,
 				state,
-				"",
+				teamFilter,
 				signal,
 				query,
 			),
@@ -1232,6 +1251,24 @@ export function TicketsPage() {
 							<option value="done">{t("Завершённые")}</option>
 							<option value="all">{t("Все")}</option>
 						</select>
+						{activeScope === "team" && queues.length > 1 && (
+							<select
+								className="ui-input"
+								aria-label={t("Команда")}
+								value={team}
+								onChange={(event) => {
+									setTeam(event.target.value);
+									setSelected(undefined);
+								}}
+							>
+								<option value="">{t("Все команды")}</option>
+								{queues.map((item) => (
+									<option key={item.id} value={item.id}>
+										{tv(item.name)}
+									</option>
+								))}
+							</select>
+						)}
 					</>
 				)}
 				{meta.data?.admin && <TeamAdministration meta={meta.data} />}
@@ -1270,7 +1307,11 @@ export function TicketsPage() {
 									? t(
 											"Вы ещё не создавали тикетов. Создать тикет можно из чата или письма.",
 										)
-									: t("Тикетов нет")}
+									: state === "open"
+										? t(
+												"Открытых тикетов нет. Решённые и закрытые — в фильтре «Все» или «Завершённые».",
+											)
+										: t("Тикетов нет")}
 							</p>
 						) : (
 							<ul>
@@ -1285,7 +1326,8 @@ export function TicketsPage() {
 											<span className="ticket-row-top">
 												<span>
 													{ticketNumber(ticket.number)} ·{" "}
-													{tv(ticketType(ticket.type)?.name) ?? ticket.type}
+													{tv(typeOf(meta.data, ticket.type)?.name) ??
+														ticket.type}
 												</span>
 												<time>{when(ticket.createdAt)}</time>
 											</span>
@@ -1306,6 +1348,11 @@ export function TicketsPage() {
 													</span>
 												)}
 												<SlaBadge ticket={ticket} now={now} />
+												{activeScope === "team" && !teamFilter && (
+													<span className="ticket-muted">
+														{tv(teamName(meta.data, ticket.teamId))}
+													</span>
+												)}
 												<span className="ticket-muted">
 													{ticket.player.login || ticket.player.email}
 												</span>

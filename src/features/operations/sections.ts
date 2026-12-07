@@ -1,8 +1,8 @@
 import {
 	Activity,
 	BookOpen,
-	Bot,
 	BookText,
+	Bot,
 	ClipboardCheck,
 	FileClock,
 	FlaskConical,
@@ -23,17 +23,20 @@ import {
 	ShieldCheck,
 	SlidersHorizontal,
 	ThumbsUp,
+	Ticket,
 	Users,
 	UsersRound,
 } from "lucide-react";
 import type { WorkspaceSection } from "@/features/operations/OperationsWorkspace";
 import { t } from "@/shared/i18n";
+
 const adminIcons: Record<string, LucideIcon> = {
 	overview: LayoutDashboard,
 	users: Users,
 	"invitation-template": MailPlus,
 	roles: KeyRound,
 	teams: UsersRound,
+	"ticket-catalog": Ticket,
 	logins: LogIn,
 	access: ShieldCheck,
 	mailboxes: Mail,
@@ -86,6 +89,12 @@ export const adminSections: WorkspaceSection[] = [
 		t("Команды"),
 		t("Команда"),
 		t("Единые команды для тикетов, чатов и почты: участники и связь с ролью."),
+	],
+	[
+		"ticket-catalog",
+		t("Справочник тикетов"),
+		t("Команда"),
+		t("Типы тикетов и куда они уходят, списки выбора в полях и макросы."),
 	],
 	[
 		"logins",

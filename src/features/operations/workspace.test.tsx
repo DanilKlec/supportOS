@@ -59,6 +59,8 @@ vi.mock("@/store/auth.store", () => ({
 							"ai.publish",
 							"bonuses.read",
 							"projects.read",
+							"tickets.use",
+							"tickets.manage",
 						],
 					},
 				},

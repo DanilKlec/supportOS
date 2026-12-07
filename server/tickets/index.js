@@ -8,8 +8,9 @@ import { ticketMailAttachment, ticketMailThread } from '../mail/index.js';
 import { syncTeamToChat } from '../teams/index.js';
 import { addTeamMember, isTeamMember, removeTeamMember, teamUserIds, userTeamIds } from '../teams/store.js';
 import {
-	openTicketStatuses, ticketNumber, ticketPriorities, ticketSla, ticketSlaDeadlines, ticketStatuses, ticketType, ticketTypes,
+	openTicketStatuses, ticketNumber, ticketPriorities, ticketSla, ticketSlaDeadlines, ticketStatuses,
 } from '../../shared/ticket-types.js';
+import { findType, loadCatalog, saveMacro, saveType } from './catalog.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const teamId = /^[a-z][a-z0-9_-]{1,39}$/;
@@ -18,7 +19,7 @@ const ticketSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', '
 	'source_kind', 'source', 'resolution', 'created_at', 'updated_at', 'resolved_at', ...slaColumns(), person('author'), person('assignee')].join(',');
 const listSelect = ['id', 'number', 'type', 'team_id', 'status', 'priority', 'title', 'player', 'source_kind',
 	'created_at', 'updated_at', ...slaColumns(), person('author'), person('assignee')].join(',');
-const postActions = new Set(['create', 'update', 'comment', 'attach', 'merge', 'delete', 'team-add', 'team-remove']);
+const postActions = new Set(['create', 'update', 'comment', 'attach', 'merge', 'delete', 'team-add', 'team-remove', 'catalog-type', 'catalog-macro']);
 const attachmentSelect = 'id,name,mime,size,created_at,uploaded_by:supportos_users!supportos_ticket_attachments_uploaded_by_fkey(id,display_name,email)';
 
 function slaColumns() {
@@ -227,7 +228,7 @@ export default async function handler(req, res) {
 		const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});
 
 		if (action === 'meta') {
-			const teams = await db(env, 'supportos_teams?select=id,name&order=name');
+			const [teams, catalog] = await Promise.all([db(env, 'supportos_teams?select=id,name&order=name'), loadCatalog(env)]);
 			const queue = ctx.admin ? [] : [...ctx.teams];
 			let waiting = 0;
 			let overdue = 0;
@@ -244,7 +245,7 @@ export default async function handler(req, res) {
 				]).then((lists) => lists.map((rows) => (rows ?? []).length));
 			}
 			return send(200, {
-				types: ticketTypes, statuses: ticketStatuses, priorities: ticketPriorities, sla: ticketSla,
+				types: catalog.types, macros: catalog.macros, catalogStored: catalog.stored, statuses: ticketStatuses, priorities: ticketPriorities, sla: ticketSla,
 				teams: teams ?? [], myTeams: [...ctx.teams], admin: ctx.admin, waiting, overdue,
 			});
 		}
@@ -349,8 +350,8 @@ export default async function handler(req, res) {
 		}
 
 		if (action === 'create') {
-			const type = ticketType(body.type);
-			if (!type) throw fail('Выберите тип тикета.');
+			const type = findType(await loadCatalog(env), body.type);
+			if (!type || type.archived) throw fail('Выберите тип тикета.');
 			const sourceKind = ['chat', 'mail', 'manual'].includes(body.sourceKind) ? body.sourceKind : 'manual';
 			const priority = Object.hasOwn(ticketPriorities, body.priority) ? body.priority : type.priority;
 			const player = playerInput(body.player);
@@ -549,6 +550,13 @@ export default async function handler(req, res) {
 				days, total: teamReport(rows ?? []),
 				teams: visible.map((team) => ({ id: team.id, name: team.name, ...teamReport((rows ?? []).filter((row) => row.team_id === team.id)) })),
 			});
+		}
+
+		if (action === 'catalog-type' || action === 'catalog-macro') {
+			// Ticket types, their list fields and macros are edited by those who manage tickets.
+			if (!ctx.admin) throw fail('Справочник тикетов меняют только те, кто управляет тикетами.', 403);
+			if (action === 'catalog-type') return send(200, { type: await saveType(env, user.id, body) });
+			return send(200, { macro: await saveMacro(env, user.id, body) });
 		}
 
 		if (action === 'team') {
