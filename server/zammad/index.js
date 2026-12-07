@@ -7,13 +7,26 @@ import { userTeamIds } from '../teams/store.js';
 import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError } from './client.js';
 import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket } from './sync.js';
+import { syncTeams } from './teams.js';
 
-const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'disconnect']);
-const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'disconnect', 'admin']);
+const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect']);
+const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect', 'admin']);
 const ticketColumns = 'id,number,title,state,state_type,article_count,priority_id,group_id,owner_id,customer_id,customer_name,customer_email,channel,tags,created_at,updated_at,escalation_at,pending_time,first_response_at,close_at';
 /** Catch-up sync runs at most this often when someone opens tickets. */
 const SYNC_EVERY_MS = 2 * 60_000;
 const syncing = new Map();
+/** Teams and their members are copied to Zammad at most this often on their own. */
+const TEAMS_EVERY_MS = 10 * 60_000;
+const teamsSyncedAt = new Map();
+
+function syncTeamsQuietly(env, cfg) {
+	const last = teamsSyncedAt.get(cfg.baseUrl) ?? 0;
+	if (Date.now() - last < TEAMS_EVERY_MS) return Promise.resolve();
+	teamsSyncedAt.set(cfg.baseUrl, Date.now());
+	return syncTeams(env, cfg)
+		.then((result) => { if (result.problems.length) console.warn('zammad teams sync problems', result.problems.slice(0, 5)); })
+		.catch((error) => console.warn('zammad teams sync failed', error?.status ?? '', error?.message ?? error));
+}
 
 function checkedId(value) {
 	const id = Number(value);
@@ -99,7 +112,7 @@ async function freshen(env, cfg, wait = false) {
 	const last = cfg.row?.last_sync_at ? Date.parse(cfg.row.last_sync_at) : 0;
 	if (Date.now() - last < SYNC_EVERY_MS && !wait) return;
 	if (!syncing.has(cfg.baseUrl)) {
-		syncing.set(cfg.baseUrl, syncChanged(env, cfg).catch(async (error) => {
+		syncing.set(cfg.baseUrl, syncTeamsQuietly(env, cfg).then(() => syncChanged(env, cfg)).catch(async (error) => {
 			console.warn('zammad sync failed', error?.status ?? '', error?.message ?? error);
 			await saveSettings(env, { last_error: String(error?.message ?? 'Синхронизация не удалась').slice(0, 500) }).catch(() => {});
 			if (wait) throw error;
@@ -226,6 +239,11 @@ export default async function handler(req, res) {
 			const me = await zammad(cfg, 'users/me');
 			const dir = await syncDirectory(env, cfg);
 			return send(200, { ok: true, as: [me?.firstname, me?.lastname].filter(Boolean).join(' ') || me?.login || '', groups: dir.groups.length });
+		}
+		if (action === 'teams-sync') {
+			const result = await syncTeams(env, cfg);
+			teamsSyncedAt.set(cfg.baseUrl, Date.now());
+			return send(200, result);
 		}
 		if (action === 'sync') {
 			await syncDirectory(env, cfg);

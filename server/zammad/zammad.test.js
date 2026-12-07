@@ -116,3 +116,23 @@ describe('productivity', () => {
 		expect(breachedSla({ first_response_at: null, first_response_escalation_at: h(1) }, day + 2 * 3_600_000)).toBe(true);
 	});
 });
+
+describe('teams as Zammad groups', () => {
+	it('creates a group per team, takes over a same-named free group, keeps linked ones', async () => {
+		const { planGroups } = await import('./teams.js');
+		const plan = planGroups({
+			teams: [{ id: 'vip', name: 'VIP' }, { id: 'kyc', name: 'KYC' }, { id: 'risk', name: 'Risk::EU' }],
+			links: [{ id: 1, team_id: 'vip' }, { id: 2, team_id: null }],
+			groups: [{ id: 1, name: 'Users' }, { id: 2, name: 'kyc' }],
+		});
+		expect(plan).toEqual({ create: [{ teamId: 'risk', name: 'Risk:EU' }], link: [{ groupId: 2, teamId: 'kyc' }] });
+	});
+	it('gives full access to team groups, removes other team groups, keeps the rest', async () => {
+		const { planAccess } = await import('./teams.js');
+		const managed = new Set([1, 2, 3]);
+		expect(planAccess({ 1: ['full'], 2: ['read'], 9: ['read'] }, managed, new Set([1, 3])))
+			.toEqual({ 1: ['full'], 3: ['full'], 9: ['read'] });
+		expect(planAccess({ 1: ['full'], 9: ['read'] }, managed, new Set([1]))).toBeNull();
+		expect(planAccess({}, managed, new Set())).toBeNull();
+	});
+});

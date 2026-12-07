@@ -26,6 +26,12 @@ export const productivity: Record<string, string> = {
 	"Загружаем настройки Zammad…": "Loading Zammad settings…",
 	"Загружаем тикеты Zammad…": "Loading Zammad tickets…",
 	"Загружаем тикеты…": "Loading tickets…",
+	"Команды перенесены: новых групп {groups}, новых агентов {created}, обновлено доступов {updated}.":
+		"Teams copied: {groups} new groups, {created} new agents, {updated} access updates.",
+	"Команды настраиваются в SupportOS. Каждая команда — группа в Zammad, её участники становятся агентами этой группы. Это происходит само раз в 10 минут, кнопка запускает сразу. Группу без команды можно связать с командой вручную.":
+		"Teams are set up in SupportOS. Every team is a Zammad group, and its members become agents of that group. This runs by itself every 10 minutes; the button runs it now. A group without a team can be linked to a team by hand.",
+	"Перенести команды в Zammad": "Copy teams to Zammad",
+	"Не всё получилось:": "Some things failed:",
 	"Закрыто тикетов": "Tickets closed",
 	"Итоги периода": "Period totals",
 	"Когда отвечаем": "When we reply",
