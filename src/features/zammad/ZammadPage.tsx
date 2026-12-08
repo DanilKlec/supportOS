@@ -365,6 +365,11 @@ function Table({
 	);
 }
 
+/** The group's agents, plus the current owner so the field still shows who has the ticket. */
+function owners(agents: string[], owner: string | null) {
+	return owner && !agents.includes(owner) ? [owner, ...agents] : agents;
+}
+
 function TicketZoom({
 	ticket,
 	now,
@@ -423,7 +428,11 @@ function TicketZoom({
 											</span>
 										</span>
 										<span className="zammad-bubble-body">
-											{article.internal ? <InternalNote body={article.body} /> : article.body}
+											{article.internal ? (
+												<InternalNote body={article.body} />
+											) : (
+												article.body
+											)}
 										</span>
 									</div>
 								</li>
@@ -590,7 +599,10 @@ function TicketZoom({
 								}
 							>
 								<option value="">{t("Не назначен")}</option>
-								{source.agents.map((agent) => (
+								{owners(
+									source.groupAgents?.[ticket.group] ?? source.agents,
+									ticket.owner,
+								).map((agent) => (
 									<option key={agent}>{agent}</option>
 								))}
 							</select>
@@ -833,7 +845,8 @@ function InternalNote({ body }: { body: string }) {
 	if (
 		url.origin !== window.location.origin ||
 		(url.pathname !== "/inbox" && url.pathname !== "/mail")
-	) return body;
+	)
+		return body;
 	return (
 		<>
 			{body.slice(0, match.index)}
@@ -858,10 +871,17 @@ function ZammadScreen() {
 	const [open, setOpen] = useState<string>();
 	const [creating, setCreating] = useState(false);
 	const navigate = useNavigate();
-	const destination = useRouterState({ select: (state) => state.location.state.workspaceSearch });
+	const destination = useRouterState({
+		select: (state) => state.location.state.workspaceSearch,
+	});
 	useEffect(() => localStorage.setItem("supportos-zammad-view", view), [view]);
 	useEffect(() => {
-		if (!destination || !("ticketId" in destination) || !/^[1-9]\d*$/.test(destination.ticketId)) return;
+		if (
+			!destination ||
+			!("ticketId" in destination) ||
+			!/^[1-9]\d*$/.test(destination.ticketId)
+		)
+			return;
 		setOpen(destination.ticketId);
 		void navigate({
 			to: "/tickets",
