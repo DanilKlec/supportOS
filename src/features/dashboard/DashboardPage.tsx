@@ -4,6 +4,7 @@ import {
 	Activity,
 	ArrowRight,
 	ArrowUpRight,
+	BarChart3,
 	BookOpen,
 	Calculator,
 	Clock3,
@@ -101,6 +102,13 @@ const sections = [
 				description: t("Работа операторов и показатели смены"),
 				icon: Activity,
 				tone: "green",
+			},
+			{
+				to: "/productivity",
+				label: t("Продуктивность команды"),
+				description: t("Аналитика тикетов по командам и агентам"),
+				icon: BarChart3,
+				tone: "blue",
 			},
 			{
 				to: "/admin",
