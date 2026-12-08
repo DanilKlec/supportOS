@@ -375,8 +375,13 @@ function TicketZoom({
 	onClose: () => void;
 }) {
 	const source = useZammad();
+	const navigate = useNavigate();
 	const groupLabel = useGroupLabel();
-	const [internal, setInternal] = useState(false);
+	// A ticket made from a SupportOS letter or chat is an escalation: Zammad has no way to
+	// reach that customer, so the answer goes from the support mailbox or chat instead.
+	const answerElsewhere =
+		Boolean(ticket.source) || (ticket.channel as string) === "note";
+	const [internal, setInternal] = useState(answerElsewhere);
 	const [body, setBody] = useState("");
 	const [next, setNext] = useState<ZammadState | "">("");
 	const [tag, setTag] = useState("");
@@ -453,16 +458,37 @@ function TicketZoom({
 							role="tablist"
 							aria-label={t("Тип сообщения")}
 						>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={!internal}
-								onClick={() => setInternal(false)}
-							>
-								{t("Ответ клиенту · {channel}", {
-									channel: channelName(ticket.channel),
-								})}
-							</button>
+							{answerElsewhere ? (
+								<button
+									type="button"
+									className="zammad-composer-source"
+									disabled={!ticket.source}
+									title={
+										ticket.source
+											? undefined
+											: t("Клиенту отвечают в почте или чате SupportOS")
+									}
+									onClick={() => {
+										if (ticket.source)
+											void navigate({ href: ticket.source.path });
+									}}
+								>
+									{ticket.source?.kind === "chat"
+										? t("Ответить клиенту в чате")
+										: t("Ответить клиенту в почте")}
+								</button>
+							) : (
+								<button
+									type="button"
+									role="tab"
+									aria-selected={!internal}
+									onClick={() => setInternal(false)}
+								>
+									{t("Ответ клиенту · {channel}", {
+										channel: channelName(ticket.channel),
+									})}
+								</button>
+							)}
 							<button
 								type="button"
 								role="tab"

@@ -47,6 +47,8 @@ export type ZammadTicket = {
 	articleCount?: number;
 	/** Zammad state type of a live ticket: new, open, pending reminder, closed… */
 	stateType?: string;
+	/** The SupportOS letter or chat the ticket was created from: the customer is answered there. */
+	source?: { kind: "mail" | "chat"; path: string } | null;
 	/** Player found in SupportOS by the customer's email. */
 	player?: {
 		login: string;

@@ -83,6 +83,24 @@ async function people(env) {
 	return { users, groups, userById: new Map(users.map((user) => [user.id, user])), groupById: new Map(groups.map((group) => [group.id, group])) };
 }
 
+/**
+ * Tickets created from a SupportOS chat or letter name their source in the first note.
+ * The customer is answered there, from the support mailbox or chat, not by Zammad.
+ */
+export function ticketSource(articles) {
+	const first = (articles ?? [])[0];
+	const link = /Источник в SupportOS: (\S+)/.exec(String(first?.body ?? ''))?.[1];
+	if (!link) return null;
+	try {
+		const url = new URL(link);
+		if (url.pathname === '/mail' && url.searchParams.get('mailboxId') && url.searchParams.get('threadId')) return { kind: 'mail', path: `${url.pathname}${url.search}` };
+		if (url.pathname === '/inbox' && url.searchParams.get('chatId')) return { kind: 'chat', path: `${url.pathname}${url.search}` };
+	} catch {
+		// Not a link: no source.
+	}
+	return null;
+}
+
 /** A stored ticket as the interface shows it. */
 export function ticketView(row, dir, articles) {
 	const owner = row.owner_id ? dir.userById.get(row.owner_id) : null;
@@ -108,6 +126,7 @@ export function ticketView(row, dir, articles) {
 		updatedAt: row.updated_at,
 		escalationAt: isClosedType(row.state_type) ? null : row.escalation_at,
 		pendingUntil: row.pending_time,
+		...(articles ? { source: ticketSource(articles) } : {}),
 		articles: (articles ?? []).map((article) => ({
 			id: String(article.id),
 			from: dir.userById.get(article.created_by_id)?.name || article.author || '',

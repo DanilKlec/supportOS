@@ -21,6 +21,10 @@ export const zammad: Record<string, string> = {
 	"внутренняя заметка": "internal note",
 	"Тип сообщения": "Message type",
 	"Ответ клиенту · {channel}": "Reply to customer · {channel}",
+	"Клиенту отвечают в почте или чате SupportOS":
+		"Customers are answered in SupportOS mail or chat",
+	"Ответить клиенту в чате": "Reply to the customer in the chat",
+	"Ответить клиенту в почте": "Reply to the customer in mail",
 	"Текст сообщения": "Message text",
 	"Заметку увидят только агенты": "Only agents will see the note",
 	"Ответ уйдёт клиенту через Zammad":

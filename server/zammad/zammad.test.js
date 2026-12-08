@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { checkedBaseUrl, openSecret, sealSecret, validSignature } from './client.js';
-import { asAgent, headerText, signed } from './index.js';
+import { asAgent, headerText, signed, ticketSource } from './index.js';
 import { breachedSla, median, productivity } from './stats.js';
 import { articleRow, ticketEvents, ticketRow } from './sync.js';
 
@@ -204,5 +204,19 @@ describe('changes in the agent\'s name', () => {
 	it('signs a note written through the integration token', () => {
 		expect(signed('Проверил документы', 'Анна')).toBe('Проверил документы\n\n— Анна');
 		expect(signed('Текст', null)).toBe('Текст');
+	});
+});
+
+describe('ticket source', () => {
+	const note = (body) => [{ body }];
+	it('finds the SupportOS letter or chat a ticket came from', () => {
+		expect(ticketSource(note('Тип: Верификация\nИсточник в SupportOS: https://support-os-psi.vercel.app/mail?mailboxId=cb8d&threadId=1a2\nПодробности'))).toEqual({ kind: 'mail', path: '/mail?mailboxId=cb8d&threadId=1a2' });
+		expect(ticketSource(note('Источник в SupportOS: https://app.example/inbox?chatId=42'))).toEqual({ kind: 'chat', path: '/inbox?chatId=42' });
+	});
+	it('ignores tickets without a source and foreign links', () => {
+		expect(ticketSource(note('Клиент пишет по почте'))).toBeNull();
+		expect(ticketSource(note('Источник в SupportOS: https://evil.example/admin'))).toBeNull();
+		expect(ticketSource(note('Источник в SupportOS: not-a-link'))).toBeNull();
+		expect(ticketSource([])).toBeNull();
 	});
 });
