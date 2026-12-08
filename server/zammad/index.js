@@ -29,6 +29,17 @@ function syncTeamsQuietly(env, cfg) {
 		.catch((error) => console.warn('zammad teams sync failed', error?.status ?? '', error?.message ?? error));
 }
 
+/**
+ * Node reads header bytes as Latin-1, so a UTF-8 trigger name such as
+ * «SupportOS: синхронизация» arrives garbled. Turn it back into UTF-8.
+ */
+export function headerText(value) {
+	const text = String(value ?? '');
+	if (!/[\u0080-\u00ff]/.test(text) || /[^\u0000-\u00ff]/.test(text)) return text;
+	const utf8 = Buffer.from(text, 'latin1').toString('utf8');
+	return utf8.includes('\uFFFD') ? text : utf8;
+}
+
 function checkedId(value) {
 	const id = Number(value);
 	if (!Number.isSafeInteger(id) || id < 1) throw zammadError('Тикет не найден.', 404);
@@ -125,7 +136,8 @@ async function freshen(env, cfg, wait = false) {
 }
 
 async function connection(env, cfg) {
-	const deliveries = await db(env, 'supportos_zammad_deliveries?select=id,trigger_name,ticket_id,ok,note,received_at&order=received_at.desc&limit=20').catch(() => []);
+	const deliveries = (await db(env, 'supportos_zammad_deliveries?select=id,trigger_name,ticket_id,ok,note,received_at&order=received_at.desc&limit=20').catch(() => []))
+		.map((row) => ({ ...row, trigger_name: headerText(row.trigger_name) }));
 	return {
 		connected: cfg.connected,
 		baseUrl: cfg.baseUrl ?? '',
@@ -171,7 +183,7 @@ export async function handleWebhook(req, res) {
 		if (!cfg.connected) return send(409, { error: 'Not connected' });
 		if (!validSignature(cfg.secret, raw, req.headers)) return send(401, { error: 'Bad signature' });
 		const delivery = String(req.headers['x-zammad-delivery'] ?? '').slice(0, 120) || `none-${Date.now()}`;
-		const trigger = String(req.headers['x-zammad-trigger'] ?? '').slice(0, 200);
+		const trigger = headerText(req.headers['x-zammad-trigger']).slice(0, 200);
 		const [seen] = await db(env, `supportos_zammad_deliveries?select=id&id=eq.${encodeURIComponent(delivery)}`);
 		if (seen) return send(200, { ok: true, duplicate: true });
 		const body = JSON.parse(raw.toString('utf8') || '{}');

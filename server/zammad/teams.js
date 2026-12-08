@@ -217,7 +217,13 @@ export async function removeGroup(env, cfg, groupId) {
 		throw zammadError(`Это группа команды «${team?.name ?? group.team_id}». Она удаляется вместе с командой в разделе «Команды».`, 409);
 	}
 	// Zammad refuses to delete a group someone still has access to, so take that access away first.
-	await dropGroupAccess(cfg, groupId);
+	// Users' group lists leave out switched-off groups, so switch the group on for that.
+	const current = await zammad(cfg, `groups/${groupId}`).catch((error) => {
+		if (error.status === 404) return null;
+		throw error;
+	});
+	if (current && current.active === false) await zammad(cfg, `groups/${groupId}`, { method: 'PUT', body: { active: true } });
+	await dropGroupAccess(cfg, groupId, current?.user_ids ?? []);
 	try {
 		await zammad(cfg, `groups/${groupId}`, { method: 'DELETE' });
 	} catch (error) {
@@ -235,16 +241,21 @@ export async function removeGroup(env, cfg, groupId) {
 }
 
 /** Removes one group from the group access of every Zammad user who has it. */
-async function dropGroupAccess(cfg, groupId) {
+async function dropGroupAccess(cfg, groupId, userIds = []) {
 	const id = String(groupId);
+	const done = new Set();
+	const drop = async (user) => {
+		if (done.has(user.id) || !user.group_ids || !(id in user.group_ids)) return;
+		done.add(user.id);
+		const { [id]: _gone, ...rest } = user.group_ids;
+		await zammad(cfg, `users/${user.id}`, { method: 'PUT', body: { group_ids: rest } });
+	};
+	// The group names its members; the user list is a fallback for older Zammad versions.
+	for (const userId of userIds) await drop(await zammad(cfg, `users/${userId}`));
 	for (let page = 1; page <= 50; page += 1) {
 		const users = await zammad(cfg, `users?per_page=100&page=${page}`);
 		if (!Array.isArray(users) || !users.length) break;
-		for (const user of users) {
-			if (!user.group_ids || !(id in user.group_ids)) continue;
-			const { [id]: _gone, ...rest } = user.group_ids;
-			await zammad(cfg, `users/${user.id}`, { method: 'PUT', body: { group_ids: rest } });
-		}
+		for (const user of users) await drop(user);
 		if (users.length < 100) break;
 	}
 }
