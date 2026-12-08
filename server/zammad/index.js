@@ -9,7 +9,7 @@ import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket } from './sync.js';
 import { syncTeams } from './teams.js';
 
-const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect']);
+const postActions = new Set(['update', 'article', 'create', 'create-from', 'settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect']);
 const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect', 'admin']);
 const ticketColumns = 'id,number,title,state,state_type,article_count,priority_id,group_id,owner_id,customer_id,customer_name,customer_email,channel,tags,created_at,updated_at,escalation_at,pending_time,first_response_at,close_at';
 /** Catch-up sync runs at most this often when someone opens tickets. */
@@ -388,6 +388,47 @@ export default async function handler(req, res) {
 			const fresh = await people(env);
 			const [stored] = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${created.id}`);
 			return send(200, { ticket: ticketView(stored, fresh, []) });
+		}
+		if (action === 'create-from') {
+			// A ticket raised from a chat or a letter, for any team, like built-in tickets were.
+			const dir = await people(env);
+			const team = String(body.team ?? '');
+			const group = dir.groups.find((item) => item.team_id === team && item.active)
+				?? dir.groups.find((item) => item.team_id === team);
+			if (!group) throw zammadError('У этой команды ещё нет группы в Zammad. Нажмите «Перенести команды в Zammad» в админке.');
+			const player = body.player && typeof body.player === 'object' ? body.player : {};
+			const source = body.source && typeof body.source === 'object' ? body.source : {};
+			const email = String(player.email ?? '').trim().toLowerCase();
+			const owner = body.assignee ? dir.users.find((person) => person.user_id === String(body.assignee) && person.agent) : null;
+			const fields = body.fields && typeof body.fields === 'object' ? body.fields : {};
+			const lines = [
+				body.typeName ? `Тип: ${String(body.typeName).slice(0, 100)}` : '',
+				...Object.entries(fields).filter(([, value]) => String(value ?? '').trim()).map(([key, value]) => `${String(body.fieldLabels?.[key] ?? key).slice(0, 100)}: ${String(value).slice(0, 500)}`),
+				player.login ? `Логин игрока: ${String(player.login).slice(0, 100)}` : '',
+				player.project ? `Проект: ${String(player.project).slice(0, 100)}` : '',
+				body.sourceKind === 'mail' ? `Из письма: ${String(source.subject ?? '').slice(0, 200)}${source.address ? ` (${String(source.address).slice(0, 200)})` : ''}` : '',
+				body.sourceKind === 'chat' && source.url ? `Из чата: ${String(source.url).slice(0, 500)}` : '',
+				'',
+				String(body.details ?? '').slice(0, 15_000),
+			].filter((line, index, all) => line || (index > 0 && all[index - 1]));
+			const priority = { urgent: 3, high: 3, normal: 2 }[String(body.priority ?? 'normal')] ?? 2;
+			const title = text(body.title, 250, 'Суть запроса');
+			const created = await zammad(cfg, 'tickets?expand=true', {
+				method: 'POST',
+				onBehalfOf: await onBehalf(env, cfg, user),
+				body: {
+					title,
+					group_id: group.id,
+					// Without the player's address the ticket is kept under the agent who raised it.
+					customer_id: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? `guess:${email}` : (await zammad(cfg, 'users/me')).id,
+					priority_id: priority,
+					...(owner ? { owner_id: owner.id } : {}),
+					...(body.typeName ? { tags: String(body.typeName).slice(0, 100) } : {}),
+					article: { subject: title, body: lines.join('\n').trim() || title, type: 'note', internal: true, content_type: 'text/plain' },
+				},
+			});
+			await syncTicket(env, cfg, created.id, { ticket: created?.title !== undefined ? created : undefined });
+			return send(200, { ticket: { id: String(created.id), number: Number(created.number) || created.id, title, zammad: true } });
 		}
 		return send(404, { error: 'Действие не найдено.' });
 	} catch (error) {

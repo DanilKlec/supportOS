@@ -144,6 +144,23 @@ export const zammadService = {
 		owner?: string | null;
 		internal: boolean;
 	}) => request<{ ticket: ZammadTicket }>("create", {}, input),
+	/** A ticket raised from a chat or a letter, in the Zammad group of the team. */
+	createFrom: (input: {
+		typeName: string;
+		title: string;
+		details: string;
+		priority?: string;
+		team: string;
+		assignee?: string;
+		fields: Record<string, string>;
+		fieldLabels: Record<string, string>;
+		player: Record<string, string | undefined>;
+		sourceKind: string;
+		source: Record<string, unknown>;
+	}) =>
+		request<{
+			ticket: { id: string; number: number; title: string; zammad: true };
+		}>("create-from", {}, input),
 	admin: (signal?: AbortSignal) =>
 		request<ZammadAdmin>("admin", {}, undefined, signal),
 	saveSettings: (input: {

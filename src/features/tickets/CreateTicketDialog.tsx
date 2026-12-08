@@ -18,16 +18,24 @@ import {
 	ticketTypes,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
-import { t, tv } from "@/shared/i18n";
+import { zammadService } from "@/services/zammad.service";
 import { ErrorToast } from "@/shared/errors/error-toasts";
+import { t, tv } from "@/shared/i18n";
 
 const input = "ui-input w-full";
+
+/** Zammad tickets go by their own number, built-in ones by T-number. */
+function shownNumber(ticket: Ticket) {
+	return (ticket as Ticket & { zammad?: boolean }).zammad
+		? `#${ticket.number}`
+		: ticketNumber(ticket.number);
+}
 
 /** Private note left in the chat or letter so colleagues see the ticket. */
 export function ticketNote(ticket: Ticket, typeName: string) {
 	return [
 		// The note is read by the whole team in the chat, so it stays in Russian.
-		`Создан тикет ${ticketNumber(ticket.number)} · ${typeName}`,
+		`Создан тикет ${shownNumber(ticket)} · ${typeName}`,
 		ticket.title,
 	].join("\n");
 }
@@ -84,26 +92,48 @@ export function CreateTicketDialog({
 	const sameType = (existing.data?.tickets ?? []).filter(
 		(ticket) => ticket.type === type.id,
 	);
+	// Once Zammad is connected, tickets live there.
+	const zammad = useQuery({
+		queryKey: ["zammad", "meta"],
+		queryFn: ({ signal }) => zammadService.meta(signal),
+		staleTime: 60_000,
+	});
 	const create = useMutation({
 		mutationFn: async () => {
-			const { ticket } = await ticketsService.create({
-				type: type.id,
-				title,
-				details,
-				priority: priority || undefined,
-				team,
-				assignee: assignee || undefined,
-				fields,
-				player,
-				sourceKind,
-				source,
-			});
+			const { ticket } = zammad.data?.connected
+				? ((await zammadService.createFrom({
+						typeName: type.name,
+						title,
+						details,
+						priority: priority || type.priority,
+						team,
+						assignee: assignee || undefined,
+						fields,
+						fieldLabels: Object.fromEntries(
+							type.fields.map((field) => [field.id, field.label]),
+						),
+						player,
+						sourceKind,
+						source,
+					})) as unknown as { ticket: Ticket })
+				: await ticketsService.create({
+						type: type.id,
+						title,
+						details,
+						priority: priority || undefined,
+						team,
+						assignee: assignee || undefined,
+						fields,
+						player,
+						sourceKind,
+						source,
+					});
 			try {
 				await onCreated?.(ticket, type.name);
 			} catch {
 				showToast(
 					t("Тикет {ticketNumber} создан, но заметку оставить не удалось.", {
-						ticketNumber: ticketNumber(ticket.number),
+						ticketNumber: shownNumber(ticket),
 					}),
 				);
 			}
@@ -112,11 +142,12 @@ export function CreateTicketDialog({
 		onSuccess: (ticket) => {
 			showToast(
 				t("Создан тикет {ticketNumber} · {name}", {
-					ticketNumber: ticketNumber(ticket.number),
+					ticketNumber: shownNumber(ticket),
 					name: tv(type.name),
 				}),
 			);
 			void client.invalidateQueries({ queryKey: ["tickets"] });
+			void client.invalidateQueries({ queryKey: ["zammad", "list"] });
 			onClose();
 		},
 	});
