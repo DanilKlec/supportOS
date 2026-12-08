@@ -30,7 +30,6 @@
 | Settings | `/settings` и существующие hash-разделы |
 | Admin / Users / Roles / Audit | `/admin` и существующие hash-разделы |
 | AI sections | `/admin#knowledge`, `#rules`, `#projects`, `#glossary`, `#playground`, `#tests`, `#feedback` |
-| Sports | `/sports-betting` |
 
 ## Дополнительные функции
 

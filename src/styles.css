@@ -271,7 +271,6 @@ html[data-ambient-paused="true"] .ambient-glow { animation-play-state: paused; }
 .space-tab:hover { background:var(--color-surface-elevated); color:var(--color-foreground); }
 .space-tab[aria-current="page"], .space-tab[aria-pressed="true"] { border-color:var(--color-border); background:var(--color-surface-elevated); color:var(--color-foreground); }
 
-.composer-panel form[data-settings-only="true"] { display:block; }
 .composer-panel section[hidden] { display:none; }
 
 /* Shared control rhythm across the workspace, drawers and library menus. */

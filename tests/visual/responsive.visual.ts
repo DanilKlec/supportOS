@@ -186,22 +186,6 @@ async function installResponsiveData(context: BrowserContext) {
 			};
 		if (url.pathname === "/api/ai/knowledge")
 			data = { version: 1, document: { entries: [], feedback: [], tests: [] } };
-		if (url.pathname === "/api/sports-betting/live")
-			data = {
-				provider: "Synthetic fixture",
-				loadedAt: fixtureData.fixedTime,
-				pollMs: 60000,
-				cacheTtlSeconds: 60,
-				config: {
-					sports: [],
-					regions: "eu",
-					markets: "h2h",
-					oddsFormat: "decimal",
-					includeLay: false,
-				},
-				warnings: [],
-				events: [],
-			};
 		if (url.pathname === "/api/accounts" && action === "me")
 			data = {
 				access: {
@@ -340,12 +324,29 @@ async function assertLayout(page: Page, screen: string) {
 	}
 }
 
-test("retired LiveChat routes resolve to the app's not-found page", async ({ context, page }) => {
+test("retired features are absent from routes and integrations", async ({
+	context,
+	page,
+}) => {
 	await installResponsiveData(context);
-	for (const url of ["/livechat", "/agent-monitor", "/agent-monitor#schedule"]) {
+	for (const url of [
+		"/livechat",
+		"/agent-monitor",
+		"/agent-monitor#schedule",
+		"/sports-betting",
+	]) {
 		await page.goto(url);
-		await expect(page.getByRole("heading", { name: "Страница не найдена" })).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "Страница не найдена" }),
+		).toBeVisible();
 	}
+	await page.goto("/admin#integrations-settings");
+	await expect(
+		page.getByRole("heading", { name: "Переводчик", exact: true }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "API спортивных событий", exact: true }),
+	).toHaveCount(0);
 });
 
 for (const theme of ["dark", "light"]) {
@@ -397,7 +398,6 @@ for (const theme of ["dark", "light"]) {
 			["recent", "/recent", "Недавние"],
 			["archive", "/archive", "Личный архив"],
 			["import", "/import/google-sheets", "Импорт из Google-таблицы"],
-			["sports", "/sports-betting", "Спортивные ставки"],
 			["team", "/team", "Активность команды"],
 			["category-binds", "/binds?categoryId=visual-category", "Создать бинд"],
 		];
@@ -450,12 +450,6 @@ for (const theme of ["dark", "light"]) {
 			if (screen === "settings-integrations") {
 				await expect(
 					page.getByRole("heading", { name: "Переводчик", exact: true }),
-				).toBeVisible();
-				await expect(
-					page.getByRole("heading", {
-						name: "API спортивных событий",
-						exact: true,
-					}),
 				).toBeVisible();
 			}
 			if (screen === "qc-inbox") {

@@ -195,9 +195,7 @@ export async function authorize(
 		const path = new URL(request.url ?? "/", "http://localhost").pathname;
 		const permission = /^\/api\/translator(\/|$)/.test(path)
 			? "translator.use"
-			: /^\/api\/sports-betting(\/|$)/.test(path)
-				? "tools"
-				: "work";
+			: "work";
 		await requireUser(request, { permission });
 		return true;
 	} catch (error) {

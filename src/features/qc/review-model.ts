@@ -70,12 +70,3 @@ export function reviewItems(
 		);
 	});
 }
-export function materialLifecycle(bind: Bind, outdatedIds: Set<string>) {
-	return bind.archived
-		? tr("В архиве")
-		: outdatedIds.has(bind.id)
-			? tr("Требует проверки")
-			: bind.ownerId
-				? tr("Черновик")
-				: tr("Опубликовано");
-}

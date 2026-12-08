@@ -29,5 +29,4 @@ export async function publishBindChanges(
 		[...listeners].map((listener) => listener(actor, result)),
 	);
 }
-export const subscribeBindTransfers = subscribeBindChanges;
 export const publishBindTransfer = publishBindChanges;

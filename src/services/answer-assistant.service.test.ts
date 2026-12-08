@@ -21,12 +21,13 @@ beforeEach(() => {
 
 it("keeps legacy terms available for explicit import but never loads them as team knowledge", () => {
 	const legacy = {
-		settings: { aiEnabled: false },
+		settings: { aiEnabled: false, intent: "sports-betting" },
 		glossary: [{ id: "old", source: "KYC", target: "Wrong", language: "en" }],
 		memory: [{ id: "private", source: "customer", target: "unreviewed" }],
 	};
 	localStorage.setItem("supportos:answer-assistant:v1", JSON.stringify(legacy));
 	const data = answerAssistantService.load();
+	expect(data.settings.intent).toBe("general");
 	expect(data.glossary).toEqual([]);
 	expect(data.memory).toEqual([]);
 	expect(answerAssistantService.readLegacyGlossary()).toEqual(legacy.glossary);

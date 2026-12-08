@@ -15,7 +15,7 @@ SupportOS — рабочее пространство для службы под
 - AI-помощник и генерация ответов через OpenAI или Gemini с лимитом запросов на пользователя;
 - рабочее место чатов поверх Chatwoot и почта проектов через Gmail;
 - справочники проектных email и депозитных бонусов;
-- инструменты расчёта бонусов и данные спортивных коэффициентов;
+- инструменты расчёта бонусов;
 - светлая/тёмная тема и установка приложения как PWA;
 - Supabase Auth с обязательным TOTP, роли и права (RBAC), журнал входов и аудит доступа.
 
@@ -90,21 +90,6 @@ LIBRETRANSLATE_API_KEY=your-api-key
 
 Также поддерживаются `LIBRETRANSLATE_URL`, список `LIBRETRANSLATE_ENDPOINTS` и резервный список `LIBRETRANSLATE_FALLBACK_ENDPOINTS`. Без явной настройки используется публичный endpoint, доступность которого не гарантируется.
 
-### Спортивные коэффициенты (опционально)
-
-```dotenv
-SPORTS_BETTING_API_KEY=your-the-odds-api-key
-SPORTS_BETTING_SPORTS=soccer_fifa_world_cup
-SPORTS_BETTING_REGIONS=eu
-SPORTS_BETTING_MARKETS=h2h
-SPORTS_BETTING_LIMIT=12
-SPORTS_BETTING_POLL_MS=7200000
-SPORTS_BETTING_CACHE_TTL_SECONDS=7200
-SPORTS_BETTING_INCLUDE_LAY=false
-```
-
-Вместо `SPORTS_BETTING_API_KEY` поддерживается `THE_ODDS_API_KEY`. Дополнительно можно ограничить букмекеров переменной `SPORTS_BETTING_BOOKMAKERS`.
-
 ### CRM-ссылки (опционально)
 
 ```dotenv
@@ -143,9 +128,8 @@ VITE_CRM_VORTEXINO_URL=https://example.com
 | `/api/notifications` | центр уведомлений |
 | `/api/translator/languages`, `/api/translator/translate` | LibreTranslate |
 | `/api/google-sheets/fetch` | прокси публичных Google Sheets (только хосты Google, таймаут и лимит размера) |
-| `/api/sports-betting/live` | спортивные коэффициенты |
 
-Dev-сервер Vite локально эмулирует прокси Google Sheets и sports betting. Для полноценной локальной проверки остальных serverless-функций используйте Vercel CLI либо разверните проект на Vercel.
+Dev-сервер Vite локально эмулирует прокси Google Sheets. Для полноценной локальной проверки остальных serverless-функций используйте Vercel CLI либо разверните проект на Vercel.
 
 ## Хранение данных
 

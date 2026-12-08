@@ -96,7 +96,6 @@ export interface BindRevision {
 	operation: string;
 	snapshot: Bind;
 }
-export const SHARED_CATEGORY = "supportos-shared";
 
 async function api<T = unknown>(
 	path: string,

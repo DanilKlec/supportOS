@@ -31,7 +31,8 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/shared/hooks/useToast", () => ({
 	useToast: () => ({ showToast: vi.fn() }),
 }));
-vi.mock("@/services/answer-assistant.service", () => ({
+vi.mock("@/services/answer-assistant.service", async (importOriginal) => ({
+	...(await importOriginal()),
 	answerAssistantService: {
 		load: () => ({ settings: { aiEnabled: true }, glossary: [], memory: [] }),
 		save: mocks.save,
@@ -292,11 +293,19 @@ it("shows AI unavailable when the status request fails", async () => {
 	);
 });
 it("keeps assistant settings inside the compact composer panel", () => {
+	sessionStorage.setItem(
+		`supportos:session-view:v1:${JSON.stringify(["u", "composer", "intent"])}`,
+		JSON.stringify("sports-betting"),
+	);
 	render(composer());
 
 	expect(screen.getByLabelText("Язык ответа")).toBeTruthy();
 	expect(screen.getByLabelText("Тон")).toBeTruthy();
-	expect(screen.getByLabelText("Тема обращения")).toBeTruthy();
+	const intent = screen.getByLabelText<HTMLSelectElement>("Тема обращения");
+	expect(intent.value).toBe("general");
+	expect(screen.queryByRole("option", { name: "Спортивные ставки" })).toBeNull();
+	fireEvent.change(intent, { target: { value: "deposit" } });
+	expect(intent.value).toBe("deposit");
 	fireEvent.click(screen.getByRole("button", { name: "AI включён" }));
 	expect(mocks.save).toHaveBeenCalledWith(
 		expect.objectContaining({
