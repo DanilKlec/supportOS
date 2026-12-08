@@ -56,10 +56,6 @@ export function hasTreeDragData(dataTransfer: DataTransfer) {
 	return hasBindDragData(dataTransfer) || hasFolderDragData(dataTransfer);
 }
 
-export function getDraggedBindId(dataTransfer: DataTransfer) {
-	return getDraggedBindIds(dataTransfer)[0];
-}
-
 export function getDraggedBindIds(dataTransfer: DataTransfer) {
 	const rawPayload = dataTransfer.getData(BIND_DRAG_MIME);
 

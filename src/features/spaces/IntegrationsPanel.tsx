@@ -97,12 +97,6 @@ export function IntegrationsPanel() {
 						: t("Подключение не настроено")}
 				</p>
 			</section>
-			<section className="py-4">
-				<h3>{t("API спортивных событий")}</h3>
-				<p className="text-sm text-muted">
-					{t("Доступность проверяется при загрузке событий.")}
-				</p>
-			</section>
 		</div>
 	);
 }

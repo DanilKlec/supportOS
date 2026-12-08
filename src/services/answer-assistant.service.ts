@@ -2,14 +2,22 @@ import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { getTeamGlossary } from "@/services/team-glossary.service";
 import { translatorService } from "@/services/translator.service";
 
-export type AnswerIntent =
-	| "general"
-	| "deposit"
-	| "withdrawal"
-	| "bonus"
-	| "verification"
-	| "technical"
-	| "sports-betting";
+export const answerIntentLabels = {
+	general: "Общая",
+	deposit: "Депозит",
+	withdrawal: "Вывод",
+	bonus: "Бонус",
+	verification: "Верификация",
+	technical: "Техническая проблема",
+};
+
+export type AnswerIntent = keyof typeof answerIntentLabels;
+
+export function normalizeAnswerIntent(value: unknown): AnswerIntent {
+	return typeof value === "string" && Object.hasOwn(answerIntentLabels, value)
+		? (value as AnswerIntent)
+		: "general";
+}
 
 export type AnswerTone = "friendly" | "neutral" | "formal" | "concise";
 
@@ -120,15 +128,6 @@ export const DEFAULT_ASSISTANT_SETTINGS: AssistantSettings = {
 	aiEnabled: true,
 };
 
-function createId(prefix: string) {
-	const random =
-		typeof crypto !== "undefined" && "randomUUID" in crypto
-			? crypto.randomUUID()
-			: `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-	return `${prefix}-${random}`;
-}
-
 function isBrowser() {
 	return typeof window !== "undefined" && typeof localStorage !== "undefined";
 }
@@ -140,27 +139,6 @@ function normalizeText(value: string) {
 		.replace(/[\u0300-\u036f]/g, "")
 		.replace(/[^a-z0-9\u0400-\u04ff\u0370-\u03ff]+/g, " ")
 		.trim();
-}
-
-function getTokens(value: string) {
-	return normalizeText(value)
-		.split(/\s+/)
-		.filter((token) => token.length > 2);
-}
-
-function getSimilarity(first: string, second: string) {
-	const firstTokens = new Set(getTokens(first));
-	const secondTokens = new Set(getTokens(second));
-
-	if (firstTokens.size === 0 || secondTokens.size === 0) return 0;
-
-	let overlap = 0;
-
-	for (const token of firstTokens) {
-		if (secondTokens.has(token)) overlap += 1;
-	}
-
-	return overlap / Math.max(firstTokens.size, secondTokens.size);
 }
 
 function getToneInstruction(tone: AnswerTone) {
@@ -308,8 +286,6 @@ function getIntentAcknowledgement(intent: AnswerIntent, locale: "ru" | "en") {
 			"Понимаю, что проверка аккаунта и документов может занимать время.",
 		technical:
 			"Понимаю, что техническая ошибка мешает нормально пользоваться сервисом.",
-		"sports-betting":
-			"Понимаю, что по спортивной ставке важно быстро получить точную информацию.",
 	};
 	const en: Record<AnswerIntent, string> = {
 		general: "Thank you for reaching out.",
@@ -322,8 +298,6 @@ function getIntentAcknowledgement(intent: AnswerIntent, locale: "ru" | "en") {
 			"I understand that account and document checks can take time.",
 		technical:
 			"I understand that a technical issue can prevent you from using the service normally.",
-		"sports-betting":
-			"I understand that sports-betting questions need a quick and accurate update.",
 	};
 
 	return locale === "ru" ? ru[intent] : en[intent];
@@ -343,8 +317,6 @@ function getClarificationQuestion(intent: AnswerIntent, locale: "ru" | "en") {
 			"Уточните, пожалуйста, какие документы были загружены и когда это произошло.",
 		technical:
 			"Уточните, пожалуйста, устройство, браузер или приложение и что именно происходит на экране.",
-		"sports-betting":
-			"Уточните, пожалуйста, событие, рынок ставки и номер купона, если он есть.",
 	};
 	const en: Record<AnswerIntent, string> = {
 		general:
@@ -359,8 +331,6 @@ function getClarificationQuestion(intent: AnswerIntent, locale: "ru" | "en") {
 			"Please clarify which documents were uploaded and when this was done.",
 		technical:
 			"Please share your device, browser or app, and what exactly happens on the screen.",
-		"sports-betting":
-			"Please share the event, bet market, and bet slip ID if available.",
 	};
 
 	return locale === "ru" ? ru[intent] : en[intent];
@@ -395,8 +365,6 @@ function getExpandedEmpathy(intent: AnswerIntent, locale: "ru" | "en") {
 				"Понимаю, что проверка аккаунта может занимать время и из-за этого ситуация выглядит не самой удобной.",
 			technical:
 				"Понимаю, что техническая ошибка может мешать нормально пользоваться аккаунтом, и это действительно неприятно.",
-			"sports-betting":
-				"Понимаю, что по ставке важно получить точную информацию без лишнего ожидания.",
 		};
 
 		return values[intent];
@@ -415,8 +383,6 @@ function getExpandedEmpathy(intent: AnswerIntent, locale: "ru" | "en") {
 			"I understand that account verification can take time and may feel inconvenient.",
 		technical:
 			"I understand that a technical issue can prevent you from using your account normally, and that is unpleasant.",
-		"sports-betting":
-			"I understand that bet-related questions require accurate information without unnecessary delays.",
 	};
 
 	return values[intent];
@@ -615,6 +581,7 @@ class AnswerAssistantService {
 				settings: {
 					...DEFAULT_ASSISTANT_SETTINGS,
 					...(parsed.settings ?? {}),
+					intent: normalizeAnswerIntent(parsed.settings?.intent),
 					aiEnabled:
 						typeof parsed.settings?.aiEnabled === "boolean"
 							? parsed.settings.aiEnabled
@@ -662,23 +629,6 @@ class AnswerAssistantService {
 		} catch {
 			return [];
 		}
-	}
-
-	createGlossaryTerm(term: Omit<GlossaryTerm, "id">): GlossaryTerm {
-		return {
-			...term,
-			id: createId("glossary"),
-		};
-	}
-
-	createMemoryEntry(
-		entry: Omit<TranslationMemoryEntry, "id" | "createdAt">,
-	): TranslationMemoryEntry {
-		return {
-			...entry,
-			id: createId("tm"),
-			createdAt: new Date().toISOString(),
-		};
 	}
 
 	async generateAnswer(request: GenerateAnswerRequest) {
@@ -783,28 +733,6 @@ class AnswerAssistantService {
 			model: data.model ?? "unknown",
 			provider: data.provider ?? "gemini",
 		};
-	}
-
-	async translateAnswer({
-		text,
-		toLanguage,
-		glossary,
-	}: {
-		text: string;
-		toLanguage: string;
-		glossary: GlossaryTerm[];
-	}) {
-		if (!text.trim()) {
-			throw new Error("Answer text is required");
-		}
-
-		const result = await translatorService.translate({
-			text,
-			fromLanguage: "auto",
-			toLanguage,
-		});
-
-		return applyGlossary(result.text, glossary, toLanguage);
 	}
 
 	checkAnswer({
@@ -912,19 +840,6 @@ class AnswerAssistantService {
 
 		return issues;
 	}
-}
-
-export function findMemoryMatches(
-	source: string,
-	memory: TranslationMemoryEntry[],
-) {
-	return memory
-		.map((entry) => ({
-			entry,
-			score: getSimilarity(source, entry.source),
-		}))
-		.filter((match) => match.score > 0.15)
-		.sort((first, second) => second.score - first.score);
 }
 
 export function applyGlossary(

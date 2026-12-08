@@ -28,7 +28,6 @@ import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
 import { Route as QcRouteImport } from './routes/qc'
 import { Route as RecentRouteImport } from './routes/recent'
 import { Route as SharedBindsRouteImport } from './routes/shared-binds'
-import { Route as SportsBettingRouteImport } from './routes/sports-betting'
 import { Route as TeamRouteImport } from './routes/team'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TranslatorRouteImport } from './routes/translator'
@@ -138,11 +137,6 @@ const SharedBindsRoute = SharedBindsRouteImport.update({
   path: '/shared-binds',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SportsBettingRoute = SportsBettingRouteImport.update({
-  id: '/sports-betting',
-  path: '/sports-betting',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TeamRoute = TeamRouteImport.update({
   id: '/team',
   path: '/team',
@@ -229,7 +223,6 @@ export interface FileRoutesByFullPath {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/sports-betting': typeof SportsBettingRoute
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
@@ -264,7 +257,6 @@ export interface FileRoutesByTo {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/sports-betting': typeof SportsBettingRoute
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
@@ -300,7 +292,6 @@ export interface FileRoutesById {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/sports-betting': typeof SportsBettingRoute
   '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
@@ -337,7 +328,6 @@ export interface FileRouteTypes {
     | '/qc'
     | '/recent'
     | '/shared-binds'
-    | '/sports-betting'
     | '/team'
     | '/tickets'
     | '/translator'
@@ -372,7 +362,6 @@ export interface FileRouteTypes {
     | '/qc'
     | '/recent'
     | '/shared-binds'
-    | '/sports-betting'
     | '/team'
     | '/tickets'
     | '/translator'
@@ -407,7 +396,6 @@ export interface FileRouteTypes {
     | '/qc'
     | '/recent'
     | '/shared-binds'
-    | '/sports-betting'
     | '/team'
     | '/tickets'
     | '/translator'
@@ -443,7 +431,6 @@ export interface RootRouteChildren {
   QcRoute: typeof QcRoute
   RecentRoute: typeof RecentRoute
   SharedBindsRoute: typeof SharedBindsRoute
-  SportsBettingRoute: typeof SportsBettingRoute
   TeamRoute: typeof TeamRoute
   TicketsRoute: typeof TicketsRoute
   TranslatorRoute: typeof TranslatorRoute
@@ -594,13 +581,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharedBindsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sports-betting': {
-      id: '/sports-betting'
-      path: '/sports-betting'
-      fullPath: '/sports-betting'
-      preLoaderRoute: typeof SportsBettingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/team': {
       id: '/team'
       path: '/team'
@@ -715,7 +695,6 @@ const rootRouteChildren: RootRouteChildren = {
   QcRoute: QcRoute,
   RecentRoute: RecentRoute,
   SharedBindsRoute: SharedBindsRoute,
-  SportsBettingRoute: SportsBettingRoute,
   TeamRoute: TeamRoute,
   TicketsRoute: TicketsRoute,
   TranslatorRoute: TranslatorRoute,

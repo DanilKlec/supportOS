@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Button, Field, Select } from "@/components/ui";
-import type {
-	AnswerIntent,
-	AnswerTone,
+import {
+	type AnswerIntent,
+	answerIntentLabels,
+	type AnswerTone,
+	normalizeAnswerIntent,
 } from "@/services/answer-assistant.service";
 import { t } from "@/shared/i18n";
 
@@ -22,16 +24,6 @@ export const answerLanguageCodes = [
 ];
 
 const languageNames = new Intl.DisplayNames(["ru"], { type: "language" });
-
-const intents: Array<[AnswerIntent, string]> = [
-	["general", t("Общая")],
-	["deposit", t("Депозит")],
-	["withdrawal", t("Вывод")],
-	["bonus", t("Бонус")],
-	["verification", t("Верификация")],
-	["technical", t("Техническая проблема")],
-	["sports-betting", t("Спортивные ставки")],
-];
 
 const tones: Array<[AnswerTone, string]> = [
 	["neutral", t("Нейтральный")],
@@ -113,12 +105,12 @@ export function AssistantSettingsPanel({
 					<Select
 						value={intent}
 						onChange={(event) =>
-							onIntentChange(event.target.value as AnswerIntent)
+							onIntentChange(normalizeAnswerIntent(event.target.value))
 						}
 					>
-						{intents.map(([value, label]) => (
+						{Object.entries(answerIntentLabels).map(([value, label]) => (
 							<option key={value} value={value}>
-								{label}
+								{t(label)}
 							</option>
 						))}
 					</Select>

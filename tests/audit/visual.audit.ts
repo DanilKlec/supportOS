@@ -12,7 +12,7 @@ import { installMocks, type Log } from "./mocks";
 const ROUTES = process.env.AUDIT_ROUTES ? process.env.AUDIT_ROUTES.split(",") : [
 	"/", "/admin", "/archive", "/assistant", "/binds", "/bonus-tools", "/bonuses", "/content", "/favorites", "/health",
 	"/import/google-sheets", "/inbox", "/mail", "/manual", "/project-emails", "/qc", "/recent", "/settings",
-	"/settings/ai", "/settings/translator", "/settings/users", "/shared-binds", "/sports-betting", "/team", "/tickets",
+	"/settings/ai", "/settings/translator", "/settings/users", "/shared-binds", "/team", "/tickets",
 	"/translator", "/ai/knowledge", "/people/00000000-0000-4000-8000-000000000003",
 ];
 const ROLES = (process.env.AUDIT_ROLES ?? "support,shift,qc,admin,creator").split(",");

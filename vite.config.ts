@@ -11,10 +11,8 @@ import {
 	ProxyError,
 	readTargetUrl,
 } from "./server/google-sheets/fetch.js";
-import { loadSportsBettingLive } from "./server/sports-betting/_live.js";
 
 const GOOGLE_SHEETS_PROXY_PATH = "/api/google-sheets/fetch";
-const SPORTS_BETTING_LIVE_PATH = "/api/sports-betting/live";
 
 function sendProxyText(
 	response: {
@@ -67,68 +65,6 @@ function googleSheetsProxyPlugin(): Plugin {
 	};
 }
 
-function sportsBettingLivePlugin(): Plugin {
-	return {
-		name: "supportos-sports-betting-live",
-		configureServer(server) {
-			server.middlewares.use(async (request, response, next) => {
-				const requestUrl = request.url ?? "";
-
-				if (!requestUrl.startsWith(SPORTS_BETTING_LIVE_PATH)) {
-					next();
-					return;
-				}
-
-				if (request.method !== "GET") {
-					sendProxyText(response, 405, "Method not allowed");
-					return;
-				}
-
-				try {
-					const parsed = new URL(requestUrl, "http://localhost");
-					const query = Object.fromEntries(parsed.searchParams.entries());
-					const data = await loadSportsBettingLive({
-						query,
-						env: process.env,
-					});
-
-					sendProxyText(
-						response,
-						200,
-						JSON.stringify(data),
-						"application/json; charset=utf-8",
-					);
-				} catch (error) {
-					const body = JSON.stringify({
-						error:
-							error instanceof Error
-								? error.message
-								: "Unable to load sports betting data",
-						details:
-							typeof error === "object" && error && "details" in error
-								? error.details
-								: undefined,
-					});
-					const status =
-						typeof error === "object" &&
-						error &&
-						"status" in error &&
-						typeof error.status === "number"
-							? error.status
-							: 502;
-
-					sendProxyText(
-						response,
-						status,
-						body,
-						"application/json; charset=utf-8",
-					);
-				}
-			});
-		},
-	};
-}
-
 export default defineConfig({
 	resolve: {
 		tsconfigPaths: true,
@@ -149,7 +85,7 @@ export default defineConfig({
 				server.middlewares.use(async (req, res, next) => {
 					const path = new URL(req.url ?? "", "http://localhost").pathname;
 					if (
-						!/^\/api\/(ai|translator|google-sheets|sports-betting)(\/|$)/.test(
+						!/^\/api\/(ai|translator|google-sheets)(\/|$)/.test(
 							path,
 						)
 					)
@@ -166,8 +102,6 @@ export default defineConfig({
 		}),
 
 		googleSheetsProxyPlugin(),
-
-		sportsBettingLivePlugin(),
 
 		tailwindcss(),
 

@@ -1,8 +1,7 @@
-import type { LanguageCode } from "#/types/bind";
 import { t } from "@/shared/i18n";
 
 export const SUPPORTED_LANGUAGES: Array<{
-	code: LanguageCode;
+	code: string;
 	label: string;
 	flag: string;
 }> = [
@@ -13,21 +12,17 @@ export const SUPPORTED_LANGUAGES: Array<{
 	{ code: "pt", label: t("Португальский"), flag: "🇵🇹" },
 ];
 
-export const DEFAULT_LANGUAGE_CODES: LanguageCode[] = SUPPORTED_LANGUAGES.map(
+export const DEFAULT_LANGUAGE_CODES: string[] = SUPPORTED_LANGUAGES.map(
 	(language) => language.code,
 );
-export const DEFAULT_ENABLED_LANGUAGES: LanguageCode[] = [
-	...DEFAULT_LANGUAGE_CODES,
-];
-
-export function getLabelForLanguage(code: LanguageCode) {
+export function getLabelForLanguage(code: string) {
 	return (
 		SUPPORTED_LANGUAGES.find((language) => language.code === code)?.label ??
 		code.toUpperCase()
 	);
 }
 
-export function getFlagForLanguage(code: LanguageCode) {
+export function getFlagForLanguage(code: string) {
 	return (
 		SUPPORTED_LANGUAGES.find((language) => language.code === code)?.flag ?? "🏳️"
 	);

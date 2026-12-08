@@ -23,6 +23,7 @@ import {
 	answerAssistantService,
 	applyGlossary,
 	type CheckIssue,
+	normalizeAnswerIntent,
 } from "@/services/answer-assistant.service";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { useProjectCatalog } from "@/services/project-catalog.service";
@@ -121,9 +122,8 @@ export function SupportComposer() {
 	const projectCatalog = useProjectCatalog({
 		enabled: open,
 	});
-	const [intent, setIntent] = useViewState<
-		import("@/services/answer-assistant.service").AnswerIntent
-	>("composer", "intent", "general");
+	const [savedIntent, setIntent] = useViewState("composer", "intent", "general");
+	const intent = normalizeAnswerIntent(savedIntent);
 	const [mode, setMode] = usePreference("composer-mode", "answer");
 	const [input, setInput] = useViewState("composer", "input", "");
 	const [output, setOutput] = useViewState("composer", "output", "");

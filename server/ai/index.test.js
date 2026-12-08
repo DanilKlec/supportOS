@@ -105,7 +105,6 @@ it("keeps the API entries within the Hobby limit", () => {
 		"notifications/index.js",
 		"projects/index.js",
 		"registration/index.js",
-		"sports-betting/live.js",
 		"translator/languages.js",
 		"translator/translate.js",
 	]);
