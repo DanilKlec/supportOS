@@ -2235,41 +2235,26 @@
 	margin-bottom: 0.35rem;
 	font-weight: 650;
 }
-.mail-queue-spam {
-	display: grid;
-	gap: 0.35rem;
+.mail-spam-notice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
 	margin: 0 0.55rem 0.45rem;
-	padding: 0.45rem 0.55rem;
+	padding: 0.4rem 0.55rem;
 	border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
 	border-radius: 0.5rem;
 	background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+	color: var(--color-warning);
 	font-size: max(11px, 0.75rem);
 }
-.mail-queue-spam p {
-	display: flex;
-	align-items: center;
-	gap: 0.35rem;
-	margin: 0;
-	color: var(--color-warning);
+.mail-spam-notice span {
+	flex: 1 1 12rem;
 }
-.mail-queue-spam ul {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.3rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.mail-queue-spam button {
+.mail-spam-notice button {
 	cursor: pointer;
 	border: 0;
 	min-height: 1.6rem;
-}
-.mail-queue-spam .mail-mailbox-mark {
-	width: 1rem;
-	height: 1rem;
-	border-radius: 0.25rem;
-	font-size: 0.45rem;
 }
 .mail-queue-scope {
 	margin: 0.1rem 0 0;
