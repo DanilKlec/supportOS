@@ -214,7 +214,8 @@ export async function assertTeamDeletable(env, id, heir = null) {
 		return;
 	}
 	const { types } = await loadCatalog(env, { fresh: true });
-	if (types.some((type) => type.team === id)) throw teamError('Команда получает тикеты своего типа. Выберите, какой команде их передать.', 409);
+	// Archived types no longer make tickets, so they do not keep a team alive.
+	if (types.some((type) => type.team === id && !type.archived)) throw teamError('Команда получает тикеты своего типа. Выберите, какой команде их передать.', 409);
 	const [ticket] = await db(env, `supportos_tickets?select=id&team_id=eq.${id}&limit=1`) ?? [];
 	if (ticket) throw teamError('В этой команде есть тикеты. Выберите, какой команде их передать.', 409);
 }
@@ -230,5 +231,10 @@ export async function handOverTickets(env, id, heir) {
 export async function deleteTeam(env, id, heir = null) {
 	await assertTeamDeletable(env, id, heir);
 	if (heir) await handOverTickets(env, id, heir);
+	else {
+		// Only archived types can be left here; they go with the team.
+		await db(env, `supportos_ticket_types?team_id=eq.${id}&archived=is.true`, undefined, 'DELETE');
+		forgetCatalog();
+	}
 	await db(env, `supportos_teams?id=eq.${id}`, undefined, 'DELETE');
 }
