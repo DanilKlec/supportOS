@@ -216,6 +216,8 @@ export async function removeGroup(env, cfg, groupId) {
 		const [team] = await db(env, `supportos_teams?select=name&id=eq.${encodeURIComponent(group.team_id)}`);
 		throw zammadError(`Это группа команды «${team?.name ?? group.team_id}». Она удаляется вместе с командой в разделе «Команды».`, 409);
 	}
+	// Zammad refuses to delete a group someone still has access to, so take that access away first.
+	await dropGroupAccess(cfg, groupId);
 	try {
 		await zammad(cfg, `groups/${groupId}`, { method: 'DELETE' });
 	} catch (error) {
@@ -226,8 +228,23 @@ export async function removeGroup(env, cfg, groupId) {
 		if (error.status !== 422) throw error;
 		await zammad(cfg, `groups/${groupId}`, { method: 'PUT', body: { active: false } });
 		await db(env, `supportos_zammad_groups?id=eq.${groupId}`, { active: false, updated_at: new Date().toISOString() }, 'PATCH');
-		return { deleted: false };
+		return { deleted: false, reason: String(error.message ?? '').replace(/^Zammad отклонил изменение:\s*/, '') };
 	}
 	await db(env, `supportos_zammad_groups?id=eq.${groupId}`, undefined, 'DELETE');
 	return { deleted: true };
+}
+
+/** Removes one group from the group access of every Zammad user who has it. */
+async function dropGroupAccess(cfg, groupId) {
+	const id = String(groupId);
+	for (let page = 1; page <= 50; page += 1) {
+		const users = await zammad(cfg, `users?per_page=100&page=${page}`);
+		if (!Array.isArray(users) || !users.length) break;
+		for (const user of users) {
+			if (!user.group_ids || !(id in user.group_ids)) continue;
+			const { [id]: _gone, ...rest } = user.group_ids;
+			await zammad(cfg, `users/${user.id}`, { method: 'PUT', body: { group_ids: rest } });
+		}
+		if (users.length < 100) break;
+	}
 }

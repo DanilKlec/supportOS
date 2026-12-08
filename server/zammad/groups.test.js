@@ -7,7 +7,7 @@ const cfg = { connected: true, baseUrl: 'https://tickets.invalid', token: 't' };
 beforeEach(() => { for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value); });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-function world({ groups, refuse = false }) {
+function world({ groups, refuse = false, users = [] }) {
 	const calls = [];
 	vi.stubGlobal('fetch', vi.fn(async (input, options = {}) => {
 		const url = new URL(input);
@@ -15,6 +15,8 @@ function world({ groups, refuse = false }) {
 		calls.push(`${method} ${url.hostname === 'tickets.invalid' ? url.pathname.replace('/api/v1/', 'zammad ') : url.pathname.split('/').at(-1)}`);
 		if (url.hostname === 'tickets.invalid') {
 			if (method === 'DELETE' && refuse) return Response.json({ error_human: 'has references' }, { status: 422 });
+			if (method === 'GET' && url.pathname === '/api/v1/users') return Response.json(url.searchParams.get('page') === '1' ? users : []);
+			if (method === 'PUT' && url.pathname.startsWith('/api/v1/users/')) calls.push(`body ${options.body}`);
 			if (method === 'POST') return Response.json({ id: 9, name: JSON.parse(options.body).name });
 			return Response.json({});
 		}
@@ -29,16 +31,20 @@ function world({ groups, refuse = false }) {
 	return calls;
 }
 
-test('a group no team owns is deleted in Zammad and here', async () => {
-	const calls = world({ groups: [{ id: 5, name: 'Финансы', team_id: null }] });
+test('a group no team owns is deleted in Zammad and here, after its access is taken away', async () => {
+	const users = [{ id: 3, group_ids: { 1: ['full'], 5: ['full'] } }, { id: 4, group_ids: { 1: ['full'] } }];
+	const calls = world({ groups: [{ id: 5, name: 'Финансы', team_id: null }], users });
 	expect(await removeGroup(env, cfg, 5)).toEqual({ deleted: true });
 	expect(calls).toContain('DELETE zammad groups/5');
 	expect(calls).toContain('DELETE supportos_zammad_groups');
+	expect(calls.filter((call) => call.startsWith('PUT zammad users'))).toEqual(['PUT zammad users/3']);
+	expect(calls).toContain('body {"group_ids":{"1":["full"]}}');
+	expect(calls.indexOf('PUT zammad users/3')).toBeLessThan(calls.indexOf('DELETE zammad groups/5'));
 });
 
 test('a group with tickets is switched off instead', async () => {
 	const calls = world({ groups: [{ id: 5, name: 'Финансы', team_id: null }], refuse: true });
-	expect(await removeGroup(env, cfg, 5)).toEqual({ deleted: false });
+	expect(await removeGroup(env, cfg, 5)).toEqual({ deleted: false, reason: 'has references' });
 	expect(calls).toContain('PUT zammad groups/5');
 	expect(calls).toContain('PATCH supportos_zammad_groups');
 });
