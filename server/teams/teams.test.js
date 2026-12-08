@@ -21,7 +21,7 @@ async function call(method, action, body) {
 }
 
 /** In-memory database and chats: a VIP team in SupportOS, "VIP" and a night shift in chats. */
-function world() {
+function world({ types = [] } = {}) {
 	const users = [
 		{ id: anna, display_name: 'Анна', email: 'anna@example.test', status: 'active' },
 		{ id: boris, display_name: 'Борис', email: 'boris@example.test', status: 'active' },
@@ -82,6 +82,7 @@ function world() {
 		}
 		if (table === 'supportos_role_permissions')
 			return Response.json(url.searchParams.get('role_id') === 'eq.support' ? [{ role_id: 'support' }] : []);
+		if (table === 'supportos_ticket_types' && method === 'GET') return Response.json(types);
 		if (['supportos_mailbox_team_access', 'supportos_roles', 'supportos_ticket_types', 'supportos_ticket_macros', 'supportos_chatwoot_source_teams', 'supportos_chatwoot_widget_settings', 'supportos_tickets'].includes(table))
 			return Response.json([]);
 		throw new Error(`Unexpected request ${method} ${table}`);
@@ -157,4 +158,17 @@ test('a team joins chats only when its role allows chats, and leaves them when s
 	await call('POST', 'save', { id: team.id, name: 'Support', description: '', roleId: 'support', inChats: false });
 	expect(state.chat.has(7)).toBe(false);
 	expect(state.teams.find(({ id }) => id === team.id).chatwoot_team_id).toBe(null);
+});
+
+test('a team with only archived ticket types is deleted together with them', async () => {
+	for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+	identities.actor = { id: admin, access: { status: 'active', permissions: ['work', 'users.manage'] } };
+	const row = { name: 'Тип', priority: 'normal', fields: [], position: 10 };
+	const state = world({ types: [
+		{ ...row, id: 'technical', team_id: 'vip', archived: true },
+		{ ...row, id: 'other', team_id: 'kyc', archived: false },
+	] });
+	const gone = await call('POST', 'delete', { id: 'vip' });
+	expect(gone.status).toBe(200);
+	expect(state.calls.indexOf('DELETE supportos_ticket_types')).toBeLessThan(state.calls.indexOf('DELETE supportos_teams'));
 });
