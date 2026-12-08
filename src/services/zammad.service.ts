@@ -118,6 +118,13 @@ export type TicketChange = {
 export const zammadService = {
 	meta: (signal?: AbortSignal) =>
 		request<ZammadMeta>("meta", {}, undefined, signal),
+	player: (email: string, signal?: AbortSignal) =>
+		request<{ tickets: Pick<ZammadTicket, "id" | "number" | "title" | "state">[] }>(
+			"player",
+			{ email },
+			undefined,
+			signal,
+		),
 	list: (q = "", signal?: AbortSignal) =>
 		request<{ tickets: ZammadTicket[]; lastSyncAt: string | null }>(
 			"list",

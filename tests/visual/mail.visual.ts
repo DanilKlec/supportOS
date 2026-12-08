@@ -1247,16 +1247,15 @@ test("see who wrote the letter: chat profile, deposits and open tickets", async 
 	await context.route("**/api/binds?action=workspace", (route) =>
 		route.fulfill({ json: { ...knowledge, branches: { choices: {}, incoming: [], outgoing: [] } } }),
 	);
-	await context.route("**/api/tickets?**", (route) => {
+	await context.route("**/api/zammad?**", (route) => {
 		const url = new URL(route.request().url());
 		if (url.searchParams.get("action") === "player") {
-			expect(url.searchParams.get("login")).toBe("ivan77");
+			expect(url.searchParams.get("email")).toBe("player@example.invalid");
 			return route.fulfill({ json: { tickets: [
-				{ id: "t-1", number: 12, type: "account_closure", teamId: "vip", status: "in_progress", title: "Закрыть аккаунт", createdAt: "2026-12-04T10:00:00Z" },
-				{ id: "t-2", number: 13, type: "other", teamId: "finance", status: "new", title: null, createdAt: "2026-12-04T10:00:00Z" },
+				{ id: "12", number: "72012", state: "open", title: "Закрыть аккаунт" },
 			] } });
 		}
-		return route.fulfill({ json: { cursor: 0, events: [] } });
+		return route.fallback();
 	});
 	await context.route("**/api/mail?**", (route) => {
 		const url = new URL(route.request().url());
@@ -1283,13 +1282,12 @@ test("see who wrote the letter: chat profile, deposits and open tickets", async 
 	await page.goto("/mail");
 	await page.getByRole("region", { name: "Список писем" }).getByText("Прошу закрыть аккаунт").click();
 	const card = page.getByRole("region", { name: "Карточка игрока" });
-	await expect(card.getByTitle("Открытых тикетов: 2")).toBeVisible();
+	await expect(card.getByTitle("Открытых тикетов: 1")).toBeVisible();
 	await card.getByRole("button", { name: /Иван Петров/ }).click();
 	await expect(card.getByText("ivan77", { exact: true })).toBeVisible();
 	await expect(card.getByText("1500 USD", { exact: true })).toBeVisible();
 	await expect(card.getByText("+7 900 000-00-00")).toBeVisible();
-	await expect(card.getByRole("button", { name: /T-12 · В работе · Закрыть аккаунт/ })).toBeEnabled();
-	await expect(card.getByRole("button", { name: /T-13 · Новый/ })).toBeDisabled();
+	await expect(card.getByRole("button", { name: "#72012 · Закрыть аккаунт" })).toBeEnabled();
 	await page.screenshot({ path: info.outputPath("mail-player-card.png"), animations: "disabled" });
 	await card.getByRole("button", { name: "Письма игрока" }).click();
 	await expect.poll(() => searches.at(-1)).toBe("ALL|from:player@example.invalid OR to:player@example.invalid");

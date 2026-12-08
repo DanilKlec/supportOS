@@ -1,3 +1,4 @@
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	AlarmClock,
 	Columns3,
@@ -407,7 +408,9 @@ function TicketZoom({
 												· {ago(article.at, now)}
 											</span>
 										</span>
-										<span className="zammad-bubble-body">{article.body}</span>
+										<span className="zammad-bubble-body">
+											{article.internal ? <InternalNote body={article.body} /> : article.body}
+										</span>
 									</div>
 								</li>
 							);
@@ -783,6 +786,23 @@ export function ZammadPage() {
 	);
 }
 
+function InternalNote({ body }: { body: string }) {
+	const match = /^Источник в SupportOS: (https?:\/\/\S+)$/m.exec(body);
+	if (!match || !URL.canParse(match[1])) return body;
+	const url = new URL(match[1]);
+	if (
+		url.origin !== window.location.origin ||
+		(url.pathname !== "/inbox" && url.pathname !== "/mail")
+	) return body;
+	return (
+		<>
+			{body.slice(0, match.index)}
+			<a href={url.href}>{match[0]}</a>
+			{body.slice(match.index + match[0].length)}
+		</>
+	);
+}
+
 function ZammadScreen() {
 	const source = useZammad();
 	const tickets = source.tickets;
@@ -796,7 +816,18 @@ function ZammadScreen() {
 	const [group, setGroup] = useState("");
 	const [open, setOpen] = useState<string>();
 	const [creating, setCreating] = useState(false);
+	const navigate = useNavigate();
+	const destination = useRouterState({ select: (state) => state.location.state.workspaceSearch });
 	useEffect(() => localStorage.setItem("supportos-zammad-view", view), [view]);
+	useEffect(() => {
+		if (!destination || !("ticketId" in destination) || !/^[1-9]\d*$/.test(destination.ticketId)) return;
+		setOpen(destination.ticketId);
+		void navigate({
+			to: "/tickets",
+			replace: true,
+			state: (previous) => ({ ...previous, workspaceSearch: undefined }),
+		});
+	}, [destination, navigate]);
 
 	const current =
 		overviews.find((item) => item.id === overview) ?? overviews[0];

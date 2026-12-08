@@ -2,19 +2,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, Field } from "@/components/ui";
 import {
-	type Ticket,
+	type CreatedTicket,
 	type TicketPlayer,
 	type TicketSource,
 	type TicketSourceKind,
 	ticketsService,
 } from "@/services/tickets.service";
+import { zammadService } from "@/services/zammad.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import type { TicketPriority } from "../../../shared/ticket-types.js";
 import {
-	ticketNumber,
 	ticketPriorities,
-	ticketStatuses,
 	ticketTypes,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
@@ -24,11 +23,12 @@ import { ErrorToast } from "@/shared/errors/error-toasts";
 const input = "ui-input w-full";
 
 /** Private note left in the chat or letter so colleagues see the ticket. */
-export function ticketNote(ticket: Ticket, typeName: string) {
+export function ticketNote(ticket: CreatedTicket, typeName: string) {
 	return [
 		// The note is read by the whole team in the chat, so it stays in Russian.
-		`Создан тикет ${ticketNumber(ticket.number)} · ${typeName}`,
+		`Создан тикет Zammad #${ticket.number} · ${typeName}`,
 		ticket.title,
+		ticket.url,
 	].join("\n");
 }
 
@@ -45,7 +45,7 @@ export function CreateTicketDialog({
 	player: TicketPlayer;
 	title?: string;
 	onClose: () => void;
-	onCreated?: (ticket: Ticket, typeName: string) => Promise<void> | void;
+	onCreated?: (ticket: CreatedTicket, typeName: string) => Promise<void> | void;
 }) {
 	const client = useQueryClient();
 	const { showToast } = useToast();
@@ -76,14 +76,13 @@ export function CreateTicketDialog({
 		staleTime: 5 * 60_000,
 	});
 	const existing = useQuery({
-		queryKey: ["tickets", "player", player.login ?? "", player.email ?? ""],
-		queryFn: ({ signal }) => ticketsService.player(player, signal),
-		enabled: Boolean(player.login || player.email),
+		queryKey: ["zammad", "player", player.email?.trim().toLowerCase() ?? ""],
+		queryFn: ({ signal }) => zammadService.player(player.email ?? "", signal),
+		enabled: Boolean(player.email),
+		retry: false,
 		staleTime: 30_000,
 	});
-	const sameType = (existing.data?.tickets ?? []).filter(
-		(ticket) => ticket.type === type.id,
-	);
+	const openTickets = existing.data?.tickets ?? [];
 	const create = useMutation({
 		mutationFn: async () => {
 			const { ticket } = await ticketsService.create({
@@ -103,7 +102,7 @@ export function CreateTicketDialog({
 			} catch {
 				showToast(
 					t("Тикет {ticketNumber} создан, но заметку оставить не удалось.", {
-						ticketNumber: ticketNumber(ticket.number),
+						ticketNumber: `#${ticket.number}`,
 					}),
 				);
 			}
@@ -112,11 +111,17 @@ export function CreateTicketDialog({
 		onSuccess: (ticket) => {
 			showToast(
 				t("Создан тикет {ticketNumber} · {name}", {
-					ticketNumber: ticketNumber(ticket.number),
+					ticketNumber: `#${ticket.number}`,
 					name: tv(type.name),
 				}),
+				{
+					action: {
+						label: t("Открыть тикет"),
+						onClick: () => window.open(ticket.url, "_blank", "noopener,noreferrer"),
+					},
+				},
 			);
-			void client.invalidateQueries({ queryKey: ["tickets"] });
+			void client.invalidateQueries({ queryKey: ["zammad"] });
 			onClose();
 		},
 	});
@@ -206,15 +211,9 @@ export function CreateTicketDialog({
 						</select>
 					</Field>
 				</div>
-				{sameType.length > 0 && (
+				{openTickets.length > 0 && (
 					<p className="ticket-warning" role="status">
-						{t("У игрока уже есть открытый тикет этого типа:")}{" "}
-						{sameType
-							.map(
-								(ticket) =>
-									`${ticketNumber(ticket.number)} (${ticketStatuses[ticket.status]})`,
-							)
-							.join(", ")}
+						{t("Открытых тикетов:")} {openTickets.map((ticket) => `#${ticket.number}`).join(", ")}
 						{t(
 							". Если это тот же запрос, допишите комментарий в нём на странице «Тикеты».",
 						)}

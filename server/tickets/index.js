@@ -11,6 +11,7 @@ import {
 	openTicketStatuses, ticketNumber, ticketPriorities, ticketSla, ticketSlaDeadlines, ticketStatuses,
 } from '../../shared/ticket-types.js';
 import { findType, loadCatalog, saveMacro, saveType } from './catalog.js';
+import { createSourceTicket } from '../zammad/source-tickets.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const teamId = /^[a-z][a-z0-9_-]{1,39}$/;
@@ -355,7 +356,7 @@ export default async function handler(req, res) {
 			const sourceKind = ['chat', 'mail', 'manual'].includes(body.sourceKind) ? body.sourceKind : 'manual';
 			const priority = Object.hasOwn(ticketPriorities, body.priority) ? body.priority : type.priority;
 			const player = playerInput(body.player);
-			if (!player.login && !player.email) throw fail('Укажите логин или email игрока.');
+			if (sourceKind !== 'chat' && !player.login && !player.email) throw fail('Укажите логин или email игрока.');
 			const source = sourceInput(sourceKind, body.source);
 			// The ticket lets its team read the letter, so only someone who sees the mailbox may link one.
 			if (sourceKind === 'mail' && !can(user.access, 'mail.manage') && !await hasMailboxAccess(env, source.mailboxId, user.id))
@@ -375,18 +376,13 @@ export default async function handler(req, res) {
 				if (!await isTeamMember(env, team, body.assignee)) throw fail('Сотрудник не состоит в команде.', 409);
 				assignee = body.assignee;
 			}
-			const created = new Date().toISOString();
-			const due = ticketSlaDeadlines(priority, created);
-			const [row] = await db(env, `supportos_tickets?select=${ticketSelect}`, {
-				type: type.id, team_id: team, priority, created_at: created, updated_at: created,
-				response_due_at: due.responseDueAt, resolve_due_at: due.resolveDueAt,
+			const ticket = await createSourceTicket(env, {
+				type, team, priority, assignee,
 				title: text(body.title, 200, 'Суть запроса', true), details: text(body.details, 8000, 'Подробности'),
-				fields: fieldsInput(type, body.fields), player, source_kind: sourceKind, source,
-				author_id: user.id, assignee_id: assignee,
-			}, 'POST', { returnRows: true });
-			await addEvent(env, row.id, user.id, 'created');
-			if (assignee) await addEvent(env, row.id, user.id, 'assignee', '', { from: null, to: assignee });
-			return send(201, { ticket: shape(row) });
+				fields: fieldsInput(type, body.fields), player, sourceKind, source,
+				author: user.access?.display_name || user.email,
+			});
+			return send(201, { ticket });
 		}
 
 		if (action === 'comment') {

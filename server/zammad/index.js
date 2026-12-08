@@ -4,6 +4,7 @@ import { readBytes } from '../chatwoot/_body.js';
 import { allRows, config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
 import { userTeamIds } from '../teams/store.js';
+import { validAddress } from '../mail/google.js';
 import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError } from './client.js';
 import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket } from './sync.js';
@@ -297,6 +298,23 @@ export default async function handler(req, res) {
 			});
 		}
 		if (!cfg.connected) throw zammadError('Zammad не подключён. Подключите его в админке.', 409, 'not-connected');
+
+		if (action === 'player') {
+			const email = url.searchParams.get('email')?.trim().toLowerCase() ?? '';
+			if (!validAddress(email)) return send(200, { tickets: [] });
+			const seen = await scope(env, user, await people(env));
+			const params = new URLSearchParams({
+				select: 'id,number,title,state',
+				customer_email: `eq.${email}`,
+				state_type: 'not.in.(closed,merged,removed)',
+				order: 'updated_at.desc',
+				limit: '20',
+			});
+			const rows = await db(env, `supportos_zammad_tickets?${params}${scopeFilter(seen)}`);
+			return send(200, {
+				tickets: rows.map((row) => ({ ...row, id: String(row.id), number: String(row.number) })),
+			});
+		}
 
 		if (action === 'list') {
 			await freshen(env, cfg);

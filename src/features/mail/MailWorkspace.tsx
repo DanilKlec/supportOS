@@ -73,9 +73,20 @@ export function MailWorkspace() {
 	const client = useQueryClient();
 	const userId = useAuthStore((state) => state.session?.user.id);
 	const navigate = useNavigate();
-	const destination = useRouterState({
+	const workspaceDestination = useRouterState({
 		select: (state) => state.location.state.workspaceSearch,
 	});
+	const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+	const destination = useMemo(() => {
+		if (workspaceDestination) return workspaceDestination;
+		const query = new URLSearchParams(searchStr);
+		const mailboxId = query.get("mailboxId") ?? "";
+		const threadId = query.get("threadId") ?? "";
+		if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(mailboxId) &&
+			/^[a-z0-9_-]{1,1600}$/i.test(threadId)) {
+			return { mailboxId, threadId, subject: undefined };
+		}
+	}, [workspaceDestination, searchStr]);
 	const [selectedBox, setSelectedBox] = useState(() => {
 		return destination && "mailboxId" in destination
 			? destination.mailboxId
@@ -313,6 +324,7 @@ export function MailWorkspace() {
 		void navigate({
 			to: "/mail",
 			replace: true,
+			search: {},
 			state: (previous) => ({ ...previous, workspaceSearch: undefined }),
 		});
 	}, [destination, chooseBox, navigate]);
