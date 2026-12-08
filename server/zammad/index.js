@@ -16,6 +16,16 @@ const ticketColumns = 'id,number,title,state,state_type,article_count,priority_i
 /** Catch-up sync runs at most this often when someone opens tickets. */
 const SYNC_EVERY_MS = 2 * 60_000;
 const syncing = new Map();
+
+/**
+ * Ids of tickets, people and groups belong to one Zammad server. Moving to another
+ * server drops the old copy and team-group links, so the next sync recreates the
+ * team groups there instead of pointing teams at unrelated groups with the same ids.
+ */
+async function forgetInstance(env) {
+	for (const table of ['supportos_zammad_articles', 'supportos_zammad_events', 'supportos_zammad_tickets', 'supportos_zammad_users', 'supportos_zammad_groups', 'supportos_zammad_deliveries'])
+		await db(env, `${table}?id=not.is.null`, undefined, 'DELETE');
+}
 /** Teams and their members are copied to Zammad at most this often on their own. */
 const TEAMS_EVERY_MS = 10 * 60_000;
 const teamsSyncedAt = new Map();
@@ -240,8 +250,11 @@ export default async function handler(req, res) {
 			}
 			if (body.newSecret === true) patch.webhook_secret_sealed = sealSecret(env, randomBytes(24).toString('base64url'), 'zammad-webhook');
 			if (typeof body.syncEnabled === 'boolean') patch.sync_enabled = body.syncEnabled;
+			const switching = Boolean(patch.base_url && cfg.baseUrl && patch.base_url !== cfg.baseUrl);
 			if (patch.base_url && patch.base_url !== cfg.baseUrl) patch.sync_cursor = null;
+			if (switching) await forgetInstance(env);
 			await saveSettings(env, patch);
+			if (switching) teamsSyncedAt.delete(cfg.baseUrl);
 			const next = await loadSettings(env);
 			const secret = body.newSecret === true ? next.secret : undefined;
 			return send(200, { ...(await connection(env, next)), ...(secret ? { secret } : {}) });
