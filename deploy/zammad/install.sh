@@ -2,7 +2,8 @@
 # Installs a self-hosted Zammad (official docker compose stack) behind Caddy with HTTPS.
 # Run as root on a fresh Ubuntu 22.04/24.04 server:
 #   sudo bash install.sh [domain] [email-for-lets-encrypt]
-# Without a domain on Google Cloud, the address becomes zammad.<ip>.sslip.io.
+# Without a domain, the address becomes zammad.<ip>.sslip.io. Works on amd64 and arm64
+# (for example Oracle Cloud Always Free Ampere).
 # Running it again keeps the database password and data, and updates the stack.
 set -euo pipefail
 
@@ -26,6 +27,14 @@ if [ "$mem_kb" -lt 7000000 ] && ! swapon --show | grep -q .; then
 	echo "Less than 8 GB of memory: adding a 4 GB swap file."
 	fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
 	grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# Oracle Cloud Ubuntu images reject everything but SSH in iptables, on top of the cloud firewall.
+if command -v iptables >/dev/null && iptables -S INPUT 2>/dev/null | grep -q -- '-j REJECT'; then
+	for port in 80 443; do
+		iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport "$port" -j ACCEPT
+	done
+	command -v netfilter-persistent >/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
 fi
 
 # Elasticsearch needs this.

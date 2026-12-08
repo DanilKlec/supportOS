@@ -6,8 +6,11 @@
 
 ## Сервер
 
-- Ubuntu 22.04 или 24.04, минимум 2 vCPU и 8 ГБ памяти (в Google Cloud — `e2-standard-2`), диск от 50 ГБ.
-- Открыты порты 80 и 443 (в Google Cloud — галочки «Allow HTTP traffic» и «Allow HTTPS traffic» у ВМ).
+- Ubuntu 22.04 или 24.04 (amd64 или arm64), минимум 2 vCPU и 8 ГБ памяти, диск от 50 ГБ.
+  Бесплатно подходит Oracle Cloud Always Free: VM.Standard.A1.Flex, 4 OCPU, 24 ГБ.
+  Платно: Google Cloud `e2-standard-2` или любой VPS с 8 ГБ.
+- Открыты порты 80 и 443 (в Google Cloud — галочки «Allow HTTP traffic» и «Allow HTTPS traffic» у ВМ;
+  в Oracle Cloud — правила Ingress 0.0.0.0/0 TCP 80 и 443 в Security List подсети, iptables скрипт открывает сам).
 - Статический внешний IP, чтобы адрес не менялся после перезапуска ВМ.
 - Если есть свой домен, A-запись домена должна указывать на IP сервера до запуска скрипта.
 
