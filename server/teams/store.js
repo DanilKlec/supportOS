@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { db } from '../supabase-rest.js';
-import { loadCatalog } from '../tickets/catalog.js';
+import { forgetCatalog, loadCatalog } from '../tickets/catalog.js';
 
 // One team directory for tickets, chats and mail. Members are added by hand or
 // come from the team's role; supportos_team_membership joins both.
@@ -203,15 +203,32 @@ export async function importChatTeams(env, chatTeams, teams) {
 	return touched;
 }
 
-/** A team in use by tickets cannot be deleted; its history would lose its queue. */
-export async function assertTeamDeletable(env, id) {
+/**
+ * A team that gets tickets hands them to another team before it goes, so no ticket
+ * type or ticket is left without a queue. Without a heir such a team stays.
+ */
+export async function assertTeamDeletable(env, id, heir = null) {
+	if (heir) {
+		if (heir === id) throw teamError('Выберите другую команду, которой передать тикеты.');
+		await loadTeam(env, heir);
+		return;
+	}
 	const { types } = await loadCatalog(env, { fresh: true });
-	if (types.some((type) => type.team === id)) throw teamError('Эта команда получает тикеты своего типа. Её можно переименовать, но не удалить.', 409);
+	if (types.some((type) => type.team === id)) throw teamError('Команда получает тикеты своего типа. Выберите, какой команде их передать.', 409);
 	const [ticket] = await db(env, `supportos_tickets?select=id&team_id=eq.${id}&limit=1`) ?? [];
-	if (ticket) throw teamError('В этой команде есть тикеты. Переименуйте команду или уберите из неё людей.', 409);
+	if (ticket) throw teamError('В этой команде есть тикеты. Выберите, какой команде их передать.', 409);
 }
 
-export async function deleteTeam(env, id) {
-	await assertTeamDeletable(env, id);
+/** Moves the team's ticket types and tickets to the heir team. */
+export async function handOverTickets(env, id, heir) {
+	const at = new Date().toISOString();
+	await db(env, `supportos_ticket_types?team_id=eq.${id}`, { team_id: heir, updated_at: at }, 'PATCH');
+	await db(env, `supportos_tickets?team_id=eq.${id}`, { team_id: heir }, 'PATCH');
+	forgetCatalog();
+}
+
+export async function deleteTeam(env, id, heir = null) {
+	await assertTeamDeletable(env, id, heir);
+	if (heir) await handOverTickets(env, id, heir);
 	await db(env, `supportos_teams?id=eq.${id}`, undefined, 'DELETE');
 }

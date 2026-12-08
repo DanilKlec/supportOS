@@ -119,11 +119,12 @@ export default async function handler(req, res) {
 		}
 		if (action === 'delete') {
 			const team = await loadTeam(env, body.id);
-			await assertTeamDeletable(env, team.id);
+			const heir = body.moveTo == null || body.moveTo === '' ? null : checkedTeamId(body.moveTo);
+			await assertTeamDeletable(env, team.id, heir);
 			// The chat team goes first: if chats refuse, the team stays whole everywhere.
 			if (team.chatwoot_team_id) await deleteChatTeam(env, team.chatwoot_team_id);
 			await retireTeamGroups(env, team.id);
-			await deleteTeam(env, team.id);
+			await deleteTeam(env, team.id, heir);
 			return send(200, { ok: true });
 		}
 		return send(404, { error: 'Действие не найдено.' });

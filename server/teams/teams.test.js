@@ -125,6 +125,13 @@ test('a new team and its people appear in chats; removing someone takes them out
 	expect(state.chat.get(7).members).toEqual([]);
 	// Ticket teams stay: a team that gets a ticket type cannot be deleted.
 	expect((await call('POST', 'delete', { id: 'vip' })).status).toBe(409);
+	// With a heir it goes, and its ticket types and tickets move to the heir first.
+	const gone = await call('POST', 'delete', { id: 'vip', moveTo: team.id });
+	expect(gone.status).toBe(200);
+	expect(state.calls).toContain('PATCH supportos_ticket_types');
+	expect(state.calls).toContain('PATCH supportos_tickets');
+	expect(state.calls.indexOf('PATCH supportos_ticket_types')).toBeLessThan(state.calls.indexOf('DELETE supportos_teams'));
+	expect((await call('POST', 'delete', { id: team.id, moveTo: team.id })).status).toBe(400);
 });
 
 test('a team joins chats only when its role allows chats, and leaves them when switched off', async () => {

@@ -1114,6 +1114,12 @@ export const admin: Record<string, string> = {
 	"Чаты не подключены: команды работают в тикетах и почте, а в чатах появятся после подключения.":
 		"Chats aren't connected: teams work in tickets and email, and appear in chats once they are connected.",
 	"Удалить команду «{name}»?": "Delete the team “{name}”?",
+	"Её типы тикетов и тикеты перейдут команде «{name}».":
+		"Its ticket types and tickets will move to the team “{name}”.",
+	"Кому передать тикеты команды": "Team to take over the tickets",
+	"Передать тикеты команде…": "Hand tickets over to…",
+	"Сначала выберите команду, которой передать тикеты":
+		"First choose the team that takes over the tickets",
 	"Команда пропадёт из тикетов, почты и чатов. Её люди потеряют ящики, выданные команде.":
 		"The team disappears from tickets, email and chats. Its people lose the mailboxes given to the team.",
 	"Удалить команду": "Delete team",
