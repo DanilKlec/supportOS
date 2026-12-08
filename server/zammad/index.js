@@ -8,10 +8,10 @@ import { validAddress } from '../mail/google.js';
 import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError } from './client.js';
 import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket } from './sync.js';
-import { syncTeams } from './teams.js';
+import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
 
-const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect']);
-const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'teams-sync', 'disconnect', 'admin']);
+const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
+const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect', 'admin']);
 const ticketColumns = 'id,number,title,state,state_type,article_count,priority_id,group_id,owner_id,customer_id,customer_name,customer_email,channel,tags,created_at,updated_at,escalation_at,pending_time,first_response_at,close_at';
 /** Catch-up sync runs at most this often when someone opens tickets. */
 const SYNC_EVERY_MS = 2 * 60_000;
@@ -259,6 +259,20 @@ export default async function handler(req, res) {
 				throw zammadError('Команда не найдена.');
 			await db(env, `supportos_zammad_groups?id=eq.${group}`, { team_id: team, updated_at: new Date().toISOString() }, 'PATCH');
 			return send(200, { ok: true });
+		}
+
+		if (action === 'group-add') {
+			if (!cfg.connected) throw zammadError('Zammad не подключён. Подключите его в админке.', 409, 'not-connected');
+			const team = body.teamId ? String(body.teamId) : null;
+			if (team && (!/^[a-z][a-z0-9_-]{1,39}$/.test(team) || !(await db(env, `supportos_teams?select=id&id=eq.${team}`)).length))
+				throw zammadError('Команда не найдена.');
+			const group = await addGroup(env, cfg, { name: typeof body.name === 'string' ? body.name : '', teamId: team });
+			if (team) await syncTeamsNow(env);
+			return send(200, { group });
+		}
+		if (action === 'group-delete') {
+			if (!cfg.connected) throw zammadError('Zammad не подключён. Подключите его в админке.', 409, 'not-connected');
+			return send(200, await removeGroup(env, cfg, checkedId(body.groupId)));
 		}
 
 		if (action === 'stats') {

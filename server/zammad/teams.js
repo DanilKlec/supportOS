@@ -2,7 +2,7 @@
 // group, and a team's members are agents of that group. Groups that no team
 // owns, and people Zammad knows but SupportOS does not, are left alone.
 import { allRows, db } from '../supabase-rest.js';
-import { loadSettings, upsert, zammad } from './client.js';
+import { loadSettings, upsert, zammad, zammadError } from './client.js';
 import { directory, ensureUsers, syncDirectory } from './sync.js';
 
 const groupName = (name) => String(name ?? '').replaceAll('::', ':').trim().slice(0, 150);
@@ -192,4 +192,42 @@ export async function retireTeamGroups(env, teamId) {
 	} catch (error) {
 		console.warn('zammad group retire failed', error?.status ?? '', error?.message ?? error);
 	}
+}
+
+/** Adds a Zammad group, optionally linked to a team. */
+export async function addGroup(env, cfg, { name, teamId = null }) {
+	const clean = groupName(name);
+	if (!clean) throw zammadError('Введите название группы.');
+	const known = await db(env, 'supportos_zammad_groups?select=id,name');
+	if (known.some((group) => key(group.name) === key(clean))) throw zammadError('Группа с таким названием уже есть.', 409);
+	const group = await zammad(cfg, 'groups', { method: 'POST', body: { name: clean, active: true, follow_up_possible: 'yes' } });
+	await upsert(env, 'supportos_zammad_groups', { id: group.id, name: group.name ?? clean, active: true, team_id: teamId, updated_at: new Date().toISOString() });
+	return { id: group.id, name: group.name ?? clean };
+}
+
+/**
+ * Deletes a Zammad group that no team owns. Zammad refuses to delete a group
+ * that still has tickets; such a group is switched off instead.
+ */
+export async function removeGroup(env, cfg, groupId) {
+	const [group] = await db(env, `supportos_zammad_groups?select=id,name,team_id&id=eq.${groupId}`);
+	if (!group) throw zammadError('Группа не найдена.', 404);
+	if (group.team_id) {
+		const [team] = await db(env, `supportos_teams?select=name&id=eq.${encodeURIComponent(group.team_id)}`);
+		throw zammadError(`Это группа команды «${team?.name ?? group.team_id}». Она удаляется вместе с командой в разделе «Команды».`, 409);
+	}
+	try {
+		await zammad(cfg, `groups/${groupId}`, { method: 'DELETE' });
+	} catch (error) {
+		if (error.status === 404) {
+			await db(env, `supportos_zammad_groups?id=eq.${groupId}`, undefined, 'DELETE');
+			return { deleted: true };
+		}
+		if (error.status !== 422) throw error;
+		await zammad(cfg, `groups/${groupId}`, { method: 'PUT', body: { active: false } });
+		await db(env, `supportos_zammad_groups?id=eq.${groupId}`, { active: false, updated_at: new Date().toISOString() }, 'PATCH');
+		return { deleted: false };
+	}
+	await db(env, `supportos_zammad_groups?id=eq.${groupId}`, undefined, 'DELETE');
+	return { deleted: true };
 }

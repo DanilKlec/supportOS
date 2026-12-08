@@ -31,6 +31,21 @@ export const productivity: Record<string, string> = {
 	"Команды настраиваются в SupportOS. Каждая команда — группа в Zammad, её участники становятся агентами этой группы. Это происходит само раз в 10 минут, кнопка запускает сразу. Группу без команды можно связать с командой вручную.":
 		"Teams are set up in SupportOS. Every team is a Zammad group, and its members become agents of that group. This runs by itself every 10 minutes; the button runs it now. A group without a team can be linked to a team by hand.",
 	"Перенести команды в Zammad": "Copy teams to Zammad",
+	"Группа «{name}» добавлена в Zammad.": "Group “{name}” added to Zammad.",
+	"Группа «{name}» удалена из Zammad.": "Group “{name}” deleted from Zammad.",
+	"В группе «{name}» есть тикеты, поэтому Zammad её не удаляет. Группа выключена.":
+		"Group “{name}” has tickets, so Zammad keeps it. The group is switched off.",
+	"Удалить группу «{name}» из Zammad?": "Delete group “{name}” from Zammad?",
+	"Если в группе есть тикеты, Zammad её не удалит: группа будет выключена, тикеты останутся.":
+		"If the group has tickets, Zammad won't delete it: the group is switched off and the tickets stay.",
+	"Удалить группу": "Delete group",
+	"Группа команды «{name}» удаляется вместе с командой":
+		"The group of team “{name}” is deleted together with the team",
+	"Название новой группы": "New group name",
+	"Новая группа": "New group",
+	"Команда для новой группы": "Team for the new group",
+	"Без команды": "No team",
+	"Добавить группу": "Add group",
 	"Не всё получилось:": "Some things failed:",
 	"Закрыто тикетов": "Tickets closed",
 	"Итоги периода": "Period totals",
