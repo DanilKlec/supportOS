@@ -157,7 +157,9 @@ function TeamRow({
 	const role = directory.roles.find(({ id }) => id === roleId);
 	const chatsAllowed = !role || role.chats;
 	const [userId, setUserId] = useState("");
+	const [heir, setHeir] = useState("");
 	const types = team.ticketTypes ?? [];
+	const heirs = directory.teams.filter(({ id }) => id !== team.id);
 	const memberIds = new Set(team.members.map(({ id }) => id));
 	const candidates = directory.people.filter(({ id }) => !memberIds.has(id));
 	const save = useMutation({
@@ -182,7 +184,7 @@ function TeamRow({
 		},
 	});
 	const remove = useMutation({
-		mutationFn: () => teamsService.remove(team.id),
+		mutationFn: () => teamsService.remove(team.id, heir || undefined),
 		onSuccess: () => onChanged(),
 	});
 	const dirty =
@@ -206,12 +208,22 @@ function TeamRow({
 		}
 		save.mutate();
 	};
+	const heirName = heirs.find(({ id }) => id === heir)?.name ?? "";
 	const askDelete = async () => {
 		const ok = await confirmAction({
 			title: t("Удалить команду «{name}»?", { name: team.name }),
-			description: t(
-				"Команда пропадёт из тикетов, почты и чатов. Её люди потеряют ящики, выданные команде.",
-			),
+			description: [
+				t(
+					"Команда пропадёт из тикетов, почты и чатов. Её люди потеряют ящики, выданные команде.",
+				),
+				heir
+					? t("Её типы тикетов и тикеты перейдут команде «{name}».", {
+							name: heirName,
+						})
+					: "",
+			]
+				.filter(Boolean)
+				.join(" "),
 			confirmLabel: t("Удалить команду"),
 			danger: true,
 		});
@@ -339,16 +351,35 @@ function TeamRow({
 							>
 								{t("Сохранить")}
 							</Button>
-							{types.length === 0 && (
-								<Button
-									size="small"
-									variant="ghost"
-									loading={remove.isPending}
-									onClick={() => void askDelete()}
+							{types.length > 0 && (
+								<select
+									className="ui-input"
+									aria-label={t("Кому передать тикеты команды")}
+									value={heir}
+									onChange={(event) => setHeir(event.target.value)}
 								>
-									<Trash2 size={14} aria-hidden="true" /> {t("Удалить")}
-								</Button>
+									<option value="">{t("Передать тикеты команде…")}</option>
+									{heirs.map((item) => (
+										<option key={item.id} value={item.id}>
+											{item.name}
+										</option>
+									))}
+								</select>
 							)}
+							<Button
+								size="small"
+								variant="ghost"
+								disabled={types.length > 0 && !heir}
+								title={
+									types.length > 0 && !heir
+										? t("Сначала выберите команду, которой передать тикеты")
+										: undefined
+								}
+								loading={remove.isPending}
+								onClick={() => void askDelete()}
+							>
+								<Trash2 size={14} aria-hidden="true" /> {t("Удалить")}
+							</Button>
 						</div>
 					</form>
 					<ErrorToast message={error ? error.message : undefined} />

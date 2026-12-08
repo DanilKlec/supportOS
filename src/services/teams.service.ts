@@ -69,5 +69,6 @@ export const teamsService = {
 		request<{ chat: TeamChatResult }>("member", { team, userId }),
 	removeMember: (team: string, userId: string) =>
 		request<{ chat: TeamChatResult }>("member", { team, userId, remove: true }),
-	remove: (id: string) => request<{ ok: true }>("delete", { id }),
+	remove: (id: string, moveTo?: string) =>
+		request<{ ok: true }>("delete", { id, moveTo }),
 };

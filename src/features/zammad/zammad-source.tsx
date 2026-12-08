@@ -42,6 +42,8 @@ export type ZammadSource = {
 	lastSyncAt: string | null;
 	tickets: ZammadTicket[];
 	groups: string[];
+	/** Zammad group name → the SupportOS team it belongs to. */
+	groupLabels: Record<string, string>;
 	agents: string[];
 	me: string | null;
 	states: ZammadColumn[];
@@ -90,6 +92,7 @@ function useMockSource(): ZammadSource {
 		lastSyncAt: null,
 		tickets,
 		groups: zammadGroups,
+		groupLabels: {},
 		agents: zammadAgents,
 		me: mockMe,
 		states: zammadStates,
@@ -216,6 +219,7 @@ function useLiveSource(
 		lastSyncAt: list.data?.lastSyncAt ?? meta.lastSyncAt,
 		tickets: list.data?.tickets ?? [],
 		groups: meta.groups,
+		groupLabels: meta.groupLabels ?? {},
 		agents: meta.agents,
 		me: meta.me,
 		states: liveColumns(meta.states),

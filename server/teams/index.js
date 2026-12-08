@@ -2,6 +2,7 @@ import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { chatTeamsForDirectory, deleteChatTeam, pushTeamToChat } from '../chatwoot/index.js';
 import { loadCatalog } from '../tickets/catalog.js';
+import { retireTeamGroups, syncTeamsNow } from '../zammad/teams.js';
 import {
 	activeUserId, addTeamMember, assertTeamDeletable, checkedTeamId, deleteTeam, importChatTeams, listTeams, loadTeam, removeTeamMember,
 	saveTeam, teamEmails,
@@ -104,6 +105,7 @@ export default async function handler(req, res) {
 		if (action === 'save') {
 			const team = await saveTeam(env, user.id, body);
 			const chat = await syncTeamToChat(env, team.id);
+			await syncTeamsNow(env);
 			return send(200, { team, chat });
 		}
 		if (action === 'member') {
@@ -111,14 +113,18 @@ export default async function handler(req, res) {
 			await loadTeam(env, team);
 			if (body.remove === true) await removeTeamMember(env, team, body.userId);
 			else await addTeamMember(env, user.id, team, await activeUserId(env, body));
-			return send(200, { chat: await syncTeamToChat(env, team) });
+			const chat = await syncTeamToChat(env, team);
+			await syncTeamsNow(env);
+			return send(200, { chat });
 		}
 		if (action === 'delete') {
 			const team = await loadTeam(env, body.id);
-			await assertTeamDeletable(env, team.id);
+			const heir = body.moveTo == null || body.moveTo === '' ? null : checkedTeamId(body.moveTo);
+			await assertTeamDeletable(env, team.id, heir);
 			// The chat team goes first: if chats refuse, the team stays whole everywhere.
 			if (team.chatwoot_team_id) await deleteChatTeam(env, team.chatwoot_team_id);
-			await deleteTeam(env, team.id);
+			await retireTeamGroups(env, team.id);
+			await deleteTeam(env, team.id, heir);
 			return send(200, { ok: true });
 		}
 		return send(404, { error: 'Действие не найдено.' });

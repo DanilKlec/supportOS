@@ -35,8 +35,8 @@ test("teams: one directory for tickets, chats and mail", async ({ context, page 
 	await context.route("**/api/teams?**", (route) => route.fulfill({ json: directory }));
 	await page.goto("/admin#teams");
 	const list = page.getByRole("list", { name: "Команды" });
-	await expect(list.getByText("VIP-команда")).toBeVisible();
-	await list.getByText("VIP-команда").click();
+	await expect(list.locator("summary").getByText("VIP-команда")).toBeVisible();
+	await list.locator("summary").getByText("VIP-команда").click();
 	const vip = list.locator("details").first();
 	await expect(vip.getByText("роль: VIP-менеджер")).toBeVisible();
 	await expect(vip.getByText(/по роли VIP-менеджер/)).toBeVisible();
@@ -45,8 +45,9 @@ test("teams: one directory for tickets, chats and mail", async ({ context, page 
 	// People who come from the role are removed by changing their role, not here.
 	await expect(vip.getByRole("button", { name: "Убрать Мария из команды" })).toHaveCount(0);
 	await expect(vip.getByRole("button", { name: "Убрать Айдар из команды" })).toBeVisible();
-	// A team that gets tickets of its type can be renamed but not deleted.
-	await expect(vip.getByRole("button", { name: "Удалить" })).toHaveCount(0);
+	// A team that gets tickets of its type is deleted only after choosing who takes them over.
+	await expect(vip.getByRole("button", { name: "Удалить" })).toBeDisabled();
+	await expect(vip.getByRole("combobox", { name: "Кому передать тикеты команды" })).toBeVisible();
 	await page.screenshot({ path: info.outputPath(`teams-${info.project.name}.png`), fullPage: true });
 });
 
