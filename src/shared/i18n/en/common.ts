@@ -275,6 +275,8 @@ export const common: Record<string, string> = {
 	"Материалы, предложения и проверки": "Materials, proposals and reviews",
 	"Активность команды": "Team activity",
 	"Работа операторов и показатели смены": "Agent work and shift metrics",
+	"Аналитика тикетов по командам и агентам":
+		"Ticket analytics by team and agent",
 	Администрирование: "Administration",
 	"Пользователи, права и интеграции": "Users, permissions and integrations",
 	"В обработке": "In progress",
