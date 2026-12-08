@@ -46,3 +46,14 @@ sudo bash install.sh <тот же домен>   # обновление
 ```
 
 Бэкапы базы и файлов складывает сервис `zammad-backup` в том `zammad-backup`.
+
+## На своём компьютере (Windows)
+
+`start-local.ps1` запускает Zammad в Docker Desktop без Elasticsearch и публикует его через
+бесплатный туннель Cloudflare (адрес `*.trycloudflare.com`, без аккаунта и домена).
+Компьютер должен быть включён, а адрес меняется при каждом перезапуске туннеля:
+после перезапуска впишите новый адрес в SupportOS (Админка → Zammad) и в вебхук Zammad.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File start-local.ps1
+```
