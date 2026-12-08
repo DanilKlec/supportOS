@@ -167,19 +167,22 @@ export async function syncDirectory(env, cfg) {
 export async function syncTicket(env, cfg, id, { known, ticket: given } = {}) {
 	const dir = await directory(cfg);
 	const ticket = given ?? await zammad(cfg, `tickets/${id}?expand=true`);
-	const [before] = known === undefined
-		? await db(env, `supportos_zammad_tickets?id=eq.${ticket.id}&select=state,state_type,owner_id,article_count,updated_at`)
-		: [known];
-	const tags = await zammad(cfg, `tags?object=Ticket&o_id=${ticket.id}`).then((result) => result?.tags ?? []).catch(() => []);
+	const [[before], tags] = await Promise.all([
+		known === undefined
+			? db(env, `supportos_zammad_tickets?id=eq.${ticket.id}&select=state,state_type,owner_id,article_count,updated_at`)
+			: [known],
+		zammad(cfg, `tags?object=Ticket&o_id=${ticket.id}`).then((result) => result?.tags ?? []).catch(() => []),
+	]);
 	const row = ticketRow(ticket, dir.states, tags);
-	await upsert(env, 'supportos_zammad_tickets', row);
 	const events = ticketEvents(before, row);
-	if (events.length) await db(env, 'supportos_zammad_events', events);
-	let articles = null;
-	if (!before || before.article_count !== row.article_count) {
-		articles = (await zammad(cfg, `ticket_articles/by_ticket/${ticket.id}?expand=true`)) ?? [];
-		await upsert(env, 'supportos_zammad_articles', articles.map(articleRow));
-	}
+	const [, , articles] = await Promise.all([
+		upsert(env, 'supportos_zammad_tickets', row),
+		events.length ? db(env, 'supportos_zammad_events', events) : null,
+		!before || before.article_count !== row.article_count
+			? zammad(cfg, `ticket_articles/by_ticket/${ticket.id}?expand=true`).then((list) => list ?? [])
+			: null,
+	]);
+	if (articles) await upsert(env, 'supportos_zammad_articles', articles.map(articleRow));
 	await ensureUsers(env, cfg, [row.owner_id, row.customer_id, ...(articles ?? []).map((article) => article.created_by_id)]);
 	return row;
 }

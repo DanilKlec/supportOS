@@ -407,10 +407,13 @@ export default async function handler(req, res) {
 		}
 		if (action === 'update' || action === 'article') {
 			const id = checkedId(body.id);
-			const dir = await people(env);
-			const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id&id=eq.${id}`);
+			const [dir, [row], zdir, behalf] = await Promise.all([
+				people(env),
+				db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,customer_email,title,number&id=eq.${id}`),
+				directory(cfg),
+				onBehalf(env, cfg, user),
+			]);
 			if (!row || !allowed(await scope(env, user, dir), row)) throw zammadError('Тикет не найден.', 404);
-			const zdir = await directory(cfg);
 			const change = {};
 			if (body.state) {
 				const state = [...zdir.states.values()].find((item) => item.name === body.state);
@@ -419,31 +422,37 @@ export default async function handler(req, res) {
 				if (state.type.startsWith('pending')) change.pending_time = body.pendingUntil || new Date(Date.now() + 86_400_000).toISOString();
 			}
 			if (body.priority !== undefined) change.priority_id = Number(body.priority);
-			if (body.group !== undefined) change.group_id = resolveName(dir.groups, body.group, 'Группа');
+			// SupportOS has already checked access to the ticket. A person may move it to a team
+			// they are not in, where their Zammad agent has no access, so the token moves it.
+			const groupId = body.group !== undefined ? resolveName(dir.groups, body.group, 'Группа') : undefined;
 			if (body.owner !== undefined) change.owner_id = body.owner ? resolveName(dir.users.filter((person) => person.agent), body.owner, 'Сотрудник') : 1;
 			if (action === 'article') {
 				const internal = body.internal === true;
 				change.article = { body: text(body.body, 20_000, 'Сообщение'), type: internal ? 'note' : 'email', internal, content_type: 'text/plain' };
 				if (!internal) {
-					const [ticket] = await db(env, `supportos_zammad_tickets?select=customer_email,title,number&id=eq.${id}`);
-					if (ticket?.customer_email) change.article.to = ticket.customer_email;
-					change.article.subject = ticket?.title ?? '';
+					if (row.customer_email) change.article.to = row.customer_email;
+					change.article.subject = row.title ?? '';
 				}
 			}
-			const behalf = await onBehalf(env, cfg, user);
 			const tagList = (value) => (Array.isArray(value) ? value : []).map((tag) => String(tag).trim().toLowerCase().slice(0, 60)).filter(Boolean).slice(0, 20);
 			const addTags = tagList(body.addTags);
 			const removeTags = tagList(body.removeTags);
-			for (const item of addTags) await zammad(cfg, 'tags/add', { method: 'POST', body: { object: 'Ticket', o_id: id, item }, onBehalfOf: behalf });
-			for (const item of removeTags) await zammad(cfg, 'tags/remove', { method: 'DELETE', body: { object: 'Ticket', o_id: id, item }, onBehalfOf: behalf });
-			if (!Object.keys(change).length && !addTags.length && !removeTags.length) throw zammadError('Нечего менять.');
-			const updated = Object.keys(change).length
+			if (!Object.keys(change).length && groupId === undefined && !addTags.length && !removeTags.length) throw zammadError('Нечего менять.');
+			await Promise.all([
+				...addTags.map((item) => zammad(cfg, 'tags/add', { method: 'POST', body: { object: 'Ticket', o_id: id, item }, onBehalfOf: behalf })),
+				...removeTags.map((item) => zammad(cfg, 'tags/remove', { method: 'DELETE', body: { object: 'Ticket', o_id: id, item }, onBehalfOf: behalf })),
+			]);
+			let updated = Object.keys(change).length
 				? await zammad(cfg, `tickets/${id}?expand=true`, { method: 'PUT', body: change, onBehalfOf: behalf })
 				: undefined;
+			if (groupId && groupId !== row.group_id)
+				updated = await zammad(cfg, `tickets/${id}?expand=true`, { method: 'PUT', body: { group_id: groupId } });
 			await syncTicket(env, cfg, id, { ticket: updated?.title !== undefined ? updated : undefined });
-			const fresh = await people(env);
-			const [stored] = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`);
-			const articles = await db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`);
+			const [fresh, [stored], articles] = await Promise.all([
+				people(env),
+				db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`),
+				db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`),
+			]);
 			return send(200, { ticket: ticketView(stored, fresh, articles) });
 		}
 		if (action === 'create') {
