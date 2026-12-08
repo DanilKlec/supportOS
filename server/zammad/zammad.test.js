@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { checkedBaseUrl, openSecret, sealSecret, validSignature } from './client.js';
-import { headerText } from './index.js';
+import { asAgent, headerText, signed } from './index.js';
 import { breachedSla, median, productivity } from './stats.js';
 import { articleRow, ticketEvents, ticketRow } from './sync.js';
 
@@ -175,5 +175,34 @@ describe('webhook headers', () => {
 		expect(headerText('SupportOS: синхронизация')).toBe('SupportOS: синхронизация');
 		expect(headerText('plain')).toBe('plain');
 		expect(headerText('café')).toBe('café');
+	});
+});
+
+describe('changes in the agent\'s name', () => {
+	const forbidden = Object.assign(new Error('forbidden'), { code: 'forbidden' });
+
+	it('falls back to the integration token when Zammad refuses the agent', async () => {
+		const calls = [];
+		const call = async (_cfg, path, options) => {
+			calls.push(options.onBehalfOf ?? null);
+			if (options.onBehalfOf) throw forbidden;
+			return { path };
+		};
+		await expect(asAgent({}, 'tags/add', { method: 'POST' }, 'agent@example.com', call)).resolves.toEqual({ path: 'tags/add' });
+		expect(calls).toEqual(['agent@example.com', null]);
+	});
+
+	it('keeps other errors and acts as the agent when Zammad allows it', async () => {
+		const rejected = Object.assign(new Error('rejected'), { code: 'rejected' });
+		await expect(asAgent({}, 'x', {}, 'agent@example.com', async () => { throw rejected; })).rejects.toBe(rejected);
+		const seen = [];
+		await asAgent({}, 'x', {}, 'agent@example.com', async (_cfg, _path, options) => { seen.push(options.onBehalfOf); });
+		await asAgent({}, 'x', {}, undefined, async (_cfg, _path, options) => { seen.push(options.onBehalfOf); });
+		expect(seen).toEqual(['agent@example.com', undefined]);
+	});
+
+	it('signs a note written through the integration token', () => {
+		expect(signed('Проверил документы', 'Анна')).toBe('Проверил документы\n\n— Анна');
+		expect(signed('Текст', null)).toBe('Текст');
 	});
 });

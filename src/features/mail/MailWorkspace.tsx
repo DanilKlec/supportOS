@@ -281,6 +281,14 @@ export function MailWorkspace() {
 		setLabel(value);
 		reset();
 	};
+	const openSpam = (value: string) => {
+		setQueueMode(false);
+		setSelectedBox(value);
+		setLabel("SPAM");
+		setQuery("");
+		setSearch("");
+		reset();
+	};
 	const chooseBox = useCallback(
 		(value: string) => {
 			setQueueMode(false);
@@ -774,6 +782,8 @@ export function MailWorkspace() {
 						<MailQueue
 							mailboxes={scopedMailboxes}
 							userId={userId}
+							stats={stats.data?.stats}
+							onOpenSpam={openSpam}
 							onOpenChange={setQueueThread}
 							onCompose={(target, draft) => setComposer({ box: target, draft })}
 						/>

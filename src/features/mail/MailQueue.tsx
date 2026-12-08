@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Inbox, RefreshCw, UserRound } from "lucide-react";
+import { Inbox, RefreshCw, ShieldAlert, UserRound } from "lucide-react";
 import { useState } from "react";
 import {
 	type Mailbox,
 	type MailDraft,
 	type MailQueueFilter,
 	type MailRow,
+	type MailStats,
 	mailService,
 } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
@@ -37,11 +38,17 @@ export const queueFilters: { id: MailQueueFilter; title: string }[] =
 export function MailQueue({
 	mailboxes,
 	userId,
+	stats,
 	onCompose,
 	onOpenChange,
+	onOpenSpam,
 }: {
 	mailboxes: Mailbox[];
 	userId?: string;
+	/** Counters of every mailbox: the queue warns about unread letters in spam. */
+	stats?: MailStats[];
+	/** Opens the spam folder of a mailbox. */
+	onOpenSpam?: (boxId: string) => void;
 	/** Tells the workspace a thread is open, for the one-pane mobile layout. */
 	onOpenChange?: (open: boolean) => void;
 	onCompose: (box: Mailbox, draft: MailDraft) => void;
@@ -73,6 +80,13 @@ export function MailQueue({
 		: undefined;
 	const selectedBox = selected?.boxId ? byId.get(selected.boxId) : undefined;
 	const failed = queue.data?.failed.length ?? 0;
+	// The queue reads «Входящие» only: a customer letter Gmail filed as spam would be missed.
+	const spam = (stats ?? [])
+		.filter((status) => (status.spam ?? 0) > 0 && byId.has(status.id))
+		.map((status) => ({
+			box: byId.get(status.id) as Mailbox,
+			count: status.spam ?? 0,
+		}));
 	return (
 		<>
 			<section className="mail-list" aria-label={t("Общая очередь писем")}>
@@ -94,6 +108,37 @@ export function MailQueue({
 						<RefreshCw size={16} aria-hidden="true" />
 					</button>
 				</header>
+				{spam.length > 0 && onOpenSpam && (
+					<section
+						className="mail-queue-spam"
+						aria-label={t("Непрочитанные письма в спаме")}
+					>
+						<p>
+							<ShieldAlert size={14} aria-hidden="true" />
+							{t(
+								"В спаме есть непрочитанные письма. Проверьте, нет ли там клиентов:",
+							)}
+						</p>
+						<ul>
+							{spam.map(({ box, count }) => (
+								<li key={box.id}>
+									<button
+										type="button"
+										className="mail-tag"
+										data-status="spam"
+										title={t("Открыть спам ящика {address}", {
+											address: box.address,
+										})}
+										onClick={() => onOpenSpam(box.id)}
+									>
+										<MailboxMark address={box.address} icon={box.icon} />
+										{box.address} · {count}
+									</button>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
 				<nav className="mail-categories" aria-label={t("Фильтр очереди")}>
 					{queueFilters.map(({ id, title }) => (
 						<button

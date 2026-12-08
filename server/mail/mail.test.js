@@ -163,16 +163,18 @@ test('50 employees can open a shared inbox while counters refresh for 50 mailbox
 		expect(status).toBe(200);
 		expect(body.stats).toHaveLength(50);
 		expect(body.stats[0].unread).toBe(5);
+		expect(body.stats[0].spam).toBe(5);
 		expect(body.stats[0].recentThreadId).toBe('recent');
 		expect(body.stats.find(({ id }) => id === boxes[49].id)?.unread).toBeNull();
 	}
-	expect(calls).toEqual({ list: 1, metadata: 16, counters: 149 });
-	expect(peakCounters).toBeLessThanOrEqual(16);
+	expect(calls).toEqual({ list: 1, metadata: 16, counters: 199 });
+	// Eight mailboxes at a time, three small Gmail reads each.
+	expect(peakCounters).toBeLessThanOrEqual(24);
 	expect((await call('GET', 'folder', query, undefined, 'denied-session')).status).toBe(403);
 	const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
 	await call('GET', 'stats');
 	clock.mockRestore();
-	expect(calls.counters).toBe(249);
+	expect(calls.counters).toBe(349);
 	await call('POST', 'change-thread', query, { id: 'thread-0', operation: 'read' });
 	const refreshed = await call('GET', 'folder', query);
 	expect(refreshed.body.rows[0].labels).not.toContain('UNREAD');
