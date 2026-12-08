@@ -171,6 +171,14 @@ function useLiveSource(
 		onMutate: ({ id, change }) => {
 			// The board moves the card at once; a refusal puts it back.
 			const previous = client.getQueryData(listKey);
+			const ticketKey = ["zammad", "ticket", id];
+			const previousTicket = client.getQueryData<ZammadTicket>(ticketKey);
+			// The open ticket shows the change at once too, not after Zammad answers.
+			if (previousTicket)
+				client.setQueryData(ticketKey, {
+					...previousTicket,
+					...change,
+				} as ZammadTicket);
 			client.setQueryData(
 				listKey,
 				(current: { tickets: ZammadTicket[] } | undefined) =>
@@ -181,10 +189,12 @@ function useLiveSource(
 						),
 					},
 			);
-			return { previous };
+			return { previous, previousTicket };
 		},
-		onError: (error, _input, context) => {
+		onError: (error, { id }, context) => {
 			if (context?.previous) client.setQueryData(listKey, context.previous);
+			if (context?.previousTicket)
+				client.setQueryData(["zammad", "ticket", id], context.previousTicket);
 			failed(error);
 		},
 		onSuccess: ({ ticket }) => replace(ticket),
