@@ -174,6 +174,14 @@ export const zammadService = {
 			agentsUpdated: number;
 			problems: string[];
 		}>("teams-sync", {}, {}),
+	addGroup: (name: string, teamId: string | null) =>
+		request<{ group: { id: number; name: string } }>(
+			"group-add",
+			{},
+			{ name, teamId },
+		),
+	deleteGroup: (groupId: number) =>
+		request<{ deleted: boolean }>("group-delete", {}, { groupId }),
 	linkGroup: (groupId: number, teamId: string | null) =>
 		request<{ ok: true }>("group-team", {}, { groupId, teamId }),
 	stats: (from: string, to: string, tz: string, signal?: AbortSignal) =>

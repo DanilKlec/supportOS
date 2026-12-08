@@ -4,12 +4,20 @@ import {
 	CheckCircle2,
 	Copy,
 	KeyRound,
+	Plus,
 	RefreshCcw,
+	Trash2,
 	UsersRound,
 	Webhook,
 } from "lucide-react";
 import { useState } from "react";
-import { Button, ErrorState, Field, LoadingState } from "@/components/ui";
+import {
+	Button,
+	confirmAction,
+	ErrorState,
+	Field,
+	LoadingState,
+} from "@/components/ui";
 import { Panel } from "@/features/operations/OperationsWorkspace";
 import { type ZammadAdmin, zammadService } from "@/services/zammad.service";
 import { ErrorToast } from "@/shared/errors/error-toasts";
@@ -192,6 +200,44 @@ function Groups({ data }: { data: ZammadAdmin }) {
 			zammadService.linkGroup(group, team),
 		onSuccess: () => client.invalidateQueries({ queryKey: adminKey }),
 	});
+	const [newName, setNewName] = useState("");
+	const [newTeam, setNewTeam] = useState("");
+	const add = useMutation({
+		mutationFn: () => zammadService.addGroup(newName.trim(), newTeam || null),
+		onSuccess: async ({ group }) => {
+			setNewName("");
+			setNewTeam("");
+			showToast(t("Группа «{name}» добавлена в Zammad.", { name: group.name }));
+			await client.invalidateQueries({ queryKey: adminKey });
+		},
+	});
+	const drop = useMutation({
+		mutationFn: (group: { id: number; name: string }) =>
+			zammadService.deleteGroup(group.id),
+		onSuccess: async ({ deleted }, group) => {
+			showToast(
+				deleted
+					? t("Группа «{name}» удалена из Zammad.", { name: group.name })
+					: t(
+							"В группе «{name}» есть тикеты, поэтому Zammad её не удаляет. Группа выключена.",
+							{ name: group.name },
+						),
+			);
+			await client.invalidateQueries({ queryKey: adminKey });
+		},
+	});
+	const askDrop = async (group: { id: number; name: string }) => {
+		const ok = await confirmAction({
+			title: t("Удалить группу «{name}» из Zammad?", { name: group.name }),
+			description: t(
+				"Если в группе есть тикеты, Zammad её не удалит: группа будет выключена, тикеты останутся.",
+			),
+			confirmLabel: t("Удалить группу"),
+			danger: true,
+		});
+		if (ok) drop.mutate(group);
+	};
+	const teamName = new Map(data.teams.map((team) => [team.id, team.name]));
 	const unlinked = data.agents.filter((agent) => !agent.linked);
 	return (
 		<section className="zammad-card-panel" aria-label={t("Группы и команды")}>
@@ -225,7 +271,12 @@ function Groups({ data }: { data: ZammadAdmin }) {
 					</ul>
 				</div>
 			)}
-			<ErrorToast message={(link.error ?? teams.error)?.message ?? null} />
+			<ErrorToast
+				message={
+					(link.error ?? teams.error ?? add.error ?? drop.error)?.message ??
+					null
+				}
+			/>
 			{data.groups.length === 0 ? (
 				<p className="ticket-muted">
 					{t("Группы появятся после проверки подключения.")}
@@ -237,6 +288,9 @@ function Groups({ data }: { data: ZammadAdmin }) {
 							<tr>
 								<th>{t("Группа Zammad")}</th>
 								<th>{t("Команда SupportOS")}</th>
+								<th>
+									<span className="sr-only">{t("Действия")}</span>
+								</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -270,12 +324,71 @@ function Groups({ data }: { data: ZammadAdmin }) {
 											))}
 										</select>
 									</td>
+									<td>
+										<Button
+											size="small"
+											variant="ghost"
+											title={
+												group.team_id
+													? t(
+															"Группа команды «{name}» удаляется вместе с командой",
+															{ name: tv(teamName.get(group.team_id) ?? "") },
+														)
+													: undefined
+											}
+											disabled={Boolean(group.team_id)}
+											loading={
+												drop.isPending && drop.variables?.id === group.id
+											}
+											onClick={() => void askDrop(group)}
+										>
+											<Trash2 size={14} aria-hidden="true" /> {t("Удалить")}
+										</Button>
+									</td>
 								</tr>
 							))}
 						</tbody>
 					</table>
 				</div>
 			)}
+			<form
+				className="zammad-actions-end zammad-actions-start"
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (newName.trim()) add.mutate();
+				}}
+			>
+				<input
+					className="ui-input"
+					aria-label={t("Название новой группы")}
+					placeholder={t("Новая группа")}
+					maxLength={150}
+					value={newName}
+					onChange={(event) => setNewName(event.target.value)}
+				/>
+				<select
+					className="ui-input"
+					aria-label={t("Команда для новой группы")}
+					value={newTeam}
+					onChange={(event) => setNewTeam(event.target.value)}
+				>
+					<option value="">{t("Без команды")}</option>
+					{data.teams.map((team) => (
+						<option key={team.id} value={team.id}>
+							{tv(team.name)}
+						</option>
+					))}
+				</select>
+				<Button
+					size="small"
+					variant="secondary"
+					type="submit"
+					disabled={!newName.trim() || !data.connected}
+					loading={add.isPending}
+				>
+					<Plus size={14} aria-hidden="true" /> {t("Добавить группу")}
+				</Button>
+			</form>
 			{unlinked.length > 0 && (
 				<p className="ticket-muted">
 					{t(
