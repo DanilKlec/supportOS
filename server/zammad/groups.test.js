@@ -15,6 +15,8 @@ function world({ groups, refuse = false, users = [] }) {
 		calls.push(`${method} ${url.hostname === 'tickets.invalid' ? url.pathname.replace('/api/v1/', 'zammad ') : url.pathname.split('/').at(-1)}`);
 		if (url.hostname === 'tickets.invalid') {
 			if (method === 'DELETE' && refuse) return Response.json({ error_human: 'has references' }, { status: 422 });
+			if (method === 'GET' && url.pathname.startsWith('/api/v1/groups/')) return Response.json({ id: 5, active: false, user_ids: users.filter((user) => user.group_ids['5']).map((user) => user.id) });
+			if (method === 'GET' && url.pathname.startsWith('/api/v1/users/')) return Response.json(users.find((user) => `/api/v1/users/${user.id}` === url.pathname));
 			if (method === 'GET' && url.pathname === '/api/v1/users') return Response.json(url.searchParams.get('page') === '1' ? users : []);
 			if (method === 'PUT' && url.pathname.startsWith('/api/v1/users/')) calls.push(`body ${options.body}`);
 			if (method === 'POST') return Response.json({ id: 9, name: JSON.parse(options.body).name });
@@ -40,6 +42,8 @@ test('a group no team owns is deleted in Zammad and here, after its access is ta
 	expect(calls.filter((call) => call.startsWith('PUT zammad users'))).toEqual(['PUT zammad users/3']);
 	expect(calls).toContain('body {"group_ids":{"1":["full"]}}');
 	expect(calls.indexOf('PUT zammad users/3')).toBeLessThan(calls.indexOf('DELETE zammad groups/5'));
+	// A switched-off group is switched on first, so users' group lists show it.
+	expect(calls.indexOf('PUT zammad groups/5')).toBeLessThan(calls.indexOf('PUT zammad users/3'));
 });
 
 test('a group with tickets is switched off instead', async () => {
