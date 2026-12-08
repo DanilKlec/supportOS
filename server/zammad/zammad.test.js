@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { checkedBaseUrl, openSecret, sealSecret, validSignature } from './client.js';
+import { headerText } from './index.js';
 import { breachedSla, median, productivity } from './stats.js';
 import { articleRow, ticketEvents, ticketRow } from './sync.js';
 
@@ -142,5 +143,15 @@ describe('teams as Zammad groups', () => {
 			.toEqual({ 1: ['full'], 3: ['full'], 9: ['read'] });
 		expect(planAccess({ 1: ['full'], 9: ['read'] }, managed, new Set([1]))).toBeNull();
 		expect(planAccess({}, managed, new Set())).toBeNull();
+	});
+});
+
+describe('webhook headers', () => {
+	it('reads a UTF-8 trigger name that Node decoded as Latin-1', () => {
+		const garbled = Buffer.from('SupportOS: синхронизация', 'utf8').toString('latin1');
+		expect(headerText(garbled)).toBe('SupportOS: синхронизация');
+		expect(headerText('SupportOS: синхронизация')).toBe('SupportOS: синхронизация');
+		expect(headerText('plain')).toBe('plain');
+		expect(headerText('café')).toBe('café');
 	});
 });
