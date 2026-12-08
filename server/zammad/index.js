@@ -83,6 +83,24 @@ async function people(env) {
 	return { users, groups, userById: new Map(users.map((user) => [user.id, user])), groupById: new Map(groups.map((group) => [group.id, group])) };
 }
 
+/**
+ * Tickets created from a SupportOS chat or letter name their source in the first note.
+ * The customer is answered there, from the support mailbox or chat, not by Zammad.
+ */
+export function ticketSource(articles) {
+	const first = (articles ?? [])[0];
+	const link = /Источник в SupportOS: (\S+)/.exec(String(first?.body ?? ''))?.[1];
+	if (!link) return null;
+	try {
+		const url = new URL(link);
+		if (url.pathname === '/mail' && url.searchParams.get('mailboxId') && url.searchParams.get('threadId')) return { kind: 'mail', path: `${url.pathname}${url.search}` };
+		if (url.pathname === '/inbox' && url.searchParams.get('chatId')) return { kind: 'chat', path: `${url.pathname}${url.search}` };
+	} catch {
+		// Not a link: no source.
+	}
+	return null;
+}
+
 /** A stored ticket as the interface shows it. */
 export function ticketView(row, dir, articles) {
 	const owner = row.owner_id ? dir.userById.get(row.owner_id) : null;
@@ -108,6 +126,7 @@ export function ticketView(row, dir, articles) {
 		updatedAt: row.updated_at,
 		escalationAt: isClosedType(row.state_type) ? null : row.escalation_at,
 		pendingUntil: row.pending_time,
+		...(articles ? { source: ticketSource(articles) } : {}),
 		articles: (articles ?? []).map((article) => ({
 			id: String(article.id),
 			from: dir.userById.get(article.created_by_id)?.name || article.author || '',
@@ -173,6 +192,8 @@ async function connection(env, cfg) {
 	};
 }
 
+const authorName = (user) => String(user.access?.display_name || user.email || '').trim().slice(0, 200) || null;
+
 async function actorEmail(env, user) {
 	const [row] = await db(env, `supportos_users?select=email&id=eq.${user.id}`);
 	return row?.email ?? null;
@@ -184,6 +205,26 @@ async function onBehalf(env, _cfg, user) {
 	if (!email) return undefined;
 	const [person] = await db(env, `supportos_zammad_users?select=id&email=eq.${encodeURIComponent(email.toLowerCase())}&agent=is.true&limit=1`);
 	return person ? email : undefined;
+}
+
+/**
+ * Calls Zammad in the agent's name. SupportOS decides who may work on a ticket (a manager sees
+ * every team), while the agent's Zammad account only reaches the groups of their own teams.
+ * When Zammad refuses the agent, the integration token makes the change instead.
+ */
+export async function asAgent(cfg, path, options, behalf, call = zammad) {
+	if (!behalf) return call(cfg, path, options);
+	try {
+		return await call(cfg, path, { ...options, onBehalfOf: behalf });
+	} catch (error) {
+		if (error?.code !== 'forbidden') throw error;
+		return call(cfg, path, options);
+	}
+}
+
+/** A note or reply written through the integration token still names its author. */
+export function signed(body, author) {
+	return author ? `${body}\n\n— ${author}` : body;
 }
 
 function resolveName(list, value, label) {
@@ -439,12 +480,20 @@ export default async function handler(req, res) {
 			const removeTags = tagList(body.removeTags);
 			if (!Object.keys(change).length && groupId === undefined && !addTags.length && !removeTags.length) throw zammadError('Нечего менять.');
 			await Promise.all([
-				...addTags.map((item) => zammad(cfg, 'tags/add', { method: 'POST', body: { object: 'Ticket', o_id: id, item }, onBehalfOf: behalf })),
-				...removeTags.map((item) => zammad(cfg, 'tags/remove', { method: 'DELETE', body: { object: 'Ticket', o_id: id, item }, onBehalfOf: behalf })),
+				...addTags.map((item) => asAgent(cfg, 'tags/add', { method: 'POST', body: { object: 'Ticket', o_id: id, item } }, behalf)),
+				...removeTags.map((item) => asAgent(cfg, 'tags/remove', { method: 'DELETE', body: { object: 'Ticket', o_id: id, item } }, behalf)),
 			]);
-			let updated = Object.keys(change).length
-				? await zammad(cfg, `tickets/${id}?expand=true`, { method: 'PUT', body: change, onBehalfOf: behalf })
-				: undefined;
+			let updated;
+			if (Object.keys(change).length) {
+				const path = `tickets/${id}?expand=true`;
+				try {
+					updated = await zammad(cfg, path, { method: 'PUT', body: change, onBehalfOf: behalf });
+				} catch (error) {
+					if (error?.code !== 'forbidden' || !behalf) throw error;
+					const article = change.article ? { ...change.article, body: signed(change.article.body, authorName(user)) } : undefined;
+					updated = await zammad(cfg, path, { method: 'PUT', body: { ...change, ...(article ? { article } : {}) } });
+				}
+			}
 			if (groupId && groupId !== row.group_id)
 				updated = await zammad(cfg, `tickets/${id}?expand=true`, { method: 'PUT', body: { group_id: groupId } });
 			await syncTicket(env, cfg, id, { ticket: updated?.title !== undefined ? updated : undefined });
@@ -464,18 +513,22 @@ export default async function handler(req, res) {
 			const email = text(body.customerEmail, 200, 'Почта клиента').toLowerCase();
 			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw zammadError('Почта клиента указана неверно.');
 			const internal = body.internal !== false;
-			const created = await zammad(cfg, 'tickets?expand=true', {
-				method: 'POST',
-				onBehalfOf: await onBehalf(env, cfg, user),
-				body: {
-					title: text(body.title, 250, 'Тема'),
-					group_id: group,
-					customer_id: `guess:${email}`,
-					priority_id: Math.min(3, Math.max(1, Number(body.priority) || 2)),
-					...(body.owner ? { owner_id: resolveName(dir.users.filter((person) => person.agent), body.owner, 'Сотрудник') } : {}),
-					article: { subject: body.title, body: text(body.body, 20_000, 'Сообщение'), type: internal ? 'note' : 'email', internal, content_type: 'text/plain', ...(internal ? {} : { to: email }) },
-				},
+			const behalf = await onBehalf(env, cfg, user);
+			const ticketBody = (author) => ({
+				title: text(body.title, 250, 'Тема'),
+				group_id: group,
+				customer_id: `guess:${email}`,
+				priority_id: Math.min(3, Math.max(1, Number(body.priority) || 2)),
+				...(body.owner ? { owner_id: resolveName(dir.users.filter((person) => person.agent), body.owner, 'Сотрудник') } : {}),
+				article: { subject: body.title, body: signed(text(body.body, 20_000, 'Сообщение'), author), type: internal ? 'note' : 'email', internal, content_type: 'text/plain', ...(internal ? {} : { to: email }) },
 			});
+			let created;
+			try {
+				created = await zammad(cfg, 'tickets?expand=true', { method: 'POST', onBehalfOf: behalf, body: ticketBody(null) });
+			} catch (error) {
+				if (error?.code !== 'forbidden' || !behalf) throw error;
+				created = await zammad(cfg, 'tickets?expand=true', { method: 'POST', body: ticketBody(authorName(user)) });
+			}
 			await syncTicket(env, cfg, created.id, { ticket: created?.title !== undefined ? created : undefined });
 			const fresh = await people(env);
 			const [stored] = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${created.id}`);

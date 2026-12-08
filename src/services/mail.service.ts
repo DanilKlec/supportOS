@@ -29,6 +29,8 @@ export type MailStats = {
 	recentFrom?: string;
 	recentSubject?: string;
 	reconnect?: boolean;
+	/** Unread letters Gmail filed as spam; null when Gmail did not answer. */
+	spam?: number | null;
 };
 export type MailLabelColor = { backgroundColor: string; textColor: string };
 export type MailLabel = {

@@ -311,17 +311,20 @@ async function readSnapshot(env, cfg, mailbox, previous) {
 	});
 	const token = await Promise.race([mailboxAccessToken(env, cfg, mailbox), expired]);
 	const g = (path) => gmail(token, path, { signal });
-	const [label, latest] = await Promise.allSettled([
+	const [label, latest, spam] = await Promise.allSettled([
 		g('/labels/INBOX?fields=messagesUnread'),
 		g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id,threadId)'),
+		// Gmail files some customer letters as spam; the queue warns about them so they are not lost.
+		g('/labels/SPAM?fields=messagesUnread'),
 	]);
 	if (label.status === 'rejected') throw label.reason;
 	if (latest.status === 'rejected') throw latest.reason;
 	const recent = latest.value.messages?.[0];
 	const recentId = recent?.id;
-	const snapshot = { id: mailbox.id, unread: label.value.messagesUnread ?? 0, recentId, recentDate: null };
+	const spamUnread = spam.status === 'fulfilled' ? (spam.value.messagesUnread ?? 0) : null;
+	const snapshot = { id: mailbox.id, unread: label.value.messagesUnread ?? 0, spam: spamUnread, recentId, recentDate: null };
 	if (!recentId) return snapshot;
-	if (previous?.recentId === recentId && previous.recentDate != null) return { ...previous, unread: snapshot.unread };
+	if (previous?.recentId === recentId && previous.recentDate != null) return { ...previous, unread: snapshot.unread, spam: spamUnread };
 	// The newest letter is read once per change: its date drives the alert, its sender and subject name it, its thread opens it.
 	const fields = encodeURIComponent('threadId,internalDate,payload(headers)');
 	const message = await g(`/messages/${safeId(recentId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&fields=${fields}`);

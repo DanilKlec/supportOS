@@ -100,6 +100,15 @@
 	background: var(--g-fill-3, var(--color-surface-elevated));
 	color: var(--color-foreground);
 }
+.zammad-composer-tabs .zammad-composer-source {
+	color: var(--color-foreground);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.zammad-composer-tabs .zammad-composer-source:disabled {
+	color: var(--color-muted);
+	cursor: default;
+}
 .zammad-body {
 	display: grid;
 	grid-template-columns: 13.5rem minmax(0, 1fr);
