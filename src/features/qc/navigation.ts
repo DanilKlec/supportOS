@@ -3,6 +3,7 @@ export const materialTabs = [
 	{ id: "binds", label: tr("Бинды") },
 	{ id: "emails", label: tr("Почты") },
 	{ id: "bonuses", label: tr("Welcome-бонусы") },
+	{ id: "calculator", label: tr("Калькулятор") },
 ];
 export const problemTabs = [
 	{ id: "duplicates", label: tr("Дубли") },

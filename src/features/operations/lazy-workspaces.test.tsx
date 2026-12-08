@@ -81,6 +81,11 @@ vi.mock("@/features/bonuses/DepositBonusesPage", () => {
 		),
 	};
 });
+vi.mock("@/features/bonuses/BonusToolsPage", () => ({
+	BonusToolsPage: ({ management }: { management: boolean }) => (
+		<div>calculator:{String(management)}</div>
+	),
+}));
 
 import { AdminWorkspace } from "@/features/admin/AdminWorkspace";
 import { QCWorkspace } from "@/features/qc/QCWorkspace";
@@ -189,6 +194,30 @@ it("loads project instructions in administration with the existing AI permission
 	render(<AdminWorkspace />);
 	expect(await screen.findByText("ai:projects")).toBeTruthy();
 	expect(mocks.aiLoaded).toHaveBeenCalledTimes(1);
+});
+
+it("opens the calculator editor from QC materials for bonus editors", async () => {
+	identity(["knowledge.write", "bonuses.read", "bonuses.write"]);
+	state.hash = "calculator";
+	render(<QCWorkspace />);
+
+	expect(await screen.findByText("calculator:true")).toBeTruthy();
+	expect(
+		screen
+			.getByRole("button", { name: "Калькулятор" })
+			.getAttribute("aria-pressed"),
+	).toBe("true");
+});
+
+it("keeps calculator management out of QC materials for bonus readers", async () => {
+	identity(["knowledge.write", "bonuses.read"]);
+	state.hash = "calculator";
+	render(<QCWorkspace />);
+
+	expect(screen.getByRole("alert").textContent).toBe(
+		"Нет доступа к этому инструменту.",
+	);
+	expect(screen.queryByRole("button", { name: "Калькулятор" })).toBeNull();
 });
 
 it("keeps unauthorized direct hashes from rendering protected lazy screens", () => {

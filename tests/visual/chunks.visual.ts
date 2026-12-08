@@ -95,3 +95,14 @@ test("quick project emails does not download either bonus workflow", async ({
 	await page.waitForLoadState("networkidle");
 	expect([...requests]).toEqual(["ProjectEmailsPage"]);
 });
+
+test("calculator management opens the Google Sheets source in QC materials", async ({
+	page,
+}) => {
+	await page.goto("/bonuses#calculator");
+	await page.getByRole("link", { name: "Управлять" }).click();
+	await expect(page).toHaveURL(/\/qc#calculator$/);
+
+	await page.getByRole("button", { name: "Источник", exact: true }).click();
+	await expect(page.getByText("Google-таблица", { exact: true })).toBeVisible();
+});

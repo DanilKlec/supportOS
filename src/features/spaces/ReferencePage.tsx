@@ -4,7 +4,7 @@ import { lazy, Suspense } from "react";
 import { LoadingState } from "@/components/ui";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
-import { can } from "../../../shared/access.js";
+import { can, canAccessPage } from "../../../shared/access.js";
 
 const BonusToolsPage = lazy(() =>
 	import("@/features/bonuses/BonusToolsPage").then((module) => ({
@@ -31,9 +31,15 @@ export function ReferencePage() {
 	const calculator = pathname === "/bonus-tools" || hash.includes("calculator");
 	const writePermission =
 		pathname === "/project-emails" ? "projects.write" : "bonuses.write";
-	const canManage = can(access, writePermission);
-	const managementHref =
-		pathname === "/project-emails" ? "/qc#emails" : "/qc#bonuses";
+	const canManage = calculator
+		? canAccessPage(access, "/qc", "calculator")
+		: can(access, writePermission);
+	const managementTab =
+		pathname === "/project-emails"
+			? "emails"
+			: calculator
+				? "calculator"
+				: "bonuses";
 	const Page =
 		pathname === "/project-emails"
 			? ProjectEmailsPage
@@ -50,7 +56,7 @@ export function ReferencePage() {
 						canManage ? (
 							<a
 								className="ui-button ui-button--secondary inline-flex items-center gap-2 border border-border bg-surface font-medium text-muted hover:bg-surface-elevated hover:text-foreground"
-								href={managementHref}
+								href={`/qc#${managementTab}`}
 							>
 								<Settings2 size={16} />
 								{t("Управлять")}

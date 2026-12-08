@@ -1,5 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+	Calculator,
 	Copy,
 	FileText,
 	Gift,
@@ -28,6 +29,7 @@ const tabIcons: Record<string, LucideIcon> = {
 	binds: FileText,
 	emails: Mail,
 	bonuses: Gift,
+	calculator: Calculator,
 	duplicates: Copy,
 	languages: Languages,
 };
@@ -46,6 +48,11 @@ const ProjectEmailsPage = lazy(() =>
 const DepositBonusesPage = lazy(() =>
 	import("@/features/bonuses/DepositBonusesPage").then((module) => ({
 		default: module.DepositBonusesPage,
+	})),
+);
+const BonusToolsPage = lazy(() =>
+	import("@/features/bonuses/BonusToolsPage").then((module) => ({
+		default: module.BonusToolsPage,
 	})),
 );
 
@@ -103,13 +110,14 @@ export function QCWorkspace() {
 	else if (active === "binds") content = <SharedBindsPage />;
 	else if (active === "emails") content = <ProjectEmailsPage management />;
 	else if (active === "bonuses") content = <DepositBonusesPage management />;
+	else if (active === "calculator") content = <BonusToolsPage management />;
 	else if (active === "duplicates") content = <DuplicateKnowledge />;
 	else if (active === "languages") content = <LanguageQuality />;
 	else if (active === "history") content = <KnowledgeHistory />;
 	return (
 		<OperationsWorkspace
 			area="qc"
-			wide={materialWorkbench}
+			wide={destination.section === "materials"}
 			fit={materialWorkbench}
 			sections={qcSections}
 			active={destination.section}
