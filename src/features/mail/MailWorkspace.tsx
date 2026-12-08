@@ -11,7 +11,6 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	Inbox,
-	Layers,
 	Mail,
 	Pencil,
 	RefreshCw,
@@ -42,7 +41,6 @@ import {
 	MailProjectFolders,
 	useMailProjects,
 } from "./MailProjectFolders";
-import { MailQueue } from "./MailQueue";
 import { MailThread, mailDate, plainMailBody } from "./MailThread";
 import { MailThreadActions } from "./MailThreadActions";
 import { mailAssigneesShown, mailStatusLabels } from "./MailThreadOwner";
@@ -76,14 +74,18 @@ export function MailWorkspace() {
 	const workspaceDestination = useRouterState({
 		select: (state) => state.location.state.workspaceSearch,
 	});
-	const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+	const searchStr = useRouterState({
+		select: (state) => state.location.searchStr,
+	});
 	const destination = useMemo(() => {
 		if (workspaceDestination) return workspaceDestination;
 		const query = new URLSearchParams(searchStr);
 		const mailboxId = query.get("mailboxId") ?? "";
 		const threadId = query.get("threadId") ?? "";
-		if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(mailboxId) &&
-			/^[a-z0-9_-]{1,1600}$/i.test(threadId)) {
+		if (
+			/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(mailboxId) &&
+			/^[a-z0-9_-]{1,1600}$/i.test(threadId)
+		) {
 			return { mailboxId, threadId, subject: undefined };
 		}
 	}, [workspaceDestination, searchStr]);
@@ -105,8 +107,6 @@ export function MailWorkspace() {
 		box: string;
 		id: string;
 	}>();
-	const [queueMode, setQueueMode] = useState(false);
-	const [queueThread, setQueueThread] = useState(false);
 	const [composer, setComposer] = useState<OpenComposer>();
 	const [notice, setNotice] = useState("");
 	const lastDates = useRef(new Map<string, number>());
@@ -277,21 +277,11 @@ export function MailWorkspace() {
 		setOpenRow(undefined);
 	}, []);
 	const changeFolder = (value: string) => {
-		setQueueMode(false);
 		setLabel(value);
-		reset();
-	};
-	const openSpam = (value: string) => {
-		setQueueMode(false);
-		setSelectedBox(value);
-		setLabel("SPAM");
-		setQuery("");
-		setSearch("");
 		reset();
 	};
 	const chooseBox = useCallback(
 		(value: string) => {
-			setQueueMode(false);
 			setSelectedBox(value);
 			setLabel("INBOX");
 			setQuery("");
@@ -504,9 +494,7 @@ export function MailWorkspace() {
 		setLabel("INBOX");
 	}, [list.data, selectedBox]);
 	const permissionsChanged = list.data ? box : undefined;
-	const active = queueMode
-		? queueThread
-		: Boolean(permissionsChanged && selected);
+	const active = Boolean(permissionsChanged && selected);
 	const moveSource = userLabels.some((item) => item.id === label)
 		? label
 		: selected?.labels.includes("INBOX")
@@ -545,7 +533,9 @@ export function MailWorkspace() {
 					</button>
 				</output>
 			)}
-			<ErrorToast message={operationError ? operationError.message : undefined} />
+			<ErrorToast
+				message={operationError ? operationError.message : undefined}
+			/>
 			{list.isPending ? (
 				<ScreenSpinner label={t("Загружаем доступные ящики…")} cover={false} />
 			) : list.error ? (
@@ -641,22 +631,6 @@ export function MailWorkspace() {
 										{t("Переподключение ящика")}
 									</Link>
 								)}
-								{scopedMailboxes.length > 1 && (
-									<button
-										type="button"
-										className="mail-nav mail-queue-nav"
-										aria-pressed={queueMode}
-										title={t("Новые письма из всех ящиков в одном списке")}
-										onClick={() => {
-											setQueueMode(true);
-											setQueueThread(false);
-											setOpenRow(undefined);
-										}}
-									>
-										<Layers size={15} aria-hidden="true" />
-										<span>{t("Общий входящий")}</span>
-									</button>
-								)}
 								{orderingFolders && canManageFolders ? (
 									<MailFolderOrderEditor
 										current={systemFolders}
@@ -686,10 +660,7 @@ export function MailWorkspace() {
 														? t("Перетащите, чтобы изменить порядок")
 														: undefined
 												}
-												aria-pressed={
-													!queueMode &&
-													(id === "INBOX" ? isInbox : id === label)
-												}
+												aria-pressed={id === "INBOX" ? isInbox : id === label}
 												onClick={() => changeFolder(id)}
 											>
 												<Icon size={15} aria-hidden="true" />
@@ -778,17 +749,7 @@ export function MailWorkspace() {
 							</aside>
 						)}
 					</div>
-					{queueMode && (
-						<MailQueue
-							mailboxes={scopedMailboxes}
-							userId={userId}
-							stats={stats.data?.stats}
-							onOpenSpam={openSpam}
-							onOpenChange={setQueueThread}
-							onCompose={(target, draft) => setComposer({ box: target, draft })}
-						/>
-					)}
-					{box && !queueMode && (
+					{box && (
 						<section className="mail-list" aria-label={t("Список писем")}>
 							<header className="mail-list-header">
 								<div>
@@ -841,6 +802,27 @@ export function MailWorkspace() {
 									<RefreshCw size={16} aria-hidden="true" />
 								</button>
 							</header>
+							{isInbox && (statusByMailbox.get(boxId)?.spam ?? 0) > 0 && (
+								<p className="mail-spam-notice" role="status">
+									<ShieldAlert size={14} aria-hidden="true" />
+									<span>
+										{t(
+											"В спаме непрочитанных писем: {count}. Проверьте, нет ли там клиентов.",
+											{
+												count: statusByMailbox.get(boxId)?.spam ?? 0,
+											},
+										)}
+									</span>
+									<button
+										type="button"
+										className="mail-tag"
+										data-status="spam"
+										onClick={() => changeFolder("SPAM")}
+									>
+										{t("Открыть спам")}
+									</button>
+								</p>
+							)}
 							{isInbox && (
 								<nav
 									className="mail-categories supportos-scroll"
@@ -1074,7 +1056,6 @@ export function MailWorkspace() {
 						</section>
 					)}
 					{box &&
-						!queueMode &&
 						(selected ? (
 							<MailThread
 								key={`${boxId}-${selected.threadId}`}
@@ -1087,7 +1068,6 @@ export function MailWorkspace() {
 								onPlayerLetters={(email) => {
 									const text = `from:${email} OR to:${email}`;
 									// Every letter with this player: their own and the team's answers.
-									setQueueMode(false);
 									setLabel("ALL");
 									setSearch(text);
 									setQuery(text);

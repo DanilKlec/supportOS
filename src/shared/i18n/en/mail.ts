@@ -396,7 +396,6 @@ export const mail: Record<string, string> = {
 	"Переподключение ящика": "Reconnect mailbox",
 	"Новые письма из всех ящиков в одном списке":
 		"New emails from all mailboxes in one list",
-	"Общий входящий": "Shared inbox",
 	"Папки Gmail": "Gmail folders",
 	"Ещё папки Gmail": "More Gmail folders",
 	"Список писем": "Email list",
@@ -439,9 +438,9 @@ export const mail: Record<string, string> = {
 	"Все письма разобраны": "All emails handled",
 	"Клиент ответил": "Customer replied",
 	"Не удалось прочитать ящиков:": "Mailboxes that couldn't be read:",
-	"Непрочитанные письма в спаме": "Unread letters in spam",
-	"В спаме есть непрочитанные письма. Проверьте, нет ли там клиентов:": "Spam has unread letters. Check that no customers ended up there:",
-	"Открыть спам ящика {address}": "Open the spam folder of {address}",
+	"В спаме непрочитанных писем: {count}. Проверьте, нет ли там клиентов.":
+		"Unread letters in spam: {count}. Check that no customers ended up there.",
+	"Открыть спам": "Open spam",
 	"Ящик письма": "Email mailbox",
 	"Внешний фон": "Outer background",
 	"Фон письма": "Email background",
