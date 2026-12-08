@@ -2,7 +2,7 @@
 // group, and a team's members are agents of that group. Groups that no team
 // owns, and people Zammad knows but SupportOS does not, are left alone.
 import { allRows, db } from '../supabase-rest.js';
-import { upsert, zammad } from './client.js';
+import { loadSettings, upsert, zammad } from './client.js';
 import { directory, ensureUsers, syncDirectory } from './sync.js';
 
 const groupName = (name) => String(name ?? '').replaceAll('::', ':').trim().slice(0, 150);
@@ -10,17 +10,21 @@ const key = (name) => groupName(name).toLowerCase();
 
 /**
  * What to change so that every team has a Zammad group under its name.
- * A group already linked to a team keeps the link (and its own name); an
- * unlinked group with the team's name is taken over instead of creating a twin.
+ * A team's only group carries the team's name, so a renamed team renames
+ * its group; an unlinked group with the team's name is taken over instead
+ * of creating a twin.
  */
 export function planGroups({ teams, links, groups }) {
 	const linkedTeam = new Map(links.filter((link) => link.team_id).map((link) => [link.id, link.team_id]));
 	const taken = new Set(linkedTeam.keys());
-	const plan = { create: [], link: [] };
+	const plan = { create: [], link: [], rename: [] };
 	for (const team of teams) {
 		const name = groupName(team.name);
 		if (!name) continue;
-		if (groups.some((group) => linkedTeam.get(group.id) === team.id)) continue;
+		const own = groups.filter((group) => linkedTeam.get(group.id) === team.id);
+		if (own.length === 1 && own[0].name !== name && !groups.some((group) => group.id !== own[0].id && key(group.name) === key(name)))
+			plan.rename.push({ groupId: own[0].id, name });
+		if (own.length) continue;
 		const twin = groups.find((group) => !taken.has(group.id) && key(group.name) === key(name));
 		if (twin) {
 			taken.add(twin.id);
@@ -56,7 +60,7 @@ const message = (error) => String(error?.message ?? error).slice(0, 200);
 
 /** Creates and links team groups, then gives every member access to their teams' groups. */
 export async function syncTeams(env, cfg) {
-	const result = { groupsCreated: 0, groupsLinked: 0, agentsCreated: 0, agentsUpdated: 0, problems: [] };
+	const result = { groupsCreated: 0, groupsLinked: 0, groupsRenamed: 0, agentsCreated: 0, agentsUpdated: 0, problems: [] };
 	const [teams, links, dir] = await Promise.all([
 		db(env, 'supportos_teams?select=id,name&order=name'),
 		db(env, 'supportos_zammad_groups?select=id,name,team_id'),
@@ -77,6 +81,16 @@ export async function syncTeams(env, cfg) {
 		await db(env, `supportos_zammad_groups?id=eq.${groupId}`, { team_id: teamId, updated_at: now }, 'PATCH');
 		result.groupsLinked += 1;
 	}
+	for (const { groupId, name } of plan.rename) {
+		try {
+			await zammad(cfg, `groups/${groupId}`, { method: 'PUT', body: { name } });
+			await db(env, `supportos_zammad_groups?id=eq.${groupId}`, { name, updated_at: now }, 'PATCH');
+			result.groupsRenamed += 1;
+		} catch (error) {
+			result.problems.push(`Группа «${name}»: ${message(error)}`);
+		}
+	}
+
 	// Who should be in which group.
 	const [groupLinks, membership, staff, known] = await Promise.all([
 		db(env, 'supportos_zammad_groups?select=id,team_id&team_id=not.is.null'),
@@ -144,6 +158,38 @@ export async function syncTeams(env, cfg) {
 		}
 	}
 	// Fresh group members and names for the screens.
-	if (result.groupsCreated || result.agentsCreated || result.agentsUpdated) await syncDirectory(env, cfg);
+	if (result.groupsCreated || result.groupsRenamed || result.agentsCreated || result.agentsUpdated) await syncDirectory(env, cfg);
 	return result;
+}
+
+/**
+ * Runs right after a team changes in SupportOS, so Zammad does not lag
+ * behind. Never fails the team change: problems are only logged.
+ */
+export async function syncTeamsNow(env) {
+	try {
+		const cfg = await loadSettings(env);
+		if (!cfg.connected) return null;
+		const result = await syncTeams(env, cfg);
+		if (result.problems.length) console.warn('zammad teams sync problems', result.problems.slice(0, 5));
+		return result;
+	} catch (error) {
+		console.warn('zammad teams sync failed', error?.status ?? '', error?.message ?? error);
+		return null;
+	}
+}
+
+/** A deleted team's groups are switched off in Zammad; their tickets stay. */
+export async function retireTeamGroups(env, teamId) {
+	try {
+		const cfg = await loadSettings(env);
+		if (!cfg.connected) return;
+		const groups = await db(env, `supportos_zammad_groups?select=id&team_id=eq.${encodeURIComponent(teamId)}`);
+		for (const { id } of groups) {
+			await zammad(cfg, `groups/${id}`, { method: 'PUT', body: { active: false } });
+			await db(env, `supportos_zammad_groups?id=eq.${id}`, { active: false, team_id: null, updated_at: new Date().toISOString() }, 'PATCH');
+		}
+	} catch (error) {
+		console.warn('zammad group retire failed', error?.status ?? '', error?.message ?? error);
+	}
 }

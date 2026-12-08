@@ -125,7 +125,15 @@ describe('teams as Zammad groups', () => {
 			links: [{ id: 1, team_id: 'vip' }, { id: 2, team_id: null }],
 			groups: [{ id: 1, name: 'Users' }, { id: 2, name: 'kyc' }],
 		});
-		expect(plan).toEqual({ create: [{ teamId: 'risk', name: 'Risk:EU' }], link: [{ groupId: 2, teamId: 'kyc' }] });
+		expect(plan).toEqual({ create: [{ teamId: 'risk', name: 'Risk:EU' }], link: [{ groupId: 2, teamId: 'kyc' }], rename: [{ groupId: 1, name: 'VIP' }] });
+	});
+	it('renames a team group after its team, unless the name is taken', async () => {
+		const { planGroups } = await import('./teams.js');
+		const links = [{ id: 1, team_id: 'vip' }];
+		expect(planGroups({ teams: [{ id: 'vip', name: 'VIP-команда' }], links, groups: [{ id: 1, name: 'Users' }] }).rename)
+			.toEqual([{ groupId: 1, name: 'VIP-команда' }]);
+		expect(planGroups({ teams: [{ id: 'vip', name: 'VIP-команда' }], links, groups: [{ id: 1, name: 'Users' }, { id: 7, name: 'vip-команда' }] }).rename)
+			.toEqual([]);
 	});
 	it('gives full access to team groups, removes other team groups, keeps the rest', async () => {
 		const { planAccess } = await import('./teams.js');
