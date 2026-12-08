@@ -79,6 +79,12 @@ const channelName = (channel: string) =>
 	channelNames[channel as ZammadChannel] ?? channel;
 const messageCount = (ticket: ZammadTicket) =>
 	ticket.articles.length || ticket.articleCount || 0;
+/** A group is shown under its SupportOS team's name, like everywhere else in SupportOS. */
+function useGroupLabel() {
+	const { groupLabels } = useZammad();
+	return (group: string) => tv(groupLabels[group] ?? group);
+}
+
 function useStateOf() {
 	const { states } = useZammad();
 	return (id: ZammadState) =>
@@ -174,6 +180,7 @@ function TicketCard({
 	now: number;
 	onOpen: () => void;
 }) {
+	const groupLabel = useGroupLabel();
 	const Channel = channelIcon(ticket.channel);
 	return (
 		<button
@@ -190,7 +197,7 @@ function TicketCard({
 			<span className="zammad-card-top">
 				<span className="zammad-number">#{ticket.number}</span>
 				<Channel size={13} aria-label={channelName(ticket.channel)} />
-				<span className="zammad-group">{tv(ticket.group)}</span>
+				<span className="zammad-group">{groupLabel(ticket.group)}</span>
 			</span>
 			<span className="zammad-card-title">{ticket.title}</span>
 			<span className="zammad-card-customer">
@@ -288,6 +295,7 @@ function Table({
 	now: number;
 	onOpen: (id: string) => void;
 }) {
+	const groupLabel = useGroupLabel();
 	const stateOf = useStateOf();
 	return (
 		<div className="zammad-table-wrap">
@@ -327,7 +335,7 @@ function Table({
 									</button>
 								</td>
 								<td>{ticket.customer.name}</td>
-								<td>{tv(ticket.group)}</td>
+								<td>{groupLabel(ticket.group)}</td>
 								<td>
 									<span
 										className="zammad-state"
@@ -367,6 +375,7 @@ function TicketZoom({
 	onClose: () => void;
 }) {
 	const source = useZammad();
+	const groupLabel = useGroupLabel();
 	const [internal, setInternal] = useState(false);
 	const [body, setBody] = useState("");
 	const [next, setNext] = useState<ZammadState | "">("");
@@ -540,7 +549,9 @@ function TicketZoom({
 								onChange={(event) => update({ group: event.target.value })}
 							>
 								{source.groups.map((group) => (
-									<option key={group}>{group}</option>
+									<option key={group} value={group}>
+										{groupLabel(group)}
+									</option>
 								))}
 							</select>
 						</Field>
@@ -648,6 +659,7 @@ function TicketZoom({
 
 function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 	const source = useZammad();
+	const groupLabel = useGroupLabel();
 	const [title, setTitle] = useState("");
 	const [group, setGroup] = useState(source.groups[0] ?? "");
 	const [saving, setSaving] = useState(false);
@@ -710,7 +722,9 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 							onChange={(event) => setGroup(event.target.value)}
 						>
 							{source.groups.map((item) => (
-								<option key={item}>{item}</option>
+								<option key={item} value={item}>
+									{groupLabel(item)}
+								</option>
 							))}
 						</select>
 					</Field>
@@ -805,6 +819,7 @@ function InternalNote({ body }: { body: string }) {
 
 function ZammadScreen() {
 	const source = useZammad();
+	const groupLabel = useGroupLabel();
 	const tickets = source.tickets;
 	const now = useNow();
 	const [overview, setOverview] = useState("open");
@@ -913,7 +928,9 @@ function ZammadScreen() {
 				>
 					<option value="">{t("Все группы")}</option>
 					{source.groups.map((item) => (
-						<option key={item}>{item}</option>
+						<option key={item} value={item}>
+							{groupLabel(item)}
+						</option>
 					))}
 				</select>
 				<div className="zammad-view" role="tablist" aria-label={t("Вид")}>

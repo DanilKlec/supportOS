@@ -284,8 +284,17 @@ export default async function handler(req, res) {
 		// Everything below needs a connected Zammad.
 		if (action === 'meta') {
 			if (!cfg.connected) return send(200, { connected: false });
-			const [dir, zdir] = await Promise.all([people(env), directory(cfg).catch(() => null)]);
+			const [dir, zdir, teams] = await Promise.all([
+				people(env),
+				directory(cfg).catch(() => null),
+				db(env, 'supportos_teams?select=id,name').catch(() => []),
+			]);
 			const mine = dir.users.find((person) => person.user_id === user.id);
+			const teamName = new Map(teams.map((team) => [team.id, team.name]));
+			/** A group linked to a team is shown under the team's name, so both screens read the same. */
+			const groupLabels = Object.fromEntries(
+				dir.groups.filter((group) => teamName.has(group.team_id)).map((group) => [group.name, teamName.get(group.team_id)]),
+			);
 			return send(200, {
 				connected: true,
 				baseUrl: cfg.baseUrl,
@@ -293,6 +302,7 @@ export default async function handler(req, res) {
 				lastError: cfg.row?.last_error ?? null,
 				me: mine?.name ?? null,
 				groups: dir.groups.filter((group) => group.active).map((group) => group.name),
+				groupLabels,
 				agents: dir.users.filter((person) => person.agent && person.active).map((person) => person.name),
 				states: zdir ? [...zdir.states.values()].map(({ name, type }) => ({ name, type })) : [],
 			});

@@ -11,6 +11,8 @@ export type ZammadMeta =
 			lastError: string | null;
 			me: string | null;
 			groups: string[];
+			/** Zammad group name → linked SupportOS team name. */
+			groupLabels?: Record<string, string>;
 			agents: string[];
 			states: { name: string; type: string }[];
 	  };
