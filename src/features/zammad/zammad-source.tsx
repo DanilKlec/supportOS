@@ -45,6 +45,8 @@ export type ZammadSource = {
 	/** Zammad group name → the SupportOS team it belongs to. */
 	groupLabels: Record<string, string>;
 	agents: string[];
+	/** Agents who can own a ticket of the group; missing when every agent can. */
+	groupAgents?: Record<string, string[]>;
 	me: string | null;
 	states: ZammadColumn[];
 	update: (id: string, change: TicketChange & { tags?: string[] }) => void;
@@ -231,6 +233,7 @@ function useLiveSource(
 		groups: meta.groups,
 		groupLabels: meta.groupLabels ?? {},
 		agents: meta.agents,
+		groupAgents: meta.groupAgents,
 		me: meta.me,
 		states: liveColumns(meta.states),
 		update: (id, change) => update.mutate({ id, change }),

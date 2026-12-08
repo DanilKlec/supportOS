@@ -14,6 +14,8 @@ export type ZammadMeta =
 			/** Zammad group name → linked SupportOS team name. */
 			groupLabels?: Record<string, string>;
 			agents: string[];
+			/** Zammad group name → agents who can own its tickets. */
+			groupAgents?: Record<string, string[]>;
 			states: { name: string; type: string }[];
 	  };
 

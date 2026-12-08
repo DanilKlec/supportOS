@@ -400,6 +400,10 @@ export default async function handler(req, res) {
 				groups: dir.groups.filter((group) => group.active).map((group) => group.name),
 				groupLabels,
 				agents: dir.users.filter((person) => person.agent && person.active).map((person) => person.name),
+				// Who can own a ticket of each group: Zammad gives a ticket only to an agent of its group.
+				groupAgents: zdir ? Object.fromEntries(zdir.groups.map((group) => [group.name, dir.users
+					.filter((person) => person.agent && person.active && group.userIds.includes(person.id))
+					.map((person) => person.name)])) : {},
 				states: zdir ? [...zdir.states.values()].map(({ name, type }) => ({ name, type })) : [],
 			});
 		}
@@ -467,6 +471,11 @@ export default async function handler(req, res) {
 			// they are not in, where their Zammad agent has no access, so the token moves it.
 			const groupId = body.group !== undefined ? resolveName(dir.groups, body.group, 'Группа') : undefined;
 			if (body.owner !== undefined) change.owner_id = body.owner ? resolveName(dir.users.filter((person) => person.agent), body.owner, 'Сотрудник') : 1;
+			// Zammad quietly keeps the old owner when the new one has no access to the ticket's group.
+			const targetGroup = groupId ?? row.group_id;
+			const members = zdir.groups.find((group) => group.id === targetGroup)?.userIds;
+			if (change.owner_id && change.owner_id !== 1 && Array.isArray(members) && !members.includes(change.owner_id))
+				throw zammadError('Этот сотрудник не состоит в команде тикета. Добавьте его в команду или выберите другого.', 409, 'owner-group');
 			if (action === 'article') {
 				const internal = body.internal === true;
 				change.article = { body: text(body.body, 20_000, 'Сообщение'), type: internal ? 'note' : 'email', internal, content_type: 'text/plain' };

@@ -25,6 +25,8 @@ export const zammad: Record<string, string> = {
 		"Customers are answered in SupportOS mail or chat",
 	"Ответить клиенту в чате": "Reply to the customer in the chat",
 	"Ответить клиенту в почте": "Reply to the customer in mail",
+	"Этот сотрудник не состоит в команде тикета. Добавьте его в команду или выберите другого.":
+		"This person is not on the ticket's team. Add them to the team or pick someone else.",
 	"Текст сообщения": "Message text",
 	"Заметку увидят только агенты": "Only agents will see the note",
 	"Ответ уйдёт клиенту через Zammad":
