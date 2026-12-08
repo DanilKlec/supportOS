@@ -36,6 +36,7 @@ export type NewTicketInput = {
  */
 export type ZammadSource = {
 	live: boolean;
+	publicEmail: boolean;
 	loading: boolean;
 	error: string | null;
 	address: string;
@@ -88,6 +89,7 @@ function useMockSource(): ZammadSource {
 	useEffect(() => subscribeZammad(() => setTickets(zammadTickets())), []);
 	return {
 		live: false,
+		publicEmail: true,
 		loading: false,
 		error: null,
 		address: zammadInstance.url.replace("https://", ""),
@@ -219,12 +221,13 @@ function useLiveSource(
 				customerEmail: input.customer.email,
 				body: input.body,
 				priority: input.priority,
-				internal: input.internal ?? false,
+				internal: input.internal ?? true,
 			}),
 		onSuccess: ({ ticket }) => replace(ticket),
 	});
 	return {
 		live: true,
+		publicEmail: meta.publicEmail === true,
 		loading: list.isPending,
 		error: list.error ? list.error.message : meta.lastError,
 		address: meta.baseUrl.replace("https://", ""),

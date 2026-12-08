@@ -386,7 +386,9 @@ function TicketZoom({
 	// reach that customer, so the answer goes from the support mailbox or chat instead.
 	const answerElsewhere =
 		Boolean(ticket.source) || (ticket.channel as string) === "note";
-	const [internal, setInternal] = useState(answerElsewhere);
+	const allowPublicEmail = source.publicEmail && !answerElsewhere;
+	const [note, setNote] = useState(!allowPublicEmail);
+	const internal = !allowPublicEmail || note;
 	const [body, setBody] = useState("");
 	const [next, setNext] = useState<ZammadState | "">("");
 	const [tag, setTag] = useState("");
@@ -467,7 +469,7 @@ function TicketZoom({
 							role="tablist"
 							aria-label={t("Тип сообщения")}
 						>
-							{answerElsewhere ? (
+							{answerElsewhere && (
 								<button
 									type="button"
 									className="zammad-composer-source"
@@ -486,15 +488,16 @@ function TicketZoom({
 										? t("Ответить клиенту в чате")
 										: t("Ответить клиенту в почте")}
 								</button>
-							) : (
+							)}
+							{allowPublicEmail && (
 								<button
 									type="button"
 									role="tab"
 									aria-selected={!internal}
-									onClick={() => setInternal(false)}
+									onClick={() => setNote(false)}
 								>
 									{t("Ответ клиенту · {channel}", {
-										channel: channelName(ticket.channel),
+										channel: channelName(source.live ? "email" : ticket.channel),
 									})}
 								</button>
 							)}
@@ -502,7 +505,7 @@ function TicketZoom({
 								type="button"
 								role="tab"
 								aria-selected={internal}
-								onClick={() => setInternal(true)}
+								onClick={() => setNote(true)}
 							>
 								<Lock size={12} aria-hidden="true" /> {t("Внутренняя заметка")}
 							</button>
@@ -705,6 +708,8 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [body, setBody] = useState("");
+	const [sendEmail, setSendEmail] = useState(false);
+	const internal = source.live && (!source.publicEmail || !sendEmail);
 	const ready = title.trim() && group && email.includes("@") && body.trim();
 	return (
 		<BaseModal title={t("Новый тикет в Zammad")} size="lg" onClose={onClose}>
@@ -721,6 +726,7 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 							priority,
 							customer: { name: name.trim() || email, email: email.trim() },
 							body: body.trim(),
+							internal,
 						});
 						onClose(id);
 					} catch {
@@ -782,7 +788,17 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 						</select>
 					</Field>
 				</div>
-				<Field label={t("Первое письмо клиенту")}>
+				{source.live && source.publicEmail && (
+					<label>
+						<input
+							type="checkbox"
+							checked={sendEmail}
+							onChange={(event) => setSendEmail(event.target.checked)}
+						/>{" "}
+						{t("Отправить письмо клиенту")}
+					</label>
+				)}
+				<Field label={internal ? t("Внутренняя заметка") : t("Первое письмо клиенту")}>
 					<textarea
 						className="ui-input ticket-textarea w-full"
 						rows={5}

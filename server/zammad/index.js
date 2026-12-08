@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { requireUser } from '../_auth.js';
 import { readBytes } from '../chatwoot/_body.js';
 import { allRows, config, db } from '../supabase-rest.js';
@@ -37,6 +37,7 @@ async function sameInstance(env, next) {
 async function forgetInstance(env) {
 	for (const table of ['supportos_zammad_articles', 'supportos_zammad_events', 'supportos_zammad_tickets', 'supportos_zammad_users', 'supportos_zammad_groups', 'supportos_zammad_deliveries'])
 		await db(env, `${table}?id=not.is.null`, undefined, 'DELETE');
+	await db(env, 'supportos_zammad_source_requests?request_id=not.is.null', undefined, 'DELETE');
 }
 /** Teams and their members are copied to Zammad at most this often on their own. */
 const TEAMS_EVERY_MS = 10 * 60_000;
@@ -246,10 +247,12 @@ export async function handleWebhook(req, res) {
 		const cfg = await loadSettings(env);
 		if (!cfg.connected) return send(409, { error: 'Not connected' });
 		if (!validSignature(cfg.secret, raw, req.headers)) return send(401, { error: 'Bad signature' });
-		const delivery = String(req.headers['x-zammad-delivery'] ?? '').slice(0, 120) || `none-${Date.now()}`;
+		const delivery = String(req.headers['x-zammad-delivery'] ?? '').slice(0, 120) || `none-${randomUUID()}`;
 		const trigger = headerText(req.headers['x-zammad-trigger']).slice(0, 200);
-		const [seen] = await db(env, `supportos_zammad_deliveries?select=id&id=eq.${encodeURIComponent(delivery)}`);
-		if (seen) return send(200, { ok: true, duplicate: true });
+		const deliveryTable = 'supportos_zammad_deliveries';
+		const deliveryPath = `${deliveryTable}?id=eq.${encodeURIComponent(delivery)}`;
+		const [seen] = await db(env, `${deliveryPath}&select=ok`);
+		if (seen?.ok) return send(200, { ok: true, duplicate: true });
 		const body = JSON.parse(raw.toString('utf8') || '{}');
 		const id = Number(body?.ticket?.id);
 		let ok = true;
@@ -257,11 +260,18 @@ export async function handleWebhook(req, res) {
 		if (Number.isSafeInteger(id) && id > 0) {
 			try { await syncTicket(env, cfg, id); } catch (error) { ok = false; note = String(error?.message ?? '').slice(0, 300); }
 		} else note = 'В запросе нет тикета';
-		await upsert(env, 'supportos_zammad_deliveries', { id: delivery, trigger_name: trigger, ticket_id: Number.isSafeInteger(id) ? id : null, ok, note, received_at: new Date().toISOString() });
+		const result = { id: delivery, trigger_name: trigger, ticket_id: Number.isSafeInteger(id) ? id : null, ok, note, received_at: new Date().toISOString() };
+		if (ok) await upsert(env, deliveryTable, result);
+		else if (seen) await db(env, `${deliveryPath}&ok=is.false`, result, 'PATCH');
+		else await db(env, deliveryTable, result).catch((error) => {
+			// Another delivery can finish successfully while this one is copying.
+			if (error.storageCode !== '23505') throw error;
+		});
 		// Zammad retries a failed delivery, which is what a failed copy needs.
 		return send(ok ? 200 : 502, { ok });
 	} catch (error) {
 		if (error instanceof SyntaxError) return send(400, { error: 'Bad JSON' });
+		if (error.status === 413) return send(413, { error: 'Request too large' });
 		console.warn('zammad webhook failed', error?.status ?? '', error?.message ?? error);
 		return send(502, { error: 'Failed' });
 	}
@@ -296,16 +306,28 @@ export default async function handler(req, res) {
 		}
 		if (action === 'settings') {
 			const patch = { updated_by: user.id };
+			const token = typeof body.token === 'string' ? body.token.trim() : '';
 			if (body.baseUrl !== undefined) patch.base_url = checkedBaseUrl(body.baseUrl);
-			if (typeof body.token === 'string' && body.token.trim()) {
-				if (!/^[A-Za-z0-9_\-.]{16,200}$/.test(body.token.trim())) throw zammadError('Токен Zammad выглядит неверно. Скопируйте его целиком.');
-				patch.token_sealed = sealSecret(env, body.token.trim(), 'zammad-token');
+			if (token) {
+				if (!/^[A-Za-z0-9_\-.]{16,200}$/.test(token)) throw zammadError('Токен Zammad выглядит неверно. Скопируйте его целиком.');
+				patch.token_sealed = sealSecret(env, token, 'zammad-token');
+			}
+			if (patch.base_url || token) {
+				const baseUrl = patch.base_url ?? cfg.baseUrl;
+				const candidateToken = token || cfg.token;
+				if (!baseUrl || !candidateToken) throw zammadError('Укажите адрес и токен Zammad.');
+				const me = await zammad({ connected: true, baseUrl, token: candidateToken }, 'users/me');
+				if (!Number.isSafeInteger(me?.id)) throw zammadError('Адрес не вернул данные пользователя Zammad.', 502);
 			}
 			if (body.newSecret === true) patch.webhook_secret_sealed = sealSecret(env, randomBytes(24).toString('base64url'), 'zammad-webhook');
 			if (typeof body.syncEnabled === 'boolean') patch.sync_enabled = body.syncEnabled;
 			const switching = Boolean(patch.base_url && cfg.baseUrl && patch.base_url !== cfg.baseUrl)
-				&& !(await sameInstance(env, { connected: true, baseUrl: patch.base_url, token: body.token?.trim() || cfg.token }));
-			if (patch.base_url && patch.base_url !== cfg.baseUrl) patch.sync_cursor = null;
+				&& !(await sameInstance(env, { connected: true, baseUrl: patch.base_url, token: token || cfg.token }));
+			if (patch.base_url && patch.base_url !== cfg.baseUrl) {
+				patch.sync_cursor = null;
+				patch.last_sync_at = null;
+				patch.last_error = null;
+			}
 			if (switching) await forgetInstance(env);
 			await saveSettings(env, patch);
 			if (switching) teamsSyncedAt.delete(cfg.baseUrl);
@@ -397,6 +419,7 @@ export default async function handler(req, res) {
 				lastSyncAt: cfg.row?.last_sync_at ?? null,
 				lastError: cfg.row?.last_error ?? null,
 				me: mine?.name ?? null,
+				publicEmail: env.ZAMMAD_PUBLIC_EMAIL === 'true',
 				groups: dir.groups.filter((group) => group.active).map((group) => group.name),
 				groupLabels,
 				agents: dir.users.filter((person) => person.agent && person.active).map((person) => person.name),
@@ -478,9 +501,12 @@ export default async function handler(req, res) {
 				throw zammadError('Этот сотрудник не состоит в команде тикета. Добавьте его в команду или выберите другого.', 409, 'owner-group');
 			if (action === 'article') {
 				const internal = body.internal === true;
+				if (!internal && env.ZAMMAD_PUBLIC_EMAIL !== 'true')
+					throw zammadError('Публичные письма из Zammad отключены. Ответьте в исходной почте или чате.', 409, 'public-email-disabled');
 				change.article = { body: text(body.body, 20_000, 'Сообщение'), type: internal ? 'note' : 'email', internal, content_type: 'text/plain' };
 				if (!internal) {
-					if (row.customer_email) change.article.to = row.customer_email;
+					if (!validAddress(row.customer_email)) throw zammadError('В тикете нет действительного email клиента.', 409);
+					change.article.to = row.customer_email;
 					change.article.subject = row.title ?? '';
 				}
 			}
@@ -522,6 +548,8 @@ export default async function handler(req, res) {
 			const email = text(body.customerEmail, 200, 'Почта клиента').toLowerCase();
 			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw zammadError('Почта клиента указана неверно.');
 			const internal = body.internal !== false;
+			if (!internal && env.ZAMMAD_PUBLIC_EMAIL !== 'true')
+				throw zammadError('Публичные письма из Zammad отключены. Ответьте в исходной почте или чате.', 409, 'public-email-disabled');
 			const behalf = await onBehalf(env, cfg, user);
 			const ticketBody = (author) => ({
 				title: text(body.title, 250, 'Тема'),

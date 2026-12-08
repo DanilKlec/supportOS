@@ -194,11 +194,14 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 										length: health.data.mailboxes.length,
 									})
 								: t(
-										"Проверено ящиков: {length}. Нужно переподключить: {length2}.",
+										"Проверено ящиков: {length}. Нужно переподключить: {length2}. Проверить повторно: {unknown}.",
 										{
 											length: health.data.mailboxes.length,
 											length2: health.data.mailboxes.filter(
 												({ auth_status }) => auth_status === "reconnect",
+											).length,
+											unknown: health.data.mailboxes.filter(
+												({ auth_status }) => auth_status === "unknown",
 											).length,
 										},
 									)}

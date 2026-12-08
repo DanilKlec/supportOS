@@ -42,17 +42,31 @@ async function create(body) {
 	return { status: res.statusCode, body: res.body };
 }
 
-function backend({ connected = true, groups = [{ id: 8 }], owners = [{ id: 18 }], rejected = false } = {}) {
+function backend({ connected = true, groups = [{ id: 8 }], owners = [{ id: 18 }], rejected = false, loseResponse = false } = {}) {
+	let saved;
 	const fetch = vi.fn(async (input, options = {}) => {
 		const url = new URL(input);
 		if (url.pathname === '/api/v1/users/me') return Response.json({ id: 10 });
 		if (url.pathname === '/api/v1/tickets' && options.method === 'POST') {
+			if (loseResponse) throw new Error('The connection was lost.');
 			return rejected
 				? Response.json({ error_human: 'Group refused the ticket' }, { status: 422 })
 				: Response.json({ id: 91, number: '007291' });
 		}
-		expect(options.method).toBe('GET');
 		const table = url.pathname.split('/').at(-1);
+		if (table === 'supportos_zammad_source_requests') {
+			if (options.method === 'POST') {
+				if (saved) return Response.json({ code: '23505' }, { status: 409 });
+				saved = JSON.parse(options.body);
+				return new Response(null, { status: 201 });
+			}
+			if (options.method === 'GET') return Response.json(saved ? [saved] : []);
+			if (options.method === 'PATCH') Object.assign(saved, JSON.parse(options.body));
+			else if (options.method === 'DELETE') saved = undefined;
+			else throw new Error(`Unexpected request ${options.method}`);
+			return new Response(null, { status: 204 });
+		}
+		expect(options.method).toBe('GET');
 		if (table === 'supportos_team_membership') return Response.json([{ team_id: 'finance' }]);
 		if (table === 'supportos_teams') return Response.json([{ id: 'finance' }]);
 		if (table === 'supportos_zammad_settings') {
@@ -77,7 +91,7 @@ function backend({ connected = true, groups = [{ id: 8 }], owners = [{ id: 18 }]
 }
 
 function sentTicket(fetch) {
-	const [url, request] = fetch.mock.calls.find(([url, request]) => request.method === 'POST');
+	const [url, request] = fetch.mock.calls.find(([url, request]) => url.startsWith('https://tickets.invalid/') && request.method === 'POST');
 	expect(url).toBe('https://tickets.invalid/api/v1/tickets?expand=true');
 	expect(request.headers.Authorization).toBe('Token token=test-zammad');
 	return JSON.parse(request.body);
@@ -91,6 +105,7 @@ test('creates a chat escalation in the selected group with a native number, sour
 	const sent = sentTicket(fetch);
 	expect(sent).toMatchObject({
 		group_id: 8, owner_id: 18, customer_id: 10, priority_id: 3,
+		tags: 'supportos-type-account_closure, supportos-source-chat',
 		article: { type: 'note', internal: true },
 	});
 	expect(sent.article.body).toContain('https://supportos.invalid/inbox?chatId=77');
@@ -107,6 +122,7 @@ test('links the original mail thread and preserves success if the mirror is unav
 	expect((await create(mail)).status).toBe(201);
 	const sent = sentTicket(fetch);
 	expect(sent.customer_id).toBe('guess:player@example.test');
+	expect(sent.tags).toBe('supportos-type-account_closure, supportos-source-mail');
 	expect(sent.article.body).toContain(`https://supportos.invalid/mail?mailboxId=${mailboxId}&threadId=thread_1`);
 	expect(sent.article.body).toContain('Тема письма: Тема письма');
 	expect(fetch.mock.calls.filter(([, request]) => request.method === 'POST')).toHaveLength(1);
@@ -129,4 +145,23 @@ test('propagates an upstream refusal and never treats it as a local success', as
 	backend({ rejected: true });
 	expect(await create(chat)).toMatchObject({ status: 422, body: { code: 'rejected' } });
 	expect(mocks.syncTicket).not.toHaveBeenCalled();
+});
+
+test('concurrent retries of a source request create one Zammad ticket and return its number on replay', async () => {
+	const fetch = backend();
+	const request = { ...chat, requestId: '50000000-0000-4000-8000-000000000030' };
+	const replies = await Promise.all([create(request), create(request)]);
+	expect(replies.some((reply) => reply.status === 201)).toBe(true);
+	expect((await create(request)).body.ticket.number).toBe('007291');
+	expect((await create({ ...request, title: 'Другой запрос' })).body.code).toBe('create-request-changed');
+	expect(fetch.mock.calls.filter(([url, options]) => url.startsWith('https://tickets.invalid/api/v1/tickets?') && options.method === 'POST')).toHaveLength(1);
+	expect(sentTicket(fetch).article.body).toContain(request.requestId);
+});
+
+test('a lost Zammad response does not issue a second creation request', async () => {
+	const fetch = backend({ loseResponse: true });
+	const request = { ...chat, requestId: '50000000-0000-4000-8000-000000000031' };
+	expect(await create(request)).toMatchObject({ status: 409, body: { code: 'unconfirmed-create' } });
+	expect(await create(request)).toMatchObject({ status: 409, body: { code: 'unconfirmed-create' } });
+	expect(fetch.mock.calls.filter(([url, options]) => url.startsWith('https://tickets.invalid/api/v1/tickets?') && options.method === 'POST')).toHaveLength(1);
 });

@@ -1,9 +1,36 @@
+import { createHash } from 'node:crypto';
 import { validAddress } from '../mail/google.js';
 import { db } from '../supabase-rest.js';
 import { loadSettings, zammad, zammadError } from './client.js';
 import { syncTicket } from './sync.js';
 
 const priorities = { low: 1, normal: 2, high: 3, urgent: 3 };
+const requestTable = 'supportos_zammad_source_requests';
+const confirmedRejection = new Set(['token', 'forbidden', 'not-found', 'rejected']);
+
+function unconfirmed(requestId) {
+	return zammadError(`Zammad не подтвердил создание тикета. Проверьте очередь по идентификатору запроса ${requestId} перед созданием нового тикета.`, 409, 'unconfirmed-create');
+}
+
+async function reserveRequest(env, draft) {
+	const { actorId, requestId, type, team, priority, assignee, title, details, fields, player, sourceKind, source } = draft;
+	const fingerprint = createHash('sha256')
+		.update(JSON.stringify([type.id, team, priority, assignee, title, details, fields, player, sourceKind, source]))
+		.digest('hex');
+	const path = `${requestTable}?actor_id=eq.${actorId}&request_id=eq.${requestId}`;
+	try {
+		await db(env, requestTable, { actor_id: actorId, request_id: requestId, fingerprint });
+		return { path, result: null };
+	} catch (error) {
+		if (error.storageCode !== '23505') throw error;
+		const [saved] = await db(env, `${path}&select=fingerprint,result`);
+		if (!saved) throw zammadError('Создание тикета прервалось. Повторите запрос.', 409);
+		if (saved.fingerprint !== fingerprint)
+			throw zammadError('Содержимое заявки изменилось после отправки. Проверьте предыдущий запрос перед созданием нового тикета.', 409, 'create-request-changed');
+		if (!saved.result) throw unconfirmed(requestId);
+		return { path, result: saved.result };
+	}
+}
 
 /** Create an escalation in the Zammad group linked to the receiving team. */
 export async function createSourceTicket(env, draft) {
@@ -38,30 +65,50 @@ export async function createSourceTicket(env, draft) {
 		player.project && `Проект: ${player.project}`,
 		player.language && `Язык: ${player.language}`,
 		draft.author && `Создал в SupportOS: ${draft.author}`,
+		draft.requestId && `Идентификатор запроса SupportOS: ${draft.requestId}`,
 		source.subject && `Тема письма: ${source.subject}`,
 		sourceUrl && `Источник в SupportOS: ${sourceUrl}`,
 		...draft.type.fields.filter((field) => draft.fields[field.id]).map((field) => `${field.label}: ${draft.fields[field.id]}`),
 		draft.details && `Подробности:\n${draft.details}`,
 	].filter(Boolean).join('\n');
 
-	// Use the integration account so agents can escalate to other teams' groups.
-	const ticket = await zammad(cfg, 'tickets?expand=true', {
-		method: 'POST',
-		body: {
-			title: draft.title,
-			group_id: groups[0].id,
-			customer_id: customerId,
-			priority_id: priorities[draft.priority],
-			...(ownerId ? { owner_id: ownerId } : {}),
-			article: { subject: draft.title, body, type: 'note', internal: true, content_type: 'text/plain' },
-		},
-	});
+	const reservation = draft.requestId ? await reserveRequest(env, draft) : null;
+	const withUrl = (result) => ({ ...result, url: `${cfg.baseUrl}/#ticket/zoom/${result.id}` });
+	if (reservation?.result) return withUrl(reservation.result);
+	let ticket;
+	try {
+		// The integration account can escalate to other teams' groups.
+		ticket = await zammad(cfg, 'tickets?expand=true', {
+			method: 'POST',
+			body: {
+				title: draft.title,
+				group_id: groups[0].id,
+				customer_id: customerId,
+				priority_id: priorities[draft.priority],
+				tags: `supportos-type-${draft.type.id}, supportos-source-${draft.sourceKind}`,
+				...(ownerId ? { owner_id: ownerId } : {}),
+				article: { subject: draft.title, body, type: 'note', internal: true, content_type: 'text/plain' },
+			},
+		});
+	} catch (error) {
+		if (!reservation) throw error;
+		// On transport failures Zammad may have committed before the response was lost.
+		if (!confirmedRejection.has(error.code)) throw unconfirmed(draft.requestId);
+		await db(env, reservation.path, undefined, 'DELETE');
+		throw error;
+	}
 	if (!Number.isSafeInteger(ticket?.id) || !ticket.number)
-		throw zammadError('Ответ Zammad не подтвердил номер тикета. Проверьте очередь перед повторной отправкой.', 502, 'unconfirmed-create');
+		throw reservation ? unconfirmed(draft.requestId) : zammadError('Ответ Zammad не подтвердил номер тикета. Проверьте очередь перед повторной отправкой.', 502, 'unconfirmed-create');
+	const result = { id: String(ticket.id), number: String(ticket.number), title: draft.title };
+	if (reservation) {
+		await db(env, reservation.path, { result }, 'PATCH').catch((error) => {
+			console.warn('zammad: could not confirm the source request', ticket.id, error?.storageCode ?? '');
+		});
+	}
 
 	// A mirror failure must not turn a successful remote creation into a retry.
 	await syncTicket(env, cfg, ticket.id, { ticket }).catch((error) => {
 		console.warn('zammad: could not copy created ticket', ticket.id, error?.code ?? error?.status ?? '');
 	});
-	return { id: String(ticket.id), number: String(ticket.number), title: draft.title, url: `${cfg.baseUrl}/#ticket/zoom/${ticket.id}` };
+	return withUrl(result);
 }

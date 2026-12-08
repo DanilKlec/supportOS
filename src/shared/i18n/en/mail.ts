@@ -171,8 +171,8 @@ export const mail: Record<string, string> = {
 	"Проверить ящики": "Check mailboxes",
 	"Подключить Gmail": "Connect Gmail",
 	"Все ящики работают: {length}.": "All mailboxes work: {length}.",
-	"Проверено ящиков: {length}. Нужно переподключить: {length2}.":
-		"Mailboxes checked: {length}. Need reconnecting: {length2}.",
+	"Проверено ящиков: {length}. Нужно переподключить: {length2}. Проверить повторно: {unknown}.":
+		"Mailboxes checked: {length}. Need reconnecting: {length2}. Need checking again: {unknown}.",
 	"Google закрыл доступ к": "Google revoked access to",
 	ящику: "mailbox",
 	"{length} ящикам": "{length} mailboxes",

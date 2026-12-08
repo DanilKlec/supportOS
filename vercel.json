@@ -3,6 +3,9 @@
   "installCommand": "npm ci",
   "framework": "vite",
   "regions": ["dub1"],
+  "functions": {
+    "api/chatwoot/index.js": { "maxDuration": 60 }
+  },
   "rewrites": [
     { "source": "/api/chatwoot/webhook", "destination": "/api/chatwoot?action=webhook" },
     { "source": "/api/mail", "destination": "/api/chatwoot?surface=mail" },

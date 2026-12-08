@@ -76,21 +76,6 @@ export function articleRow(article) {
 	};
 }
 
-/** State and owner changes between the stored copy and the fresh ticket. */
-export function ticketEvents(before, after) {
-	if (!before) return [];
-	const events = [];
-	const at = after.updated_at;
-	if (before.state !== after.state) {
-		events.push({ ticket_id: after.id, kind: 'state', before: before.state, after: after.state, owner_id: after.owner_id, at });
-		if (isClosedType(before.state_type) && !isClosedType(after.state_type))
-			events.push({ ticket_id: after.id, kind: 'reopen', before: before.state, after: after.state, owner_id: after.owner_id, at });
-	}
-	if ((before.owner_id ?? null) !== (after.owner_id ?? null))
-		events.push({ ticket_id: after.id, kind: 'owner', before: before.owner_id == null ? null : String(before.owner_id), after: after.owner_id == null ? null : String(after.owner_id), owner_id: after.owner_id, at });
-	return events;
-}
-
 /** States, priorities and groups of a Zammad server, kept for ten minutes. */
 export async function directory(cfg, { fresh = false } = {}) {
 	const cached = directoryCache.get(cfg.baseUrl);
@@ -165,24 +150,23 @@ export async function syncDirectory(env, cfg) {
  * @param {{ known?: any, ticket?: any }} [options]
  */
 export async function syncTicket(env, cfg, id, { known, ticket: given } = {}) {
-	const dir = await directory(cfg);
-	const ticket = given ?? await zammad(cfg, `tickets/${id}?expand=true`);
-	const [[before], tags] = await Promise.all([
+	const [dir, ticket, before] = await Promise.all([
+		directory(cfg),
+		given ?? zammad(cfg, `tickets/${id}?expand=true`),
 		known === undefined
-			? db(env, `supportos_zammad_tickets?id=eq.${ticket.id}&select=state,state_type,owner_id,article_count,updated_at`)
-			: [known],
-		zammad(cfg, `tags?object=Ticket&o_id=${ticket.id}`).then((result) => result?.tags ?? []).catch(() => []),
+			? db(env, `supportos_zammad_tickets?id=eq.${id}&select=article_count,updated_at,articles_synced_at`).then(([row]) => row)
+			: known,
+	]);
+	const needsArticles = !before?.articles_synced_at || before.article_count !== ticket.article_count ||
+		Date.parse(before.articles_synced_at) < Date.parse(ticket.updated_at);
+	const [tags, articles] = await Promise.all([
+		zammad(cfg, `tags?object=Ticket&o_id=${ticket.id}`).then((result) => result?.tags ?? []),
+		needsArticles ? zammad(cfg, `ticket_articles/by_ticket/${ticket.id}?expand=true`) : null,
 	]);
 	const row = ticketRow(ticket, dir.states, tags);
-	const events = ticketEvents(before, row);
-	const [, , articles] = await Promise.all([
-		upsert(env, 'supportos_zammad_tickets', row),
-		events.length ? db(env, 'supportos_zammad_events', events) : null,
-		!before || before.article_count !== row.article_count
-			? zammad(cfg, `ticket_articles/by_ticket/${ticket.id}?expand=true`).then((list) => list ?? [])
-			: null,
-	]);
-	if (articles) await upsert(env, 'supportos_zammad_articles', articles.map(articleRow));
+	if (needsArticles && !Array.isArray(articles))
+		throw Object.assign(new Error('Zammad вернул неполный список сообщений.'), { status: 502 });
+	await db(env, 'rpc/supportos_zammad_store_ticket', { ticket_snapshot: row, article_snapshots: articles?.map(articleRow) ?? null });
 	await ensureUsers(env, cfg, [row.owner_id, row.customer_id, ...(articles ?? []).map((article) => article.created_by_id)]);
 	return row;
 }
@@ -193,21 +177,31 @@ export async function syncTicket(env, cfg, id, { known, ticket: given } = {}) {
  */
 export async function syncChanged(env, cfg, { budgetMs = 20_000, now = Date.now() } = {}) {
 	const started = Date.now();
-	const cursor = cfg.row?.sync_cursor ? Date.parse(cfg.row.sync_cursor) : null;
-	const minutes = cursor ? Math.max(5, Math.ceil((now - cursor) / 60_000) + 2) : FIRST_SYNC_MINUTES;
+	const parsedCursor = Date.parse(cfg.row?.sync_cursor ?? '');
+	const cursor = Number.isFinite(parsedCursor) ? parsedCursor : null;
+	const since = Math.min(cursor ?? now, now) - (cursor === null ? FIRST_SYNC_MINUTES : 5) * 60_000;
 	let newest = cursor;
 	let copied = 0;
 	let complete = true;
 	await directory(cfg);
 	pages: for (let page = 1; page <= 40; page += 1) {
 		const query = new URLSearchParams({
-			query: `updated_at:>now-${minutes}m`, sort_by: 'updated_at', order_by: 'asc', per_page: '50', page: String(page), expand: 'true',
+			// The selector works with both Zammad search backends. PostgreSQL treats
+			// free-form query syntax as text and finds no tickets by updated_at.
+			'condition[ticket.updated_at][operator]': 'after (absolute)',
+			'condition[ticket.updated_at][value]': new Date(since).toISOString(),
+			per_page: '50', page: String(page), expand: 'true',
 		});
+		for (const field of ['updated_at', 'id']) {
+			query.append('sort_by[]', field);
+			query.append('order_by[]', 'asc');
+		}
 		const found = await zammad(cfg, `tickets/search?${query}`);
-		const tickets = Array.isArray(found) ? found : Array.isArray(found?.tickets) ? found.tickets : [];
+		const tickets = Array.isArray(found) ? found : found?.records ?? found?.tickets;
+		if (!Array.isArray(tickets)) throw Object.assign(new Error('Zammad вернул неожиданный формат списка тикетов.'), { status: 502 });
 		if (!tickets.length) break;
 		const ids = tickets.map((ticket) => Number(ticket.id ?? ticket)).filter(Number.isSafeInteger);
-		const stored = await db(env, `supportos_zammad_tickets?id=in.(${ids.join(',')})&select=id,state,state_type,owner_id,article_count,updated_at`);
+		const stored = await db(env, `supportos_zammad_tickets?id=in.(${ids.join(',')})&select=id,article_count,updated_at,articles_synced_at`);
 		const byId = new Map(stored.map((row) => [row.id, row]));
 		for (let offset = 0; offset < tickets.length; offset += 5) {
 			if (Date.now() - started > budgetMs) { complete = false; break pages; }
@@ -216,7 +210,7 @@ export async function syncChanged(env, cfg, { budgetMs = 20_000, now = Date.now(
 				const full = typeof ticket === 'object' ? ticket : null;
 				const id = Number(full?.id ?? ticket);
 				const before = byId.get(id);
-				if (full && before && Date.parse(before.updated_at) >= Date.parse(full.updated_at)) return null;
+				if (full && before?.articles_synced_at && Date.parse(before.updated_at) >= Date.parse(full.updated_at)) return null;
 				return syncTicket(env, cfg, id, { known: before ?? null, ticket: full?.title !== undefined ? full : undefined }).then(() => { copied += 1; });
 			}));
 			for (const ticket of batch) {
@@ -225,6 +219,7 @@ export async function syncChanged(env, cfg, { budgetMs = 20_000, now = Date.now(
 			}
 		}
 		if (tickets.length < 50) break;
+		if (page === 40) complete = false;
 	}
 	const finishedAt = new Date().toISOString();
 	await saveSettings(env, {
