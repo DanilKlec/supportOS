@@ -28,7 +28,6 @@ import { Route as ProjectEmailsRouteImport } from './routes/project-emails'
 import { Route as QcRouteImport } from './routes/qc'
 import { Route as RecentRouteImport } from './routes/recent'
 import { Route as SharedBindsRouteImport } from './routes/shared-binds'
-import { Route as TeamRouteImport } from './routes/team'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TranslatorRouteImport } from './routes/translator'
 import { Route as ZammadRouteImport } from './routes/zammad'
@@ -137,11 +136,6 @@ const SharedBindsRoute = SharedBindsRouteImport.update({
   path: '/shared-binds',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeamRoute = TeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TicketsRoute = TicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
@@ -223,7 +217,6 @@ export interface FileRoutesByFullPath {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
   '/zammad': typeof ZammadRoute
@@ -257,7 +250,6 @@ export interface FileRoutesByTo {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
   '/zammad': typeof ZammadRoute
@@ -292,7 +284,6 @@ export interface FileRoutesById {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/team': typeof TeamRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
   '/zammad': typeof ZammadRoute
@@ -328,7 +319,6 @@ export interface FileRouteTypes {
     | '/qc'
     | '/recent'
     | '/shared-binds'
-    | '/team'
     | '/tickets'
     | '/translator'
     | '/zammad'
@@ -362,7 +352,6 @@ export interface FileRouteTypes {
     | '/qc'
     | '/recent'
     | '/shared-binds'
-    | '/team'
     | '/tickets'
     | '/translator'
     | '/zammad'
@@ -396,7 +385,6 @@ export interface FileRouteTypes {
     | '/qc'
     | '/recent'
     | '/shared-binds'
-    | '/team'
     | '/tickets'
     | '/translator'
     | '/zammad'
@@ -431,7 +419,6 @@ export interface RootRouteChildren {
   QcRoute: typeof QcRoute
   RecentRoute: typeof RecentRoute
   SharedBindsRoute: typeof SharedBindsRoute
-  TeamRoute: typeof TeamRoute
   TicketsRoute: typeof TicketsRoute
   TranslatorRoute: typeof TranslatorRoute
   ZammadRoute: typeof ZammadRoute
@@ -581,13 +568,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharedBindsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/team': {
-      id: '/team'
-      path: '/team'
-      fullPath: '/team'
-      preLoaderRoute: typeof TeamRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/tickets': {
       id: '/tickets'
       path: '/tickets'
@@ -695,7 +675,6 @@ const rootRouteChildren: RootRouteChildren = {
   QcRoute: QcRoute,
   RecentRoute: RecentRoute,
   SharedBindsRoute: SharedBindsRoute,
-  TeamRoute: TeamRoute,
   TicketsRoute: TicketsRoute,
   TranslatorRoute: TranslatorRoute,
   ZammadRoute: ZammadRoute,

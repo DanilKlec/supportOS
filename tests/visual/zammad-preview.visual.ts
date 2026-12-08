@@ -225,6 +225,13 @@ const statsFixture = (() => {
 			...figures(20 - i * 4),
 			before: figures(16 - i * 3),
 		})),
+		team: null,
+		teamList: [
+			{ id: "finance", name: "Финансы" },
+			{ id: "kyc", name: "KYC" },
+			{ id: "risk", name: "Risk" },
+			{ id: "vip", name: "VIP-команда" },
+		],
 		daily: Array.from({ length: 7 }, (_, i) => ({
 			date: new Date(end - (6 - i) * 86400000).toISOString().slice(0, 10),
 			created: [14, 17, 12, 19, 22, 9, 11][i],

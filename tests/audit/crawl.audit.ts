@@ -5,7 +5,7 @@ import { installMocks, type Log } from "./mocks";
 const BASE_ROUTES = [
 	"/", "/admin", "/archive", "/assistant", "/binds", "/bonus-tools", "/bonuses", "/content", "/favorites", "/health",
 	"/import/google-sheets", "/inbox", "/mail", "/manual", "/project-emails", "/qc", "/recent", "/settings",
-	"/settings/ai", "/settings/translator", "/settings/users", "/shared-binds", "/team", "/tickets",
+	"/settings/ai", "/settings/translator", "/settings/users", "/shared-binds", "/tickets",
 	"/translator", "/ai/assistant", "/ai/knowledge", "/ai/translator", "/people/00000000-0000-4000-8000-000000000003",
 ];
 const ROUTES: string[] = process.env.AUDIT_STATES ? JSON.parse(readFileSync(process.env.AUDIT_STATES, "utf8")) : BASE_ROUTES;

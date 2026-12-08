@@ -2,6 +2,11 @@ import { convert } from 'html-to-text';
 import { db } from '../supabase-rest.js';
 import { saveSettings, upsert, zammad } from './client.js';
 
+/** A person's name without placeholder parts such as a lastname of "-". */
+export function tidyName(value) {
+	return String(value ?? '').split(/\s+/).filter((part) => /[\p{L}\p{N}]/u.test(part)).join(' ');
+}
+
 const CLOSED_TYPES = new Set(['closed', 'merged', 'removed']);
 const BODY_LIMIT = 20_000;
 /** First sync takes tickets changed in the last 90 days. */
@@ -128,7 +133,7 @@ export async function ensureUsers(env, cfg, ids, { refresh = false } = {}) {
 	const byEmail = new Map(staff.map(({ id, email }) => [String(email ?? '').toLowerCase(), id]));
 	await upsert(env, 'supportos_zammad_users', people.map((person) => {
 		const email = String(person.email ?? '').toLowerCase();
-		const name = [person.firstname, person.lastname].filter(Boolean).join(' ').trim() || person.login || email;
+		const name = tidyName([person.firstname, person.lastname].join(' ')) || person.login || email;
 		const roles = Array.isArray(person.roles) ? person.roles : [];
 		return {
 			id: person.id,

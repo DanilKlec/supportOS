@@ -78,6 +78,10 @@ export type ProductivityStats = {
 		before: Figures;
 	})[];
 	teams: (Figures & { id: string; name: string; before: Figures })[];
+	/** The team every figure is limited to, or null for all tickets. */
+	team: string | null;
+	/** Teams linked to a Zammad group: the choices of the team filter. */
+	teamList: { id: string; name: string }[];
 	daily: { date: string; created: number; closed: number; replies: number }[];
 	heatmap: number[][];
 };
@@ -121,12 +125,9 @@ export const zammadService = {
 	meta: (signal?: AbortSignal) =>
 		request<ZammadMeta>("meta", {}, undefined, signal),
 	player: (email: string, signal?: AbortSignal) =>
-		request<{ tickets: Pick<ZammadTicket, "id" | "number" | "title" | "state">[] }>(
-			"player",
-			{ email },
-			undefined,
-			signal,
-		),
+		request<{
+			tickets: Pick<ZammadTicket, "id" | "number" | "title" | "state">[];
+		}>("player", { email }, undefined, signal),
 	list: (q = "", signal?: AbortSignal) =>
 		request<{ tickets: ZammadTicket[]; lastSyncAt: string | null }>(
 			"list",
@@ -181,9 +182,21 @@ export const zammadService = {
 			{ name, teamId },
 		),
 	deleteGroup: (groupId: number) =>
-		request<{ deleted: boolean; reason?: string }>("group-delete", {}, { groupId }),
+		request<{ deleted: boolean; reason?: string }>(
+			"group-delete",
+			{},
+			{ groupId },
+		),
 	linkGroup: (groupId: number, teamId: string | null) =>
 		request<{ ok: true }>("group-team", {}, { groupId, teamId }),
-	stats: (from: string, to: string, tz: string, signal?: AbortSignal) =>
-		request<ProductivityStats>("stats", { from, to, tz }, undefined, signal),
+	stats: (
+		query: { from: string; to: string; tz: string; team?: string },
+		signal?: AbortSignal,
+	) =>
+		request<ProductivityStats>(
+			"stats",
+			query.team ? query : { from: query.from, to: query.to, tz: query.tz },
+			undefined,
+			signal,
+		),
 };

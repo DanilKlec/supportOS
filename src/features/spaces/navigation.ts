@@ -32,10 +32,7 @@ export const spaces = [
 	},
 	{
 		title: t("Команда"),
-		items: [
-			{ label: t("Активность"), to: "/team" },
-			{ label: t("Продуктивность"), to: "/productivity" },
-		],
+		items: [{ label: t("Продуктивность"), to: "/productivity" }],
 	},
 	{
 		title: t("Личный кабинет"),

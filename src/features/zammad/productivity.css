@@ -209,9 +209,14 @@ html.dark .stats-trend[data-tone="bad"] {
 .stats-table td {
 	white-space: nowrap;
 }
-.stats-number {
+.stats-number,
+.zammad-table.stats-table th.stats-number {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
+}
+.stats-team {
+	width: auto;
+	min-width: 10rem;
 }
 .stats-number[data-alert="true"] {
 	color: #b91c1c;
@@ -221,6 +226,9 @@ html.dark .stats-number[data-alert="true"] {
 	color: #f87171;
 }
 .stats-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
 	font: inherit;
 	color: inherit;
 	background: none;

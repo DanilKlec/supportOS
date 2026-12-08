@@ -398,7 +398,6 @@ for (const theme of ["dark", "light"]) {
 			["recent", "/recent", "Недавние"],
 			["archive", "/archive", "Личный архив"],
 			["import", "/import/google-sheets", "Импорт из Google-таблицы"],
-			["team", "/team", "Активность команды"],
 			["category-binds", "/binds?categoryId=visual-category", "Создать бинд"],
 		];
 		for (const [screen, url, heading] of screens) {
