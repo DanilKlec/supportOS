@@ -11,13 +11,19 @@ it("keeps QC focused on working materials without AI tools", () => {
 		"Проблемы материалов",
 		"История",
 	]);
-	expect(materialTabs.map((s) => s.id)).toEqual(["binds", "emails", "bonuses"]);
+	expect(materialTabs.map((s) => s.id)).toEqual([
+		"binds",
+		"emails",
+		"bonuses",
+		"calculator",
+	]);
 	expect(problemTabs.map((s) => s.id)).toEqual(["duplicates", "languages"]);
 });
 it("preserves legacy hashes and queue selection", () => {
 	for (const [hash, section, tab] of [
 		["proposals", "inbox", "inbox"],
 		["gaps", "inbox", "inbox"],
+		["calculator", "materials", "calculator"],
 		["duplicates", "problems", "duplicates"],
 		["languages", "problems", "languages"],
 	])

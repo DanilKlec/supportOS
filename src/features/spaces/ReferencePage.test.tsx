@@ -86,12 +86,17 @@ it.each([
 	["/project-emails", "", "emails"],
 ])("work page %s#%s has no management even for editors", async (pathname, hash, label) => {
 	Object.assign(location, { pathname, hash });
-	identity(["bonuses.write", "projects.write"]);
+	identity([
+		"knowledge.write",
+		"bonuses.read",
+		"bonuses.write",
+		"projects.write",
+	]);
 	render(<ReferencePage />);
 	expect(await screen.findByText(`${label}:false`)).toBeTruthy();
 	expect(
 		screen.getByRole("link", { name: "Управлять" }).getAttribute("href"),
-	).toBe(pathname === "/project-emails" ? "/qc#emails" : "/qc#bonuses");
+	).toBe(`/qc#${label === "bonus" ? "bonuses" : label}`);
 	expect(isContentReference(pathname, hash)).toBe(false);
 });
 it.each([
@@ -100,12 +105,12 @@ it.each([
 	["/project-emails", "content", "emails", "projects.write"],
 ])("content page %s#%s preserves editor access", async (pathname, hash, label, permission) => {
 	Object.assign(location, { pathname, hash });
-	identity([permission]);
+	identity(["knowledge.write", "bonuses.read", permission]);
 	render(<ReferencePage />);
 	expect(await screen.findByText(`${label}:false`)).toBeTruthy();
 	expect(
 		screen.getByRole("link", { name: "Управлять" }).getAttribute("href"),
-	).toBe(pathname === "/project-emails" ? "/qc#emails" : "/qc#bonuses");
+	).toBe(`/qc#${label === "bonus" ? "bonuses" : label}`);
 	expect(isContentReference(pathname, hash)).toBe(true);
 });
 it("content does not grant editing without write permission", async () => {
