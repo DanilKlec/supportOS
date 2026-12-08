@@ -214,13 +214,13 @@ function Groups({ data }: { data: ZammadAdmin }) {
 	const drop = useMutation({
 		mutationFn: (group: { id: number; name: string }) =>
 			zammadService.deleteGroup(group.id),
-		onSuccess: async ({ deleted }, group) => {
+		onSuccess: async ({ deleted, reason }, group) => {
 			showToast(
 				deleted
 					? t("Группа «{name}» удалена из Zammad.", { name: group.name })
 					: t(
-							"В группе «{name}» есть тикеты, поэтому Zammad её не удаляет. Группа выключена.",
-							{ name: group.name },
+							"Zammad не дал удалить группу «{name}», поэтому она выключена. Причина: {reason}",
+							{ name: group.name, reason: reason || "—" },
 						),
 			);
 			await client.invalidateQueries({ queryKey: adminKey });
@@ -230,7 +230,7 @@ function Groups({ data }: { data: ZammadAdmin }) {
 		const ok = await confirmAction({
 			title: t("Удалить группу «{name}» из Zammad?", { name: group.name }),
 			description: t(
-				"Если в группе есть тикеты, Zammad её не удалит: группа будет выключена, тикеты останутся.",
+				"Если Zammad не даст удалить группу, например из-за тикетов в ней, группа будет выключена.",
 			),
 			confirmLabel: t("Удалить группу"),
 			danger: true,

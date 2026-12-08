@@ -33,11 +33,11 @@ export const productivity: Record<string, string> = {
 	"Перенести команды в Zammad": "Copy teams to Zammad",
 	"Группа «{name}» добавлена в Zammad.": "Group “{name}” added to Zammad.",
 	"Группа «{name}» удалена из Zammad.": "Group “{name}” deleted from Zammad.",
-	"В группе «{name}» есть тикеты, поэтому Zammad её не удаляет. Группа выключена.":
-		"Group “{name}” has tickets, so Zammad keeps it. The group is switched off.",
+	"Zammad не дал удалить группу «{name}», поэтому она выключена. Причина: {reason}":
+		"Zammad wouldn't delete group “{name}”, so it is switched off. Reason: {reason}",
 	"Удалить группу «{name}» из Zammad?": "Delete group “{name}” from Zammad?",
-	"Если в группе есть тикеты, Zammad её не удалит: группа будет выключена, тикеты останутся.":
-		"If the group has tickets, Zammad won't delete it: the group is switched off and the tickets stay.",
+	"Если Zammad не даст удалить группу, например из-за тикетов в ней, группа будет выключена.":
+		"If Zammad won't delete the group, for example because it has tickets, the group is switched off.",
 	"Удалить группу": "Delete group",
 	"Группа команды «{name}» удаляется вместе с командой":
 		"The group of team “{name}” is deleted together with the team",

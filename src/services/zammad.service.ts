@@ -181,7 +181,7 @@ export const zammadService = {
 			{ name, teamId },
 		),
 	deleteGroup: (groupId: number) =>
-		request<{ deleted: boolean }>("group-delete", {}, { groupId }),
+		request<{ deleted: boolean; reason?: string }>("group-delete", {}, { groupId }),
 	linkGroup: (groupId: number, teamId: string | null) =>
 		request<{ ok: true }>("group-team", {}, { groupId, teamId }),
 	stats: (from: string, to: string, tz: string, signal?: AbortSignal) =>
