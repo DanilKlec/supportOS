@@ -115,13 +115,19 @@ function figures({ tickets, articles, events, from, to, now, keyOfTicket, keyOfA
 /**
  * Productivity for [from, to) and the period of the same length before it.
  * users: Zammad people (id, name, email, user_id); groups: id, name, team_id;
- * teams: id, name.
+ * teams: id, name. `team` limits every figure to that team's tickets.
  */
-export function productivity({ tickets, articles, events, users, groups, teams, from, to, now = Date.now(), tz = 'UTC' }) {
+export function productivity({ tickets: allTickets, articles: allArticles, events: allEvents, users, groups, teams, team = null, from, to, now = Date.now(), tz = 'UTC' }) {
 	const span = to - from;
 	const people = new Map(users.map((user) => [user.id, user]));
 	const groupTeam = new Map(groups.map((group) => [group.id, group.team_id ?? null]));
-	const teamNames = new Map(teams.map((team) => [team.id, team.name]));
+	const teamNames = new Map(teams.map((item) => [item.id, item.name]));
+	const linked = new Set(groupTeam.values());
+	const teamList = teams.filter((item) => linked.has(item.id)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+	const tickets = team ? allTickets.filter((ticket) => groupTeam.get(ticket.group_id) === team) : allTickets;
+	const kept = new Set(tickets.map((ticket) => ticket.id));
+	const articles = team ? allArticles.filter((article) => kept.has(article.ticket_id)) : allArticles;
+	const events = team ? allEvents.filter((event) => kept.has(event.ticket_id)) : allEvents;
 	const ticketById = new Map(tickets.map((ticket) => [ticket.id, ticket]));
 	const teamOf = (ticket) => (ticket ? groupTeam.get(ticket.group_id) ?? null : null);
 	const periods = [{ from, to }, { from: from - span, to: from }];
@@ -132,7 +138,8 @@ export function productivity({ tickets, articles, events, users, groups, teams, 
 	const [teamsNow, teamsBefore] = run(teamOf, (article, ticket) => teamOf(ticket ?? ticketById.get(article.ticket_id)));
 
 	const agentKeys = new Set([...agentsNow.keys()].filter((id) => people.get(id)?.agent !== false));
-	for (const person of users) if (person.agent && person.active !== false) agentKeys.add(person.id);
+	// Without a filter every active agent is listed, idle ones too; a team shows only who worked on its tickets.
+	if (!team) for (const person of users) if (person.agent && person.active !== false) agentKeys.add(person.id);
 	const agents = [...agentKeys].map((id) => {
 		const person = people.get(id);
 		return {
@@ -143,7 +150,7 @@ export function productivity({ tickets, articles, events, users, groups, teams, 
 			...(agentsNow.get(id) ?? emptyFigures()),
 			before: agentsBefore.get(id) ?? emptyFigures(),
 		};
-	}).filter((agent) => agent.created || agent.closed || agent.replies || agent.notes || agent.openNow || agent.before.closed || agent.before.replies || people.get(agent.id)?.agent)
+	}).filter((agent) => agent.created || agent.closed || agent.replies || agent.notes || agent.openNow || agent.before.closed || agent.before.replies || (!team && people.get(agent.id)?.agent))
 		.sort((a, b) => b.closed - a.closed || b.replies - a.replies || a.name.localeCompare(b.name));
 
 	const teamRows = [...new Set([...teamsNow.keys(), ...teamsBefore.keys()])].map((id) => ({
@@ -180,6 +187,8 @@ export function productivity({ tickets, articles, events, users, groups, teams, 
 		before: totalBefore.get('all') ?? emptyFigures(),
 		agents,
 		teams: teamRows,
+		team,
+		teamList,
 		daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
 		heatmap,
 	};

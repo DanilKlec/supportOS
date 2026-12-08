@@ -45,7 +45,6 @@ export function routePermission(path, hash='') {
  if(path==='/translator'||path==='/ai/translator')return 'translator.use';
  if(path==='/settings/users'||path.startsWith('/settings/users/')) return 'users.manage';
  if(path==='/import/google-sheets'||path.startsWith('/import/google-sheets/')) return 'knowledge.write';
- if(path==='/team')return 'monitor.read';
  if(path==='/productivity')return 'team.stats';
  if(path.startsWith('/people/'))return 'work';
  if(path==='/health')return 'knowledge.write';
@@ -73,7 +72,6 @@ export function canAccessPage(access, path, hash='') {
  if(path==='/admin'&&!hash)return canAdmin(access);
  if(path==='/admin'&&hash&&!Object.hasOwn(adminPermissions,hash)&&!['qc','integrations','system'].includes(hash))return false;
  if(['/project-emails','/bonuses','/bonus-tools'].includes(path)&&['content','content-calculator'].includes(hash))return can(access,'knowledge.write')&&can(access,routePermission(path));
- if(path==='/team')return can(access,'monitor.read')||can(access,'users.manage');
  // Employee profiles: the server decides which profile and which sections.
  if(path.startsWith('/people/'))return can(access,'work')||can(access,'users.manage');
  if(path==='/assistant'||['/','/binds'].includes(path)&&hash.startsWith('composer'))return can(access,'binds.read')&&can(access,'composer.use')&&(hash!=='composer-translate'||can(access,'translator.use'));

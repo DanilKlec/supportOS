@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+	ArrowDown,
 	ArrowDownRight,
+	ArrowUp,
 	ArrowUpRight,
 	BarChart3,
 	Minus,
@@ -369,6 +371,12 @@ function PeopleTable({
 									onClick={() => setSort(column.field)}
 								>
 									{column.label}
+									{sort === column.field &&
+										(lowerIsBetter.has(column.field) ? (
+											<ArrowUp size={12} aria-hidden="true" />
+										) : (
+											<ArrowDown size={12} aria-hidden="true" />
+										))}
 								</button>
 							</th>
 						))}
@@ -422,21 +430,27 @@ function PeopleTable({
 /** Team productivity: tickets, replies, response and resolution times. */
 export function ProductivityPage() {
 	const [period, setPeriod] = useState<Period>("7d");
+	const [team, setTeam] = useState("");
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 	const stats = useQuery({
-		queryKey: ["zammad", "stats", period],
+		queryKey: ["zammad", "stats", period, team],
 		queryFn: ({ signal }) => {
 			const { from, to } = range(period);
 			return zammadService.stats(
-				from.toISOString(),
-				to.toISOString(),
-				tz,
+				{
+					from: from.toISOString(),
+					to: to.toISOString(),
+					tz,
+					team: team || undefined,
+				},
 				signal,
 			);
 		},
+		placeholderData: (previous) => previous,
 		refetchInterval: 120_000,
 	});
 	const data = stats.data;
+	const teamList = data?.teamList ?? [];
 	const agents = useMemo(
 		() =>
 			(data?.agents ?? []).map((agent) => ({
@@ -475,6 +489,21 @@ export function ProductivityPage() {
 						: t("Тикеты Zammad")}
 				</span>
 				<div className="zammad-header-spacer" />
+				{teamList.length > 0 && (
+					<select
+						className="ui-input stats-team"
+						aria-label={t("Команда")}
+						value={team}
+						onChange={(event) => setTeam(event.target.value)}
+					>
+						<option value="">{t("Все команды")}</option>
+						{teamList.map((item) => (
+							<option key={item.id} value={item.id}>
+								{tv(item.name)}
+							</option>
+						))}
+					</select>
+				)}
 				<div className="zammad-view" role="tablist" aria-label={t("Период")}>
 					{periods.map((item) => (
 						<button
@@ -562,18 +591,20 @@ export function ProductivityPage() {
 							<p className="ticket-muted">{t("За этот период работы нет.")}</p>
 						)}
 					</section>
-					<section className="stats-card" aria-label={t("Команды")}>
-						<h2>{t("Команды")}</h2>
-						{teams.length ? (
-							<PeopleTable rows={teams} name={t("Команда")} />
-						) : (
-							<p className="ticket-muted">
-								{t(
-									"Свяжите группы Zammad с командами в админке, чтобы видеть статистику по командам.",
-								)}
-							</p>
-						)}
-					</section>
+					{!team && (
+						<section className="stats-card" aria-label={t("Команды")}>
+							<h2>{t("Команды")}</h2>
+							{teams.length ? (
+								<PeopleTable rows={teams} name={t("Команда")} />
+							) : (
+								<p className="ticket-muted">
+									{t(
+										"Свяжите группы Zammad с командами в админке, чтобы видеть статистику по командам.",
+									)}
+								</p>
+							)}
+						</section>
+					)}
 				</>
 			)}
 		</div>

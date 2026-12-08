@@ -111,6 +111,28 @@ describe('productivity', () => {
 		expect(result.heatmap[1][4]).toBe(1);
 	});
 
+	it('limits every figure to one team and lists only who worked on its tickets', () => {
+		const only = productivity({
+			tickets, articles, events: [{ ticket_id: 2, kind: 'reopen', at: h(6) }],
+			users: [{ id: 3, name: 'Мария', email: 'm@x', agent: true }, { id: 4, name: 'Айдар', email: 'a@x', agent: true }, { id: 5, name: 'Idle', email: 'i@x', agent: true }],
+			groups: [{ id: 10, team_id: 'support' }, { id: 20, team_id: 'kyc' }],
+			teams: [{ id: 'support', name: 'Поддержка' }, { id: 'kyc', name: 'KYC' }, { id: 'risk', name: 'Risk' }],
+			team: 'kyc', from: day, to: day + 86_400_000, now: day + 10 * 3_600_000, tz: 'UTC',
+		});
+		expect(only.totals).toMatchObject({ created: 1, closed: 0, replies: 0, openNow: 1, unassignedOpen: 1 });
+		expect(only.agents).toEqual([]);
+		expect(only.teamList).toEqual([{ id: 'kyc', name: 'KYC' }, { id: 'support', name: 'Поддержка' }]);
+		expect(only.team).toBe('kyc');
+		expect(result.agents.map((agent) => agent.id)).toEqual([3, 4]);
+	});
+
+	it('drops placeholder parts of a name', async () => {
+		const { tidyName } = await import('./sync.js');
+		expect(tidyName('clet.d -')).toBe('clet.d');
+		expect(tidyName(' Анна  — Петрова ')).toBe('Анна Петрова');
+		expect(tidyName('-')).toBe('');
+	});
+
 	it('has small helpers that hold up', () => {
 		expect(median([])).toBeNull();
 		expect(median([3, 1, 2, 10])).toBe(2.5);

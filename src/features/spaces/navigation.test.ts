@@ -20,7 +20,7 @@ describe("role-aware navigation", () => {
 			["/admin", "integrations-ai"],
 			["/admin", "integrations-translator"],
 			["/health", ""],
-			["/team", ""],
+			["/productivity", ""],
 			["/bonuses", "manage"],
 		])
 			expect(canAccessPage(user, path, hash)).toBe(false);
@@ -47,7 +47,6 @@ describe("role-aware navigation", () => {
 		expect(canAccessPage(user, "/admin", "roles")).toBe(true);
 		for (const section of ["users", "audit", "knowledge", "rules", "tests"])
 			expect(canAccessPage(user, "/admin", section)).toBe(false);
-		expect(canAccessPage(access(["monitor.read"]), "/team")).toBe(true);
 		expect(canAccessPage(access(["knowledge.write"]), "/health")).toBe(true);
 		expect(canAdmin(access(["technical"]))).toBe(true);
 	});
@@ -60,7 +59,7 @@ describe("role-aware navigation", () => {
 			["work", "users.manage", "technical", "monitor.read"],
 			status,
 		);
-		for (const path of ["/admin", "/settings", "/team"])
+		for (const path of ["/admin", "/settings", "/productivity"])
 			expect(canAccessPage(user, path)).toBe(false);
 	});
 	it("requires all capabilities for nested tools and editing", () => {

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
-	Activity,
 	ArrowRight,
 	ArrowUpRight,
 	BarChart3,
@@ -95,13 +94,6 @@ const sections = [
 				description: t("Материалы, предложения и проверки"),
 				icon: ShieldCheck,
 				tone: "blue",
-			},
-			{
-				to: "/team",
-				label: t("Активность команды"),
-				description: t("Работа операторов и показатели смены"),
-				icon: Activity,
-				tone: "green",
 			},
 			{
 				to: "/productivity",

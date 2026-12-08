@@ -7,7 +7,7 @@ import { userTeamIds } from '../teams/store.js';
 import { validAddress } from '../mail/google.js';
 import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError } from './client.js';
 import { productivity } from './stats.js';
-import { directory, isClosedType, syncChanged, syncDirectory, syncTicket } from './sync.js';
+import { directory, isClosedType, syncChanged, syncDirectory, syncTicket, tidyName } from './sync.js';
 import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
 
 const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
@@ -57,6 +57,7 @@ async function people(env) {
 		db(env, 'supportos_zammad_users?select=id,name,email,agent,active,user_id'),
 		db(env, 'supportos_zammad_groups?select=id,name,active,team_id&order=name'),
 	]);
+	for (const user of users) user.name = tidyName(user.name) || user.email;
 	return { users, groups, userById: new Map(users.map((user) => [user.id, user])), groupById: new Map(groups.map((group) => [group.id, group])) };
 }
 
@@ -289,6 +290,8 @@ export default async function handler(req, res) {
 
 		if (action === 'stats') {
 			const to = Date.parse(url.searchParams.get('to') ?? '') || Date.now();
+			const team = url.searchParams.get('team') || null;
+			if (team && !/^[a-z][a-z0-9_-]{1,39}$/.test(team)) throw zammadError('Команда не найдена.');
 			const from = Date.parse(url.searchParams.get('from') ?? '') || to - 7 * 86_400_000;
 			if (to <= from || to - from > 93 * 86_400_000) throw zammadError('Выберите период не длиннее трёх месяцев.');
 			const since = new Date(from - (to - from)).toISOString();
@@ -303,7 +306,7 @@ export default async function handler(req, res) {
 			return send(200, {
 				connected: cfg.connected,
 				lastSyncAt: cfg.row?.last_sync_at ?? null,
-				...productivity({ tickets, articles, events, users: dir.users, groups: dir.groups, teams, from, to, tz: url.searchParams.get('tz') || 'UTC' }),
+				...productivity({ tickets, articles, events, users: dir.users, groups: dir.groups, teams, team, from, to, tz: url.searchParams.get('tz') || 'UTC' }),
 			});
 		}
 
