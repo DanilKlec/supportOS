@@ -109,6 +109,7 @@ export type TicketMeta = {
 	overdue: number;
 };
 export type TicketDraft = {
+	requestId?: string;
 	type: string;
 	title: string;
 	details: string;

@@ -10,6 +10,7 @@ export type ZammadMeta =
 			lastSyncAt: string | null;
 			lastError: string | null;
 			me: string | null;
+			publicEmail?: boolean;
 			groups: string[];
 			/** Zammad group name → linked SupportOS team name. */
 			groupLabels?: Record<string, string>;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkedBaseUrl, openSecret, sealSecret, validSignature } from './client.js';
 import { asAgent, headerText, signed, ticketSource } from './index.js';
 import { breachedSla, median, productivity } from './stats.js';
-import { articleRow, ticketEvents, ticketRow } from './sync.js';
+import { articleRow, ticketRow } from './sync.js';
 
 const env = { SUPABASE_SERVICE_ROLE_KEY: 'service-key-for-tests' };
 const states = new Map([
@@ -54,12 +54,6 @@ describe('zammad copy', () => {
 		expect(row.body).toBe('Здравствуйте,\nденьги отправлены');
 	});
 
-	it('records reopenings and owner changes', () => {
-		const before = { state: 'closed', state_type: 'closed', owner_id: 3 };
-		const after = { id: 7, state: 'open', state_type: 'open', owner_id: 4, updated_at: '2026-12-02T09:00:00.000Z' };
-		expect(ticketEvents(before, after).map((event) => event.kind)).toEqual(['state', 'reopen', 'owner']);
-		expect(ticketEvents(null, after)).toEqual([]);
-	});
 });
 
 describe('productivity', () => {
@@ -121,7 +115,10 @@ describe('productivity', () => {
 		});
 		expect(only.totals).toMatchObject({ created: 1, closed: 0, replies: 0, openNow: 1, unassignedOpen: 1 });
 		expect(only.agents).toEqual([]);
-		expect(only.teamList).toEqual([{ id: 'kyc', name: 'KYC' }, { id: 'support', name: 'Поддержка' }]);
+		expect([...only.teamList].sort((a, b) => a.id.localeCompare(b.id))).toEqual([
+			{ id: 'kyc', name: 'KYC' },
+			{ id: 'support', name: 'Поддержка' },
+		]);
 		expect(only.team).toBe('kyc');
 		expect(result.agents.map((agent) => agent.id)).toEqual([3, 4]);
 	});

@@ -11,6 +11,7 @@ import { changeMailDepartment, mailDepartments } from './departments.js';
 import { ensureWatch, pushConfig, pushProblems } from './push.js';
 import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
+import { workPool } from './work-pool.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
@@ -26,10 +27,10 @@ const statsCache = new Map();
 const labelColorCache = new Map();
 const folderPages = new Map();
 const queuePages = new Map();
+const queueRefreshes = new Map();
 const queueFilters = new Set(['attention', 'open', 'mine', 'unassigned', 'all']);
-const snapshotWaiters = [];
-const snapshotConcurrency = 8;
-let runningSnapshots = 0;
+const withSnapshotSlot = workPool(8);
+const withQueueSlot = workPool(8);
 
 function labelColor(input) {
 	const { backgroundColor, textColor } = input ?? {};
@@ -250,35 +251,53 @@ function folderPage(env, cfg, box, url) {
 // newest inbox message changed, the thread list is read again, but only threads
 // whose historyId changed are fetched (so a deep queue stays cheap).
 const queueDepth = 60;
-async function queueRows(env, cfg, box) {
-	const recent = queuePages.get(box.id);
-	// Many agents poll the same mailboxes: one probe per mailbox every 10 seconds is enough for all of them.
+async function readQueuePage(env, cfg, box, cached, refresh, signal) {
+	signal.throwIfAborted();
+	const started = Date.now();
 	const pushed = pushedAt(box);
-	if (recent?.version === box.encrypted_token && Date.now() - recent.probedAt < 10_000 && !(pushed > recent.probedAt)) return recent.rows;
 	const token = await mailboxAccessToken(env, cfg, box);
-	const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(20_000) });
+	const g = (path) => gmail(token, path, { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
 	const probe = await g('/messages?labelIds=INBOX&maxResults=1&fields=messages(id)');
 	const latest = probe.messages?.[0]?.id ?? '';
-	const cached = queuePages.get(box.id);
-	const sameVersion = cached?.version === box.encrypted_token;
-	if (sameVersion && cached.latest === latest && Date.now() - cached.at < 45_000 && !(pushed > cached.at)) {
-		cached.probedAt = Date.now();
+	if (cached && cached.latest === latest && pushed <= cached.at && started - cached.at < 45_000) {
+		cached.probedAt = started;
 		return cached.rows;
 	}
-	const known = sameVersion ? cached.threads : new Map();
+	const known = cached?.threads;
 	const list = await g(`/threads?labelIds=INBOX&maxResults=${queueDepth}&fields=${encodeURIComponent('threads(id,snippet,historyId)')}`);
 	const threads = new Map();
 	const rows = await collect(list.threads ?? [], async (item) => {
-		const hit = known.get(item.id);
+		const hit = known?.get(item.id);
 		const row = hit && item.historyId && hit.historyId === item.historyId ? hit.row : await threadRow(g, item, 'INBOX');
 		if (row) threads.set(item.id, { historyId: item.historyId, row });
 		return row;
 	}, 8);
 	const senders = await addStaffSenders(env, box.id, rows.filter(Boolean));
 	const page = senders.map(({ threadLabels, ...row }) => ({ ...row, labels: threadLabels, boxId: box.id }));
-	if (!cached && queuePages.size >= 1000) queuePages.delete(queuePages.keys().next().value);
-	queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, threads, at: Date.now(), probedAt: Date.now() });
+	if (queueRefreshes.get(box.id) === refresh) {
+		if (!queuePages.has(box.id) && queuePages.size >= 1000) queuePages.delete(queuePages.keys().next().value);
+		queuePages.set(box.id, { version: box.encrypted_token, latest, rows: page, threads, at: started, probedAt: started });
+	}
 	return page;
+}
+
+function queueRows(env, cfg, box, signal) {
+	const page = queuePages.get(box.id);
+	const cached = page?.version === box.encrypted_token ? page : undefined;
+	if (cached && Date.now() - cached.probedAt < 10_000 && pushedAt(box) <= cached.probedAt) return Promise.resolve(cached.rows);
+	const pending = queueRefreshes.get(box.id);
+	if (pending?.version === box.encrypted_token) return pending.promise;
+	const refresh = { version: box.encrypted_token };
+	refresh.promise = withQueueSlot(() => readQueuePage(env, cfg, box, cached, refresh, signal)).finally(() => {
+		if (queueRefreshes.get(box.id) === refresh) queueRefreshes.delete(box.id);
+	});
+	queueRefreshes.set(box.id, refresh);
+	return refresh.promise;
+}
+
+function invalidateQueue(boxId) {
+	queuePages.delete(boxId);
+	queueRefreshes.delete(boxId);
 }
 
 export function queueMatches(row, filter, actor) {
@@ -290,18 +309,6 @@ export function queueMatches(row, filter, actor) {
 	if (filter === 'mine') return state.assignee?.id === actor;
 	if (filter === 'unassigned') return !state.assignee;
 	return !state.assignee || state.assignee.id === actor;
-}
-
-async function withSnapshotSlot(read) {
-	if (runningSnapshots < snapshotConcurrency) runningSnapshots++;
-	else await new Promise((resolve) => snapshotWaiters.push(resolve));
-	try {
-		return await read();
-	} finally {
-		const next = snapshotWaiters.shift();
-		if (next) next();
-		else runningSnapshots--;
-	}
 }
 
 async function readSnapshot(env, cfg, mailbox, previous) {
@@ -520,13 +527,19 @@ export default async function handler(req, res) {
 		if (action === 'groups') return send(200, { groups: await mailGroups(env) });
 		if (groupActions.has(action)) return send(200, { groups: await changeMailGroups(env, user.id, action, body) });
 		if (action === 'health-check') {
-			// Ask Google for a fresh token of every mailbox; a revoked one is marked for reconnection.
+			// OAuth alone does not prove that the Gmail API can read this mailbox.
 			const mailboxes = await accessMailboxes(env, user.id, true, true);
 			const results = await collect(mailboxes, async (mailbox) => {
 				try {
-					await mailboxAccessToken(env, cfg, mailbox, { fresh: true });
+					const token = await mailboxToken(cfg, mailbox, { fresh: true });
+					const profile = await gmail(token, '/profile?fields=emailAddress');
+					if (addressOf(profile.emailAddress) !== addressOf(mailbox.address))
+						throw mailError('Google вернул другой почтовый ящик.', 409, 'reconnect');
+					await gmail(token, '/labels/INBOX?fields=id');
+					await recordMailboxAuth(env, mailbox, true);
 					return { id: mailbox.id, auth_status: 'ok' };
 				} catch (error) {
+					if (error.code === 'reconnect') await mailboxRevoked(env, mailbox);
 					return { id: mailbox.id, auth_status: error.code === 'reconnect' ? 'reconnect' : 'unknown' };
 				}
 			}, 8);
@@ -547,9 +560,14 @@ export default async function handler(req, res) {
 			// Gmail push stamps pushed_at when it reaches us; the probe does the same by
 			// reading each mailbox's historyId, so changes show within seconds either way.
 			const mailboxes = await accessMailboxes(env, user.id, admin, true);
-			await collect(mailboxes, (mailbox) => probeMailbox(env, cfg, mailbox), 8);
+			const push = pushConfig();
+			await collect(mailboxes, (mailbox) => {
+				const watched = push && mailbox.watch_topic === push.topic && Date.parse(mailbox.watch_expires_at ?? '') > Date.now();
+				const interval = watched ? 60_000 : mailboxes.length >= 100 ? 15_000 : 3_000;
+				return probeMailbox(env, cfg, mailbox, undefined, interval);
+			}, 8);
 			const at = mailboxes.reduce((latest, box) => Math.max(latest, pushedAt(box)), 0);
-			const problems = pushConfig() ? [] : pushProblems();
+			const problems = push ? [] : pushProblems();
 			return send(200, { push: true, at: at ? new Date(at).toISOString() : null, ...(admin && problems.length ? { problems } : {}) });
 		}
 		if (action === 'queue') {
@@ -559,21 +577,28 @@ export default async function handler(req, res) {
 			if (wanted.size > 300 || [...wanted].some((id) => !uuid.test(id))) throw mailError('Выберите до 300 ящиков.');
 			const boxes = (await accessMailboxes(env, user.id, admin, true)).filter(({ id }) => !wanted.size || wanted.has(id));
 			const failed = [];
+			const signal = AbortSignal.timeout(35_000);
 			const pages = await collect(boxes, async (mailbox) => {
 				try {
-					return await queueRows(env, cfg, mailbox);
+					return await queueRows(env, cfg, mailbox, signal);
 				} catch (error) {
 					failed.push(mailbox.id);
-					if (error.code === 'reconnect') await mailboxRevoked(env, mailbox);
-					if (error.status !== 401 && error.status !== 403) console.error('Mail queue page failed', error.status ?? error.name);
-					return [];
+					if (error.code === 'reconnect') {
+						await mailboxRevoked(env, mailbox);
+						return [];
+					}
+					if (!signal.aborted && error.status !== 401 && error.status !== 403) console.error('Mail queue page failed', error.status ?? error.name);
+					const cached = queuePages.get(mailbox.id);
+					return cached?.version === mailbox.encrypted_token ? cached.rows : [];
 				}
 			}, 16);
-			const rows = (await addQueueStates(env, pages.flat()))
-				.filter((row) => queueMatches(row, filter, user.id))
-				.sort((a, b) => b.date - a.date)
-				.slice(0, 600);
-			return send(200, { rows, failed });
+			const inbox = pages.flat().sort((a, b) => b.date - a.date);
+			const rows = [];
+			for (let offset = 0; offset < inbox.length && rows.length < 600; offset += 600) {
+				const page = await addQueueStates(env, inbox.slice(offset, offset + 600));
+				rows.push(...page.filter((row) => queueMatches(row, filter, user.id)));
+			}
+			return send(200, { rows: rows.slice(0, 600), failed });
 		}
 		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'));
 		currentBox = box;
@@ -749,7 +774,7 @@ export default async function handler(req, res) {
 			invalidateFolderCounts(box.id, affected);
 			statsCache.delete(box.id);
 			folderPages.delete(box.id);
-			queuePages.delete(box.id);
+			invalidateQueue(box.id);
 			return send(200, { ok: true });
 		}
 		if (action === 'delete-draft') {
@@ -795,7 +820,7 @@ export default async function handler(req, res) {
 				}
 			} finally {
 				folderPages.delete(box.id);
-				queuePages.delete(box.id);
+				invalidateQueue(box.id);
 			}
 			return send(200, result);
 		}

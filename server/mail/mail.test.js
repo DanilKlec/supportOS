@@ -89,16 +89,16 @@ async function call(method, action, query = '', body, authorization) {
 	return { status: res.statusCode, body: res.body };
 }
 
-test('50 employees can open a shared inbox while counters refresh for 50 mailboxes', async () => {
+test('50 employees can open a shared inbox while counters refresh for 160 mailboxes', async () => {
 	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
 	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
 	const cfg = googleConfig(testEnv);
-	const boxes = Array.from({ length: 50 }, (_, index) => {
+	const boxes = Array.from({ length: 160 }, (_, index) => {
 		const id = `40000000-0000-4000-8100-${String(index + 1).padStart(12, '0')}`;
 		const address = `desk-${index}@example.invalid`;
 		return { id, address, encrypted_token: seal(cfg, String(index), `gmail:${address}`) };
 	});
-	const sessions = boxes.map(({ id }, index) => {
+	const sessions = boxes.slice(0, 50).map(({ id }, index) => {
 		const authorization = `test-session-${index}`;
 		identities.sessions.set(authorization, { ...identities.actor, id });
 		return authorization;
@@ -118,6 +118,7 @@ test('50 employees can open a shared inbox while counters refresh for 50 mailbox
 				return Response.json(actor === deniedId ? [] : [{ user_id: actor }]);
 			}
 			if (parsed.searchParams.get('select') === 'mailbox_id') return Response.json(boxes.map(({ id }) => ({ mailbox_id: id })));
+			if (parsed.pathname.endsWith('/supportos_mail_threads')) return Response.json([]);
 			if (parsed.searchParams.get('id')?.startsWith('in.')) return Response.json(boxes);
 			if (parsed.searchParams.has('id')) return Response.json([boxes[0]]);
 			throw new Error(`Unexpected request ${parsed.pathname}`);
@@ -143,7 +144,7 @@ test('50 employees can open a shared inbox while counters refresh for 50 mailbox
 		peakCounters = Math.max(peakCounters, ++concurrentCounters);
 		try {
 			await new Promise((resolve) => setTimeout(resolve, 10));
-			if (token === '49') return Response.json({}, { status: 429 });
+			if (token === '159') return Response.json({}, { status: 429 });
 			if (path.startsWith('/labels/')) return Response.json({ messagesUnread: 5 });
 			if (path === '/messages') return Response.json({ messages: [{ id: 'recent' }] });
 			if (path === '/messages/recent') return Response.json({ internalDate: '1500000000000' });
@@ -161,24 +162,161 @@ test('50 employees can open a shared inbox while counters refresh for 50 mailbox
 	const snapshots = await counters;
 	for (const { status, body } of snapshots) {
 		expect(status).toBe(200);
-		expect(body.stats).toHaveLength(50);
+		expect(body.stats).toHaveLength(160);
 		expect(body.stats[0].unread).toBe(5);
 		expect(body.stats[0].spam).toBe(5);
 		expect(body.stats[0].recentThreadId).toBe('recent');
-		expect(body.stats.find(({ id }) => id === boxes[49].id)?.unread).toBeNull();
+		expect(body.stats.find(({ id }) => id === boxes[159].id)?.unread).toBeNull();
 	}
-	expect(calls).toEqual({ list: 1, metadata: 16, counters: 199 });
+	expect(calls).toEqual({ list: 1, metadata: 16, counters: 639 });
 	// Eight mailboxes at a time, three small Gmail reads each.
 	expect(peakCounters).toBeLessThanOrEqual(24);
 	expect((await call('GET', 'folder', query, undefined, 'denied-session')).status).toBe(403);
 	const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
 	await call('GET', 'stats');
 	clock.mockRestore();
-	expect(calls.counters).toBe(349);
+	expect(calls.counters).toBe(1119);
 	await call('POST', 'change-thread', query, { id: 'thread-0', operation: 'read' });
 	const refreshed = await call('GET', 'folder', query);
 	expect(refreshed.body.rows[0].labels).not.toContain('UNREAD');
 	expect(calls.list).toBe(2);
+});
+
+test('160 mailboxes share cold queue reads between 30 agents and limit Gmail probes', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	vi.stubEnv('MAIL_PUBSUB_TOPIC', 'projects/supportos-test/topics/gmail');
+	vi.stubEnv('MAIL_PUSH_AUDIENCE', 'https://support.example/api/mail/push');
+	vi.stubEnv('MAIL_PUSH_SERVICE_ACCOUNT', 'push@support.example');
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
+	const cfg = googleConfig(testEnv);
+	const initialTime = Date.now();
+	const mailboxCount = 160;
+	const agents = 30;
+	const depth = 60;
+	const delayMs = Math.min(100, Math.max(1, Number(process.env.SUPPORTOS_MAIL_LOAD_DELAY_MS) || 4));
+	const boxes = Array.from({ length: mailboxCount }, (_, index) => {
+		const id = `40000000-0000-4000-8800-${String(index + 1).padStart(12, '0')}`;
+		const address = `load-${index}@example.invalid`;
+		return {
+			id, address, encrypted_token: seal(cfg, String(index), `gmail:${address}`), history_id: '1',
+			...(index < 120 ? { watch_topic: 'projects/supportos-test/topics/gmail', watch_expires_at: new Date(initialTime + 86_400_000).toISOString() } : {}),
+		};
+	});
+	const sessions = boxes.slice(0, agents).map(({ id }, index) => {
+		const authorization = `load-agent-${index}`;
+		identities.sessions.set(authorization, { ...identities.actor, id });
+		return authorization;
+	});
+	const calls = { tokens: 0, lists: 0, details: 0, queueProbes: 0, profiles: 0, states: 0 };
+	let activeReads = 0;
+	let activeProfiles = 0;
+	let peakReads = 0;
+	let peakProfiles = 0;
+	vi.stubGlobal('fetch', async (url, options) => {
+		const parsed = new URL(url);
+		if (parsed.hostname === 'database.invalid') {
+			const table = parsed.pathname.split('/').at(-1);
+			if (table === 'supportos_mailbox_access') return Response.json(boxes.map(({ id }) => ({ mailbox_id: id })));
+			if (table === 'supportos_mailboxes') return Response.json(boxes);
+			if (table === 'supportos_mail_threads') calls.states++;
+			return Response.json([]);
+		}
+		if (parsed.hostname === 'oauth2.googleapis.com') {
+			calls.tokens++;
+			return Response.json({ access_token: options.body.get('refresh_token'), expires_in: 3600 });
+		}
+		expect(parsed.hostname).toBe('gmail.googleapis.com');
+		const path = parsed.pathname.replace('/gmail/v1/users/me', '');
+		const box = Number(options.headers.Authorization.slice(7));
+		if (path === '/profile') {
+			calls.profiles++;
+			peakProfiles = Math.max(peakProfiles, ++activeProfiles);
+			try {
+				await new Promise((resolve) => setTimeout(resolve, delayMs));
+				return Response.json({ historyId: '1' });
+			} finally { activeProfiles--; }
+		}
+		peakReads = Math.max(peakReads, ++activeReads);
+		try {
+			await new Promise((resolve) => setTimeout(resolve, delayMs));
+			if (path === '/messages') {
+				calls.queueProbes++;
+				return Response.json({ messages: [{ id: `b${box}-0` }] });
+			}
+			if (path === '/threads') {
+				calls.lists++;
+				return Response.json({ threads: Array.from({ length: depth }, (_, i) => ({ id: `b${box}-${i}`, historyId: '1' })) });
+			}
+			expect(path).toMatch(/^\/threads\//);
+			calls.details++;
+			const id = path.split('/').at(-1);
+			const index = Number(id.split('-').at(-1));
+			return Response.json({ messages: [{ id, threadId: id, internalDate: String(initialTime - index * 1000 - box), labelIds: ['INBOX'], payload: { headers: [] } }] });
+		} finally { activeReads--; }
+	});
+	const queue = () => Promise.all(sessions.map((session) => call('GET', 'queue', '&filter=open', undefined, session)));
+	const changes = () => Promise.all(sessions.map((session) => call('GET', 'changes', '', undefined, session)));
+	const started = performance.now();
+	const [queues, probes] = await Promise.all([queue(), changes()]);
+	const coldMs = Math.round(performance.now() - started);
+	for (const { status, body } of queues) {
+		expect(status).toBe(200);
+		expect(body.failed).toEqual([]);
+		expect(body.rows).toHaveLength(600);
+		expect(body.rows[0].threadId).toBe('b0-0');
+	}
+	expect(probes.every(({ status }) => status === 200)).toBe(true);
+	expect(calls).toEqual({ tokens: mailboxCount, lists: mailboxCount, details: mailboxCount * depth, queueProbes: mailboxCount, profiles: mailboxCount, states: agents * 5 });
+	expect(peakReads).toBeLessThanOrEqual(64);
+	expect(peakProfiles).toBeLessThanOrEqual(8);
+	const warmStart = performance.now();
+	await queue();
+	const warmMs = Math.round(performance.now() - warmStart);
+	expect(calls.details).toBe(mailboxCount * depth);
+	expect(calls.lists).toBe(mailboxCount);
+	expect(calls.queueProbes).toBeLessThanOrEqual(mailboxCount * 2);
+
+	const clock = vi.spyOn(Date, 'now').mockReturnValue(initialTime + 5_000);
+	await changes();
+	expect(calls.profiles).toBe(mailboxCount);
+	clock.mockReturnValue(initialTime + 20_000);
+	await changes();
+	expect(calls.profiles).toBe(mailboxCount + 40);
+	if (process.env.SUPPORTOS_MAIL_LOAD_REPORT === '1') {
+		console.info({ mailboxes: mailboxCount, agents, threadsPerMailbox: depth, delayMs, coldMs, warmMs, peakReads, peakProfiles, calls });
+	}
+}, 40_000);
+
+test('mailbox health checks read Gmail and distinguish a temporary failure from lost access', async () => {
+	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
+	identities.actor = { id: userId, access: { status: 'active', permissions: ['work', 'users.manage'] } };
+	const cfg = googleConfig(testEnv);
+	const boxes = ['working', 'temporary', 'wrong'].map((key, index) => {
+		const address = `${key}@example.invalid`;
+		return {
+			id: `40000000-0000-4000-8900-00000000000${index}`,
+			address, auth_status: 'ok', encrypted_token: seal(cfg, key, `gmail:${address}`),
+		};
+	});
+	const inboxReads = [];
+	vi.stubGlobal('fetch', async (url, options) => {
+		const parsed = new URL(url);
+		if (parsed.hostname === 'database.invalid') {
+			if (options.method === 'PATCH') return new Response(null, { status: 204 });
+			return Response.json(boxes);
+		}
+		if (parsed.hostname === 'oauth2.googleapis.com')
+			return Response.json({ access_token: options.body.get('refresh_token'), expires_in: 3600 });
+		const key = options.headers.Authorization.slice(7);
+		if (parsed.pathname.endsWith('/profile')) return Response.json({ emailAddress: key === 'wrong' ? 'elsewhere@example.invalid' : `${key}@example.invalid` });
+		expect(parsed.pathname).toMatch(/\/labels\/INBOX$/);
+		inboxReads.push(key);
+		return key === 'temporary' ? Response.json({}, { status: 429 }) : Response.json({ id: 'INBOX' });
+	});
+	const result = await call('POST', 'health-check', '', {});
+	expect(result.status).toBe(200);
+	expect(result.body.mailboxes.map(({ auth_status }) => auth_status)).toEqual(['ok', 'unknown', 'reconnect']);
+	expect(inboxReads.sort()).toEqual(['temporary', 'working']);
 });
 
 test('mailbox membership is checked before mail is read or sent and support cannot grant access', async () => {

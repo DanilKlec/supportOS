@@ -49,6 +49,7 @@ export function CreateTicketDialog({
 }) {
 	const client = useQueryClient();
 	const { showToast } = useToast();
+	const [requestId] = useState(() => crypto.randomUUID());
 	const meta = useQuery({
 		queryKey: ["tickets", "meta"],
 		queryFn: ({ signal }) => ticketsService.meta(signal),
@@ -86,6 +87,7 @@ export function CreateTicketDialog({
 	const create = useMutation({
 		mutationFn: async () => {
 			const { ticket } = await ticketsService.create({
+				requestId,
 				type: type.id,
 				title,
 				details,

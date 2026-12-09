@@ -351,6 +351,8 @@ export default async function handler(req, res) {
 		}
 
 		if (action === 'create') {
+			if (body.requestId != null && (typeof body.requestId !== 'string' || !uuid.test(body.requestId)))
+				throw fail('Некорректный идентификатор запроса.');
 			const type = findType(await loadCatalog(env), body.type);
 			if (!type || type.archived) throw fail('Выберите тип тикета.');
 			const sourceKind = ['chat', 'mail', 'manual'].includes(body.sourceKind) ? body.sourceKind : 'manual';
@@ -377,6 +379,7 @@ export default async function handler(req, res) {
 				assignee = body.assignee;
 			}
 			const ticket = await createSourceTicket(env, {
+				actorId: user.id, requestId: body.requestId?.toLowerCase(),
 				type, team, priority, assignee,
 				title: text(body.title, 200, 'Суть запроса', true), details: text(body.details, 8000, 'Подробности'),
 				fields: fieldsInput(type, body.fields), player, sourceKind, source,

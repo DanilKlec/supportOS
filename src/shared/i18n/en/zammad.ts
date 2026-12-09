@@ -43,6 +43,7 @@ export const zammad: Record<string, string> = {
 	"Игрок с таким email не найден. Можно привязать вручную по логину.":
 		"No player with this email. You can link one by login.",
 	"Новый тикет в Zammad": "New Zammad ticket",
+	"Отправить письмо клиенту": "Send an email to the customer",
 	"Имя клиента": "Customer name",
 	"Первое письмо клиенту": "First email to the customer",
 	"Zammad не подключён: тикеты и сообщения придуманы для показа":
