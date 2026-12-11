@@ -5,6 +5,7 @@ import glossary from './ai/glossary.js';
 import binds from './binds/index.js';
 import content from './content/index.js';
 import projects from './projects/index.js';
+import bonusCatalog from './bonus-catalog/index.js';
 import registration from './registration/index.js';
 import notifications from './notifications/index.js';
 
@@ -15,13 +16,14 @@ const routes = new Map([
  ['/api/binds', binds],
  ['/api/content', content],
  ['/api/projects', projects],
+ ['/api/bonus-catalog', bonusCatalog],
  ['/api/registration', registration],
  ['/api/notifications', notifications],
 ]);
 export function workspaceApiPlugin() {
  return {name:'supportos-workspace-api',configureServer(server) {
   const env=loadEnv(server.config.mode,server.config.root,'');
-  for(const [key,value] of Object.entries(env)) if(/^(SUPABASE_|SECURITY_AUDIT_SECRET$)/.test(key)&&process.env[key]===undefined) process.env[key]=value;
+  for(const [key,value] of Object.entries(env)) if(/^(SUPABASE_|SECURITY_AUDIT_SECRET$|BONUS_CATALOG_DATABASE_URL$)/.test(key)&&process.env[key]===undefined) process.env[key]=value;
   server.middlewares.use(async(req,res,next)=>{
    const path=new URL(req.url??'','http://localhost').pathname;
    const handler=routes.get(path);

@@ -54,7 +54,7 @@ export function routePermission(path, hash='') {
  if(path==='/'&&hash.startsWith('bind='))return 'binds.read';
  if(['/binds','/favorites','/recent'].includes(path))return 'binds.read';
  if(path==='/project-emails')return 'projects.read';
- if(['/bonuses','/bonus-tools'].includes(path))return 'bonuses.read';
+ if(['/bonuses','/bonus-tools','/bonus-catalog'].includes(path))return 'bonuses.read';
  return ['/','/manual','/settings','/login'].includes(path)?'work':'tools';
 }
 // UI and direct-link gates share the same effective-permission checks.

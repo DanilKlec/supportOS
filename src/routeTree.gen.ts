@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BindsRouteImport } from './routes/binds'
+import { Route as BonusCatalogRouteImport } from './routes/bonus-catalog'
 import { Route as BonusToolsRouteImport } from './routes/bonus-tools'
 import { Route as BonusesRouteImport } from './routes/bonuses'
 import { Route as ContentRouteImport } from './routes/content'
@@ -64,6 +65,11 @@ const AssistantRoute = AssistantRouteImport.update({
 const BindsRoute = BindsRouteImport.update({
   id: '/binds',
   path: '/binds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BonusCatalogRoute = BonusCatalogRouteImport.update({
+  id: '/bonus-catalog',
+  path: '/bonus-catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BonusToolsRoute = BonusToolsRouteImport.update({
@@ -203,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/archive': typeof ArchiveRoute
   '/assistant': typeof AssistantRoute
   '/binds': typeof BindsRoute
+  '/bonus-catalog': typeof BonusCatalogRoute
   '/bonus-tools': typeof BonusToolsRoute
   '/bonuses': typeof BonusesRoute
   '/content': typeof ContentRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/archive': typeof ArchiveRoute
   '/assistant': typeof AssistantRoute
   '/binds': typeof BindsRoute
+  '/bonus-catalog': typeof BonusCatalogRoute
   '/bonus-tools': typeof BonusToolsRoute
   '/bonuses': typeof BonusesRoute
   '/content': typeof ContentRoute
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/archive': typeof ArchiveRoute
   '/assistant': typeof AssistantRoute
   '/binds': typeof BindsRoute
+  '/bonus-catalog': typeof BonusCatalogRoute
   '/bonus-tools': typeof BonusToolsRoute
   '/bonuses': typeof BonusesRoute
   '/content': typeof ContentRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/assistant'
     | '/binds'
+    | '/bonus-catalog'
     | '/bonus-tools'
     | '/bonuses'
     | '/content'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/assistant'
     | '/binds'
+    | '/bonus-catalog'
     | '/bonus-tools'
     | '/bonuses'
     | '/content'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/assistant'
     | '/binds'
+    | '/bonus-catalog'
     | '/bonus-tools'
     | '/bonuses'
     | '/content'
@@ -405,6 +417,7 @@ export interface RootRouteChildren {
   ArchiveRoute: typeof ArchiveRoute
   AssistantRoute: typeof AssistantRoute
   BindsRoute: typeof BindsRoute
+  BonusCatalogRoute: typeof BonusCatalogRoute
   BonusToolsRoute: typeof BonusToolsRoute
   BonusesRoute: typeof BonusesRoute
   ContentRoute: typeof ContentRoute
@@ -468,6 +481,13 @@ declare module '@tanstack/react-router' {
       path: '/binds'
       fullPath: '/binds'
       preLoaderRoute: typeof BindsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bonus-catalog': {
+      id: '/bonus-catalog'
+      path: '/bonus-catalog'
+      fullPath: '/bonus-catalog'
+      preLoaderRoute: typeof BonusCatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bonus-tools': {
@@ -661,6 +681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveRoute: ArchiveRoute,
   AssistantRoute: AssistantRoute,
   BindsRoute: BindsRoute,
+  BonusCatalogRoute: BonusCatalogRoute,
   BonusToolsRoute: BonusToolsRoute,
   BonusesRoute: BonusesRoute,
   ContentRoute: ContentRoute,
