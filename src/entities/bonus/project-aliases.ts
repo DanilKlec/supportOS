@@ -31,38 +31,7 @@ export const B2C_BONUS_PROJECTS = [
 	"spintitans",
 ];
 
-export const BONUS_PROJECT_ALIASES: Record<string, string[]> = {
-	SA: ["smokace"],
-	ST: ["stelario"],
-	WL: ["winlegends"],
-	WD: ["windetta"],
-	HX: ["hexabet"],
-	BEF: ["betflare"],
-	MR: ["megarich"],
-	CAB: ["casabet"],
-	RA: ["rioace"],
-	LOL: ["lollyspins"],
-	COR: ["corsaza"],
-	HL: ["hashlucky"],
-	SPM: ["spinmills"],
-	NS: ["nikaspin"],
-	CJ: ["casinojoy", "crixcasino"],
-	CC: ["cosmicslot", "crixcasino"],
-	CL: ["cl"],
-	SPI: ["spinko"],
-	DN: ["dionyx"],
-	KIB: ["kairosbet"],
-	OAS: ["olymposwin", "7oasis"],
-	IG: ["ignibet"],
-	EG: ["egogames"],
-	CS: ["cosmicslot"],
-	GZ: ["gamblezen"],
-	JB: ["jettbet"],
-	BZ: ["blitz-bet", "blitzbet"],
-	CB: ["casperbets"],
-	LH: ["luckyhour"],
-	RL: ["rollino", "rollizor"],
-};
+export { BONUS_PROJECT_ALIASES } from "../../../shared/bonus-project-aliases.js";
 
 export const KNOWN_SHORT_PROJECT_KEYS = new Set(["rl", "jb", "cj", "cb"]);
 
