@@ -175,6 +175,17 @@
 	gap: 16px;
 	align-items: start;
 }
+.staff-profile-grid--security {
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.staff-profile-grid--security > .staff-profile-card {
+	min-width: 0;
+}
+@media (max-width: 980px) {
+	.staff-profile-grid--security {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
 .staff-profile-stats {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -221,11 +232,6 @@
 }
 .staff-profile-note {
 	margin-top: 12px;
-}
-.staff-profile-notice {
-	display: block;
-	margin-bottom: 12px;
-	font-size: 13px;
 }
 .staff-profile-list,
 .staff-profile-timeline {

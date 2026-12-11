@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { ToastContainer } from "#/components/ui/Toast";
+import { ToastProvider } from "#/shared/hooks/useToast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -43,7 +45,10 @@ afterEach(() => {
 it("saves the user's own name and updates the signed-in session", async () => {
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<OwnProfileEditor initials="AN" />
+			<ToastProvider>
+				<OwnProfileEditor initials="AN" />
+				<ToastContainer />
+			</ToastProvider>
 		</QueryClientProvider>,
 	);
 	const save = screen.getByRole("button", { name: "Сохранить имя" });

@@ -833,7 +833,14 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 	await expect(editProfile.getByText("Личный профиль подключён")).toBeVisible();
 	await editProfile.getByLabel("Имя для клиентов").fill("Новый ник");
 	await editProfile.getByRole("button", { name: "Сохранить", exact: true }).click();
-	await expect(editProfile.getByText("Профиль обновлён в Chatwoot")).toBeVisible();
+	const profileToast = page.locator('.app-toast[data-variant="success"]', {
+		hasText: "Профиль обновлён в Chatwoot",
+	});
+	await expect(profileToast).toBeVisible();
+	await expect(editProfile.locator("form").getByText("Профиль обновлён в Chatwoot")).toHaveCount(0);
+	// A real click confirms the native dialog's backdrop does not cover the toast.
+	await profileToast.getByRole("button", { name: "Закрыть уведомление" }).click();
+	await expect(profileToast).toHaveCount(0);
 	await editProfile.getByRole("button", { name: "Закрыть профиль" }).click();
 	await page
 		.getByRole("button", { name: "Настройки чатов", exact: true })
@@ -994,7 +1001,12 @@ test("fit the chat workspace, dismiss its menus and deliver a private coaching n
 	await playerCard
 		.getByRole("button", { name: "Сохранить", exact: true })
 		.click();
-	await expect(playerCard.getByRole("status")).toHaveText("Сохранено");
+	await expect(
+		page
+			.locator('.app-toast[data-variant="success"]')
+			.getByText("Сохранено", { exact: true }),
+	).toBeVisible();
+	await expect(playerCard.getByText("Сохранено", { exact: true })).toHaveCount(0);
 	await expect(
 		playerCard.getByText("+40712345678", { exact: true }),
 	).toHaveCount(0);

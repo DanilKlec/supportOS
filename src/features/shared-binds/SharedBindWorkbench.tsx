@@ -1,9 +1,9 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	Archive,
 	ArrowLeft,
 	ArrowRight,
-	Check,
 	ChevronRight,
 	Copy,
 	FileText,
@@ -94,7 +94,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 	const [dialog, setDialog] = useState<StructureDialogState | null>(null),
 		[importOpen, setImportOpen] = useState(false),
 		[structureBusy, setStructureBusy] = useState(false);
-	const [notice, setNotice] = useState("");
+	const notify = useActionToast();
 	const [trashOpen, setTrashOpen] = useState(false),
 		[pendingRemoval, setPendingRemoval] = useState<Bind | null>(null),
 		[removalBusy, setRemovalBusy] = useState(false),
@@ -192,7 +192,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 	}
 	async function change(change: StructureChange) {
 		setStructureBusy(true);
-		setNotice("");
+
 		try {
 			await sharedLibraryService.change(change);
 			const [fresh] = await Promise.all([metadata.refetch(), binds.refetch()]);
@@ -222,7 +222,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					);
 				}
 			}
-			setNotice(
+			notify(
 				change.operation === "delete"
 					? tr("{value}. Содержимое сохранено.", {
 							value:
@@ -255,7 +255,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 		setSelection(`bind:${saved.id}`);
 		setSearch("");
 		reveal({ ...node, bind: saved });
-		setNotice(tr("Бинд перемещён. Текст и переводы сохранены."));
+		notify(tr("Бинд перемещён. Текст и переводы сохранены."));
 		void client.invalidateQueries({ queryKey: bindsKey });
 	}
 	function action(kind: LibraryNodeAction, node: KnowledgeTreeNode) {
@@ -287,7 +287,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					entity: node.type as "category" | "folder",
 					operation: kind,
 					payload: { id: node.id, expected: original.updatedAt },
-				}).catch((e) => showToast(e.message));
+				}).catch((e) => showToast(e.message, { variant: "error" }));
 			return;
 		}
 		guard(() => {
@@ -317,7 +317,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 			setEditor(null);
 			setDirty(false);
 			setSelection("");
-			setNotice(
+			notify(
 				saved.archived
 					? tr("Бинд удалён из общей базы. Его можно восстановить в корзине.")
 					: tr("Бинд восстановлен в общей базе."),
@@ -416,12 +416,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 					)}
 				</div>
 			</header>
-			{notice && (
-				<output className="library-notice">
-					<Check size={14} />
-					{notice}
-				</output>
-			)}
+
 			{problem && (
 				<ErrorState
 					title={tr("Не удалось загрузить общие материалы.")}
@@ -650,7 +645,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 										children: [],
 										bind: saved,
 									});
-									setNotice(tr("Бинд опубликован для всей команды"));
+									notify(tr("Бинд опубликован для всей команды"));
 									void client.invalidateQueries({ queryKey: bindsKey });
 								}}
 							/>
@@ -701,7 +696,7 @@ export function SharedBindWorkbench({ onManage }: { onManage?: () => void }) {
 											onClick={() =>
 												void copyToClipboard(translation?.content ?? "")
 													.then(() => showToast(tr("Текст скопирован")))
-													.catch(() => showToast(tr("Не удалось скопировать")))
+													.catch(() => showToast(tr("Не удалось скопировать"), { variant: "error" }))
 											}
 										>
 											<Copy size={16} />

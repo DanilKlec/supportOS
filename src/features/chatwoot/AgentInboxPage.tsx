@@ -1,3 +1,4 @@
+import { createActionMutationCache } from "@/shared/errors/mutation-feedback";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -205,7 +206,7 @@ export function AgentInboxPage() {
 }
 
 function InboxSession({ parentClient }: { parentClient: QueryClient }) {
-	const [client] = useState(() => new QueryClient({ defaultOptions: parentClient.getDefaultOptions() }));
+	const [client] = useState(() => new QueryClient({ defaultOptions: parentClient.getDefaultOptions(), mutationCache: createActionMutationCache() }));
 	useEffect(() => () => client.clear(), [client]);
 	return <QueryClientProvider client={client}><ChatClockProvider><AgentInboxWorkspace notificationClient={parentClient} /></ChatClockProvider></QueryClientProvider>;
 }

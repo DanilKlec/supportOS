@@ -1,8 +1,8 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeft,
 	ArrowRight,
-	Check,
 	ChevronDown,
 	ChevronRight,
 	Copy,
@@ -148,8 +148,8 @@ function EmployeeLibraryCanvas({
 		[selection, setSelection] = useState("");
 	const [expanded, setExpanded] = useState(new Set<string>()),
 		known = useRef(new Set<string>());
-	const [comparison, setComparison] = useState(false),
-		[notice, setNotice] = useState("");
+	const [comparison, setComparison] = useState(false);
+	const notify = useActionToast();
 	const [editor, setEditor] = useState<{
 			key: string;
 			source: Bind;
@@ -263,7 +263,7 @@ function EmployeeLibraryCanvas({
 		setDirty(false);
 		setSearch("");
 		setSelection(`bind:${bind.id}`);
-		setNotice(
+		notify(
 			tr(
 				"Личная версия сохранена для {employeeName}. Общий оригинал не изменён.",
 				{ employeeName: employeeName(employee) },
@@ -355,12 +355,7 @@ function EmployeeLibraryCanvas({
 					</button>
 				</div>
 			</div>
-			{notice && (
-				<output className="library-notice">
-					<Check size={14} />
-					{notice}
-				</output>
-			)}
+
 			{query.error && (
 				<ErrorState
 					title={tr("Не удалось загрузить бинды сотрудника.")}
@@ -581,7 +576,7 @@ function EmployeeLibraryCanvas({
 											onClick={() =>
 												void copyToClipboard(translation?.content ?? "")
 													.then(() => showToast(tr("Текст скопирован")))
-													.catch(() => showToast(tr("Не удалось скопировать")))
+													.catch(() => showToast(tr("Не удалось скопировать"), { variant: "error" }))
 											}
 										>
 											<Copy size={16} />
@@ -862,7 +857,7 @@ function EmployeeLibraryCanvas({
 									setSelection(`bind:${reset.source.id}`);
 									setReset(null);
 									setComparison(false);
-									setNotice(tr("Для сотрудника восстановлена общая версия"));
+									notify(tr("Для сотрудника восстановлена общая версия"));
 									void client.invalidateQueries({ queryKey });
 								} catch (error) {
 									setResetError(

@@ -240,7 +240,7 @@ export function BonusToolsPage({
 	const copyText = async (value: string, successMessage: string) => {
 		const copied = await copyToClipboard(value);
 
-		showToast(copied ? successMessage : t("Не удалось скопировать"));
+		showToast(copied ? successMessage : t("Не удалось скопировать"), { variant: copied ? "success" : "error" });
 	};
 
 	const openCreateRule = () => {

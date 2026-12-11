@@ -334,6 +334,7 @@ it("does not reload knowledge after a failed sign-out", async () => {
 	await waitFor(() =>
 		expect(mock.showToast).toHaveBeenCalledWith(
 			"Не удалось выйти. Повторите попытку.",
+			{ variant: "error" },
 		),
 	);
 	expect(mock.loadKnowledge).not.toHaveBeenCalled();

@@ -35,7 +35,7 @@ export function InvitationStatus({
 	}, [user.id]);
 	if (!status?.pending) return null;
 	return (
-		<section className="employee-card mb-4">
+		<section className="employee-card employee-invitation mb-4">
 			<h3>{t("Приглашение в SupportOS")}</h3>
 			<p className="employee-hint">
 				{status.sentAt

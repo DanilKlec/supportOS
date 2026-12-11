@@ -1,3 +1,4 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import {
 	useMutation,
 	useQueries,
@@ -108,7 +109,7 @@ export function MailWorkspace() {
 		id: string;
 	}>();
 	const [composer, setComposer] = useState<OpenComposer>();
-	const [notice, setNotice] = useState("");
+	const notify = useActionToast();
 	const lastDates = useRef(new Map<string, number>());
 	const list = useQuery({
 		queryKey: ["mail", "list", userId],
@@ -146,6 +147,7 @@ export function MailWorkspace() {
 		[folderOrder],
 	);
 	const saveFolderOrder = useMutation({
+		meta: { actionFeedback: false },
 		mutationFn: (order: string[]) => mailService.saveFolderOrder(order),
 		onMutate: (order) => {
 			// Show the new order at once; put the old one back if saving fails.
@@ -159,8 +161,9 @@ export function MailWorkspace() {
 			client.setQueryData<typeof list.data>(["mail", "list", userId], (data) =>
 				data ? { ...data, folderOrder: context?.previous } : data,
 			);
-			setNotice(
+			notify(
 				error instanceof Error ? error.message : t("Не удалось сохранить"),
+				"warning",
 			);
 		},
 	});
@@ -385,6 +388,7 @@ export function MailWorkspace() {
 		onSuccess: (edited, { box }) => updateLabelCache(box, edited),
 	});
 	const threadAction = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: (request: ThreadActionRequest) =>
 			mailService.change(
 				request.box,
@@ -420,7 +424,7 @@ export function MailWorkspace() {
 				);
 			}
 			refreshFolder(request.box);
-			if (request.action === "move-label") setNotice(t("Письмо перемещено"));
+			if (request.action === "move-label") notify(t("Письмо перемещено"));
 			if (threadClosingActions.has(request.action))
 				setOpenRow((row) =>
 					row?.row.threadId === request.id && request.box === row.boxId
@@ -435,6 +439,7 @@ export function MailWorkspace() {
 		threadAction.mutate({ ...readOnArrival, action: "read" });
 	}, [readOnArrival, threadAction.mutate]);
 	const openDraft = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: ({ mailbox, id }: { mailbox: Mailbox; id: string }) =>
 			mailService.draft(mailbox.id, id),
 		onSuccess: ({ message, id }, { mailbox }) =>
@@ -521,18 +526,7 @@ export function MailWorkspace() {
 			data-thread={active}
 		>
 			<h1 className="sr-only">{t("Почта")}</h1>
-			{notice && (
-				<output className="mail-banner">
-					<span>{notice}</span>
-					<button
-						type="button"
-						className="mail-button"
-						onClick={() => setNotice("")}
-					>
-						{t("Закрыть")}
-					</button>
-				</output>
-			)}
+
 			<ErrorToast
 				message={operationError ? operationError.message : undefined}
 			/>
@@ -1152,7 +1146,7 @@ export function MailWorkspace() {
 					draft={composer.draft}
 					onClose={() => setComposer(undefined)}
 					onDone={(message) => {
-						setNotice(message);
+						notify(message);
 						refreshFolder(composer.box.id);
 						setComposer(undefined);
 					}}

@@ -59,6 +59,7 @@ export function NotificationDelivery({ userId }: { userId: string }) {
 			const Icon = single ? sourceIcons[first.source] : Bell;
 			if (!document.hidden && document.hasFocus()) {
 				showToast(label, {
+					notification: true,
 					action: { label: t("Открыть"), onClick: open },
 					detail: line,
 					icon: <Icon size={16} aria-hidden="true" />,

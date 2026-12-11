@@ -1,3 +1,4 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Mail, RotateCcw, Save } from "lucide-react";
@@ -21,6 +22,7 @@ import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function InvitationSettings() {
 	const client = useQueryClient();
+	const notify = useActionToast();
 	const userId = useAuthStore((state) => state.session?.user.id);
 	const queryKey = ["accounts", "invitation-template", userId];
 	const settings = useQuery({
@@ -31,6 +33,7 @@ export function InvitationSettings() {
 	});
 	const [draft, setDraft] = useState<InvitationDraft>();
 	const save = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: (next: InvitationDraft) =>
 			accessApi("invitation-template", next),
 		onSuccess: (saved) => {
@@ -39,6 +42,7 @@ export function InvitationSettings() {
 				(current) => current && { ...current, ...saved },
 			);
 			setDraft(undefined);
+			notify(t("Шаблон сохранён"));
 		},
 	});
 	if (settings.isPending)
@@ -180,11 +184,6 @@ export function InvitationSettings() {
 						</p>
 					)}
 					<ErrorToast message={save.error ? save.error.message : undefined} />
-					{save.isSuccess && (
-						<p role="status" className="text-sm text-muted">
-							{t("Шаблон сохранён")}
-						</p>
-					)}
 					<div className="flex flex-wrap items-center gap-2">
 						<Button
 							type="submit"

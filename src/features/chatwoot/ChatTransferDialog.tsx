@@ -53,6 +53,7 @@ export function ChatTransferDialog({
 		refetchOnWindowFocus: false,
 	});
 	const transfer = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async ({
 			id,
 			expectedAssignee,

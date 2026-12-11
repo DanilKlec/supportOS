@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { ToastProvider } from "#/shared/hooks/useToast";
+import { ToastContainer } from "#/components/ui/Toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -176,7 +178,10 @@ afterEach(() => {
 const view = () =>
 	render(
 		<QueryClientProvider client={client}>
-			<StaffProfilePage userId="user" />
+			<ToastProvider>
+				<StaffProfilePage userId="user" />
+				<ToastContainer />
+			</ToastProvider>
 		</QueryClientProvider>,
 	);
 

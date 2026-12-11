@@ -18,6 +18,7 @@ export function useMailImages(): [boolean, (show: boolean) => void] {
 		retry: false,
 	});
 	const save = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: (showImages: boolean) =>
 			mailService.saveSettings({ showImages }),
 		onMutate: (showImages) => {

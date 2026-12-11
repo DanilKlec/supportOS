@@ -20,6 +20,7 @@ import { LazyModalRoot } from "#/shared/modals/LazyModalRoot";
 import { ApplicationStatus } from "@/app/ApplicationStatus";
 import { safeAuthRedirect } from "@/app/auth-redirect";
 import { cleanupDevelopmentCaches } from "@/app/dev-cleanup";
+import { createActionMutationCache } from "@/shared/errors/mutation-feedback";
 import { t } from "@/shared/i18n";
 import {
 	applyAppearance,
@@ -29,6 +30,7 @@ import {
 import { useAuthStore } from "@/store/auth.store";
 
 const queryClient = new QueryClient({
+	mutationCache: createActionMutationCache(),
 	defaultOptions: {
 		queries: {
 			staleTime: 1000 * 60,

@@ -124,6 +124,7 @@ export function MailComposer({
 	const fileInput = useRef<HTMLInputElement>(null);
 	const toInput = useRef<HTMLInputElement>(null);
 	const mutation = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async (action: "send" | "save" | "delete") => {
 			if (action === "delete" && fields.draftId) {
 				await mailService.deleteDraft(box.id, fields.draftId);

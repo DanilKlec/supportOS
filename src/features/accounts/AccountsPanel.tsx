@@ -64,7 +64,7 @@ export function AccountsPanel({
 	const [statusFilter, setStatusFilter] = useState("");
 	const [roleFilter, setRoleFilter] = useState("");
 	const refresh = () => setRevision((r) => r + 1);
-	const { busy, setBusy, error, setError, notice, mutate, dialogs } =
+	const { busy, setBusy, error, setError, mutate, dialogs } =
 		useAccessMutation({
 			roles,
 			permissions,
@@ -215,7 +215,7 @@ export function AccountsPanel({
 			)}
 			{busy && <LoadingState message={t("Загрузка…")} />}
 			<ErrorToast message={error && !create ? error : undefined} />
-			{notice && <output>{notice}</output>}
+
 			{tab === "overview" && usersAllowed && (
 				<AdminOverview
 					key={revision}

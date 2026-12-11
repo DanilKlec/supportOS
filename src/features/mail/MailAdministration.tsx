@@ -127,6 +127,7 @@ export function MailboxSettings({ oauthReturn }: { oauthReturn: string }) {
 	const canConnect = list.data?.configured === true && list.data.admin;
 	const broken = boxes.filter(({ auth_status }) => auth_status === "reconnect");
 	const health = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: () => mailService.healthCheck(),
 		onSuccess: () =>
 			void client.invalidateQueries({ queryKey: ["mail", "list"] }),

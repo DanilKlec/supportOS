@@ -301,3 +301,30 @@
 		flex: 1;
 	}
 }
+
+/* These cards wrap according to their own width, not the width of the page. */
+.employee-invitation,
+.employee-security-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+.employee-invitation > .ui-button {
+	justify-self: start;
+	white-space: normal;
+}
+.employee-invitation .employee-hint,
+.employee-security-form .employee-hint,
+.employee-security-form .employee-card-heading,
+.employee-security-form .employee-card-actions {
+	margin: 0;
+}
+.employee-security-tools {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.employee-security-form .employee-fields {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.employee-security-form .employee-field {
+	min-width: 0;
+}

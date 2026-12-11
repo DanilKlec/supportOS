@@ -6,12 +6,20 @@ import {
 	useState,
 } from "react";
 
+import {
+	type ActionToastTone,
+	showActionToast,
+} from "#/shared/errors/error-toasts";
+
 interface ToastAction {
 	label: string;
 	onClick: () => void;
 }
 
 interface ToastOptions {
+	/** Only operational notifications from NotificationDelivery use the feed style. */
+	notification?: boolean;
+	variant?: ActionToastTone;
 	action?: ToastAction;
 	duration?: number;
 	/** A second, muted line: who wrote, which ticket, which letter. */
@@ -22,7 +30,8 @@ interface ToastOptions {
 	tone?: string;
 }
 
-export interface Toast extends Omit<ToastOptions, "duration"> {
+export interface Toast
+	extends Omit<ToastOptions, "duration" | "variant" | "notification"> {
 	id: number;
 	message: string;
 }
@@ -46,8 +55,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 	const showToast = useCallback(
 		(message: string, options?: ToastOptions) => {
+			const { duration, variant, notification, ...rest } = options ?? {};
+			if (!notification) {
+				showActionToast(message, variant, true, {
+					duration,
+					action: rest.action,
+					icon: rest.icon,
+					detail: rest.detail,
+				});
+				return;
+			}
 			const id = ++toastId;
-			const { duration, ...rest } = options ?? {};
 			// A burst of alerts keeps only the three newest on screen.
 			setToasts((prev) => [...prev.slice(-2), { id, message, ...rest }]);
 			setTimeout(() => dismissToast(id), duration ?? 3500);

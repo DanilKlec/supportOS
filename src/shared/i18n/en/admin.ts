@@ -1,4 +1,5 @@
 export const admin: Record<string, string> = {
+	"Готово": "Done",
 	"Как QC проверяет знания помощника":
 		"How QC checks the assistant's knowledge",
 	"Саппорт открывает «Помощник ответа», выбирает проект, тему и язык, добавляет сообщение клиента и при необходимости материал. ИИ готовит черновик ответа. Оператор проверяет факты и копирует ответ в чат.":
@@ -510,6 +511,7 @@ export const admin: Record<string, string> = {
 	"Доступ: {status} → {status2}": "Access: {status} → {status2}",
 	"Сохранить изменения профиля": "Save profile changes",
 	"Сохранить параметры роли": "Save role settings",
+	"Не удалось отправить приглашение.": "Could not send the invitation.",
 	"Приглашение отправлено на почту.{value}": "Invitation sent by email.{value}",
 	"Пароль изменён. Сессии сотрудника завершены.":
 		"Password changed. The teammate's sessions ended.",

@@ -28,6 +28,21 @@
 	}
 }
 
+/* Manual popovers are in the native top layer, but retain corner placement. */
+.app-modal-action-toasts {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+.app-modal-action-toasts[data-placement="top"] {
+	bottom: auto;
+}
+.app-modal-action-toasts[data-placement="bottom"] {
+	top: auto;
+}
+
 /* Groups only order errors above notifications; the cards still stack as one list. */
 .app-toasts-group {
 	display: contents;
@@ -45,6 +60,14 @@
 	background: var(--color-surface-elevated);
 	color: var(--color-foreground);
 	box-shadow: 0 12px 32px -14px rgb(0 0 0 / 55%);
+	pointer-events: auto;
+}
+/* Action feedback is not itself a button. Let taps reach overlapping page
+   controls, but keep the dismiss and explicit action buttons interactive. */
+.app-toast[data-variant] {
+	pointer-events: none;
+}
+.app-toast[data-variant] :is(.app-toast-close, .app-toast-action) {
 	pointer-events: auto;
 }
 .app-toast-main {
@@ -81,18 +104,24 @@
 	background: color-mix(in srgb, var(--color-foreground) 7%, transparent);
 	color: var(--color-foreground);
 }
-.app-toast-icon[data-tone="mail"] {
+.app-toast-icon[data-tone="mail"],
+.app-toast-icon[data-tone="success"] {
 	color: var(--color-success);
 }
 .app-toast-icon[data-tone="ticket"] {
 	color: var(--color-accent);
 }
-.app-toast-icon[data-tone="team"] {
+.app-toast-icon[data-tone="team"],
+.app-toast-icon[data-tone="warning"] {
 	color: var(--color-warning);
 }
 /* Errors: same card, a red mark and a red edge so they are not read as news. */
 .app-toast[data-variant="error"] {
-	border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+	border-color: color-mix(
+		in srgb,
+		var(--color-danger) 45%,
+		var(--color-border)
+	);
 }
 .app-toast-icon[data-tone="error"] {
 	background: color-mix(in srgb, var(--color-danger) 14%, transparent);

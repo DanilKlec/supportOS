@@ -45,6 +45,8 @@ vi.mock("@/services/bind-workspace.service", () => ({
 		};
 	},
 }));
+const actionToast = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/hooks/useActionToast", () => ({ useActionToast: () => actionToast }));
 vi.mock("@/shared/hooks/useToast", () => ({
 	useToast: () => ({ showToast: vi.fn() }),
 }));
@@ -473,7 +475,7 @@ it("confirms removal of a populated folder, preserves binds and refreshes their 
 		}),
 	);
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	expect(screen.getByText("Папка удалена. Содержимое сохранено.")).toBeTruthy();
+	expect(actionToast).toHaveBeenCalledWith("Папка удалена. Содержимое сохранено.");
 	expect(screen.getAllByText("Условия бонуса").length).toBeGreaterThan(0);
 	expect(mock.loadKnowledge).toHaveBeenCalledOnce();
 });

@@ -35,6 +35,7 @@ export function ChatOperationsPage({ agents, inboxes, canEdit, onOpen }: {
 		enabled: tab !== "overview" && canEdit,
 	});
 	const save = useMutation({
+		meta: { actionFeedback: { success: t("Сохранено") } },
 		mutationFn: chatwootService.saveOperations,
 		onSuccess: (next) => {
 			client.setQueryData(["chatwoot", "operations"], next);
@@ -120,7 +121,7 @@ export function ChatOperationsPage({ agents, inboxes, canEdit, onOpen }: {
 							onSave={(value) => { if (settings.data) save.mutate({ ...settings.data, agents: { ...settings.data.agents, [activeId]: value } }); }} />}
 						{activeId && tab === "projects" && <InboxEditor key={activeId} value={settings.data.inboxes[activeId] ?? fallbackInbox} pending={save.isPending}
 							onSave={(value) => { if (settings.data) save.mutate({ ...settings.data, inboxes: { ...settings.data.inboxes, [activeId]: value } }); }} />}
-						{save.isSuccess && <p role="status" className="mt-3 text-xs chat-text-success">{t("Сохранено")}</p>}
+
 					</div>}
 				</>}
 			</div>

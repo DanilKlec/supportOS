@@ -12,7 +12,7 @@ export function AccountSignOutButton() {
 		try {
 			await supabaseService.signOut();
 		} catch {
-			showToast(t("Не удалось выйти. Повторите попытку."));
+			showToast(t("Не удалось выйти. Повторите попытку."), { variant: "error" });
 			setBusy(false);
 			return;
 		}
