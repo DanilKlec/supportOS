@@ -4,6 +4,7 @@ export const workspaceReferences = [
 	{ to: "/project-emails", hash: "", label: t("Почты проектов") },
 	{ to: "/bonuses", hash: "", label: t("Депозитные бонусы") },
 	{ to: "/bonuses", hash: "calculator", label: t("Калькулятор бонусов") },
+	{ to: "/bonus-catalog", hash: "", label: t("Справочник бонусов") },
 ] as const;
 
 export const spaces = [

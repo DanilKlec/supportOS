@@ -27,7 +27,7 @@ import { workspaceReferences } from "../spaces/navigation";
 import "./dashboard.css";
 import { localeTag, t } from "@/shared/i18n";
 
-const [emails, bonuses, calculator] = workspaceReferences;
+const [emails, bonuses, calculator, bonusCatalog] = workspaceReferences;
 const sections = [
 	{
 		title: t("Рабочие разделы"),
@@ -70,6 +70,12 @@ const sections = [
 				description: t("Условия акций по проектам"),
 				icon: Gift,
 				tone: "amber",
+			},
+			{
+				...bonusCatalog,
+				description: t("Условия, добавленные Slack-ботом"),
+				icon: BookOpen,
+				tone: "violet",
 			},
 			{
 				...calculator,
