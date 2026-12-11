@@ -704,7 +704,10 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 		.getByRole("button", { name: "Отправить", exact: true })
 		.click();
 	await expect.poll(() => sends).toBe(1);
-	await expect(mail.getByText("Письмо отправлено")).toBeVisible();
+	await expect(
+		page.locator('.app-toast[data-variant="success"]').getByText("Письмо отправлено"),
+	).toBeVisible();
+	await expect(mail.getByText("Письмо отправлено")).toHaveCount(0);
 	await expect(
 		mail.getByRole("article").getByText("Отправил: Анна Корнеева"),
 	).toBeVisible();
@@ -1110,8 +1113,11 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 		.getByRole("button", { name: "Сохранить черновик", exact: true })
 		.click();
 	await expect(
-		mail.getByText("Черновик сохранён", { exact: true }),
+		page
+			.locator('.app-toast[data-variant="success"]')
+			.getByText("Черновик сохранён", { exact: true }),
 	).toBeVisible();
+	await expect(mail.getByText("Черновик сохранён", { exact: true })).toHaveCount(0);
 });
 
 test("give a mailbox to a group, exclude one person and see a mailbox that needs reconnection", async ({ context, page }, info) => {

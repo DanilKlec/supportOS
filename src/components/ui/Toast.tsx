@@ -1,8 +1,10 @@
 import { AlertCircle, Check, ChevronRight, CircleAlert, X } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { type Toast, useToast } from "#/shared/hooks/useToast";
 import {
-	dismissActionToast,
 	type ActionToastItem,
+	dismissActionToast,
 	useActionToasts,
 } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
@@ -12,27 +14,86 @@ export function ToastContainer({ aboveChat = false }: { aboveChat?: boolean }) {
 	const { toasts, dismissToast } = useToast();
 	const actions = useActionToasts();
 
+	const modal = useActiveModal();
+	const placement = aboveChat ? "top" : "bottom";
+	const actionCards = actions.map((action) => (
+		<ActionCard
+			key={`action-${action.id}`}
+			action={action}
+			onClose={() => dismissActionToast(action.id)}
+		/>
+	));
+
 	return (
-		<div className="app-toasts" data-placement={aboveChat ? "top" : "bottom"}>
-			{/* Action feedback is independent of the notification feed. */}
-			<div className="app-toasts-group">
-				{actions.map((action) => (
-					<ActionCard
-						key={`action-${action.id}`}
-						action={action}
-						onClose={() => dismissActionToast(action.id)}
-					/>
-				))}
+		<>
+			<div className="app-toasts" data-placement={placement}>
+				{/* Action feedback is independent of the notification feed. */}
+				{!modal && <div className="app-toasts-group">{actionCards}</div>}
+				<div className="app-toasts-group" aria-live="polite">
+					{toasts.map((toast) => (
+						<ToastCard
+							key={toast.id}
+							toast={toast}
+							onClose={() => dismissToast(toast.id)}
+						/>
+					))}
+				</div>
 			</div>
-			<div className="app-toasts-group" aria-live="polite">
-				{toasts.map((toast) => (
-					<ToastCard
-						key={toast.id}
-						toast={toast}
-						onClose={() => dismissToast(toast.id)}
-					/>
-				))}
-			</div>
+			{modal &&
+				actions.length > 0 &&
+				createPortal(
+					<ModalActionToasts placement={placement}>
+						{actionCards}
+					</ModalActionToasts>,
+					modal,
+				)}
+		</>
+	);
+}
+
+function useActiveModal() {
+	const [modal, setModal] = useState<HTMLDialogElement | null>(null);
+	useEffect(() => {
+		if (!globalThis.CSS?.supports("selector(dialog:modal)")) return;
+
+		const update = () => {
+			const open = document.querySelectorAll<HTMLDialogElement>("dialog:modal");
+			setModal(open[open.length - 1] ?? null);
+		};
+		const observer = new MutationObserver(update);
+		observer.observe(document.body, {
+			attributes: true,
+			attributeFilter: ["open"],
+			childList: true,
+			subtree: true,
+		});
+		update();
+		return () => observer.disconnect();
+	}, []);
+	return modal;
+}
+
+function ModalActionToasts({
+	placement,
+	children,
+}: {
+	placement: "top" | "bottom";
+	children: ReactNode;
+}) {
+	const ref = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		// Stay inside the active modal for focus and accessibility, but use the
+		// top layer so the dialog's backdrop, overflow, or filters can't hide it.
+		ref.current?.showPopover?.();
+	}, []);
+	return (
+		<div
+			ref={ref}
+			popover="manual"
+			className="app-toasts app-modal-action-toasts"
+			data-placement={placement}
+		>
+			{children}
 		</div>
 	);
 }
