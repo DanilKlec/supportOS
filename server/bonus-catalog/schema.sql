@@ -43,5 +43,9 @@ create unique index if not exists supportos_bonus_live_unique on supportos_bonus
  (project, lower(trim(name)), lower(trim(bonus_type)), lower(trim(segment)),
   coalesce(date_start, date '0001-01-01'), coalesce(date_end, date '9999-12-31'))
  where archived_at is null;
+-- Match Apps Script: within a project, same named dated promotion is a duplicate.
+create unique index if not exists supportos_bonus_legacy_dated_unique on supportos_bonus.bonus
+ (project, lower(trim(name)), date_start)
+ where archived_at is null and date_start is not null;
 revoke all on all tables in schema supportos_bonus from public;
 commit;

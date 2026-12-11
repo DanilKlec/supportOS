@@ -21,6 +21,7 @@ export const workspace: Record<string, string> = {
 	"Страницы справочника бонусов": "Bonus catalog pages",
 	"Действует": "Active",
 	"Предстоит": "Upcoming",
+	"Проверить условия": "Review conditions",
 	"Тип начисления": "Award method",
 	"Бонус (%)": "Bonus (%)",
 	"Фриспины": "Free spins",

@@ -57,6 +57,7 @@ function statusLabel(status: BonusCatalogStatus) {
 
 function conditionFields() {
 	return {
+		review_warning: t("Проверить условия"),
 		accrual: t("Тип начисления"),
 		bonus_pct: t("Бонус (%)"),
 		free_spins: t("Фриспины"),

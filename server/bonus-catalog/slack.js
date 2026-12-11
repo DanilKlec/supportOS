@@ -1,5 +1,6 @@
 import { readStats, storeBonusRows, undoLastBonusBatch } from './data.js';
-import { BonusInputError, parseBonusCommand } from './parse.js';
+import { BonusInputError } from './parse.js';
+import { parseSlackBonus, readLegacyConfig } from './legacy-rules.js';
 
 const slackTs = /^[0-9]{10,12}\.[0-9]{6}$/;
 const numericTs = (s) => BigInt(s.replace('.', ''));
@@ -20,7 +21,7 @@ export function slackBonusConfig(env = process.env) {
     !projects.size || [...projects].some((code) => !atom(code, /^[A-Z0-9][A-Z0-9_-]{0,29}$/))) {
   throw new Error('Настройте BONUS_SLACK_TEAM_ID, BONUS_SLACK_CHANNEL_ID, BONUS_SLACK_BOT_TOKEN, BONUS_SLACK_ALLOWED_USERS и BONUS_CATALOG_PROJECT_CODES.');
  }
- return { workspace, channel, token, users, projects, reply: env.BONUS_SLACK_REPLY === '1' };
+ return { workspace, channel, token, users, projects, legacy: readLegacyConfig(env, projects), reply: env.BONUS_SLACK_REPLY === '1' };
 }
 
 function getCommand(message, users) {
@@ -81,9 +82,9 @@ export async function processSlackMessage(client, cfg, msg) {
   await advance(client, cfg, msg.ts);
   return { handled: false };
  }
- let bonuses = [], validation = '';
+ let bonuses = [], warnings = [], validation = '';
  if (cmd.command === 'bonus') {
-  try { bonuses = parseBonusCommand(cmd.payload, cfg.projects); }
+  try { ({ rows: bonuses, warnings } = await parseSlackBonus(cmd.payload, cfg, msg.ts)); }
   catch (error) {
    if (!(error instanceof BonusInputError)) throw error;
    validation = error.message;
@@ -102,14 +103,16 @@ export async function processSlackMessage(client, cfg, msg) {
     affected = await storeBonusRows(client, job.id, bonuses);
     const skipped = bonuses.length - affected;
     reply = `Записей добавлено: ${affected}. Дубликатов пропущено: ${skipped}.`;
+    if (warnings.length) reply += '\nНужно сверить недостающие условия:\n' + warnings.map((warning) => '• ' + warning).join('\n').slice(0, 2200);
    } else if (cmd.command === 'undo') {
     affected = await undoLastBonusBatch(client, msg.user, cfg.channel, cfg.workspace, job.id);
     reply = affected ? `В архив перенесено записей из твоей последней партии: ${affected}.` : 'Нет твоей партии бонусов для отмены.';
    } else if (cmd.command === 'stats') {
     const stats = await readStats(client);
-    reply = `Активных: ${stats.active}. Скоро: ${stats.upcoming}. Истекли: ${stats.expired}. В архиве: ${stats.archived}.`;
+    reply = `Активных: ${stats.active}. Скоро: ${stats.upcoming}. Истекли: ${stats.expired}. В архиве: ${stats.archived}.\nДобавлено за 7 дней: ${stats.week}; за 30 дней: ${stats.month}.`;
+    if (Object.keys(stats.by_project).length) reply += '\nАктивные по проектам: ' + Object.entries(stats.by_project).map(([code, count]) => code + ': ' + count).join(' · ').slice(0, 1800);
    } else {
-    reply = 'Принимаю #бонус со строками «Проекты», «Название», «Тип», «Начало», «Конец», «Условия». Google Таблицы не читаю.';
+    reply = cfg.legacy?.extract ? 'Принимаю текст анонса после #бонус и проверяю, каких условий не хватает. Google Таблицы не читаю.' : 'Принимаю #бонус со строками «Проекты», «Название», «Тип», «Начало», «Конец», «Условия». Google Таблицы не читаю.';
    }
    await client.query('update supportos_bonus.slack_import set affected = $1 where id = $2', [affected, job.id]);
   }

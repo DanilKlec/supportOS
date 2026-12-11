@@ -90,13 +90,23 @@ export async function undoLastBonusBatch(client, user, channel, workspace, curre
 
 export async function readStats(client) {
  const { rows: [row] } = await client.query(`
-  select count(*) filter (where archived_at is null and
-   (date_start is null or date_start <= (now() at time zone 'UTC')::date)
-    and (date_end is null or date_end >= (now() at time zone 'UTC')::date))::int as active,
-   count(*) filter (where archived_at is null and date_end < (now() at time zone 'UTC')::date)::int as expired,
-   count(*) filter (where archived_at is null and date_start > (now() at time zone 'UTC')::date)::int as upcoming,
-   count(*) filter (where archived_at is not null)::int as archived
-  from supportos_bonus.bonus
+  with catalog as (
+   select project, created_at, case when archived_at is not null then 'archived'
+         when date_start > (now() at time zone 'UTC')::date then 'upcoming'
+         when date_end < (now() at time zone 'UTC')::date then 'expired'
+         else 'active' end as status
+   from supportos_bonus.bonus
+  )
+  select count(*) filter (where status = 'active')::int as active,
+   count(*) filter (where status = 'expired')::int as expired,
+   count(*) filter (where status = 'upcoming')::int as upcoming,
+   count(*) filter (where status = 'archived')::int as archived,
+   count(*) filter (where created_at >= now() - interval '7 days' and status <> 'archived')::int as week,
+   count(*) filter (where created_at >= now() - interval '30 days' and status <> 'archived')::int as month,
+   coalesce((select jsonb_object_agg(project, count) from (
+    select project, count(*)::int as count from catalog where status = 'active' group by project
+   ) active_projects), '{}') as by_project
+  from catalog
  `);
  return row;
 }
