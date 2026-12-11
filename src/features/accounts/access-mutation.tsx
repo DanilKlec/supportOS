@@ -1,3 +1,4 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import type {
@@ -58,6 +59,7 @@ function successMessage(action: string, result: AccessMutationResponse) {
 			value: result.warning ? ` ${result.warning}` : "",
 		});
 	if (result.warning) return result.warning;
+	if (result.invited === false) return t("Не удалось отправить приглашение.");
 	return action === "user.delete"
 		? t("Аккаунт удалён")
 		: action === "user.password"
@@ -86,7 +88,7 @@ export function useAccessMutation({
 }) {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const [notice, setNotice] = useState("");
+	const notify = useActionToast();
 	const [critical, setCritical] = useState<{
 		body: unknown;
 		request: CriticalRequest;
@@ -151,7 +153,6 @@ export function useAccessMutation({
 		}
 		setBusy(true);
 		setError("");
-		setNotice("");
 		try {
 			const result = await accessApi(
 				"users",
@@ -161,7 +162,14 @@ export function useAccessMutation({
 						? { ...(body as Record<string, unknown>), confirmed: true }
 						: body,
 			);
-			setNotice(successMessage(change.action, result));
+			notify(
+				successMessage(change.action, result),
+				change.action === "user.invite.resend" && result.invited === false
+					? "error"
+					: result.warning || result.invited === false
+						? "warning"
+						: "success",
+			);
 			setCritical(null);
 			onDone(change.action, result);
 		} catch (e) {
@@ -237,8 +245,6 @@ export function useAccessMutation({
 		setBusy,
 		error,
 		setError,
-		notice,
-		setNotice,
 		mutate,
 		dialogs,
 	};

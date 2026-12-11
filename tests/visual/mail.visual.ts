@@ -804,7 +804,7 @@ test("browse shared Gmail, organize mail and reuse a recipient", async ({
 	await expect(mail.getByRole("button", { name: /Заявка игрока/ })).toHaveCount(
 		0,
 	);
-	await expect(mail.getByText("Письмо перемещено")).toBeVisible();
+	await expect(page.locator(".app-toasts").getByText("Письмо перемещено")).toBeVisible();
 	if (!isMobile) {
 		await expect(inboxCount).toHaveCount(0);
 		await expect(

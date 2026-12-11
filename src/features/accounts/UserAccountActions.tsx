@@ -120,7 +120,7 @@ export function UserAccountActions({
 				</section>
 			</div>
 			<form
-				className="employee-card"
+				className="employee-card employee-security-form"
 				onSubmit={(event) => {
 					event.preventDefault();
 					if (password !== repeat) {
@@ -182,7 +182,7 @@ export function UserAccountActions({
 					</Button>
 				</div>
 			</form>
-			<section className="employee-card employee-card--danger">
+			<section className="employee-card employee-security-form employee-card--danger">
 				<div className="employee-card-heading">
 					<Trash2 size={18} />
 					<div>

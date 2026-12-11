@@ -142,6 +142,7 @@ function TicketFiles({
 }) {
 	const input = useRef<HTMLInputElement>(null);
 	const upload = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async (list: File[]) => {
 			for (const file of list) {
 				if (file.size > ATTACHMENT_LIMIT)
@@ -158,6 +159,7 @@ function TicketFiles({
 		onSettled: onChange,
 	});
 	const open = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async (file: TicketAttachment) => {
 			const image = file.mime.startsWith("image/");
 			// Open the tab while the click still counts, so the popup blocker lets it through.
@@ -415,6 +417,7 @@ function TicketLetter({ ticketId }: { ticketId: string }) {
 		staleTime: 60_000,
 	});
 	const file = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async (target: { message: string; id: string }) => {
 			const result = await ticketsService.mailAttachment(
 				ticketId,

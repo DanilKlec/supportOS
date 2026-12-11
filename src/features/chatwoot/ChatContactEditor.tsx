@@ -43,6 +43,7 @@ export function ChatContactEditor({
 		setInitial(null);
 	};
 	const save = useMutation({
+		meta: { actionFeedback: { success: t("Сохранено") } },
 		mutationFn: (patch: ChatwootContactFields) =>
 			chatwootService.updateContact(contact.id, patch, conversationId),
 		onSuccess: (updated) => {
@@ -87,9 +88,7 @@ export function ChatContactEditor({
 				>
 					<Pencil size={13} aria-hidden="true" /> {t("Редактировать контакт")}
 				</button>
-				{save.isSuccess && (
-					<output className="text-xs text-accent">{t("Сохранено")}</output>
-				)}
+
 			</div>
 		);
 	return (

@@ -64,6 +64,7 @@ function MessageCard({
 	onCompose: (draft: MailDraft) => void;
 }) {
 	const download = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async (file: MailAttachment) => {
 			const result = await mailService.attachment(box, message.id, file.id);
 			const binary = atob(

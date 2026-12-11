@@ -193,7 +193,7 @@ export function WorkspaceSharedBindViewer({ id }: { id: string }) {
 		item?.translations[0];
 	const copyContent = () =>
 		copyToClipboard(translation?.content ?? "").then((ok) =>
-			showToast(ok ? tr("Ответ скопирован") : tr("Не удалось скопировать")),
+			showToast(ok ? tr("Ответ скопирован") : tr("Не удалось скопировать"), { variant: ok ? "success" : "error" }),
 		);
 	const libraryAction = (fn: () => unknown) => {
 		try {

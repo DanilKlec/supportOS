@@ -1,3 +1,4 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -26,7 +27,7 @@ export function OwnProfileEditor({
 	const [name, setName] = useState(access?.display_name ?? "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const [notice, setNotice] = useState("");
+	const notify = useActionToast();
 	const file = useRef<HTMLInputElement>(null);
 	const nameId = useId();
 	if (!session || !access) return null;
@@ -34,7 +35,7 @@ export function OwnProfileEditor({
 	const save = async (body: Record<string, unknown>, done: string) => {
 		setBusy(true);
 		setError("");
-		setNotice("");
+
 		try {
 			const saved = (await accessApi("own-profile", body)) as unknown as Saved;
 			const current = useAuthStore.getState().session;
@@ -52,7 +53,7 @@ export function OwnProfileEditor({
 					},
 				});
 			void client.invalidateQueries({ queryKey: ["accounts", "profile"] });
-			setNotice(done);
+			notify(done);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : t("Ошибка"));
 		} finally {
@@ -156,7 +157,6 @@ export function OwnProfileEditor({
 				</div>
 			</form>
 			<ErrorToast message={error} />
-			{notice && <output className="text-sm text-muted">{notice}</output>}
 		</section>
 	);
 }

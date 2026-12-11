@@ -877,7 +877,7 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 	const owner = access?.roles.some((r) => r.id === "creator") ?? false;
 	const overrides = profile.overrides ?? { grant: [], deny: [] };
 	const user = profile.user;
-	const { busy, error, notice, mutate, dialogs } = useAccessMutation({
+	const { busy, error, mutate, dialogs } = useAccessMutation({
 		roles,
 		permissions,
 		subject: { user: { ...user, overrides } },
@@ -937,7 +937,7 @@ function AccessSection({ profile }: { profile: StaffProfile }) {
 			{dialogs}
 			{protection && <p className="employee-info">{protection}</p>}
 			<ErrorToast message={error} />
-			{notice && <output className="staff-profile-notice">{notice}</output>}
+
 			{editable ? (
 				<EditUser
 					key={`${user.id}-${user.version}`}
@@ -1049,7 +1049,7 @@ function SecuritySection({ profile }: { profile: StaffProfile }) {
 	const user = profile.user;
 	const catalog = useCatalog(true);
 	const roles = catalog.data?.roles ?? [];
-	const { error, notice, mutate, dialogs } = useAccessMutation({
+	const { error, mutate, dialogs } = useAccessMutation({
 		roles,
 		permissions: catalog.data?.permissions ?? [],
 		subject: { user: { ...user, overrides: profile.overrides } },
@@ -1066,10 +1066,10 @@ function SecuritySection({ profile }: { profile: StaffProfile }) {
 				(p) => !access?.permissions.includes(p),
 			));
 	return (
-		<div className="staff-profile-grid">
+		<div className="staff-profile-grid staff-profile-grid--security">
 			{dialogs}
 			<ErrorToast message={error} />
-			{notice && <output className="staff-profile-notice">{notice}</output>}
+
 			<section className="staff-profile-card">
 				{disabled && (
 					<p className="employee-info mb-4">

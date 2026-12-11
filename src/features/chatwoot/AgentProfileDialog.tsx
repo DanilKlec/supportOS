@@ -119,6 +119,7 @@ function AgentAppearanceForm({ profile, onSaving, onReconnect }: { profile: Chat
 		return () => URL.revokeObjectURL(url);
 	}, [file]);
 	const save = useMutation({
+		meta: { actionFeedback: { success: t("Профиль обновлён в Chatwoot") } },
 		mutationFn: () => chatwootService.updateAgentProfile(name.trim(), file),
 		onMutate: () => onSaving(true),
 		onSuccess: (updated) => {
@@ -170,7 +171,7 @@ function AgentAppearanceForm({ profile, onSaving, onReconnect }: { profile: Chat
 		</label>
 		<ErrorToast message={(fileError || save.isError || disconnect.isError) ? fileError || save.error?.message || disconnect.error?.message : undefined} />
 		<div className="flex flex-wrap items-center justify-between gap-2">
-			{save.isSuccess && <output className="text-xs chat-text-success">{t("Профиль обновлён в Chatwoot")}</output>}
+
 			<button type="submit" disabled={!dirty || Boolean(fileError) || saving} className="ml-auto rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50">{save.isPending ? t("Сохраняем…") : t("Сохранить")}</button>
 		</div>
 		{profile.connection === "personal" && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-muted">

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { ToastProvider } from "#/shared/hooks/useToast";
+import { ToastContainer } from "#/components/ui/Toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	act,
@@ -53,7 +55,10 @@ const row = (id: string, agent: string | null = null) => ({
 const show = () =>
 	render(
 		<QueryClientProvider client={client}>
-			<ActiveSessionsPanel />
+			<ToastProvider>
+				<ActiveSessionsPanel />
+				<ToastContainer />
+			</ToastProvider>
 		</QueryClientProvider>,
 	);
 beforeEach(() => {

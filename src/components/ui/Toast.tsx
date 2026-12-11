@@ -1,26 +1,26 @@
-import { AlertCircle, ChevronRight, X } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, CircleAlert, X } from "lucide-react";
 import { type Toast, useToast } from "#/shared/hooks/useToast";
 import {
-	dismissErrorToast,
-	type ErrorToastItem,
-	useErrorToasts,
+	dismissActionToast,
+	type ActionToastItem,
+	useActionToasts,
 } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import "./toast.css";
 
 export function ToastContainer({ aboveChat = false }: { aboveChat?: boolean }) {
 	const { toasts, dismissToast } = useToast();
-	const errors = useErrorToasts();
+	const actions = useActionToasts();
 
 	return (
 		<div className="app-toasts" data-placement={aboveChat ? "top" : "bottom"}>
-			{/* Errors are announced where they happen, so only notifications are live here. */}
+			{/* Action feedback is independent of the notification feed. */}
 			<div className="app-toasts-group">
-				{errors.map((error) => (
-					<ErrorCard
-						key={`error-${error.id}`}
-						error={error}
-						onClose={() => dismissErrorToast(error.id)}
+				{actions.map((action) => (
+					<ActionCard
+						key={`action-${action.id}`}
+						action={action}
+						onClose={() => dismissActionToast(action.id)}
 					/>
 				))}
 			</div>
@@ -37,22 +37,55 @@ export function ToastContainer({ aboveChat = false }: { aboveChat?: boolean }) {
 	);
 }
 
-function ErrorCard({
-	error,
+function ActionCard({
+	action,
 	onClose,
 }: {
-	error: ErrorToastItem;
+	action: ActionToastItem;
 	onClose: () => void;
 }) {
 	return (
-		<div className="app-toast animate-slide-up" data-variant="error">
+		<div className="app-toast animate-slide-up" data-variant={action.tone}>
 			<div className="app-toast-main">
-				<span className="app-toast-icon" data-tone="error">
-					<AlertCircle size={16} aria-hidden="true" />
+				<span className="app-toast-icon" data-tone={action.tone}>
+					{action.icon ??
+						(action.tone === "error" ? (
+							<AlertCircle size={16} aria-hidden="true" />
+						) : action.tone === "warning" ? (
+							<CircleAlert size={16} aria-hidden="true" />
+						) : (
+							<Check size={16} aria-hidden="true" />
+						))}
 				</span>
 				<span className="app-toast-text">
-					<span className="app-toast-title">{error.message}</span>
+					<span
+						className="app-toast-title"
+						role={
+							action.announce
+								? action.tone === "error"
+									? "alert"
+									: "status"
+								: undefined
+						}
+					>
+						{action.message}
+					</span>
+					{action.detail && (
+						<span className="app-toast-detail">{action.detail}</span>
+					)}
 				</span>
+				{action.action && (
+					<button
+						type="button"
+						className="app-toast-action"
+						onClick={() => {
+							action.action?.onClick();
+							onClose();
+						}}
+					>
+						{action.action.label}
+					</button>
+				)}
 			</div>
 			<button
 				type="button"

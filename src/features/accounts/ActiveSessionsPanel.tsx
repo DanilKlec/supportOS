@@ -1,3 +1,4 @@
+import { useActionToast } from "#/shared/hooks/useActionToast";
 import { useQuery } from "@tanstack/react-query";
 import { Monitor, RefreshCw, Smartphone } from "lucide-react";
 import { useState } from "react";
@@ -48,7 +49,7 @@ function deviceLabel(agent: string | null) {
 
 export function ActiveSessionsPanel() {
 	const [confirm, setConfirm] = useState(false);
-	const [notice, setNotice] = useState("");
+	const notify = useActionToast();
 	const identity = useAuthStore((state) => state.session);
 	const sessions = useQuery({
 		queryKey: ["active-sessions", identity?.user.id, identity?.sessionId],
@@ -70,7 +71,7 @@ export function ActiveSessionsPanel() {
 					onExecute={async (proof) => {
 						await confirmedAccountAction("revoke-other-sessions", proof);
 						setConfirm(false);
-						setNotice(t("Другие сессии завершены. Текущая сессия сохранена."));
+						notify(t("Другие сессии завершены. Текущая сессия сохранена."));
 						await sessions.refetch();
 					}}
 				/>
@@ -92,7 +93,7 @@ export function ActiveSessionsPanel() {
 					<RefreshCw size={15} aria-hidden="true" />
 				</Button>
 			</div>
-			{notice && <output className="block mb-3 text-sm">{notice}</output>}
+
 			{!identity?.sessionId ? (
 				<p className="account-empty">
 					{t("Войдите в аккаунт, чтобы увидеть активные сессии.")}
@@ -183,7 +184,6 @@ export function ActiveSessionsPanel() {
 						!sessions.data?.some((session) => !session.is_current)
 					}
 					onClick={() => {
-						setNotice("");
 						setConfirm(true);
 					}}
 				>

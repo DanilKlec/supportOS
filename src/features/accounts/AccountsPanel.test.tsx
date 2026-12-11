@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { ToastProvider } from "#/shared/hooks/useToast";
+import { ToastContainer } from "#/components/ui/Toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	cleanup,
@@ -344,7 +346,12 @@ it("appends audit pages using the last row cursor and keeps before/after snapsho
 	).toBe(true);
 });
 it("creates a custom role from permission checkboxes", async () => {
-	render(<AccountsPanel />);
+	render(
+		<ToastProvider>
+			<AccountsPanel />
+			<ToastContainer />
+		</ToastProvider>,
+	);
 	await screen.findByText("user@example.com");
 	fireEvent.click(screen.getByRole("tab", { name: "Роли и разрешения" }));
 	await waitFor(() =>

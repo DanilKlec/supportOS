@@ -186,7 +186,7 @@ export function ProjectEmailsPage({
 		if (!text.trim()) return;
 
 		const copied = await copyToClipboard(text);
-		showToast(copied ? successMessage : t("Не удалось скопировать"));
+		showToast(copied ? successMessage : t("Не удалось скопировать"), { variant: copied ? "success" : "error" });
 	};
 
 	const confirmDelete = () => {

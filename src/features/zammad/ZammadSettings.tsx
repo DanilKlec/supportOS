@@ -41,6 +41,7 @@ function Connection({ data }: { data: ZammadAdmin }) {
 			client.invalidateQueries({ queryKey: ["zammad", "list"] }),
 		]);
 	const save = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async () => {
 			await zammadService.saveSettings({
 				baseUrl: address.trim(),
@@ -61,6 +62,7 @@ function Connection({ data }: { data: ZammadAdmin }) {
 		onSettled: () => void refresh(),
 	});
 	const sync = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: zammadService.sync,
 		onSuccess: async (result) => {
 			showToast(
@@ -179,6 +181,7 @@ function Groups({ data }: { data: ZammadAdmin }) {
 	const { showToast } = useToast();
 	const [problems, setProblems] = useState<string[]>([]);
 	const teams = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: zammadService.syncTeams,
 		onSuccess: async (result) => {
 			setProblems(result.problems);
@@ -203,6 +206,7 @@ function Groups({ data }: { data: ZammadAdmin }) {
 	const [newName, setNewName] = useState("");
 	const [newTeam, setNewTeam] = useState("");
 	const add = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: () => zammadService.addGroup(newName.trim(), newTeam || null),
 		onSuccess: async ({ group }) => {
 			setNewName("");
@@ -212,6 +216,7 @@ function Groups({ data }: { data: ZammadAdmin }) {
 		},
 	});
 	const drop = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: (group: { id: number; name: string }) =>
 			zammadService.deleteGroup(group.id),
 		onSuccess: async ({ deleted, reason }, group) => {

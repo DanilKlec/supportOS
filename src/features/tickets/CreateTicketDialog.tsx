@@ -85,6 +85,7 @@ export function CreateTicketDialog({
 	});
 	const openTickets = existing.data?.tickets ?? [];
 	const create = useMutation({
+		meta: { actionFeedback: "error" },
 		mutationFn: async () => {
 			const { ticket } = await ticketsService.create({
 				requestId,

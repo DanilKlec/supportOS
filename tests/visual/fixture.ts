@@ -157,6 +157,8 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 						return json(visualProfile(url.searchParams.get("target") ?? ""));
 					case "telegram-links":
 						return json({ requests: [] });
+					case "login-history":
+						return json({ events: [], nextCursor: null });
 					case "login-report":
 						return json({ events: visualLoginReport, nextCursor: null });
 				}

@@ -81,18 +81,24 @@
 	background: color-mix(in srgb, var(--color-foreground) 7%, transparent);
 	color: var(--color-foreground);
 }
-.app-toast-icon[data-tone="mail"] {
+.app-toast-icon[data-tone="mail"],
+.app-toast-icon[data-tone="success"] {
 	color: var(--color-success);
 }
 .app-toast-icon[data-tone="ticket"] {
 	color: var(--color-accent);
 }
-.app-toast-icon[data-tone="team"] {
+.app-toast-icon[data-tone="team"],
+.app-toast-icon[data-tone="warning"] {
 	color: var(--color-warning);
 }
 /* Errors: same card, a red mark and a red edge so they are not read as news. */
 .app-toast[data-variant="error"] {
-	border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+	border-color: color-mix(
+		in srgb,
+		var(--color-danger) 45%,
+		var(--color-border)
+	);
 }
 .app-toast-icon[data-tone="error"] {
 	background: color-mix(in srgb, var(--color-danger) 14%, transparent);
