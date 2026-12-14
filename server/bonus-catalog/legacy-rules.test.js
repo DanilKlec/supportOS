@@ -35,9 +35,9 @@ describe('Apps Script v73 bonus rules', () => {
   expect(result.rows[0].fields.review_warning).toBe('Wager FS, Max Release/Win FS, Wager Bonus');
   expect(result.warnings[0]).toContain('ONE');
  });
- it('rejects unknown projects and Sheets links instead of guessing or fetching them', async () => {
+ it('rejects unknown projects, and Sheets links while sheet reading is not configured', async () => {
   const extract = vi.fn().mockResolvedValue({ type:'simple', bonuses:[{ project:'OTHER', bonus_name:'Тест', bonus_type:'VIP' }] });
-  await expect(parseSlackBonus('ссылка https://docs.google.com/spreadsheets/d/example', {projects,legacy:{aliases,extract}}, ts)).rejects.toThrow('Таблицы не читаются');
+  await expect(parseSlackBonus('ссылка https://docs.google.com/spreadsheets/d/example', {projects,legacy:{aliases,extract}}, ts)).rejects.toThrow('Чтение Google-таблиц не настроено');
   expect(extract).not.toHaveBeenCalled();
   await expect(parseSlackBonus('анонс с неизвестным проектом', {projects,legacy:{aliases,extract}}, ts)).rejects.toThrow('неизвестный код');
  });

@@ -5,7 +5,7 @@
   "regions": ["dub1"],
   "functions": {
     "api/chatwoot/index.js": { "maxDuration": 60 },
-    "api/projects/index.js": { "maxDuration": 60 }
+    "api/projects/index.js": { "maxDuration": 300 }
   },
   "rewrites": [
     { "source": "/api/chatwoot/webhook", "destination": "/api/chatwoot?action=webhook" },
