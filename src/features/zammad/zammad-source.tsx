@@ -70,18 +70,36 @@ const knownStates: Record<string, { name: string; color: string }> = {
 	closed: { name: "Закрыт", color: "#34d399" },
 };
 
-/** Board columns for a live Zammad: its own states, merged ones left out. */
-export function liveColumns(states: { name: string; type: string }[]) {
-	return states
-		.filter((state) => !["merged", "removed"].includes(state.type))
-		.map((state) => ({
-			id: state.name,
-			name: knownStates[state.name]?.name ?? state.name,
-			color:
-				knownStates[state.name]?.color ??
-				knownStates[state.type]?.color ??
-				"#94a3b8",
-		}));
+function column(id: string, type = id) {
+	return {
+		id,
+		name: knownStates[id]?.name ?? id,
+		color: knownStates[id]?.color ?? knownStates[type]?.color ?? "#94a3b8",
+	};
+}
+
+/**
+ * Board columns for a live Zammad: its own states, merged ones left out.
+ * When Zammad does not answer, its states are unknown: the usual ones are
+ * shown instead, so the board stays. A state a ticket has that is not among
+ * the columns gets a column of its own, so no ticket drops off the board.
+ */
+export function liveColumns(
+	states: { name: string; type: string }[],
+	tickets: { state: string }[] = [],
+) {
+	const columns = (
+		states.length
+			? states.filter((state) => !["merged", "removed"].includes(state.type))
+			: Object.keys(knownStates).map((name) => ({ name, type: name }))
+	).map((state) => column(state.name, state.type));
+	const known = new Set(columns.map((item) => item.id));
+	for (const ticket of tickets)
+		if (ticket.state && !known.has(ticket.state)) {
+			known.add(ticket.state);
+			columns.push(column(ticket.state));
+		}
+	return columns;
 }
 
 function useMockSource(): ZammadSource {
@@ -238,7 +256,7 @@ function useLiveSource(
 		agents: meta.agents,
 		groupAgents: meta.groupAgents,
 		me: meta.me,
-		states: liveColumns(meta.states),
+		states: liveColumns(meta.states, list.data?.tickets ?? []),
 		update: (id, change) => update.mutate({ id, change }),
 		addArticle: async (id, body, internal, state) => {
 			try {
