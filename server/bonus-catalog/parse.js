@@ -71,7 +71,8 @@ function parseBlocks(text) {
  });
 }
 
-export function parseBonusCommand(payload, projectSet) {
+/** aliases: lower-case project name -> code, e.g. «betflare» -> BEF. */
+export function parseBonusCommand(payload, projectSet, aliases = new Map()) {
  const text = clean(String(payload ?? ''));
  if (!text || text.length > 24_000) fail('Добавьте условия бонуса текстом (до 24 000 символов).');
  if (/docs\.google\.com\/spreadsheets/i.test(text)) fail('Google Таблицы не читаются. Вставьте условия бонуса текстом.');
@@ -93,7 +94,9 @@ export function parseBonusCommand(payload, projectSet) {
   const { project, name, bonus_type, segment, date_start, date_end, ...fields } = values;
   if (!project || !name || !bonus_type) fail('Обязательные поля: «Проекты», «Название», «Тип».');
   if (bonus_type.length > 80 || segment?.length > 180) fail('Слишком длинный тип бонуса или сегмент.');
-  const projects = [...new Set(project.toUpperCase().split(/[\s,;/]+/).filter(Boolean))];
+  // «ego.games» is written with a dot; its code in SupportOS is EGO-GAMES.
+  const projects = [...new Set(project.split(/[\s,;/]+/).filter(Boolean)
+   .map((code) => aliases.get(code.toLowerCase()) ?? code.toUpperCase().replaceAll('.', '-')))];
   if (!projects.length || projects.some((code) => !projectSet.has(code))) fail('В команде есть неизвестный код проекта.');
   const start = date(date_start, 'начало'), end = date(date_end, 'конец');
   if ((start && !end) || (!start && end)) fail('Укажите обе даты или оставьте обе пустыми.');

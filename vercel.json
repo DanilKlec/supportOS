@@ -4,7 +4,8 @@
   "framework": "vite",
   "regions": ["dub1"],
   "functions": {
-    "api/chatwoot/index.js": { "maxDuration": 60 }
+    "api/chatwoot/index.js": { "maxDuration": 60 },
+    "api/projects/index.js": { "maxDuration": 60 }
   },
   "rewrites": [
     { "source": "/api/chatwoot/webhook", "destination": "/api/chatwoot?action=webhook" },
@@ -15,6 +16,7 @@
     { "source": "/api/teams", "destination": "/api/chatwoot?surface=teams" },
     { "source": "/api/zammad/webhook", "destination": "/api/chatwoot?surface=zammad&action=webhook" },
     { "source": "/api/bonus-catalog", "destination": "/api/projects?surface=bonus-catalog" },
+    { "source": "/api/slack/bonus", "destination": "/api/projects?surface=bonus-slack" },
     { "source": "/api/zammad", "destination": "/api/chatwoot?surface=zammad" },
     { "source": "/((?!api(?:/|$)|assets(?:/|$)|.*\\.).*)", "destination": "/index.html" }
   ],

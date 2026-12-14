@@ -142,7 +142,7 @@ export function normalizeLegacyRows(structure, year, projects, aliases) {
   for (const key of money) out[key] = asEur(out[key]);
   return out;
  });
- return parseBonusCommand(JSON.stringify(rows), projects);
+ return parseBonusCommand(JSON.stringify(rows), projects, aliases);
 }
 
 export function reviewMissing(fields) {
@@ -167,11 +167,11 @@ export async function parseSlackBonus(payload, config, sourceTimestamp) {
   try { parsed = JSON.parse(raw); } catch { invalid('Некорректный JSON.'); }
   rows = plainObject(parsed) && ['simple', 'grouped'].includes(parsed.type)
    ? normalizeLegacyRows(parsed, year, projects, legacy?.aliases ?? new Map())
-   : parseBonusCommand(cleaned, projects);
+   : parseBonusCommand(cleaned, projects, legacy?.aliases);
  } else if (/^(?:[\t ]*(?:проекты?|projects?|название|name)[\t ]*:)/imu.test(cleaned.replaceAll('*', ''))) {
   // If it only looks like a template but has prose outside its labelled lines,
   // use the original extraction adapter only when explicitly configured.
-  try { rows = parseBonusCommand(cleaned, projects); }
+  try { rows = parseBonusCommand(cleaned, projects, legacy?.aliases); }
   catch (error) {
    if (!legacy?.extract || !error.message.startsWith('Неизвестная строка.')) throw error;
   }
