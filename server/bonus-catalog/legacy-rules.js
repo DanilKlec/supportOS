@@ -1,4 +1,6 @@
+import { googleSheetsClient, readServiceAccount } from './google-sheets.js';
 import { BonusInputError, parseBonusCommand } from './parse.js';
+import { collectSheetBonuses, sheetUrl } from './sheet-reader.js';
 
 const MAX_ROWS = 100;
 const money = ['min_deposit', 'max_bonus', 'max_win_fs', 'max_release_fs', 'bet_size'];
@@ -37,9 +39,18 @@ export function readLegacyConfig(env, projectCodes, read = fetch) {
  if (enabled && (!key || !model)) throw new Error('Configure both BONUS_CLAUDE_API_KEY and BONUS_CLAUDE_MODEL');
  const rules = (env.BONUS_CATALOG_EXTRACTION_RULES ?? '').trim();
  if (rules.length > 6000) throw new Error('Bonus extraction rules are too long');
+ const ask = enabled ? (system, content, maxTokens) => claudeJson({ system, content, maxTokens, key, model, read }) : null;
+ let sheets = null, sheetsError = '';
+ try {
+  const account = readServiceAccount(env.BONUS_GOOGLE_SA_JSON);
+  if (account) sheets = googleSheetsClient(account, { read });
+ } catch {
+  // A broken key only disables sheet links; text announcements keep working.
+  sheetsError = 'Ключ сервисного аккаунта Google (BONUS_GOOGLE_SA_JSON) задан неверно.';
+ }
  return {
-  aliases,
-  extract: enabled ? (announcement, year) => callClaude({ announcement, year, projectCodes, aliases, rules, key, model, read }) : null,
+  aliases, rules, ask, sheets, sheetsError,
+  extract: ask ? (announcement, year) => ask(buildExtractionRules(year, projectCodes, aliases, rules), announcement, 6000) : null,
  };
 }
 
@@ -64,24 +75,20 @@ export function buildExtractionRules(year, projectCodes, aliases = new Map(), ru
  ].filter(Boolean).join('\n');
 }
 
-async function callClaude({ announcement, year, projectCodes, aliases, rules, key, model, read }) {
+async function claudeJson({ system, content, maxTokens, key, model, read }) {
  const response = await read('https://api.anthropic.com/v1/messages', {
-  method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000),
+  method: 'POST', redirect: 'error', signal: AbortSignal.timeout(maxTokens > 2000 ? 90_000 : 25_000),
   headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-  body: JSON.stringify({
-   model, max_tokens: 6000, temperature: 0,
-   system: buildExtractionRules(year, projectCodes, aliases, rules),
-   messages: [{ role: 'user', content: announcement }],
-  }),
+  // Current Claude models reject sampling parameters such as temperature (HTTP 400).
+  body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
  });
  if (!response.ok) throw new Error('Bonus extraction provider HTTP ' + response.status);
  const data = await response.json();
+ if (data.stop_reason === 'refusal') invalid('Claude отказался разбирать этот текст. Отправьте условия по шаблону.');
  if (data.stop_reason === 'max_tokens') invalid('Слишком много вариантов для одного сообщения. Разделите анонс.');
  const raw = (data.content ?? []).filter((block) => block.type === 'text').map((block) => block.text).join('').trim()
   .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
- let parsed;
- try { parsed = JSON.parse(raw); } catch { invalid('Не удалось разобрать анонс. Проверьте условия или отправьте их по шаблону.'); }
- return parsed;
+ try { return JSON.parse(raw); } catch { invalid('Не удалось разобрать анонс. Проверьте условия или отправьте их по шаблону.'); }
 }
 
 // Port of Apps Script v73 expandStructure: one record per project and variant;
@@ -153,15 +160,39 @@ export function reviewMissing(fields) {
  return missing;
 }
 
+async function readSheetRows(announcement, link, config, year, notes) {
+ const { projects, legacy } = config;
+ if (!legacy?.sheets) invalid(legacy?.sheetsError || 'Чтение Google-таблиц не настроено. Вставьте условия текстом.');
+ if (!legacy.ask) invalid('Для чтения таблиц нужен разбор Claude. Вставьте условия текстом.');
+ const found = await collectSheetBonuses(announcement, link, {
+  sheets: legacy.sheets, ask: legacy.ask, projects, aliases: legacy.aliases, year, rules: legacy.rules,
+ });
+ notes.push(...found.errors);
+ const usable = [];
+ for (const bonus of found.bonuses) {
+  if (!plainObject(bonus)) continue;
+  const project = replaceProjects(bonus.project, legacy.aliases);
+  if (!projects.has(project)) { notes.push(`${text(bonus.project) || '?'} — такого проекта нет`); continue; }
+  if (!text(bonus.bonus_name ?? bonus.name) || !text(bonus.bonus_type)) { notes.push(`${project}: строка без названия или типа пропущена`); continue; }
+  usable.push({ ...bonus, project });
+ }
+ if (!usable.length) invalid('В таблице не нашлось подходящих бонусов.' + [...found.errors, ...found.notes].map((n) => '\n• ' + n).join('').slice(0, 1500));
+ return normalizeLegacyRows({ type: 'simple', bonuses: usable }, year, projects, legacy.aliases);
+}
+
 export async function parseSlackBonus(payload, config, sourceTimestamp) {
  const { projects, legacy } = config;
- if (/docs\.google\.com\/spreadsheets/iu.test(payload)) invalid('Таблицы не читаются. Вставьте сам текст анонса и условия.');
  // Keep structured input exact; don't pass it to a provider if validation fails.
  const cleaned = payload.trim();
  if (!cleaned || cleaned.length > 24_000) invalid('Добавьте условия бонуса текстом (до 24 000 символов).');
  const year = new Date(Number(sourceTimestamp) * 1000).getUTCFullYear();
+ const notes = [];
  let rows;
- if (/^(?:[\[{]|```)/u.test(cleaned)) {
+ const link = sheetUrl(cleaned);
+ if (link || /docs\.google\.com\/spreadsheets/iu.test(cleaned)) {
+  if (!link) invalid('Не удалось распознать ссылку на Google-таблицу.');
+  rows = await readSheetRows(cleaned, link, config, year, notes);
+ } else if (/^(?:[\[{]|```)/u.test(cleaned)) {
   const raw = cleaned.replace(/^```(?:json)?\s*\n/i, '').replace(/\n```\s*$/, '');
   let parsed;
   try { parsed = JSON.parse(raw); } catch { invalid('Некорректный JSON.'); }
@@ -180,7 +211,7 @@ export async function parseSlackBonus(payload, config, sourceTimestamp) {
   if (!legacy?.extract) invalid('Разбор свободного текста не включён. Пока отправьте условия по шаблону или JSON.');
   rows = normalizeLegacyRows(await legacy.extract(cleaned, year), year, projects, legacy.aliases);
  }
- const warnings = new Set();
+ const warnings = new Set(notes);
  for (const row of rows) {
   row.fields.accrual ||= 'Автобонус';
   if (/vip|вип/iu.test(row.bonus_type) && !/vip|вип/iu.test(row.segment)) row.segment = row.segment ? 'VIP: ' + row.segment : 'VIP';

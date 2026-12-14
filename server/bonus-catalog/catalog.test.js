@@ -153,6 +153,33 @@ describe('editing on the page', () => {
   expect(() => normalizeManualBonus({ project: 'ONE', name: 'x', fields: { hack: '1' } }, projects)).toThrow('Неизвестное поле');
  });
 
+ it('parses an announcement for review without storing it', async () => {
+  const fake = { projects: async () => [{ name: 'One', slug: 'one' }], save: vi.fn(), store: vi.fn() };
+  const authorize = vi.fn(async () => ({ id: '00000000-0000-4000-8000-000000000001' }));
+  const run = async (env, payload) => {
+   const res = { setHeader: vi.fn(), end: vi.fn() };
+   await createBonusCatalogHandler({ authorize, store: () => fake, env, now: () => 1796900000000 })({ method: 'POST', url: '/api/bonus-catalog', body: { action: 'parse', text: payload } }, res);
+   return { status: res.statusCode, body: JSON.parse(res.end.mock.calls[0][0]) };
+  };
+  // Templates work without Claude.
+  let out = await run({}, 'Проекты: ONE\nНазвание: Зимний VIP\nТип: VIP промо\nНачало: 3.12.2026\nКонец: 5.12.2026\nМин. депозит: 20 EUR');
+  expect(out.status).toBe(200);
+  expect(out.body.bonuses).toEqual([expect.objectContaining({ project: 'ONE', name: 'Зимний VIP', vip: true, segment: 'VIP', date_start: '2026-12-03', fields: expect.objectContaining({ min_deposit: '20 EUR', review_warning: 'Wager Bonus' }) })]);
+  expect(out.body.warnings).toEqual(['ONE — Зимний VIP: Wager Bonus']);
+  expect(authorize).toHaveBeenLastCalledWith(expect.anything(), { permission: 'bonuses.write' });
+  // Free text needs Claude; a sheet link needs the Google key.
+  out = await run({}, 'Для One с 3 по 5 декабря 50% до 100 EUR');
+  expect(out).toMatchObject({ status: 422, body: { error: expect.stringContaining('не включён') } });
+  out = await run({}, 'https://docs.google.com/spreadsheets/d/abc');
+  expect(out).toMatchObject({ status: 422, body: { error: expect.stringContaining('не настроено') } });
+  out = await run({ BONUS_CLAUDE_ENABLED: '1' }, 'текст');
+  expect(out).toMatchObject({ status: 422, body: { error: expect.stringContaining('BONUS_CLAUDE_') } });
+  out = await run({}, '   ');
+  expect(out.status).toBe(400);
+  expect(fake.save).not.toHaveBeenCalled();
+  expect(fake.store).not.toHaveBeenCalled();
+ });
+
  it('needs bonuses.write and reports a duplicate', async () => {
   const save = vi.fn().mockRejectedValueOnce(Object.assign(new Error('dup'), { status: 502, storageCode: '23505' })).mockResolvedValueOnce({ id: 'x' });
   const fake = { projects: async () => [{ name: 'One', slug: 'one' }], save };

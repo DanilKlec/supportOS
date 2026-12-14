@@ -153,3 +153,9 @@ export const deleteBonus = (id: string) =>
 	post<{ ok: true }>({ action: "delete", id });
 export const purgeBonusArchive = (before: string) =>
 	post<{ deleted: number }>({ action: "purge", before });
+/** «Из текста»: the server parses an announcement or a sheet link and returns drafts without storing them. */
+export const parseBonusText = (text: string) =>
+	post<{ bonuses: BonusDraft[]; warnings: string[] }>({
+		action: "parse",
+		text,
+	});

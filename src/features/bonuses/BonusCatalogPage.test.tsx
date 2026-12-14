@@ -186,3 +186,60 @@ it("lets an editor add a bonus and archive one", async () => {
 	await waitFor(() => expect(posts).toHaveLength(2));
 	expect(posts[1]).toEqual({ action: "archive", id: sample.id });
 });
+
+it("parses an announcement, adds the ticked bonuses and keeps a duplicate for review", async () => {
+	const posts: { action: string; bonus?: { name: string } }[] = [];
+	const draft = (name: string) => ({
+		project: "QA",
+		name,
+		bonus_type: "Bonus on deposit",
+		segment: "",
+		vip: false,
+		date_start: "2026-12-03",
+		date_end: "2026-12-05",
+		fields: { bonus_pct: "50", review_warning: "Wager Bonus" },
+		details: {},
+	});
+	request.mockImplementation(async (_url: string, init?: RequestInit) => {
+		if (init?.method === "POST") {
+			const body = JSON.parse(String(init.body));
+			posts.push(body);
+			if (body.action === "parse")
+				return Response.json({
+					bonuses: [draft("Первый"), draft("Второй"), draft("Лишний")],
+					warnings: ["QA — Первый: Wager Bonus"],
+				});
+			if (body.bonus.name === "Второй")
+				return Response.json(
+					{ error: "Такой бонус уже есть" },
+					{ status: 409 },
+				);
+			return Response.json({ bonus: { ...sample, ...body.bonus } });
+		}
+		return Response.json(data);
+	});
+	show(["work", "bonuses.read", "bonuses.write"]);
+	await screen.findByText("Тестовая запись");
+	fireEvent.click(screen.getByRole("button", { name: "Из текста" }));
+	const dialog = within(document.querySelector("dialog") as HTMLElement);
+	fireEvent.change(
+		dialog.getByRole("textbox", { name: "Текст анонса или ссылка на таблицу" }),
+		{ target: { value: "Анонс для QA с 3 по 5 декабря" } },
+	);
+	fireEvent.click(dialog.getByRole("button", { name: "Разобрать" }));
+	await dialog.findByText("Первый");
+	expect(posts[0]).toEqual({
+		action: "parse",
+		text: "Анонс для QA с 3 по 5 декабря",
+	});
+	expect(dialog.getByText("QA — Первый: Wager Bonus")).toBeTruthy();
+	fireEvent.click(dialog.getAllByRole("checkbox")[2]);
+	fireEvent.click(dialog.getByRole("button", { name: "Добавить 2" }));
+	await dialog.findByText("Не добавлены:");
+	expect(posts.slice(1).map((p) => p.bonus?.name)).toEqual([
+		"Первый",
+		"Второй",
+	]);
+	expect(dialog.getByText("QA — Второй: Такой бонус уже есть")).toBeTruthy();
+	expect(dialog.queryByText("Первый")).toBeNull();
+});

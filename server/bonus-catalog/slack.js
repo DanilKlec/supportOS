@@ -100,7 +100,7 @@ export async function runCommand(store, cfg, msg, cmd, importId) {
   }
   const affected = await store.store(importId, parsed.rows);
   let reply = `Записей добавлено: ${affected}. Дубликатов пропущено: ${parsed.rows.length - affected}.`;
-  if (parsed.warnings.length) reply += '\nНужно сверить недостающие условия:\n' + parsed.warnings.map((w) => '• ' + w).join('\n').slice(0, 2200);
+  if (parsed.warnings.length) reply += '\nПроверьте:\n' + parsed.warnings.map((w) => '• ' + w).join('\n').slice(0, 2200);
   return { affected, reply };
  }
  if (cmd.command === 'undo') {
@@ -115,9 +115,12 @@ export async function runCommand(store, cfg, msg, cmd, importId) {
   return { affected: 0, reply };
  }
  await store.finish(importId, 'accepted');
- return { affected: 0, reply: cfg.legacy?.extract
-  ? 'Принимаю текст анонса после #бонус и проверяю, каких условий не хватает. Google Таблицы не читаю.'
-  : 'Принимаю #бонус со строками «Проекты», «Название», «Тип», «Начало», «Конец», «Условия». Google Таблицы не читаю.' };
+ const sheets = cfg.legacy?.sheets && cfg.legacy?.extract
+  ? ` Ссылку на Google-таблицу тоже читаю: откройте её на чтение для ${cfg.legacy.sheets.email}.`
+  : ' Google-таблицы пока не читаю.';
+ return { affected: 0, reply: (cfg.legacy?.extract
+  ? 'Принимаю текст анонса после #бонус и проверяю, каких условий не хватает.'
+  : 'Принимаю #бонус со строками «Проекты», «Название», «Тип», «Начало», «Конец», «Условия».') + sheets };
 }
 
 export async function processSlackCommand(store, cfg, msg, cmd, importId, call = slackCall) {
