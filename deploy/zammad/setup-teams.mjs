@@ -55,7 +55,7 @@ export function macroPlan() {
 		owner: 'nobody',
 		state: 'open',
 		tags: [],
-		note: `Передано в ${team.name} (#{user.fullname}). Ответственный снят, тикет ждёт в очереди команды.`,
+		note: null,
 	}));
 	return [
 		{
@@ -65,7 +65,7 @@ export function macroPlan() {
 			owner: 'nobody',
 			state: 'open',
 			tags: [TAGS.sportCheck],
-			note: 'KYC: у игрока есть спортивные ставки, нужна проверка спорт-команды. Передал #{user.fullname}.',
+			note: 'У игрока есть спортивные ставки, нужна проверка Sport.',
 		},
 		...transfers,
 		...['shift', 'vip'].map((target) => ({
@@ -75,21 +75,21 @@ export function macroPlan() {
 			owner: 'nobody',
 			state: 'open',
 			tags: [TAGS.nodep],
-			note: `Запрос бездепа передан на рассмотрение ${target === 'shift' ? 'Shift' : 'VIP'} (#{user.fullname}, команда #{ticket.group.name}).`,
+			note: null,
 		})),
 		{
 			name: 'Бездеп одобрен',
 			groups: ['shift', 'vip'],
 			state: 'open',
 			tags: [TAGS.nodepApproved],
-			note: '#{user.fullname} одобрил бездеп. Начислить и ответить игроку.',
+			note: null,
 		},
 		{
 			name: 'Бездеп отклонён',
 			groups: ['shift', 'vip'],
 			state: 'open',
 			tags: [TAGS.nodepRejected],
-			note: '#{user.fullname} отклонил бездеп. Ответить игроку с причиной.',
+			note: null,
 		},
 		{
 			name: 'Передать инфо партнёрам и закрыть',
@@ -270,6 +270,11 @@ export async function setup({ url, token, supportEmail, partnerEmail, dryRun = f
 
 	console.log('Макросы');
 	const macros = await api.get('/macros');
+	// Zammad's own spam macro does not fit internal tickets.
+	for (const spam of macros.filter((item) => item.name === 'Close & Tag as Spam' && item.active)) {
+		await api.put(`/macros/${spam.id}`, { ...spam, active: false });
+		console.log('  выключен: Close & Tag as Spam');
+	}
 	for (const macro of macroPlan()) {
 		const perform = performFor(macro, ids);
 		await upsert(
@@ -290,22 +295,11 @@ export async function setup({ url, token, supportEmail, partnerEmail, dryRun = f
 	}
 
 	const triggers = await api.get('/triggers');
+	// Tickets are internal: the people who write to support+team@ are colleagues, not players.
 	const autoReply = triggers.find((trigger) => trigger.name === 'auto reply (on new tickets)');
-	const autoReplyBody =
-		'<div>Здравствуйте!</div><br><div>Ваше обращение <b>(#{config.ticket_hook}#{ticket.number})</b> получено. Мы ответим в ближайшее время.</div><br><div>Чтобы дополнить обращение, просто ответьте на это письмо.</div><br><div>Служба поддержки</div>';
-	if (autoReply?.perform?.['notification.email'] && autoReply.perform['notification.email'].body !== autoReplyBody) {
-		await api.put(`/triggers/${autoReply.id}`, {
-			...autoReply,
-			perform: {
-				...autoReply.perform,
-				'notification.email': {
-					...autoReply.perform['notification.email'],
-					subject: 'Мы получили ваше обращение (#{ticket.title})',
-					body: autoReplyBody,
-				},
-			},
-		});
-		console.log('Автоответ на новые письма переведён на русский');
+	if (autoReply?.active) {
+		await api.put(`/triggers/${autoReply.id}`, { ...autoReply, active: false });
+		console.log('Автоответ на новые письма выключен: тикеты внутренние');
 	}
 
 	console.log('Партнёры');
@@ -328,7 +322,7 @@ export async function setup({ url, token, supportEmail, partnerEmail, dryRun = f
 					'notification.email': {
 						recipient: [`userid_${partner.id}`],
 						subject: 'Информация по игроку #{ticket.customer.email} [Ticket##{ticket.number}]',
-						body: 'Здравствуйте!<br><br>#{article.body_as_html}<br><br>Игрок: #{ticket.customer.fullname} (#{ticket.customer.email})<br>Тикет: #{ticket.number}, команда #{ticket.group.name}<br>Передал: #{ticket.updated_by.fullname}',
+						body: 'Здравствуйте!<br><br>#{article.body_as_html}<br><br>Игрок: #{ticket.customer.fullname} (#{ticket.customer.email})<br>Тикет: #{ticket.number}',
 						internal: 'false',
 						include_attachments: 'false',
 					},

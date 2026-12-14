@@ -124,7 +124,35 @@ export type TicketChange = {
 	removeTags?: string[];
 };
 
+export type HistoryChange = {
+	field: string;
+	from?: string;
+	to?: string;
+};
+
+export type HistoryEntry = {
+	at: string;
+	/** Null when Zammad or SupportOS made the change itself. */
+	actor: string | null;
+	via: {
+		kind: "macro" | "trigger" | "filter" | "scheduler";
+		name: string;
+	} | null;
+	changes: HistoryChange[];
+};
+
 export const zammadService = {
+	history: (id: string, signal?: AbortSignal) =>
+		request<{ history: HistoryEntry[] }>("history", { id }, undefined, signal),
+	macros: (id: string, signal?: AbortSignal) =>
+		request<{ macros: { id: string; name: string }[] }>(
+			"macros",
+			{ id },
+			undefined,
+			signal,
+		),
+	macro: (id: string, macro: string) =>
+		request<{ ticket: ZammadTicket }>("macro", {}, { id, macro }),
 	meta: (signal?: AbortSignal) =>
 		request<ZammadMeta>("meta", {}, undefined, signal),
 	player: (email: string, signal?: AbortSignal) =>

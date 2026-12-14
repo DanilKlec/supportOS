@@ -1,6 +1,7 @@
 import { convert } from 'html-to-text';
 import { db } from '../supabase-rest.js';
 import { saveSettings, upsert, zammad } from './client.js';
+import { handoffTag } from './history.js';
 
 /** A person's name without placeholder parts such as a lastname of "-". */
 export function tidyName(value) {
@@ -154,7 +155,7 @@ export async function syncTicket(env, cfg, id, { known, ticket: given } = {}) {
 		directory(cfg),
 		given ?? zammad(cfg, `tickets/${id}?expand=true`),
 		known === undefined
-			? db(env, `supportos_zammad_tickets?id=eq.${id}&select=article_count,updated_at,articles_synced_at`).then(([row]) => row)
+			? db(env, `supportos_zammad_tickets?id=eq.${id}&select=article_count,updated_at,articles_synced_at,group_id`).then(([row]) => row)
 			: known,
 	]);
 	const needsArticles = !before?.articles_synced_at || before.article_count !== ticket.article_count ||
@@ -163,6 +164,16 @@ export async function syncTicket(env, cfg, id, { known, ticket: given } = {}) {
 		zammad(cfg, `tags?object=Ticket&o_id=${ticket.id}`).then((result) => result?.tags ?? []),
 		needsArticles ? zammad(cfg, `ticket_articles/by_ticket/${ticket.id}?expand=true`) : null,
 	]);
+	// A ticket that moves to another team keeps a tag of the team it left, so that team still sees it.
+	if (before?.group_id && ticket.group_id && before.group_id !== ticket.group_id) {
+		const left = dir.groups.find((group) => group.id === before.group_id)?.name;
+		const tag = left ? handoffTag(left) : null;
+		if (tag && !tags.includes(tag)) {
+			await zammad(cfg, 'tags/add', { method: 'POST', body: { object: 'Ticket', o_id: ticket.id, item: tag } })
+				.then(() => tags.push(tag))
+				.catch((error) => console.warn('zammad handoff tag failed', ticket.id, error?.message ?? error));
+		}
+	}
 	const row = ticketRow(ticket, dir.states, tags);
 	if (needsArticles && !Array.isArray(articles))
 		throw Object.assign(new Error('Zammad вернул неполный список сообщений.'), { status: 502 });
@@ -201,7 +212,7 @@ export async function syncChanged(env, cfg, { budgetMs = 20_000, now = Date.now(
 		if (!Array.isArray(tickets)) throw Object.assign(new Error('Zammad вернул неожиданный формат списка тикетов.'), { status: 502 });
 		if (!tickets.length) break;
 		const ids = tickets.map((ticket) => Number(ticket.id ?? ticket)).filter(Number.isSafeInteger);
-		const stored = await db(env, `supportos_zammad_tickets?id=in.(${ids.join(',')})&select=id,article_count,updated_at,articles_synced_at`);
+		const stored = await db(env, `supportos_zammad_tickets?id=in.(${ids.join(',')})&select=id,article_count,updated_at,articles_synced_at,group_id`);
 		const byId = new Map(stored.map((row) => [row.id, row]));
 		for (let offset = 0; offset < tickets.length; offset += 5) {
 			if (Date.now() - started > budgetMs) { complete = false; break pages; }

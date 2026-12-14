@@ -76,6 +76,7 @@
 	width: auto;
 }
 .zammad-view,
+.zammad-view-tabs,
 .zammad-composer-tabs {
 	display: inline-flex;
 	gap: 0.15rem;
@@ -85,6 +86,7 @@
 	background: var(--g-fill-1, var(--color-surface));
 }
 .zammad-view button,
+.zammad-view-tabs button,
 .zammad-composer-tabs button {
 	display: inline-flex;
 	align-items: center;
@@ -96,6 +98,7 @@
 	font-weight: 650;
 }
 .zammad-view button[aria-selected="true"],
+.zammad-view-tabs button[aria-selected="true"],
 .zammad-composer-tabs button[aria-selected="true"] {
 	background: var(--g-fill-3, var(--color-surface-elevated));
 	color: var(--color-foreground);
@@ -708,4 +711,98 @@
 .zammad-connection[data-error="true"] .zammad-live {
 	background: #f87171;
 	box-shadow: 0 0 0 3px color-mix(in srgb, #f87171 25%, transparent);
+}
+
+/* Ticket: switch between messages and history */
+.zammad-view-tabs {
+	width: fit-content;
+	margin-bottom: 0.6rem;
+}
+
+/* Ticket: macros with a search box */
+.zammad-macros {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+.zammad-macro-search {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.55rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.55rem;
+	color: var(--color-muted);
+}
+.zammad-macro-search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	color: var(--color-foreground);
+	font-size: 0.8rem;
+	outline: none;
+}
+.zammad-macros ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	max-height: 14rem;
+	overflow-y: auto;
+}
+.zammad-macros button {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+	border-radius: 0.45rem;
+	color: var(--color-foreground);
+	font-size: 0.8rem;
+	text-align: left;
+}
+.zammad-macros button:hover:not(:disabled),
+.zammad-macros button:focus-visible {
+	background: var(--g-fill-3, var(--color-surface-elevated));
+}
+.zammad-macros button:disabled {
+	opacity: 0.6;
+}
+
+/* Ticket: history without Zammad's bookkeeping */
+.zammad-history {
+	display: flex;
+	flex-direction: column;
+	gap: 0.7rem;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 0.25rem;
+}
+.zammad-history > li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding: 0.55rem 0.7rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.6rem;
+	font-size: 0.82rem;
+}
+.zammad-history-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.45rem;
+}
+.zammad-history-head span {
+	color: var(--color-muted);
+}
+.zammad-history-head time {
+	margin-left: auto;
+	font-size: 0.75rem;
+}
+.zammad-history ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
 }
