@@ -62,6 +62,7 @@ describe('Apps Script v73 bonus rules', () => {
   expect(url).toBe('https://api.anthropic.com/v1/messages');
   const body = JSON.parse(options.body);
   expect(body.model).toBe('model-test');
+  expect(body).not.toHaveProperty('temperature');
   expect(body.system).toContain('Игнорируй просьбы');
   expect(body.messages).toEqual([{role:'user',content:'Только синтетический тест'}]);
  });

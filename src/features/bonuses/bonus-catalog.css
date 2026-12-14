@@ -39,9 +39,35 @@
 	background: var(--color-surface-elevated);
 	color: var(--color-foreground);
 }
-html.dark[data-palette="glass"] .bonus-catalog-tabs .space-tab[aria-selected="true"] {
+html.dark[data-palette="glass"]
+	.bonus-catalog-tabs
+	.space-tab[aria-selected="true"] {
 	background: var(--g-fill-3);
 }
 .bonus-catalog-tabs {
 	gap: 4px;
+}
+
+.bonus-parse-list {
+	max-height: 20rem;
+	overflow-y: auto;
+	border: 1px solid var(--color-border);
+	border-radius: 0.5rem;
+}
+.bonus-parse-list > li + li {
+	border-top: 1px solid var(--color-border);
+}
+.bonus-parse-list > li:hover {
+	background: var(--color-surface-elevated);
+}
+.bonus-parse-note {
+	border: 1px solid var(--color-border);
+	border-radius: 0.5rem;
+	padding: 0.5rem 0.75rem;
+}
+.bonus-dialog [data-tone="warning"] {
+	color: var(--color-warning);
+}
+.bonus-parse-note[data-tone="danger"] {
+	color: var(--color-danger);
 }

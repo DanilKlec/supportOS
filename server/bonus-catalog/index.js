@@ -1,7 +1,9 @@
 import { requireUser } from '../_auth.js';
 import { readBytes } from '../chatwoot/_body.js';
 import { bonusStore, readFilters, readHistoryFilters } from './data.js';
+import { parseSlackBonus, readLegacyConfig } from './legacy-rules.js';
 import { normalizeManualBonus } from './manual.js';
+import { BonusInputError } from './parse.js';
 import { projectCatalog } from './slack.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +23,35 @@ async function projectList(s) {
  return [...projects].sort().map((code) => ({ code, name: names.get(code) ?? '' }));
 }
 
-export function createBonusCatalogHandler({ authorize = requireUser, store = bonusStore } = {}) {
+const vipText = /vip|вип/iu;
+
+/** «Из текста»: the same parsing as #бонус in Slack, returned for review instead of being stored. */
+async function parseAnnouncement(s, env, input, now) {
+ const text = typeof input === 'string' ? input.trim() : '';
+ if (!text) throw badRequest('Вставьте текст анонса или ссылку на Google-таблицу.');
+ if (text.length > 24_000) throw badRequest('Текст длиннее 24 000 символов. Разделите анонс.');
+ const { projects, aliases } = projectCatalog(await s.projects(), env);
+ let legacy;
+ try { legacy = readLegacyConfig(env, projects); }
+ catch { throw Object.assign(new Error('Разбор текста настроен неверно: проверьте переменные BONUS_CLAUDE_* в Vercel.'), { status: 422 }); }
+ for (const [name, code] of aliases) if (!legacy.aliases.has(name)) legacy.aliases.set(name, code);
+ let parsed;
+ try { parsed = await parseSlackBonus(text, { projects, legacy }, String(Math.floor(now() / 1000))); }
+ catch (error) {
+  if (error instanceof BonusInputError) throw Object.assign(new Error(error.message), { status: 422 });
+  throw error;
+ }
+ return {
+  bonuses: parsed.rows.map((row) => ({
+   project: row.project, name: row.name, bonus_type: row.bonus_type, segment: row.segment ?? '',
+   vip: vipText.test(row.bonus_type) || vipText.test(row.segment ?? ''),
+   date_start: row.date_start, date_end: row.date_end, fields: row.fields, details: {},
+  })),
+  warnings: parsed.warnings,
+ };
+}
+
+export function createBonusCatalogHandler({ authorize = requireUser, store = bonusStore, env = process.env, now = Date.now } = {}) {
  return async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -46,6 +76,8 @@ export function createBonusCatalogHandler({ authorize = requireUser, store = bon
    const id = body?.id ?? null;
    if (id !== null && !(typeof id === 'string' && uuid.test(id))) throw badRequest('Некорректный бонус.');
    switch (body?.action) {
+    case 'parse':
+     return send(200, await parseAnnouncement(s, env, body.text, now));
     case 'save': {
      const projects = new Set((await projectList(s)).map((p) => p.code));
      const row = normalizeManualBonus(body.bonus, projects);
@@ -72,6 +104,10 @@ export function createBonusCatalogHandler({ authorize = requireUser, store = bon
   } catch (error) {
    if (error.storageCode === '23505') return send(409, { error: 'Такой бонус уже есть: тот же проект, название и даты.' });
    if (error.status && error.status < 500) return send(error.status, { error: error.message });
+   if (/^(?:Bonus extraction provider|Google)/.test(error?.message ?? '') || error?.name === 'TimeoutError') {
+    console.warn(JSON.stringify({ event: 'bonus_catalog_parse_failed', message: String(error.message).slice(0, 80) }));
+    return send(502, { error: 'Claude или Google не ответили. Попробуйте ещё раз чуть позже.' });
+   }
    console.warn('bonus_catalog_request_failed');
    // A missing table or function means the migration has not been run yet.
    if (error.storageCode === 'PGRST202' || error.storageCode === 'PGRST205') return send(503, { error: 'Справочник бонусов ещё не обновлён в базе: выполните миграции bonus_catalog.' });

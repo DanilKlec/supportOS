@@ -79,10 +79,12 @@ async function claudeJson({ system, content, maxTokens, key, model, read }) {
  const response = await read('https://api.anthropic.com/v1/messages', {
   method: 'POST', redirect: 'error', signal: AbortSignal.timeout(maxTokens > 2000 ? 90_000 : 25_000),
   headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-  body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, system, messages: [{ role: 'user', content }] }),
+  // Current Claude models reject sampling parameters such as temperature (HTTP 400).
+  body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
  });
  if (!response.ok) throw new Error('Bonus extraction provider HTTP ' + response.status);
  const data = await response.json();
+ if (data.stop_reason === 'refusal') invalid('Claude отказался разбирать этот текст. Отправьте условия по шаблону.');
  if (data.stop_reason === 'max_tokens') invalid('Слишком много вариантов для одного сообщения. Разделите анонс.');
  const raw = (data.content ?? []).filter((block) => block.type === 'text').map((block) => block.text).join('').trim()
   .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');

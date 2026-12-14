@@ -12,6 +12,7 @@ import {
 	Plus,
 	RefreshCw,
 	Search,
+	Sparkles,
 	Trash2,
 } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -41,13 +42,15 @@ import {
 	setBonusArchived,
 } from "@/services/bonus-catalog.service";
 import { showActionToast } from "@/shared/errors/error-toasts";
-import { localeTag, t } from "@/shared/i18n";
+import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import { BonusCatalogForm, type BonusFormMode } from "./BonusCatalogForm";
 import { BonusCatalogHistory } from "./BonusCatalogHistory";
+import { BonusCatalogParse } from "./BonusCatalogParse";
 import { BonusDialog } from "./BonusDialog";
 import { conditionFields } from "./bonus-catalog-fields";
+import { displayPeriod } from "./bonus-catalog-format";
 import "./bonus-catalog.css";
 
 const limit = 30;
@@ -75,23 +78,6 @@ function sourceLabel(source: BonusCatalogRecord["source"]) {
 	if (source === "manual") return t("Добавлен вручную");
 	if (source === "import") return t("Перенесён из BonusHub");
 	return t("Добавлен Slack-ботом");
-}
-
-function displayDate(value: string) {
-	const date = new Date(`${value}T00:00:00Z`);
-	return Number.isNaN(date.getTime())
-		? value
-		: new Intl.DateTimeFormat(localeTag(), {
-				dateStyle: "medium",
-				timeZone: "UTC",
-			}).format(date);
-}
-
-function displayPeriod(start: string | null, end: string | null) {
-	if (start && end) return `${displayDate(start)} – ${displayDate(end)}`;
-	if (start) return t("С {date}", { date: displayDate(start) });
-	if (end) return t("До {date}", { date: displayDate(end) });
-	return t("Бессрочно");
 }
 
 function daysLeft(record: BonusCatalogRecord) {
@@ -353,6 +339,7 @@ export function BonusCatalogPage() {
 	const [sort, setSort] = useState<"" | "oldest">("");
 	const [page, setPage] = useState(0);
 	const [form, setForm] = useState<BonusFormMode | null>(null);
+	const [parsing, setParsing] = useState(false);
 	const [history, setHistory] = useState<{
 		bonus?: string;
 		title?: string;
@@ -483,8 +470,17 @@ export function BonusCatalogPage() {
 							</Button>
 							{canWrite && (
 								<Button
-									variant="primary"
+									variant="secondary"
 									className="ml-auto sm:ml-0"
+									onClick={() => setParsing(true)}
+								>
+									<Sparkles size={16} aria-hidden="true" />
+									{t("Из текста")}
+								</Button>
+							)}
+							{canWrite && (
+								<Button
+									variant="primary"
 									onClick={() => setForm({ kind: "create" })}
 								>
 									<Plus size={16} aria-hidden="true" />
@@ -772,6 +768,12 @@ export function BonusCatalogPage() {
 					bonus={history.bonus}
 					title={history.title}
 					onClose={() => setHistory(null)}
+				/>
+			)}
+			{parsing && (
+				<BonusCatalogParse
+					onClose={() => setParsing(false)}
+					onSaved={refresh}
 				/>
 			)}
 			{purging && (
