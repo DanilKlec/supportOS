@@ -12,17 +12,44 @@ export function DepositBonusNotices({
 	rates,
 	ratesError,
 	activeCurrencyContext,
+	currencyTablesMissing,
 	projectName,
 	selectedCurrency,
 }: {
 	rates?: CurrencyRates;
 	ratesError: string;
 	activeCurrencyContext?: CurrencyContext | null;
+	/** true: no currency tables saved; false: saved; undefined: still loading. */
+	currencyTablesMissing?: boolean;
 	projectName?: string;
 	selectedCurrency: string;
 }) {
+	const convertsFromEuro = selectedCurrency.trim().toUpperCase() !== "EUR";
+	const missingNotice =
+		!convertsFromEuro || currencyTablesMissing === undefined
+			? ""
+			: currencyTablesMissing
+				? t(
+						"Таблицы валют не загружены, поэтому суммы в тексте бонусов остаются в EUR. Загрузите их в разделе «Калькулятор» кнопкой «Обновить» и опубликуйте.",
+					)
+				: !activeCurrencyContext && projectName
+					? t(
+							"Для проекта {projectName} не найдена таблица валют, поэтому суммы в тексте остаются в EUR. Выберите группу валют в настройках проекта.",
+							{ projectName },
+						)
+					: "";
+
 	return (
 		<>
+			{missingNotice && (
+				<div
+					role="status"
+					className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+				>
+					{missingNotice}
+				</div>
+			)}
+
 			{ratesError && (
 				<div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
 					{ratesError}

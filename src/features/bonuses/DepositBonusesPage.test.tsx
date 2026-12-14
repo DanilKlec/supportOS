@@ -31,7 +31,10 @@ vi.mock("@/components/SharedPublication", () => ({
 		banner: <p>Публикация справочника</p>,
 	}),
 }));
-vi.mock("./useBonusToolsData", () => ({ useBonusToolsData: () => undefined }));
+vi.mock("./useBonusToolsData", () => ({
+	useBonusToolsData: () => undefined,
+	useBonusToolsLoad: () => ({ data: undefined, settled: false }),
+}));
 vi.mock("@/services/project-catalog.service", () => ({
 	useProjectCatalog: () => ({ data: mock.catalog }),
 }));
