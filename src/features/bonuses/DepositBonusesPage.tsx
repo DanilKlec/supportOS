@@ -59,7 +59,7 @@ import { ProjectSelector } from "./deposit-bonuses/ProjectSelector";
 import { useCurrencyRates } from "./deposit-bonuses/useCurrencyRates";
 import { useDepositBonusCatalog } from "./deposit-bonuses/useDepositBonusCatalog";
 import { useDepositBonusImport } from "./deposit-bonuses/useDepositBonusImport";
-import { useBonusToolsData } from "./useBonusToolsData";
+import { useBonusToolsLoad } from "./useBonusToolsData";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export function DepositBonusesPage({
@@ -73,7 +73,8 @@ export function DepositBonusesPage({
 	const bonusDataProjects = useBonusStore((state) => state.projects);
 	const projectCatalog = useProjectCatalog();
 	// Currency tables for the EUR → player-currency swap; nothing else loads them on this page.
-	const bonusToolsData = useBonusToolsData();
+	const { data: bonusToolsData, settled: bonusToolsSettled } =
+		useBonusToolsLoad();
 	const projects = useMemo(() => {
 		// QC manages entries in this directory; empty catalog projects are added explicitly.
 		if (management) return bonusDataProjects;
@@ -862,6 +863,11 @@ export function DepositBonusesPage({
 					rates={rates}
 					ratesError={ratesError}
 					activeCurrencyContext={activeCurrencyContext}
+					currencyTablesMissing={
+						bonusToolsSettled
+							? (bonusToolsData?.currencyTables.length ?? 0) === 0
+							: undefined
+					}
 					projectName={activeProject?.name}
 					selectedCurrency={selectedCurrency}
 				/>

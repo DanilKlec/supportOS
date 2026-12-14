@@ -138,6 +138,10 @@ export const workspace: Record<string, string> = {
 	"Валюты и источник расчёта": "Currencies and calculation source",
 	"· Базовая валюта:": "· Base currency:",
 	"Группа валют:": "Currency group:",
+	"Таблицы валют не загружены, поэтому суммы в тексте бонусов остаются в EUR. Загрузите их в разделе «Калькулятор» кнопкой «Обновить» и опубликуйте.":
+		"Currency tables are not loaded, so amounts in bonus texts stay in EUR. Load them in Calculator with Refresh and publish.",
+	"Для проекта {projectName} не найдена таблица валют, поэтому суммы в тексте остаются в EUR. Выберите группу валют в настройках проекта.":
+		"No currency table found for {projectName}, so amounts in the text stay in EUR. Pick a currency group in the project settings.",
 	"Удалить проект?": "Delete project?",
 	"{name} и его бонусы будут удалены из черновика.":
 		"{name} and its bonuses will be removed from the draft.",
