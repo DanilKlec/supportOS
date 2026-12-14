@@ -55,6 +55,11 @@ export function bonusStore(env = config()) {
   store: (importId, rows) => rpc(env, 'supportos_bonus_store', { p_import: importId, p_rows: rows }),
   undo: (importId) => rpc(env, 'supportos_bonus_undo', { p_import: importId }),
   stats: () => rpc(env, 'supportos_bonus_stats', {}),
+  /** Newest command already taken from this channel; polling continues after it. */
+  lastTs: async (workspace, channel) => {
+   const rows = await db(env, `supportos_bonus_imports?select=message_ts&workspace_id=eq.${encodeURIComponent(workspace)}&channel_id=eq.${encodeURIComponent(channel)}&order=created_at.desc&limit=20`);
+   return (Array.isArray(rows) ? rows : []).map((r) => r.message_ts).sort((a, b) => Number(b) - Number(a))[0] ?? null;
+  },
   /** Project codes and full names from the SupportOS project list. */
   projects: () => db(env, 'supportos_projects?select=name,slug&limit=1000'),
  };

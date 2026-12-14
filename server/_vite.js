@@ -6,7 +6,7 @@ import binds from './binds/index.js';
 import content from './content/index.js';
 import projects from './projects/index.js';
 import bonusCatalog from './bonus-catalog/index.js';
-import bonusSlack from './bonus-catalog/slack.js';
+import bonusSlack, { pollSlackBonus } from './bonus-catalog/slack.js';
 import registration from './registration/index.js';
 import notifications from './notifications/index.js';
 
@@ -18,6 +18,7 @@ const routes = new Map([
  ['/api/content', content],
  ['/api/projects', projects],
  ['/api/bonus-catalog', bonusCatalog],
+ ['/api/slack/bonus-poll', pollSlackBonus],
  ['/api/slack/bonus', bonusSlack],
  ['/api/registration', registration],
  ['/api/notifications', notifications],

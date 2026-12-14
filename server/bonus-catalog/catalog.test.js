@@ -6,7 +6,7 @@ import { readFilters } from './data.js';
 import { createBonusCatalogHandler } from './index.js';
 import { normalizeManualBonus } from './manual.js';
 import { parseBonusCommand } from './parse.js';
-import { createSlackBonusHandler, getCommand, processSlackCommand, projectCatalog, slackBonusConfig, verifySlackSignature } from './slack.js';
+import { createSlackBonusHandler, createSlackPollHandler, getCommand, processSlackCommand, projectCatalog, slackBonusConfig, verifySlackSignature } from './slack.js';
 
 const migrations = ['20261211130000_bonus_catalog.sql', '20261214100000_bonus_catalog_editing.sql']
  .map((name) => new URL('../../supabase/migrations/' + name, import.meta.url));
@@ -243,6 +243,50 @@ describe('HTTP endpoints', () => {
   res = response();
   await handler(signed({ ...event, event: { ...event.event, channel: 'C99999999' } }), res);
   expect(fake.claim).toHaveBeenCalledTimes(2);
+ });
+
+ it('polls the channel with the bot token when Slack events are not set up', async () => {
+  const pollEnv = { BONUS_SLACK_POLL_SECRET: 'p'.repeat(32), BONUS_SLACK_CHANNEL_ID: cfg.channel, BONUS_SLACK_BOT_TOKEN: 'xoxb-test' };
+  const work = [];
+  const fake = {
+   projects: async () => [{ name: 'One', slug: 'one' }],
+   lastTs: vi.fn().mockResolvedValue(null),
+   claim: vi.fn(async ({ ts }) => (ts.endsWith('000002') ? null : 'id-' + ts.slice(-1))),
+   finish: vi.fn(), store: vi.fn().mockResolvedValue(1), stats: vi.fn(),
+  };
+  const read = vi.fn(async (_cfg, method, params) => {
+   if (method === 'auth.test') return { ok: true, team_id: cfg.workspace };
+   expect(params).toMatchObject({ channel: cfg.channel, limit: '100' });
+   // Slack returns newest first.
+   return { ok: true, messages: [
+    message(4, '#бонус\n' + text.replace('ONE, TWO', 'ONE')),
+    { ...message(3, 'ответ в треде'), thread_ts: '1796900000.000001' },
+    message(2, '#бонус\n' + text),
+    { ...message(1, '#бонус\n' + text), bot_id: 'B1' },
+   ] };
+  });
+  const poll = createSlackPollHandler({ env: pollEnv, store: () => fake, read, defer: (p) => work.push(p), now: () => now });
+  const req = (secret) => ({ method: 'POST', headers: { 'x-cron-secret': secret } });
+  let res = response();
+  await poll(req('wrong'), res);
+  expect(res.statusCode).toBe(401);
+  expect(read).not.toHaveBeenCalled();
+  res = response();
+  await poll(req(pollEnv.BONUS_SLACK_POLL_SECRET), res);
+  expect(res.json()).toEqual({ ok: true, seen: 4, queued: 1 });
+  expect(read.mock.calls[1][2].oldest).toBe((now / 1000 - 15 * 60).toFixed(6));
+  expect(fake.claim.mock.calls.map(([c]) => c.ts)).toEqual(['1796900000.000002', '1796900000.000004']);
+  expect(fake.claim).toHaveBeenCalledWith(expect.objectContaining({ workspace: cfg.workspace, channel: cfg.channel }));
+  await Promise.all(work);
+  expect(fake.store).toHaveBeenCalledWith('id-4', [expect.objectContaining({ project: 'ONE', name: 'Осенние условия' })]);
+  // Later runs continue after the newest taken command; the team is cached.
+  fake.lastTs.mockResolvedValue('1796900000.000004');
+  await poll(req(pollEnv.BONUS_SLACK_POLL_SECRET), response());
+  expect(read.mock.calls.filter(([, m]) => m === 'auth.test')).toHaveLength(1);
+  expect(read.mock.calls.at(-1)[2].oldest).toBe('1796900000.000004');
+  res = response();
+  await createSlackPollHandler({ env: {}, store: () => fake, read })(req(''), res);
+  expect(res.statusCode).toBe(503);
  });
 
  it('enforces bonuses.read before touching the catalogue', async () => {

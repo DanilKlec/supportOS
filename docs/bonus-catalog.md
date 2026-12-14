@@ -54,6 +54,26 @@ Slack сам присылает каждое сообщение канала н�
 - `BONUS_CATALOG_EXTRACTION_RULES`: при необходимости добавьте версию дополнительных правил старого бота через серверное окружение. Она не может заменить обязательную проверку формата, кодов и дат.
 - Только если передача текстов рабочих анонсов в Claude согласована: задайте `BONUS_CLAUDE_ENABLED=1`, `BONUS_CLAUDE_API_KEY` и `BONUS_CLAUDE_MODEL` в Vercel. Текст проверенных Slack-команд в свободной форме отправляется в Claude по HTTPS, ответы проверяются перед записью. Шаблоны и JSON работают даже при отключённом провайдере; вручную введённые значения не уходят наружу.
 
+### Подключение без настроек Slack-приложения (опрос канала)
+
+Если доступа к настройкам приложения нет (нет Signing Secret), бот читает канал сам, как BonusHub: таймер в Supabase раз в минуту вызывает `POST /api/slack/bonus-poll` с заголовком `x-cron-secret`, сервер берёт новые сообщения через `conversations.history` и обрабатывает команды. Нужны только `BONUS_SLACK_BOT_TOKEN` (бот уже приглашён в канал, scope `channels:history`), `BONUS_SLACK_CHANNEL_ID` и `BONUS_SLACK_POLL_SECRET`. Воркспейс берётся из `auth.test`. Каждое сообщение забирается один раз (как и в варианте с событиями), первый запуск смотрит только последние 15 минут.
+
+Таймер (Supabase, расширения `pg_cron`, `pg_net`, секрет в Vault):
+
+```sql
+select vault.create_secret('<BONUS_SLACK_POLL_SECRET>', 'bonus_slack_poll_secret');
+select cron.schedule('supportos-bonus-slack-poll', '* * * * *', $$
+  select net.http_post(
+    url := 'https://<домен>/api/slack/bonus-poll',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret',
+      (select decrypted_secret from vault.decrypted_secrets where name = 'bonus_slack_poll_secret')),
+    body := '{}'::jsonb, timeout_milliseconds := 10000);
+$$);
+-- остановить: select cron.unschedule('supportos-bonus-slack-poll');
+```
+
+Пока в том же канале работает BonusHub, держите `BONUS_SLACK_REPLY=0`: справочник заполняется молча, отвечает в треде только BonusHub. После отключения BonusHub (`cron.unschedule('bonushub-bot')` в его Supabase) включите `BONUS_SLACK_REPLY=1`.
+
 ### Ссылка на Google-таблицу в `#бонус`
 
 Если в анонсе есть ссылка на Google-таблицу, бот читает её, как BonusHub (`server/bonus-catalog/sheet-reader.js`):
