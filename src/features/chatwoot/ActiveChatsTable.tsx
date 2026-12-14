@@ -1,4 +1,5 @@
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Pagination } from "@/components/ui/Pagination";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowDown,
@@ -109,6 +110,8 @@ const dateFormat = new Intl.DateTimeFormat(localeTag(), {
 	hour: "2-digit",
 	minute: "2-digit",
 });
+/** The server returns active chats in pages of 25. */
+const ACTIVE_CHATS_PAGE_SIZE = 25;
 const countries = new Intl.DisplayNames("ru", { type: "region" });
 const action =
 	"inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium hover:border-accent/40 hover:bg-accent/10 disabled:opacity-50";
@@ -820,32 +823,17 @@ export function ActiveChatsTable({
 				</table>
 			</div>
 			{(showPagination || query.data?.total != null) && (
-				<footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted">
-					<span>
-						{showPagination && t("Страница {page}", { page: filters.page })}
-						{showPagination && query.data?.total != null && " · "}
-						{query.data?.total != null && t("Найдено {total}", { total: query.data.total })}
-					</span>
-					{showPagination && (
-						<div className="flex gap-1.5">
-							<button
-								type="button"
-								className={action}
-								disabled={filters.page <= 1 || query.isFetching}
-								onClick={() => update("page", filters.page - 1)}
-							>
-								{t("Назад")}
-							</button>
-							<button
-								type="button"
-								className={action}
-								disabled={!query.data?.hasMore || query.isFetching}
-								onClick={() => update("page", filters.page + 1)}
-							>
-								{t("Дальше")}
-							</button>
-						</div>
-					)}
+				<footer className="shrink-0 border-t border-border px-3 py-2">
+					<Pagination
+						label={t("Страницы активных чатов")}
+						page={filters.page}
+						pageSize={ACTIVE_CHATS_PAGE_SIZE}
+						total={query.data?.total}
+						hasMore={query.data?.hasMore === true}
+						itemCount={rows.length}
+						busy={query.isFetching}
+						onPageChange={(value) => update("page", value)}
+					/>
 				</footer>
 			)}
 		</section>

@@ -1,4 +1,5 @@
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Pagination } from "@/components/ui/Pagination";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ChevronRight,
@@ -181,30 +182,15 @@ export function ChatContactsWorkspace({
 							</ul>
 						)}
 						{(page > 1 || contacts.data?.hasMore) && (
-							<nav
-								aria-label={t("Страницы каталога")}
-								className="flex flex-wrap items-center gap-1.5 border-t border-border p-2.5 text-xs"
-							>
-								<span className="mr-auto text-muted">
-									{t("Страница")} {page}
-								</span>
-								<button
-									type="button"
-									className="chat-contact-button"
-									disabled={page === 1 || contacts.isFetching}
-									onClick={() => changePage(page - 1)}
-								>
-									{t("Назад")}
-								</button>
-								<button
-									type="button"
-									className="chat-contact-button"
-									disabled={!contacts.data?.hasMore || contacts.isFetching}
-									onClick={() => changePage(page + 1)}
-								>
-									{t("Дальше")}
-								</button>
-							</nav>
+							<div className="border-t border-border p-2.5">
+								<Pagination
+									label={t("Страницы каталога")}
+									page={page}
+									hasMore={contacts.data?.hasMore === true}
+									busy={contacts.isFetching}
+									onPageChange={changePage}
+								/>
+							</div>
 						)}
 					</div>
 					{selected && (

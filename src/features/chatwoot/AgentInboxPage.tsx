@@ -1,5 +1,6 @@
 import { createActionMutationCache } from "@/shared/errors/mutation-feedback";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Pagination } from "@/components/ui/Pagination";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -870,12 +871,14 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 							)}
 						</div>
 						{(activePage > 1 || conversations.data?.hasMore === true) && (
-							<footer className="flex shrink-0 items-center justify-between border-t border-border px-3 py-2 text-[11px] text-muted">
-								<span>{t("Страница")} {activePage} · {rows.length} {t("диалогов")}</span>
-								<div className="flex items-center gap-1.5">
-									<button type="button" disabled={activePage <= 1 || conversations.isFetching} onClick={() => setActivePage((page) => Math.max(1, page - 1))} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">{t("Назад")}</button>
-									<button type="button" disabled={conversations.data?.hasMore !== true || conversations.isFetching} onClick={() => setActivePage((page) => page + 1)} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">{t("Дальше")}</button>
-								</div>
+							<footer className="shrink-0 border-t border-border px-3 py-2">
+								<Pagination
+									label={t("Страницы диалогов")}
+									page={activePage}
+									hasMore={conversations.data?.hasMore === true}
+									busy={conversations.isFetching}
+									onPageChange={setActivePage}
+								/>
 							</footer>
 						)}
 					</aside>

@@ -446,13 +446,7 @@ html.dark[data-palette="glass"] .staff-profile-tabs button[data-active] {
 }
 
 .staff-profile-pager {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 0.5rem;
 	margin-top: 0.75rem;
-	font-size: max(11px, 0.75rem);
-	color: var(--color-muted);
 }
 
 .staff-profile-login-cols {

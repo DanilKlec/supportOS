@@ -67,7 +67,7 @@ it("loads immediately, excludes self, marks shared recipients, searches and page
 	expect(change).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByRole("button", { name: /Maria/ }));
 	expect(change).toHaveBeenCalledWith("m@example.com");
-	fireEvent.click(screen.getByRole("button", { name: "Далее" }));
+	fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));
 	await waitFor(() =>
 		expect(fetcher.mock.calls.some(([url]) => url.includes("page=2"))).toBe(
 			true,

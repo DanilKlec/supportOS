@@ -13,7 +13,7 @@ import {
 	Ticket,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { AvatarContent, Button } from "@/components/ui";
+import { AvatarContent, Button, Pagination } from "@/components/ui";
 import { LoadingState } from "@/components/ui/LoadingState";
 import type { Bind } from "@/entities/bind";
 import { sharedBindsService } from "@/services/shared-binds.service";
@@ -835,23 +835,14 @@ function ActivityList({ items }: { items: ProfileActivity[] }) {
 		<SectionCard title={t("История")}>
 			{list}
 			{pages > 1 && (
-				<nav className="staff-profile-pager" aria-label={t("Страницы истории")}>
-					<Button
-						size="small"
-						disabled={current === 0}
-						onClick={() => setPage(current - 1)}
-					>
-						{t("Назад")}
-					</Button>
-					<span>{t("{page} из {pages}", { page: current + 1, pages })}</span>
-					<Button
-						size="small"
-						disabled={current >= pages - 1}
-						onClick={() => setPage(current + 1)}
-					>
-						{t("Дальше")}
-					</Button>
-				</nav>
+				<Pagination
+					className="staff-profile-pager"
+					label={t("Страницы истории")}
+					page={current + 1}
+					pageSize={HISTORY_PAGE}
+					total={items.length}
+					onPageChange={(value) => setPage(value - 1)}
+				/>
 			)}
 		</SectionCard>
 	);

@@ -916,4 +916,15 @@ export const common: Record<string, string> = {
 		"They will no longer see this team's queue.",
 	"Не удалось проверить ящики. Повторите попытку.":
 		"Could not check the mailboxes. Try again.",
+	"Нет записей": "No records",
+	"{from}–{to} из {total}": "{from}–{to} of {total}",
+	"Записи {from}–{to}": "Records {from}–{to}",
+	"Страница {page} из {pages}": "Page {page} of {pages}",
+	"Показывать по": "Rows per page",
+	"Есть ещё страницы": "More pages available",
+	"Страницы реестра пользователей": "User registry pages",
+	"Страницы активных чатов": "Active chat pages",
+	"Страницы диалогов": "Conversation pages",
+	"Страницы писем": "Email pages",
+	"Страницы сотрудников": "Colleague pages",
 };
