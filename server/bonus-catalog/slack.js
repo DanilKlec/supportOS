@@ -25,6 +25,8 @@ export function projectCatalog(rows, env = process.env, shortCodes = BONUS_PROJE
   projects.add(code);
   for (const name of [row.name, row.slug]) if (typeof name === 'string' && name.trim()) aliases.set(name.trim().toLowerCase(), code);
  }
+ // Short codes from the old bonus sheet are valid even before they appear in the project list.
+ for (const code of Object.keys(shortCodes)) if (projectCode.test(code)) projects.add(code);
  // A full name stands for its short code (betflare -> BEF) when only one code claims it.
  const owners = new Map();
  for (const [code, names] of Object.entries(shortCodes)) for (const name of names) owners.set(name, owners.has(name) ? null : code);

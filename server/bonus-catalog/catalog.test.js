@@ -4,10 +4,12 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFilters } from './data.js';
 import { createBonusCatalogHandler } from './index.js';
+import { normalizeManualBonus } from './manual.js';
 import { parseBonusCommand } from './parse.js';
 import { createSlackBonusHandler, getCommand, processSlackCommand, projectCatalog, slackBonusConfig, verifySlackSignature } from './slack.js';
 
-const migration = new URL('../../supabase/migrations/20261211130000_bonus_catalog.sql', import.meta.url);
+const migrations = ['20261211130000_bonus_catalog.sql', '20261214100000_bonus_catalog_editing.sql']
+ .map((name) => new URL('../../supabase/migrations/' + name, import.meta.url));
 const cfg = {
  workspace: 'T12345678', channel: 'C12345678', users: new Set(),
  projects: new Set(['ONE', 'TWO', 'EGO-GAMES']), reply: false, legacy: { aliases: new Map() },
@@ -38,7 +40,7 @@ describe('bonus parsing', () => {
 describe('Slack configuration and commands', () => {
  it('takes project codes and names from the SupportOS project list', async () => {
   const { projects, aliases } = projectCatalog([{ name: 'ego.games', slug: 'ego-games' }, { name: 'BEF', slug: 'bef' }], { BONUS_CATALOG_PROJECT_CODES: 'qa' });
-  expect([...projects].sort()).toEqual(['BEF', 'EGO-GAMES', 'QA']);
+  expect([...projects]).toEqual(expect.arrayContaining(['BEF', 'EGO-GAMES', 'QA', 'ST']));
   expect(aliases.get('ego.games')).toBe('EGO-GAMES');
   const known = projectCatalog([{ name: 'BEF', slug: 'bef' }, { name: 'betflare', slug: 'betflare' }, { name: 'CJ', slug: 'cj' }, { name: 'crixcasino', slug: 'crixcasino' }], {});
   // betflare belongs only to BEF; crixcasino is claimed by both CJ and CC, so it stays itself.
@@ -48,8 +50,9 @@ describe('Slack configuration and commands', () => {
   const store = { projects: async () => [{ name: 'Betflare', slug: 'betflare' }] };
   await expect(slackBonusConfig({}, store)).rejects.toThrow('Настройте');
   const ready = await slackBonusConfig({ BONUS_SLACK_TEAM_ID: cfg.workspace, BONUS_SLACK_CHANNEL_ID: cfg.channel }, store);
-  expect(ready.projects).toEqual(new Set(['BETFLARE']));
-  expect(ready.legacy.aliases.get('betflare')).toBe('BETFLARE');
+  expect(ready.projects.has('BETFLARE')).toBe(true);
+  // betflare is BEF's full name in the old sheet.
+  expect(ready.legacy.aliases.get('betflare')).toBe('BEF');
   await expect(slackBonusConfig({ BONUS_SLACK_TEAM_ID: cfg.workspace, BONUS_SLACK_CHANNEL_ID: cfg.channel, BONUS_SLACK_REPLY: '1' }, store)).rejects.toThrow('BONUS_SLACK_BOT_TOKEN');
  });
  it('accepts only top-level commands from people, optionally from a list', () => {
@@ -75,7 +78,9 @@ describe('Slack -> Supabase functions -> catalogue', () => {
   store: (id, rows) => rpc('supportos_bonus_store', { p_import: id, p_rows: rows }),
   undo: (id) => rpc('supportos_bonus_undo', { p_import: id }),
   stats: () => rpc('supportos_bonus_stats', {}),
-  read: (f) => rpc('supportos_bonus_catalog_read', { p_project: f.project, p_type: f.type, p_status: f.status, p_search: f.search, p_limit: f.limit, p_offset: f.offset }),
+  read: (f) => rpc('supportos_bonus_catalog_read', { p_project: f.project, p_type: f.type, p_status: f.status, p_search: f.search, p_limit: f.limit, p_offset: f.offset, p_direction: f.direction, p_section: f.section, p_sort: f.sort }),
+  save: (id, row) => rpc('supportos_bonus_save', { p_id: id, p_row: row, p_actor: null, p_actor_name: 'Тест' }),
+  history: () => rpc('supportos_bonus_history_read', { p_bonus: null, p_search: '', p_limit: 50, p_offset: 0 }),
  };
  const filters = (query = '') => readFilters(new URL('http://localhost/?' + query));
  const send = async (msg) => {
@@ -87,9 +92,9 @@ describe('Slack -> Supabase functions -> catalogue', () => {
  beforeAll(async () => {
   db = new PGlite();
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  await db.exec(await readFile(migration, 'utf8'));
+  for (const file of migrations) await db.exec(await readFile(file, 'utf8'));
  });
- beforeEach(async () => { await db.exec('truncate public.supportos_bonus_catalog, public.supportos_bonus_imports'); });
+ beforeEach(async () => { await db.exec('truncate public.supportos_bonus_catalog, public.supportos_bonus_imports, public.supportos_bonus_history'); });
  afterAll(async () => { await db?.close(); });
 
  it('writes a command once, even when Slack sends it again', async () => {
@@ -109,9 +114,21 @@ describe('Slack -> Supabase functions -> catalogue', () => {
   expect(await send(message(5, '#отмена'))).toMatchObject({ affected: 2 });
   expect((await store.read(filters())).total).toBe(0);
   expect((await store.read(filters('status=archived'))).total).toBe(2);
+  expect((await store.read(filters('status=archive'))).total).toBe(2);
   expect(await send(message(6, '#статс'))).toMatchObject({ reply: expect.stringContaining('В архиве: 2') });
   const { rows } = await db.query("select outcome, count(*)::int n from public.supportos_bonus_imports group by 1 order by 1");
   expect(rows).toEqual([{ outcome: 'accepted', n: 5 }, { outcome: 'rejected', n: 1 }]);
+ });
+
+ it('keeps manual edits, sections and history', async () => {
+  const row = { project: 'ONE', name: 'Фрибет', bonus_type: 'FREEBET', segment: '', vip: false, date_start: null, date_end: null, fields: {}, details: {} };
+  const created = await store.save(null, row);
+  expect(created).toMatchObject({ source: 'manual', direction: 'sport', status: 'active', is_nodep: true });
+  await expect(store.save(null, row)).rejects.toThrow();
+  await store.save(created.id, { ...row, vip: true });
+  expect((await store.read(filters('direction=sport&section=vip'))).total).toBe(1);
+  expect((await store.read(filters('direction=casino'))).total).toBe(0);
+  expect((await store.history()).items.map((h) => h.action)).toEqual(['update', 'create']);
  });
 
  it('lets a failed message be processed again', async () => {
@@ -121,6 +138,39 @@ describe('Slack -> Supabase functions -> catalogue', () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   expect(await processSlackCommand(broken, cfg, message(7), cmd, id)).toMatchObject({ failed: true });
   expect(await send(message(7))).toMatchObject({ affected: 2 });
+ });
+});
+
+describe('editing on the page', () => {
+ it('validates a bonus from the form', () => {
+  const projects = new Set(['ONE']);
+  const ok = normalizeManualBonus({ project: 'one', name: ' Релоад ', vip: true, date_start: '2026-12-01', date_end: '2026-12-05', fields: { wager_bonus: 'x35', accrual: '' } }, projects);
+  expect(ok).toMatchObject({ project: 'ONE', name: 'Релоад', vip: true, fields: { wager_bonus: 'x35' } });
+  expect(ok.fields).not.toHaveProperty('accrual');
+  expect(() => normalizeManualBonus({ project: 'TWO', name: 'x' }, projects)).toThrow('Выберите проект');
+  expect(() => normalizeManualBonus({ project: 'ONE', name: '' }, projects)).toThrow('Название');
+  expect(() => normalizeManualBonus({ project: 'ONE', name: 'x', date_start: '2026-12-05' }, projects)).toThrow('обе даты');
+  expect(() => normalizeManualBonus({ project: 'ONE', name: 'x', fields: { hack: '1' } }, projects)).toThrow('Неизвестное поле');
+ });
+
+ it('needs bonuses.write and reports a duplicate', async () => {
+  const save = vi.fn().mockRejectedValueOnce(Object.assign(new Error('dup'), { status: 502, storageCode: '23505' })).mockResolvedValueOnce({ id: 'x' });
+  const fake = { projects: async () => [{ name: 'One', slug: 'one' }], save };
+  const authorize = vi.fn(async (_req, { permission }) => {
+   if (permission === 'bonuses.write' && authorize.mock.calls.length === 1) throw Object.assign(new Error('Недостаточно прав'), { status: 403 });
+   return { id: '00000000-0000-4000-8000-000000000001', access: { display_name: 'Данил' } };
+  });
+  const api = createBonusCatalogHandler({ authorize, store: () => fake });
+  const body = { action: 'save', id: null, bonus: { project: 'ONE', name: 'Релоад' } };
+  const res = { setHeader: vi.fn(), end: vi.fn() };
+  await api({ method: 'POST', url: '/api/bonus-catalog', body }, res);
+  expect(res.statusCode).toBe(403);
+  expect(save).not.toHaveBeenCalled();
+  await api({ method: 'POST', url: '/api/bonus-catalog', body }, res);
+  expect(res.statusCode).toBe(409);
+  await api({ method: 'POST', url: '/api/bonus-catalog', body }, res);
+  expect(res.statusCode).toBe(200);
+  expect(save).toHaveBeenLastCalledWith(null, expect.objectContaining({ project: 'ONE', name: 'Релоад' }), { id: '00000000-0000-4000-8000-000000000001', name: 'Данил' });
  });
 });
 
@@ -179,7 +229,7 @@ describe('HTTP endpoints', () => {
   await api({ method: 'GET', url: '/api/bonus-catalog?limit=101' }, res);
   expect(res.statusCode).toBe(400);
   expect(read).not.toHaveBeenCalled();
-  await api({ method: 'POST' }, res);
+  await api({ method: 'PUT' }, res);
   expect(res.statusCode).toBe(405);
  });
 });

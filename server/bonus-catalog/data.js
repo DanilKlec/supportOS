@@ -1,9 +1,10 @@
 import { config, db } from '../supabase-rest.js';
 
-export const bonusStatuses = ['active', 'upcoming', 'expired', 'archived'];
+export const bonusStatuses = ['active', 'upcoming', 'ending', 'archive', 'expired', 'archived', 'all'];
 const statuses = new Set(bonusStatuses);
 const invalid = (message) => Object.assign(new Error(message), { status: 400 });
 const rpc = (env, name, body) => db(env, 'rpc/' + name, body);
+const like = (value) => value ? '%' + value.replace(/[\\%_]/g, '\\$&') + '%' : '';
 
 export function readFilters(url) {
  const { searchParams: p } = url;
@@ -11,6 +12,9 @@ export function readFilters(url) {
  const type = (p.get('type') ?? '').trim();
  const status = (p.get('status') ?? '').trim();
  const search = (p.get('search') ?? '').trim();
+ const direction = (p.get('direction') ?? '').trim();
+ const section = (p.get('section') ?? '').trim();
+ const sort = (p.get('sort') ?? '').trim();
  const bounded = (key, defaultValue, min, max) => {
   const raw = p.get(key);
   if (raw === null || raw === '') return defaultValue;
@@ -18,16 +22,32 @@ export function readFilters(url) {
   if (!/^\d{1,6}$/.test(raw) || !Number.isInteger(n) || n < min || n > max) throw invalid('Некорректные параметры страницы.');
   return n;
  };
- if ((project && !/^[A-Z0-9][A-Z0-9_-]{0,29}$/.test(project)) || type.length > 80 || search.length > 150 || (status && !statuses.has(status))) throw invalid('Некорректные фильтры справочника.');
- return { project, type, status, search: search ? '%' + search.replace(/[\\%_]/g, '\\$&') + '%' : '', limit: bounded('limit', 30, 1, 100), offset: bounded('offset', 0, 0, 100000) };
+ if ((project && !/^[A-Z0-9][A-Z0-9_-]{0,29}$/.test(project)) || type.length > 80 || search.length > 150 || (status && !statuses.has(status))
+  || !['', 'casino', 'sport'].includes(direction) || !['', 'vip', 'nodep'].includes(section) || !['', 'ending', 'oldest'].includes(sort)) throw invalid('Некорректные фильтры справочника.');
+ return { project, type, status, search: like(search), direction, section, sort, limit: bounded('limit', 30, 1, 100), offset: bounded('offset', 0, 0, 100000) };
+}
+
+export function readHistoryFilters(url) {
+ const p = url.searchParams;
+ const bonus = (p.get('bonus') ?? '').trim();
+ const search = (p.get('search') ?? '').trim();
+ const offset = Number(p.get('offset') ?? 0);
+ if ((bonus && !/^[0-9a-f-]{36}$/i.test(bonus)) || search.length > 150 || !Number.isInteger(offset) || offset < 0 || offset > 100000) throw invalid('Некорректные фильтры журнала.');
+ return { bonus: bonus || null, search: like(search), limit: 50, offset };
 }
 
 /** Supabase access for the catalogue. Every call runs as service_role on the server. */
 export function bonusStore(env = config()) {
  return {
-  read: ({ project, type, status, search, limit, offset }) => rpc(env, 'supportos_bonus_catalog_read', {
-   p_project: project, p_type: type, p_status: status, p_search: search, p_limit: limit, p_offset: offset,
+  read: (f) => rpc(env, 'supportos_bonus_catalog_read', {
+   p_project: f.project, p_type: f.type, p_status: f.status, p_search: f.search, p_limit: f.limit, p_offset: f.offset,
+   p_direction: f.direction ?? '', p_section: f.section ?? '', p_sort: f.sort ?? '',
   }),
+  history: (f) => rpc(env, 'supportos_bonus_history_read', { p_bonus: f.bonus, p_search: f.search, p_limit: f.limit, p_offset: f.offset }),
+  save: (id, row, actor) => rpc(env, 'supportos_bonus_save', { p_id: id, p_row: row, p_actor: actor.id, p_actor_name: actor.name }),
+  setArchived: (id, archived, actor) => rpc(env, 'supportos_bonus_set_archived', { p_id: id, p_archived: archived, p_actor: actor.id, p_actor_name: actor.name }),
+  remove: (id, actor) => rpc(env, 'supportos_bonus_delete', { p_id: id, p_actor: actor.id, p_actor_name: actor.name }),
+  purge: (before, actor) => rpc(env, 'supportos_bonus_purge_archive', { p_before: before, p_actor: actor.id, p_actor_name: actor.name }),
   claim: ({ workspace, channel, ts, user, command }) => rpc(env, 'supportos_bonus_claim', {
    p_workspace: workspace, p_channel: channel, p_ts: ts, p_user: user, p_command: command,
   }),

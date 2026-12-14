@@ -6,6 +6,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/store/auth.store";
@@ -86,7 +87,7 @@ it("shows expandable terms and paginates on the server", async () => {
 	expect(params(1).get("offset")).toBe("30");
 });
 
-it("sends project, type, status and search to the catalog and can clear filters", async () => {
+it("sends project, type, status, direction and search to the catalog and can clear filters", async () => {
 	request.mockImplementation(async (url: string) => {
 		const p = new URL(url, "https://test.invalid").searchParams;
 		return Response.json(
@@ -101,9 +102,8 @@ it("sends project, type, status and search to the catalog and can clear filters"
 	fireEvent.change(screen.getByRole("combobox", { name: "Тип бонуса" }), {
 		target: { value: "Тестовый тип" },
 	});
-	fireEvent.change(screen.getByRole("combobox", { name: "Статус" }), {
-		target: { value: "active" },
-	});
+	fireEvent.click(screen.getByRole("tab", { name: "Активные" }));
+	fireEvent.click(screen.getByRole("tab", { name: "Спорт" }));
 	fireEvent.change(screen.getByRole("searchbox", { name: "Поиск бонусов" }), {
 		target: { value: " проверка " },
 	});
@@ -115,6 +115,7 @@ it("sends project, type, status and search to the catalog and can clear filters"
 		["type", "Тестовый тип"],
 		["status", "active"],
 		["search", "проверка"],
+		["direction", "sport"],
 		["limit", "30"],
 		["offset", "0"],
 	]);
@@ -133,4 +134,55 @@ it("shows an API error and allows retrying the same query", async () => {
 	fireEvent.click(screen.getByRole("button", { name: "Повторить" }));
 	await screen.findByText("В справочнике пока нет бонусов");
 	await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+});
+
+it("lets an editor add a bonus and archive one", async () => {
+	const posts: unknown[] = [];
+	request.mockImplementation(async (url: string, init?: RequestInit) => {
+		if (init?.method === "POST") {
+			const body = JSON.parse(String(init.body));
+			posts.push(body);
+			return Response.json({ bonus: { ...sample, ...body.bonus } });
+		}
+		if (url.includes("view=projects"))
+			return Response.json({ projects: [{ code: "QA", name: "Quality" }] });
+		return Response.json(data);
+	});
+	show(["work", "bonuses.read", "bonuses.write"]);
+	await screen.findByText("Тестовая запись");
+	fireEvent.click(screen.getAllByRole("button", { name: "Добавить бонус" })[0]);
+	await screen.findByRole("option", { name: "QA · Quality" });
+	const dialog = within(document.querySelector("dialog") as HTMLElement);
+	fireEvent.change(dialog.getByRole("combobox", { name: "Проект" }), {
+		target: { value: "QA" },
+	});
+	fireEvent.change(dialog.getByRole("textbox", { name: "Название" }), {
+		target: { value: "Новый релоад" },
+	});
+	fireEvent.change(dialog.getByLabelText("Начало"), {
+		target: { value: "2026-12-20" },
+	});
+	fireEvent.click(dialog.getByRole("button", { name: "Добавить бонус" }));
+	await screen.findByText("Укажите обе даты или оставьте обе пустыми.");
+	expect(posts).toHaveLength(0);
+	fireEvent.change(dialog.getByLabelText("Окончание"), {
+		target: { value: "2026-12-31" },
+	});
+	fireEvent.click(dialog.getByRole("button", { name: "Добавить бонус" }));
+	await waitFor(() => expect(posts).toHaveLength(1));
+	expect(posts[0]).toMatchObject({
+		action: "save",
+		id: null,
+		bonus: {
+			project: "QA",
+			name: "Новый релоад",
+			date_start: "2026-12-20",
+			date_end: "2026-12-31",
+			fields: { accrual: "Автобонус" },
+		},
+	});
+	fireEvent.click(screen.getByText("Тестовая запись"));
+	fireEvent.click(screen.getByRole("button", { name: "В архив" }));
+	await waitFor(() => expect(posts).toHaveLength(2));
+	expect(posts[1]).toEqual({ action: "archive", id: sample.id });
 });

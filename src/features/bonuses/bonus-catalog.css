@@ -1,0 +1,47 @@
+.bonus-dialog {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	width: min(48rem, calc(100% - 1.5rem));
+	max-height: min(52rem, calc(100dvh - 1.5rem));
+	padding: 0;
+	overscroll-behavior: contain;
+	color: var(--color-foreground);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: 1rem;
+	box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+}
+.bonus-dialog:not([open]) {
+	display: none;
+}
+.bonus-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+.bonus-dialog::backdrop {
+	background: rgb(0 0 0 / 58%);
+	backdrop-filter: blur(3px);
+}
+@media (max-width: 640px) {
+	.bonus-dialog {
+		width: 100%;
+		max-width: 100%;
+		max-height: 100dvh;
+		height: 100dvh;
+		border-radius: 0;
+	}
+}
+
+/* The shared tab strip marks the chosen tab with aria-selected. */
+.bonus-catalog-tabs .space-tab[aria-selected="true"] {
+	border-color: var(--color-border);
+	background: var(--color-surface-elevated);
+	color: var(--color-foreground);
+}
+html.dark[data-palette="glass"] .bonus-catalog-tabs .space-tab[aria-selected="true"] {
+	background: var(--g-fill-3);
+}
+.bonus-catalog-tabs {
+	gap: 4px;
+}
