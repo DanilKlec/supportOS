@@ -497,7 +497,9 @@ function TicketZoom({
 									onClick={() => setNote(false)}
 								>
 									{t("Ответ клиенту · {channel}", {
-										channel: channelName(source.live ? "email" : ticket.channel),
+										channel: channelName(
+											source.live ? "email" : ticket.channel,
+										),
 									})}
 								</button>
 							)}
@@ -798,7 +800,11 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 						{t("Отправить письмо клиенту")}
 					</label>
 				)}
-				<Field label={internal ? t("Внутренняя заметка") : t("Первое письмо клиенту")}>
+				<Field
+					label={
+						internal ? t("Внутренняя заметка") : t("Первое письмо клиенту")
+					}
+				>
 					<textarea
 						className="ui-input ticket-textarea w-full"
 						rows={5}
@@ -1055,6 +1061,8 @@ function ZammadScreen() {
 				<main className="zammad-main" aria-label={tv(current.name)}>
 					{source.loading ? (
 						<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
+					) : view === "board" ? (
+						<Board tickets={shown} now={now} onOpen={setOpen} />
 					) : shown.length === 0 ? (
 						<EmptyState
 							icon={<Search size={22} aria-hidden="true" />}
@@ -1063,8 +1071,6 @@ function ZammadScreen() {
 								"В этом обзоре с такими фильтрами ничего не нашлось.",
 							)}
 						/>
-					) : view === "board" ? (
-						<Board tickets={shown} now={now} onOpen={setOpen} />
 					) : (
 						<Table tickets={shown} now={now} onOpen={setOpen} />
 					)}
