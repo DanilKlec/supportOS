@@ -209,12 +209,15 @@ export function createSlackPollHandler({ env = process.env, store = () => bonusS
    res.end(JSON.stringify(data));
   };
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'Method not allowed' }); }
+  // The timer sends a secret kept in Supabase Vault; BONUS_SLACK_POLL_SECRET is an optional alternative.
+  const given = String(req.headers?.['x-cron-secret'] ?? '');
   const secret = env.BONUS_SLACK_POLL_SECRET ?? '';
-  if (secret.length < 24) return send(503, { error: 'Poll secret is not configured' });
-  if (!equal(String(req.headers?.['x-cron-secret'] ?? ''), secret)) return send(401, { error: 'Unauthorized' });
+  if (given.length < 24) return send(401, { error: 'Unauthorized' });
   let s, cfg;
   try {
    s = store();
+   const allowed = (secret.length >= 24 && equal(given, secret)) || (await s.pollSecretOk(given)) === true;
+   if (!allowed) return send(401, { error: 'Unauthorized' });
    cfg = await slackBonusConfig(env, s, { poll: true });
    if (!cfg.workspace) {
     if (teamCache?.token !== cfg.token) teamCache = { token: cfg.token, team: (await read(cfg, 'auth.test', {})).team_id };

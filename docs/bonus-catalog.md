@@ -56,12 +56,12 @@ Slack сам присылает каждое сообщение канала н�
 
 ### Подключение без настроек Slack-приложения (опрос канала)
 
-Если доступа к настройкам приложения нет (нет Signing Secret), бот читает канал сам, как BonusHub: таймер в Supabase раз в минуту вызывает `POST /api/slack/bonus-poll` с заголовком `x-cron-secret`, сервер берёт новые сообщения через `conversations.history` и обрабатывает команды. Нужны только `BONUS_SLACK_BOT_TOKEN` (бот уже приглашён в канал, scope `channels:history`), `BONUS_SLACK_CHANNEL_ID` и `BONUS_SLACK_POLL_SECRET`. Воркспейс берётся из `auth.test`. Каждое сообщение забирается один раз (как и в варианте с событиями), первый запуск смотрит только последние 15 минут.
+Если доступа к настройкам приложения нет (нет Signing Secret), бот читает канал сам, как BonusHub: таймер в Supabase раз в минуту вызывает `POST /api/slack/bonus-poll` с заголовком `x-cron-secret`, сервер берёт новые сообщения через `conversations.history` и обрабатывает команды. Нужны только `BONUS_SLACK_BOT_TOKEN` (бот уже приглашён в канал, scope `channels:history`) и `BONUS_SLACK_CHANNEL_ID`. Секрет таймера создаётся случайным прямо в Supabase Vault, сервер сверяет заголовок через `supportos_bonus_poll_secret_ok` (миграция `20261214140000_bonus_slack_poll.sql`), так что копировать его никуда не нужно. `BONUS_SLACK_POLL_SECRET` в Vercel можно задать вместо этого, если таймер живёт вне Supabase. Воркспейс берётся из `auth.test`. Каждое сообщение забирается один раз (как и в варианте с событиями), первый запуск смотрит только последние 15 минут.
 
 Таймер (Supabase, расширения `pg_cron`, `pg_net`, секрет в Vault):
 
 ```sql
-select vault.create_secret('<BONUS_SLACK_POLL_SECRET>', 'bonus_slack_poll_secret');
+select vault.create_secret(gen_random_uuid()::text || gen_random_uuid()::text, 'bonus_slack_poll_secret');
 select cron.schedule('supportos-bonus-slack-poll', '* * * * *', $$
   select net.http_post(
     url := 'https://<домен>/api/slack/bonus-poll',

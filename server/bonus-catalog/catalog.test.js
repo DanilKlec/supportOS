@@ -286,7 +286,26 @@ describe('HTTP endpoints', () => {
   expect(read.mock.calls.at(-1)[2].oldest).toBe('1796900000.000004');
   res = response();
   await createSlackPollHandler({ env: {}, store: () => fake, read })(req(''), res);
-  expect(res.statusCode).toBe(503);
+  expect(res.statusCode).toBe(401);
+ });
+
+ it('accepts the timer secret kept in Supabase Vault', async () => {
+  const vault = 'v'.repeat(40);
+  const fake = {
+   projects: async () => [{ name: 'One', slug: 'one' }],
+   pollSecretOk: vi.fn(async (given) => given === vault),
+   lastTs: vi.fn().mockResolvedValue(null), claim: vi.fn(),
+  };
+  const read = vi.fn(async (_cfg, method) => (method === 'auth.test' ? { ok: true, team_id: cfg.workspace } : { ok: true, messages: [] }));
+  const env = { BONUS_SLACK_CHANNEL_ID: cfg.channel, BONUS_SLACK_BOT_TOKEN: 'xoxb-vault' };
+  const poll = createSlackPollHandler({ env, store: () => fake, read, defer: () => {}, now: () => now });
+  let res = response();
+  await poll({ method: 'POST', headers: { 'x-cron-secret': 'x'.repeat(40) } }, res);
+  expect(res.statusCode).toBe(401);
+  expect(read).not.toHaveBeenCalled();
+  res = response();
+  await poll({ method: 'POST', headers: { 'x-cron-secret': vault } }, res);
+  expect(res.json()).toEqual({ ok: true, seen: 0, queued: 0 });
  });
 
  it('enforces bonuses.read before touching the catalogue', async () => {
