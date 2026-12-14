@@ -17,6 +17,7 @@
     { "source": "/api/zammad/webhook", "destination": "/api/chatwoot?surface=zammad&action=webhook" },
     { "source": "/api/bonus-catalog", "destination": "/api/projects?surface=bonus-catalog" },
     { "source": "/api/slack/bonus", "destination": "/api/projects?surface=bonus-slack" },
+    { "source": "/api/slack/bonus-poll", "destination": "/api/projects?surface=bonus-slack-poll" },
     { "source": "/api/zammad", "destination": "/api/chatwoot?surface=zammad" },
     { "source": "/((?!api(?:/|$)|assets(?:/|$)|.*\\.).*)", "destination": "/index.html" }
   ],

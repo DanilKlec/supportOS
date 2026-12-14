@@ -38,16 +38,17 @@ export function projectCatalog(rows, env = process.env, shortCodes = BONUS_PROJE
  return { projects, aliases };
 }
 
-export async function slackBonusConfig(env = process.env, store = bonusStore()) {
+/** poll: reading the channel with the bot token; the workspace then comes from auth.test. */
+export async function slackBonusConfig(env = process.env, store = bonusStore(), { poll = false } = {}) {
  const workspace = env.BONUS_SLACK_TEAM_ID;
  const channel = env.BONUS_SLACK_CHANNEL_ID;
  const token = env.BONUS_SLACK_BOT_TOKEN ?? '';
  const users = new Set(envList(env.BONUS_SLACK_ALLOWED_USERS));
- if (!atom(workspace, /^T[A-Z0-9]{7,}$/) || !atom(channel, /^[CG][A-Z0-9]{7,}$/) || [...users].some((id) => !atom(id, /^[UW][A-Z0-9]{7,}$/))) {
+ if ((!(poll && !workspace) && !atom(workspace, /^T[A-Z0-9]{7,}$/)) || !atom(channel, /^[CG][A-Z0-9]{7,}$/) || [...users].some((id) => !atom(id, /^[UW][A-Z0-9]{7,}$/))) {
   throw new Error('Настройте BONUS_SLACK_TEAM_ID и BONUS_SLACK_CHANNEL_ID (и при необходимости BONUS_SLACK_ALLOWED_USERS).');
  }
  const reply = env.BONUS_SLACK_REPLY === '1';
- if (reply && !token.startsWith('xoxb-')) throw new Error('Для ответов бота задайте BONUS_SLACK_BOT_TOKEN.');
+ if ((reply || poll) && !token.startsWith('xoxb-')) throw new Error('Задайте BONUS_SLACK_BOT_TOKEN.');
  const { projects, aliases } = projectCatalog(await store.projects(), env);
  if (!projects.size) throw new Error('Нет проектов: добавьте их в SupportOS или в BONUS_CATALOG_PROJECT_CODES.');
  const legacy = readLegacyConfig(env, projects);
@@ -71,6 +72,19 @@ export async function slackCall(cfg, method, params, request = fetch) {
   method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12_000),
   headers: { authorization: 'Bearer ' + cfg.token, 'content-type': 'application/json;charset=utf-8' },
   body: JSON.stringify(params),
+ });
+ const body = await response.json().catch(() => null);
+ if (!response.ok || !body?.ok) {
+  const code = typeof body?.error === 'string' && /^[a-z_]{1,40}$/.test(body.error) ? body.error : 'http_' + response.status;
+  throw new Error('Slack API: ' + code);
+ }
+ return body;
+}
+
+/** Read methods such as conversations.history take form parameters. */
+export async function slackRead(cfg, method, params, request = fetch) {
+ const response = await request('https://slack.com/api/' + method + '?' + new URLSearchParams(params), {
+  redirect: 'error', signal: AbortSignal.timeout(12_000), headers: { authorization: 'Bearer ' + cfg.token },
  });
  const body = await response.json().catch(() => null);
  if (!response.ok || !body?.ok) {
@@ -179,4 +193,57 @@ export function createSlackBonusHandler({ env = process.env, store = () => bonus
  };
 }
 
+const POLL_LOOKBACK_S = 15 * 60;
+let teamCache = null;
+
+/**
+ * Without Slack event settings: a timer calls this every minute and the bot reads the channel itself,
+ * the way BonusHub does. Each message is claimed once, so overlapping runs and the event route never
+ * handle it twice. The first run looks back only 15 minutes, so old history is not replayed.
+ */
+export function createSlackPollHandler({ env = process.env, store = () => bonusStore(), read = slackRead, call = slackCall, defer = waitUntil, now = Date.now } = {}) {
+ return async (req, res) => {
+  const send = (status, data) => {
+   res.statusCode = status;
+   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+   res.end(JSON.stringify(data));
+  };
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'Method not allowed' }); }
+  // The timer sends a secret kept in Supabase Vault; BONUS_SLACK_POLL_SECRET is an optional alternative.
+  const given = String(req.headers?.['x-cron-secret'] ?? '');
+  const secret = env.BONUS_SLACK_POLL_SECRET ?? '';
+  if (given.length < 24) return send(401, { error: 'Unauthorized' });
+  let s, cfg;
+  try {
+   s = store();
+   const allowed = (secret.length >= 24 && equal(given, secret)) || (await s.pollSecretOk(given)) === true;
+   if (!allowed) return send(401, { error: 'Unauthorized' });
+   cfg = await slackBonusConfig(env, s, { poll: true });
+   if (!cfg.workspace) {
+    if (teamCache?.token !== cfg.token) teamCache = { token: cfg.token, team: (await read(cfg, 'auth.test', {})).team_id };
+    cfg.workspace = teamCache.team;
+   }
+   const last = Number(await s.lastTs(cfg.workspace, cfg.channel)) || 0;
+   const oldest = Math.max(last, now() / 1000 - POLL_LOOKBACK_S).toFixed(6);
+   const history = await read(cfg, 'conversations.history', { channel: cfg.channel, oldest, limit: '100' });
+   const messages = (Array.isArray(history.messages) ? history.messages : []).filter((m) => atom(m?.ts, slackTs)).reverse();
+   const commands = [];
+   for (const msg of messages) {
+    const cmd = getCommand(msg, cfg.users);
+    if (!cmd) continue;
+    const importId = await s.claim({ workspace: cfg.workspace, channel: cfg.channel, ts: msg.ts, user: msg.user, command: cmd.command });
+    if (importId) commands.push({ msg: { ...msg, channel: cfg.channel }, cmd, importId });
+   }
+   // Answer the timer right away; commands run in order after the response.
+   defer((async () => { for (const c of commands) await processSlackCommand(s, cfg, c.msg, c.cmd, c.importId, call); })());
+   return send(200, { ok: true, seen: messages.length, queued: commands.length });
+  } catch (error) {
+   const message = /^Slack API|^Настройте|^Задайте|^Нет проектов/.test(error?.message ?? '') ? error.message : 'storage';
+   console.warn(JSON.stringify({ event: 'bonus_slack_poll_failed', message: message.slice(0, 200) }));
+   return send(200, { ok: false, error: message });
+  }
+ };
+}
+
+export const pollSlackBonus = createSlackPollHandler();
 export default createSlackBonusHandler();
