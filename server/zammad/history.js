@@ -18,8 +18,10 @@ const SOURCES = { Macro: 'macro', Trigger: 'trigger', PostmasterFilter: 'filter'
  * Zammad's ticket history, reduced to what changed, who changed it and through which macro or
  * rule. Bookkeeping (notifications, last contact times, sent letters) is dropped, and changes
  * made in the same moment by the same person are one entry.
+ * @param {any} entries
+ * @param {{ userName?: (userId: any) => string | null, systemIds?: any[] }} [options]
  */
-export function cleanHistory(entries, { userName = () => null, systemIds = [1] } = {}) {
+export function cleanHistory(entries, { userName = (_userId) => null, systemIds = [1] } = {}) {
 	const out = [];
 	for (const entry of Array.isArray(entries) ? entries : []) {
 		if (entry?.object !== 'Ticket') continue;
