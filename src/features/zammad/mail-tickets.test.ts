@@ -23,3 +23,20 @@ describe("letters on the tickets board", () => {
 		expect(mailStatusFor("open")).toBeNull();
 	});
 });
+
+describe("template suggestions", () => {
+	it("picks templates whose title words appear in the letter", async () => {
+		const { suggestTemplates } = await import("./MailTickets");
+		const templates = [
+			{ id: "1", title: "Вывод в обработке", subject: "", revision: 1 },
+			{ id: "2", title: "Верификация документов", subject: "", revision: 1 },
+			{ id: "3", title: "Бонус за депозит", subject: "", revision: 1 },
+		];
+		expect(
+			suggestTemplates("Не пришёл вывод, деньги в обработке", templates).map(
+				(item) => item.id,
+			),
+		).toEqual(["1"]);
+		expect(suggestTemplates("Привет", templates)).toEqual([]);
+	});
+});

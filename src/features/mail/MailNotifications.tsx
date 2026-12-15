@@ -77,6 +77,28 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 			})),
 		);
 	}, [cases.data, casesReady, userId]);
+	// A new letter past the team's response target is announced once, so it is not forgotten.
+	useEffect(() => {
+		if (!casesReady || !cases.data?.overdue?.length) return;
+		publishNotifications(
+			userId,
+			cases.data.overdue.map((item) => ({
+				key: `mail-overdue:${item.boxId}:${item.threadId}:${item.lastInboundAt ?? item.receivedAt}`,
+				source: "mail",
+				mailboxId: item.boxId,
+				address: item.address,
+				threadId: item.threadId,
+				caseNumber: item.number,
+				from: item.player.email ?? item.player.name ?? undefined,
+				subject: item.subject,
+				title: t("Письмо #{number} ждёт ответа дольше {minutes} мин", {
+					number: item.number,
+					minutes: cases.data?.slaMinutes ?? 0,
+				}),
+				stamp: new Date().toISOString(),
+			})),
+		);
+	}, [cases.data, casesReady, userId]);
 	const stats = useQuery({
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),

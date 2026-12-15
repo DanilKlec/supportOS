@@ -24,7 +24,7 @@ const tags = [
 	{ id: "70000000-0000-4000-8000-000000000002", name: "KYC", color: 3 },
 ];
 const at = (hours: number) =>
-	new Date(Date.UTC(2026, 11, 15, hours)).toISOString();
+	new Date(Date.UTC(2026, 0, 15, hours)).toISOString();
 const item = (number: number, subject: string, status: string, extra = {}) => ({
 	boxId: mailbox.id,
 	address: mailbox.address,
@@ -49,7 +49,45 @@ const cases = [
 	item(12, "Не пришёл вывод на карту", "new", { tags: [tags[0].id] }),
 	item(11, "Верификация аккаунта", "new", { tags: [tags[1].id], inbound: 2 }),
 	item(10, "Бонус за депозит", "pending", { replies: 1 }),
+	// A second letter from the same player joins the first card.
+	item(9, "Вывод так и не пришёл", "new", {
+		player: { email: "player12@example.invalid", name: "Игрок 12" },
+	}),
 ];
+const earlier = item(5, "Смена пароля", "closed", {
+	player: { email: "player12@example.invalid", name: "Игрок 12" },
+	closedAt: at(3),
+});
+const automation = {
+	settings: { slaMinutes: 30, autocloseDays: 3, autoassign: true },
+	rules: [
+		{
+			id: "90000000-0000-4000-8000-000000000001",
+			name: "Вывод средств",
+			position: 0,
+			enabled: true,
+			field: "any",
+			text: "вывод",
+			mailboxId: null,
+			tagIds: [tags[0].id],
+			teamId: null,
+		},
+		{
+			id: "90000000-0000-4000-8000-000000000002",
+			name: "Верификация",
+			position: 1,
+			enabled: true,
+			field: "subject",
+			text: "верификац",
+			mailboxId: null,
+			tagIds: [tags[1].id],
+			teamId: "91000000-0000-4000-8000-000000000001",
+		},
+	],
+	teams: [{ id: "91000000-0000-4000-8000-000000000001", name: "KYC" }],
+	mailboxes: [mailbox],
+	canManage: true,
+};
 
 const figures = {
 	created: 30,
@@ -177,14 +215,22 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 					json: { configured: true, admin: false, mailboxes: [mailbox, vip] },
 				});
 			case "cases":
+				if (url.searchParams.get("q"))
+					return route.fulfill({
+						json: { cases: [cases[0], cases[3], earlier], next: null },
+					});
 				return route.fulfill({
 					json: {
 						cases,
+						slaMinutes: 30,
+						people: { users: {}, teams: {} },
 						next: null,
 						counts: { new: 2, open: 2, pending: 1 },
 						mailboxes: [mailbox, vip],
 					},
 				});
+			case "case-automation":
+				return route.fulfill({ json: automation });
 			case "case-tag-list":
 				return route.fulfill({ json: { tags, canManage: true } });
 			case "case-poll":
@@ -204,7 +250,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 						firstResponse: { count: 41, median: 22, p90: 140, average: 41 },
 						waiting: { new: 2, open: 3, pending: 6, oldestNew: at(7) },
 						days: Array.from({ length: 8 }, (_, index) => ({
-							day: `2026-12-${String(8 + index).padStart(2, "0")}`,
+							day: `2026-01-${String(8 + index).padStart(2, "0")}`,
 							received: 3 + ((index * 5) % 7),
 							replies: 4 + ((index * 3) % 6),
 							closed: 2 + (index % 4),
@@ -301,20 +347,38 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	const card = page.getByRole("button", { name: /Не пришёл вывод на карту/ });
 	await expect(card.first()).toBeVisible();
 	await expect(card.first()).toContainText("Новое письмо #12");
+	await expect(card.first()).toContainText("+1");
 	await expect(
 		page.getByRole("button", { name: /Документы на верификацию/ }).first(),
 	).toBeVisible();
 	await expect(
-		page.getByRole("navigation", { name: "Обзоры Zammad" }).getByRole("button", {
-			name: /Письма игроков/,
-		}),
+		page
+			.getByRole("navigation", { name: "Обзоры Zammad" })
+			.getByRole("button", {
+				name: /Письма игроков/,
+			}),
 	).toContainText("3");
+	await page.getByRole("button", { name: "Автоматизация писем" }).click();
+	const rules = page.getByRole("dialog", { name: "Автоматизация писем" });
+	await expect(rules.getByText("Вывод средств")).toBeVisible();
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "0-avtomatizaciya.png") });
+	await page.keyboard.press("Escape");
+	await expect(rules).toBeHidden();
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "1-doska.png") });
 
 	await card.first().click();
 	const zoom = page.getByRole("dialog", { name: /Письмо #12/ });
 	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
+	await expect(
+		zoom
+			.getByRole("group", { name: "Подходящие шаблоны" })
+			.or(zoom.getByLabel("Подходящие шаблоны"))
+			.getByRole("button", { name: "Вывод в обработке" }),
+	).toBeVisible();
+	await expect(zoom.getByText("Раньше писал")).toBeVisible();
+	await expect(zoom.getByText("Смена пароля")).toBeVisible();
 	await expect(
 		zoom.getByRole("button", { name: "Сделать полным тикетом" }),
 	).toBeVisible();
@@ -347,9 +411,13 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	await page
 		.getByRole("combobox", { name: "Сотрудник" })
 		.selectOption({ label: "Анна Котова" });
-	await expect(page.getByText("Статистика сотрудника: Анна Котова")).toBeVisible();
+	await expect(
+		page.getByText("Статистика сотрудника: Анна Котова"),
+	).toBeVisible();
 	await expect(stats.getByText("Ответил первым")).toBeVisible();
-	await expect.poll(() => statsAgent).toBe("60000000-0000-4000-8000-000000000003");
+	await expect
+		.poll(() => statsAgent)
+		.toBe("60000000-0000-4000-8000-000000000003");
 	await page.screenshot({
 		path: shot(info, "5-sotrudnik.png"),
 		fullPage: !isMobile,

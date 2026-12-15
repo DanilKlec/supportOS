@@ -15,7 +15,7 @@ test('a letter from a player is incoming, ours and spam are told apart', () => {
 	expect(senderOf('"Иван Петров" <Ivan@Example.test>')).toEqual({ email: 'ivan@example.test', name: 'Иван Петров' });
 	expect(caseItem(message('m1', ['INBOX', 'UNREAD'], 'Иван <ivan@example.test>'), 'support@example.test')).toEqual({
 		id: 'm1', threadId: 't1', direction: 'in', at: '2025-12-15T12:00:00.000Z',
-		subject: 'Вывод средств', email: 'ivan@example.test', name: 'Иван', snippet: 'Где мой "вывод"?',
+		subject: 'Вывод средств', email: 'ivan@example.test', name: 'Иван', snippet: 'Где мой "вывод"?', to: 'support@example.test',
 	});
 	expect(caseItem(message('m2', ['SENT'], 'support@example.test'), 'support@example.test')).toMatchObject({ direction: 'out' });
 	// A letter the team sent from another client still counts as our answer.

@@ -1,5 +1,6 @@
 import { db } from '../supabase-rest.js';
 import { addressOf, gmail, mailboxToken, mailError, mailMetadata, validAddress } from './google.js';
+import { automateCases } from './automation.js';
 import { probeMailbox } from './live.js';
 import { workPool } from './work-pool.js';
 
@@ -47,6 +48,8 @@ export function caseItem(message, mailboxAddress) {
 	return {
 		id: meta.id, threadId: meta.threadId, direction: 'in', at,
 		subject: meta.subject.slice(0, 500) || null, email: from.email, name: from.name, snippet: meta.snippet.slice(0, 400) || null,
+		// Only the rules read it: support+risk@ tells which team the letter is for.
+		to: String(meta.to ?? '').slice(0, 500),
 	};
 }
 
@@ -138,6 +141,7 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 		}
 		const changed = await db(env, 'rpc/supportos_mail_cases_ingest', { mail_box: mailbox.id, items, new_cursor: next }) ?? [];
 		mailbox.cases_history_id = next;
+		await automateCases(env, mailbox, changed, items);
 		return changed.map((row) => ({ ...row, mailbox_id: mailbox.id, address: mailbox.address }));
 	} catch (error) {
 		await release(env, mailbox);
@@ -191,7 +195,7 @@ export function caseView(row, mailboxes) {
 		boxId: row.mailbox_id, address: box?.address ?? '', threadId: row.gmail_thread_id, number: Number(row.case_number),
 		status: caseStatus(row), subject: row.subject ?? '', snippet: row.snippet ?? '',
 		player: { email: row.player_email ?? null, name: row.player_name ?? null },
-		tags: Array.isArray(row.tag_ids) ? row.tag_ids : [], assigneeId: row.assignee_id ?? null,
+		tags: Array.isArray(row.tag_ids) ? row.tag_ids : [], assigneeId: row.assignee_id ?? null, teamId: row.team_id ?? null,
 		receivedAt: row.first_inbound_at, lastInboundAt: row.last_inbound_at, firstReplyAt: row.first_reply_at,
 		lastReplyAt: row.last_reply_at, closedAt: row.closed_at, inbound: row.inbound_count ?? 0, replies: row.reply_count ?? 0,
 	};
@@ -230,6 +234,39 @@ export function caseQuery(boxIds, params, actor) {
 	return { query, offset, size };
 }
 
+// The team column comes with the automation migration; until it runs the list reads without it.
+let teamColumn = true;
+async function readThreads(env, query) {
+	if (teamColumn) {
+		const withTeam = new URLSearchParams(query);
+		withTeam.set('select', `${query.get('select')},team_id`);
+		try {
+			return await db(env, `supportos_mail_threads?${withTeam}`) ?? [];
+		} catch (error) {
+			if (error?.storageCode !== '42703') throw error;
+			teamColumn = false;
+		}
+	}
+	return await db(env, `supportos_mail_threads?${query}`) ?? [];
+}
+
+/** Letters new and unanswered for longer than the team's target: the notifications warn about them. */
+export async function overdueCases(env, mailboxes, slaMinutes, now = Date.now()) {
+	const ids = [...mailboxes.keys()];
+	if (!slaMinutes || !ids.length) return [];
+	const before = new Date(now - slaMinutes * 60_000).toISOString();
+	const rows = [];
+	for (let start = 0; start < ids.length && rows.length < 20; start += 120) {
+		const query = new URLSearchParams({
+			select: caseFields, status: 'eq.open', reply_count: 'eq.0', first_inbound_at: 'not.is.null',
+			last_inbound_at: `lt.${before}`, mailbox_id: `in.(${ids.slice(start, start + 120).join(',')})`,
+			order: 'last_inbound_at.asc', limit: '20',
+		});
+		rows.push(...await db(env, `supportos_mail_threads?${query}`) ?? []);
+	}
+	return rows.slice(0, 20).map((row) => caseView(row, mailboxes));
+}
+
 export async function listCases(env, mailboxes, params, actor) {
 	const boxId = params.get('box');
 	if (boxId && !mailboxes.has(boxId)) throw mailError('К этому ящику нет доступа.', 403);
@@ -242,7 +279,7 @@ export async function listCases(env, mailboxes, params, actor) {
 		if (start) query.set('mailbox_id', `in.(${ids.slice(start, start + 120).join(',')})`);
 		else query.set('mailbox_id', `in.(${ids.slice(0, 120).join(',')})`);
 		if (ids.length > 120) { query.set('offset', '0'); query.set('limit', String(offset + size + 1)); }
-		rows.push(...await db(env, `supportos_mail_threads?${query}`) ?? []);
+		rows.push(...await readThreads(env, query));
 	}
 	if (ids.length > 120) rows.sort((a, b) => (Date.parse(b.last_inbound_at ?? '') || 0) - (Date.parse(a.last_inbound_at ?? '') || 0));
 	const page = ids.length > 120 ? rows.slice(offset, offset + size + 1) : rows;

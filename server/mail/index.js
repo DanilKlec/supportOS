@@ -12,7 +12,8 @@ import { ensureWatch, pushConfig, pushProblems } from './push.js';
 import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 import { workPool } from './work-pool.js';
-import { caseArrivals, caseCounts, caseStats, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags } from './cases.js';
+import { caseArrivals, caseCounts, caseStats, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags, overdueCases } from './cases.js';
+import { autoCloseCases, deleteRule, loadAutomation, saveRule, saveSettings } from './automation.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
@@ -434,6 +435,7 @@ export async function ticketMailAttachment(env, mailboxId, threadId, messageId, 
 const caseMailboxFields = `${privateMailboxFields},icon,cases_history_id,cases_synced_at`;
 const caseReads = new Set(['cases', 'case-poll', 'case-tag-list', 'case-stats']);
 const caseWrites = new Set(['case-tag-save', 'case-tag-delete']);
+const automationActions = new Set(['case-automation', 'case-rule-save', 'case-rule-delete', 'case-settings-save']);
 // Before the migration the case columns are missing: answer so the screen can say what to run.
 const missingCaseSchema = (error) => ['42703', '42P01', 'PGRST202', 'PGRST205', 'PGRST204'].includes(error?.storageCode);
 
@@ -442,6 +444,37 @@ async function caseMailboxes(env, actor, admin) {
 	const ids = await accessibleMailboxIds(env, actor);
 	if (!ids.length) return [];
 	return db(env, `supportos_mailboxes?select=${caseMailboxFields}&id=in.(${ids.join(',')})&order=address`);
+}
+
+/** Names of the people and teams a list of cases mentions. */
+async function caseNames(env, cases) {
+	const users = [...new Set(cases.map((item) => item.assigneeId).filter(Boolean))];
+	const teams = [...new Set(cases.map((item) => item.teamId).filter(Boolean))];
+	const [userRows, teamRows] = await Promise.all([
+		users.length ? db(env, `supportos_users?select=id,display_name,email&id=in.(${users.join(',')})`).catch(() => []) : [],
+		teams.length ? db(env, `supportos_teams?select=id,name&id=in.(${teams.join(',')})`).catch(() => []) : [],
+	]);
+	return {
+		users: Object.fromEntries((userRows ?? []).map((row) => [row.id, row.display_name?.trim() || row.email || 'Сотрудник'])),
+		teams: Object.fromEntries((teamRows ?? []).map((row) => [row.id, row.name])),
+	};
+}
+
+/** Rules, the response target and the switches; only managers change them. */
+async function automationAction(env, user, admin, action, body) {
+	const canManage = admin || can(user.access, 'tickets.manage');
+	if (action === 'case-automation') {
+		const [automation, teams, mailboxes] = await Promise.all([
+			loadAutomation(env, { fresh: true }),
+			db(env, 'supportos_teams?select=id,name&order=name').catch(() => []),
+			caseMailboxes(env, user.id, admin),
+		]);
+		return { ...automation, teams: teams ?? [], mailboxes: (mailboxes ?? []).map(({ id, address }) => ({ id, address })), canManage };
+	}
+	if (!canManage) throw mailError('Правила писем настраивает руководитель или администратор почты.', 403);
+	if (action === 'case-rule-save') return saveRule(env, body, user.id);
+	if (action === 'case-rule-delete') return deleteRule(env, body?.id);
+	return saveSettings(env, body, user.id);
 }
 
 /** Cases across the person's mailboxes: the queue, its counters, notifications, tags and analytics. */
@@ -461,10 +494,19 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 		refreshCases(env, cfg, rows, { budget: action === 'case-poll' ? 6_000 : 8_000 }),
 		action === 'case-poll' ? collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
 	]);
-	if (action === 'case-poll') return { arrivals: await caseArrivals(env, mailboxes, url.searchParams.get('since')), at: new Date().toISOString() };
+	await autoCloseCases(env);
+	const { settings } = await loadAutomation(env).catch(() => ({ settings: { slaMinutes: 0 } }));
+	if (action === 'case-poll') {
+		const [arrivals, overdue] = await Promise.all([
+			caseArrivals(env, mailboxes, url.searchParams.get('since')),
+			overdueCases(env, mailboxes, settings.slaMinutes).catch(() => []),
+		]);
+		return { arrivals, overdue, slaMinutes: settings.slaMinutes, at: new Date().toISOString() };
+	}
 	const [page, counts] = await Promise.all([listCases(env, mailboxes, url.searchParams, user.id), caseCounts(env, [...mailboxes.keys()])]);
 	return {
-		...page, counts,
+		...page, counts, slaMinutes: settings.slaMinutes,
+		people: await caseNames(env, page.cases),
 		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
 	};
 }
@@ -474,7 +516,7 @@ const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete', 'save-folder-order']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['case-tag-save', 'case-tag-delete', 'case-tags', 'save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['case-rule-save', 'case-rule-delete', 'case-settings-save', 'case-tag-save', 'case-tag-delete', 'case-tags', 'save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 const mailFolderIds = new Set(['INBOX', 'UNREAD', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
 
@@ -537,6 +579,14 @@ export default async function handler(req, res) {
 			return send(200, { folderOrder: order });
 		}
 		if (action === 'department-save' || action === 'department-delete') return send(200, await changeMailDepartment(env, action, body));
+		if (automationActions.has(action)) {
+			try {
+				return send(200, await automationAction(env, user, admin, action, body));
+			} catch (error) {
+				if (!missingCaseSchema(error)) throw error;
+				return send(200, { ready: false, error: 'Правила писем заработают после миграции 20261215210000_mail_automation.sql.' });
+			}
+		}
 		if (caseReads.has(action) || caseWrites.has(action)) {
 			try {
 				return send(200, await caseAction(env, cfg, user, admin, action, url, body));

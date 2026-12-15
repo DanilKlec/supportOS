@@ -1,11 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, Reply, Ticket as TicketIcon } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import {
+	Keyboard,
+	Mail,
+	Reply,
+	Sparkles,
+	Ticket as TicketIcon,
+	UserRound,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
 import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
 import { MailPlayerCard } from "@/features/mail/MailPlayerCard";
 import { MailMessages, replyDraft } from "@/features/mail/MailThread";
 import { mailPlayer } from "@/features/mail/MailThreadOwner";
+import {
+	fillMailTemplate,
+	mailRecipientContext,
+} from "@/features/mail/mail-template-variables";
 import {
 	MailCaseTags,
 	MailTagManager,
@@ -14,6 +25,7 @@ import { CreateTicketDialog } from "@/features/tickets/CreateTicketDialog";
 import {
 	type MailDraft,
 	type MailMessage,
+	type MailTemplateSummary,
 	type MailThreadStatus,
 	mailService,
 } from "@/services/mail.service";
@@ -29,11 +41,17 @@ import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import type { ZammadState, ZammadTicket } from "./zammad-mock";
+import { useZammad } from "./zammad-source";
 import "../mail/mail.css";
 import "../mail-cases/mail-cases.css";
 
 /** A player's letter shown among the tickets: it opens as a ticket and is answered by mail. */
-export type MailTicket = ZammadTicket & { mail: MailCase };
+export type MailTicket = ZammadTicket & {
+	mail: MailCase;
+	/** Other letters still in work from the same player to the same mailbox. */
+	related: MailCase[];
+	team: string | null;
+};
 
 const prefix = "mail:";
 export const mailTicketId = (boxId: string, threadId: string) =>
@@ -77,11 +95,30 @@ export function mailStatusFor(state: ZammadState): MailThreadStatus | null {
 	return null;
 }
 
+type Names = {
+	tags: Map<string, string>;
+	users: Record<string, string>;
+	teams: Record<string, string>;
+	/** Who is looking: their letters are theirs in "Мои назначенные". */
+	userId?: string;
+	me?: string | null;
+	slaMinutes?: number;
+};
+
 export function mailTicket(
 	item: MailCase,
 	states: { id: string }[],
-	tagNames: Map<string, string>,
+	names: Names,
+	related: MailCase[] = [],
 ): MailTicket {
+	const tagNames = names.tags;
+	const waiting = item.status === "new" || item.status === "open";
+	const since = item.lastInboundAt ?? item.receivedAt;
+	const owner = item.assigneeId
+		? item.assigneeId === names.userId
+			? (names.me ?? names.users[item.assigneeId] ?? t("Вы"))
+			: (names.users[item.assigneeId] ?? t("Сотрудник"))
+		: null;
 	return {
 		id: mailTicketId(item.boxId, item.threadId),
 		number: String(item.number),
@@ -95,7 +132,7 @@ export function mailTicket(
 					: "new",
 		priority: 2,
 		group: "",
-		owner: null,
+		owner,
 		customer: {
 			name: item.player.name ?? item.player.email ?? t("Отправитель не указан"),
 			email: item.player.email ?? "",
@@ -104,11 +141,20 @@ export function mailTicket(
 		tags: item.tags.flatMap((id) => tagNames.get(id) ?? []),
 		createdAt: item.receivedAt,
 		updatedAt: item.lastInboundAt ?? item.receivedAt,
-		escalationAt: null,
+		// The response target runs from the player's last letter until someone answers.
+		escalationAt:
+			waiting && names.slaMinutes && since
+				? new Date(Date.parse(since) + names.slaMinutes * 60_000).toISOString()
+				: null,
 		pendingUntil: null,
 		articles: [],
-		articleCount: item.inbound + item.replies,
+		articleCount:
+			item.inbound +
+			item.replies +
+			related.reduce((sum, other) => sum + other.inbound + other.replies, 0),
 		mail: item,
+		related,
+		team: item.teamId ? (names.teams[item.teamId] ?? null) : null,
 	};
 }
 
@@ -120,10 +166,13 @@ export function useMailTickets({
 	all,
 	query,
 	states,
+	me,
 }: {
 	all: boolean;
 	query: string;
 	states: { id: string }[];
+	/** The viewer's Zammad name, so their letters fall into "Мои назначенные". */
+	me?: string | null;
 }) {
 	const access = useAuthStore((state) => state.session?.user.access);
 	const allowed = can(access, "mail.use");
@@ -156,17 +205,35 @@ export function useMailTickets({
 		() => new Map((tags.data?.tags ?? []).map((tag) => [tag.id, tag.name])),
 		[tags.data],
 	);
-	const tickets = useMemo(
-		() =>
-			(list.data?.ready === false ? [] : (list.data?.cases ?? [])).map((item) =>
-				mailTicket(item, states, tagNames),
-			),
-		[list.data, states, tagNames],
-	);
+	const userId = useAuthStore((state) => state.session?.user.id);
+	const tickets = useMemo(() => {
+		const cases = list.data?.ready === false ? [] : (list.data?.cases ?? []);
+		const names: Names = {
+			tags: tagNames,
+			users: list.data?.people?.users ?? {},
+			teams: list.data?.people?.teams ?? {},
+			userId,
+			me,
+			slaMinutes: list.data?.slaMinutes,
+		};
+		// Several letters in a row from one player to one mailbox are one ticket.
+		const groups = new Map<string, MailCase[]>();
+		for (const item of cases) {
+			const key =
+				item.status !== "closed" && item.player.email
+					? `${item.boxId}:${item.player.email}`
+					: `${item.boxId}:${item.threadId}`;
+			groups.set(key, [...(groups.get(key) ?? []), item]);
+		}
+		return [...groups.values()].map(([first, ...rest]) =>
+			mailTicket(first, states, names, rest),
+		);
+	}, [list.data, states, tagNames, userId, me]);
 	return {
 		enabled: enabled && list.data?.ready !== false,
 		tickets,
 		mailboxes: boxes.data ?? [],
+		canManage: Boolean(tags.data?.canManage),
 	};
 }
 
@@ -202,28 +269,81 @@ const time = new Intl.DateTimeFormat(localeTag(), {
 });
 const when = (iso: string | null) => (iso ? time.format(new Date(iso)) : "—");
 
+const words = (value: string) =>
+	value
+		.toLowerCase()
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter((word) => word.length > 3);
+
+/**
+ * Templates that fit a letter: their title words found in the letter's subject
+ * and text, a long word counting by its first five letters so "выводом" meets "вывод".
+ */
+export function suggestTemplates(
+	letter: string,
+	templates: MailTemplateSummary[],
+	limit = 3,
+) {
+	const stems = new Set(words(letter).map((word) => word.slice(0, 5)));
+	return templates
+		.map((template) => ({
+			template,
+			score: words(`${template.title} ${template.subject}`).filter((word) =>
+				stems.has(word.slice(0, 5)),
+			).length,
+		}))
+		.filter((item) => item.score > 0)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, limit)
+		.map((item) => item.template);
+}
+
+const typing = (target: EventTarget | null) =>
+	target instanceof HTMLElement &&
+	(target.isContentEditable ||
+		["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
 /**
  * A player's letter opened like any ticket: the letters on the left with a reply
- * from our mailbox (templates, signatures, files), status, tags and the player on
- * the right, and a full ticket for another team when the letter needs one.
+ * from our mailbox (templates, signatures, files), status, tags, the player and
+ * their history on the right, and a full ticket for another team when needed.
  */
 export function MailTicketZoom({
 	id,
 	item,
+	related = [],
+	owner,
+	team,
 	makeTicket = false,
 	onClose,
+	onOpen,
+	onStep,
 }: {
 	id: string;
-	/** Opens straight on the full ticket form, e.g. after a drop on "open". */
-	makeTicket?: boolean;
 	/** Missing when the letter is not in the loaded list, e.g. opened from a notice. */
 	item?: MailCase;
+	/** Other letters in work from the same player to the same mailbox. */
+	related?: MailCase[];
+	owner?: string | null;
+	team?: string | null;
+	/** Opens straight on the full ticket form, e.g. after a drop on "open". */
+	makeTicket?: boolean;
 	onClose: () => void;
+	/** Opens another ticket or letter of the player. */
+	onOpen?: (id: string) => void;
+	/** The next (1) or previous (-1) ticket on the board. */
+	onStep?: (delta: 1 | -1) => void;
 }) {
 	const target = parseMailTicketId(id);
+	const source = useZammad();
 	const userId = useAuthStore((state) => state.session?.user.id);
 	const client = useQueryClient();
 	const notify = useActionToast();
+	const letters = item ? [item, ...related] : [];
+	const [threadId, setThreadId] = useState(target?.threadId ?? "");
+	const current =
+		letters.find((letter) => letter.threadId === threadId) ?? item;
+	const boxId = target?.boxId ?? "";
 	const boxes = useQuery({
 		queryKey: ["mail-cases", "mailboxes"],
 		queryFn: async ({ signal }) => (await mailService.list(signal)).mailboxes,
@@ -234,45 +354,130 @@ export function MailTicketZoom({
 		queryFn: ({ signal }) => mailCasesService.tags(signal),
 		staleTime: 60_000,
 	});
+	const templates = useQuery({
+		queryKey: ["mail", "templates", boxId, "shared", "suggest"],
+		queryFn: ({ signal }) =>
+			mailService.templates(boxId, "shared", "", 0, signal),
+		enabled: Boolean(boxId),
+		staleTime: 5 * 60_000,
+		retry: false,
+	});
+	const email = current?.player.email ?? "";
+	const history = useQuery({
+		queryKey: ["mail-cases", "player", email],
+		queryFn: ({ signal }) =>
+			mailCasesService.list({ status: "all", q: email, size: 20 }, signal),
+		enabled: Boolean(email),
+		staleTime: 60_000,
+		retry: false,
+	});
 	const [draft, setDraft] = useState<MailDraft>();
 	const [last, setLast] = useState<MailMessage>();
 	const [making, setMaking] = useState(makeTicket);
 	const created = useRef(false);
 	const [managing, setManaging] = useState(false);
 	const [status, setStatus] = useState<MailThreadStatus>();
-	const box = boxes.data?.find(({ id: boxId }) => boxId === target?.boxId);
+	const box = boxes.data?.find(({ id: candidate }) => candidate === boxId);
 	const change = useMutation({
-		mutationFn: (next: MailThreadStatus) =>
-			mailService.threadState(target?.boxId ?? "", {
-				id: target?.threadId ?? "",
-				status: next,
-			}),
+		mutationFn: (next: { status?: MailThreadStatus; assignee?: "me" }) =>
+			mailService.threadState(boxId, { id: threadId, ...next }),
 		onSuccess: ({ state }) => {
 			setStatus(state.status);
 			void client.invalidateQueries({ queryKey: ["mail-cases"] });
 		},
 		onError: (error) => showErrorToast(error.message),
 	});
-	if (!target) return null;
-	const address = item?.address ?? box?.address ?? "";
+	const address = current?.address ?? box?.address ?? "";
 	const shown: MailThreadStatus =
-		status ?? (item ? (item.status === "new" ? "open" : item.status) : "open");
+		status ??
+		(current ? (current.status === "new" ? "open" : current.status) : "open");
 	// The player is whoever wrote to us: the last letter from outside the mailbox.
 	const from =
 		(last && !last.from.toLowerCase().includes(address.toLowerCase())
 			? last.from
 			: undefined) ??
-		(item?.player.email
-			? item.player.name
-				? `${item.player.name} <${item.player.email}>`
-				: item.player.email
+		(current?.player.email
+			? current.player.name
+				? `${current.player.name} <${current.player.email}>`
+				: current.player.email
 			: "");
-	const subject = item?.subject || last?.subject || "";
+	const subject = current?.subject || last?.subject || "";
+	const reply = () => last && box && setDraft(replyDraft(last, address));
+	const suggested = useMemo(
+		() =>
+			suggestTemplates(
+				`${subject} ${current?.snippet ?? ""} ${last?.text ?? ""}`,
+				templates.data?.templates ?? [],
+			),
+		[subject, current?.snippet, last?.text, templates.data],
+	);
+	const applyTemplate = async (summary: MailTemplateSummary) => {
+		if (!last || !box) return;
+		try {
+			const template = await mailService.template(boxId, "shared", summary.id);
+			const base = replyDraft(last, address);
+			const filled = fillMailTemplate(template, mailRecipientContext(base.to));
+			setDraft({ ...base, text: filled.body, html: filled.html ?? undefined });
+		} catch (error) {
+			showErrorToast((error as Error).message);
+		}
+	};
+	const others = [
+		...(history.data?.cases ?? [])
+			.filter(
+				(other) =>
+					!letters.some((letter) => letter.threadId === other.threadId),
+			)
+			.map((other) => ({
+				id: mailTicketId(other.boxId, other.threadId),
+				label: `${t("Письмо")} #${other.number}`,
+				title: other.subject || t("Без темы"),
+				at: other.lastInboundAt ?? other.receivedAt,
+			})),
+		...source.tickets
+			.filter(
+				(ticket) =>
+					email && ticket.customer.email.toLowerCase() === email.toLowerCase(),
+			)
+			.map((ticket) => ({
+				id: ticket.id,
+				label: `#${ticket.number}`,
+				title: ticket.title,
+				at: ticket.updatedAt,
+			})),
+	]
+		.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+		.slice(0, 8);
+
+	// Keys for the whole letter: answer, ticket, status and the next letter without the mouse.
+	const busy = Boolean(draft) || making || managing;
+	const keys = useRef({ reply, busy, onStep, setMaking, change });
+	keys.current = { reply, busy, onStep, setMaking, change };
+	useEffect(() => {
+		const press = (event: KeyboardEvent) => {
+			const now = keys.current;
+			if (now.busy || event.ctrlKey || event.metaKey || event.altKey) return;
+			if (typing(event.target)) return;
+			const key = event.code;
+			if (key === "KeyR") now.reply();
+			else if (key === "KeyT") now.setMaking(true);
+			else if (key === "KeyC") now.change.mutate({ status: "closed" });
+			else if (key === "KeyP") now.change.mutate({ status: "pending" });
+			else if (key === "KeyJ") now.onStep?.(1);
+			else if (key === "KeyK") now.onStep?.(-1);
+			else return;
+			event.preventDefault();
+		};
+		window.addEventListener("keydown", press);
+		return () => window.removeEventListener("keydown", press);
+	}, []);
+
+	if (!target) return null;
 	return (
 		<BaseModal
 			title={
-				item
-					? `${t("Письмо")} #${item.number} · ${subject || t("Без темы")}`
+				current
+					? `${t("Письмо")} #${current.number} · ${subject || t("Без темы")}`
 					: subject || t("Письмо игрока")
 			}
 			size="xl"
@@ -282,10 +487,35 @@ export function MailTicketZoom({
 		>
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
+					{letters.length > 1 && (
+						<div
+							className="zammad-view-tabs mail-ticket-threads"
+							role="tablist"
+							aria-label={t("Письма игрока")}
+						>
+							{letters.map((letter) => (
+								<button
+									key={letter.threadId}
+									type="button"
+									role="tab"
+									aria-selected={letter.threadId === threadId}
+									title={letter.subject}
+									onClick={() => {
+										setThreadId(letter.threadId);
+										setStatus(undefined);
+										setLast(undefined);
+									}}
+								>
+									#{letter.number} · {letter.subject || t("Без темы")}
+								</button>
+							))}
+						</div>
+					)}
 					<MailMessages
-						box={target.boxId}
+						key={threadId}
+						box={boxId}
 						address={address}
-						threadId={target.threadId}
+						threadId={threadId}
 						onCompose={setDraft}
 						onLoaded={(messages) => {
 							const lastIn =
@@ -301,11 +531,33 @@ export function MailTicketZoom({
 						}}
 					/>
 					<div className="zammad-composer mail-ticket-actions">
+						{suggested.length > 0 && (
+							<div
+								className="mail-ticket-suggest"
+								role="group"
+								aria-label={t("Подходящие шаблоны")}
+							>
+								<Sparkles size={13} aria-hidden="true" />
+								<span className="ticket-muted">{t("Подходящие шаблоны:")}</span>
+								{suggested.map((template) => (
+									<button
+										key={template.id}
+										type="button"
+										className="mail-ticket-suggestion"
+										disabled={!last || !box}
+										onClick={() => void applyTemplate(template)}
+									>
+										{template.title}
+									</button>
+								))}
+							</div>
+						)}
 						<Button
 							variant="primary"
 							size="small"
 							disabled={!last || !box}
-							onClick={() => last && setDraft(replyDraft(last, address))}
+							onClick={reply}
+							title="R"
 						>
 							<Reply size={14} aria-hidden="true" /> {t("Ответить игроку")}
 						</Button>
@@ -316,18 +568,24 @@ export function MailTicketZoom({
 							onClick={() =>
 								setDraft({
 									...emptyMailDraft,
-									to: item?.player.email ?? "",
+									to: current?.player.email ?? "",
 									subject: /^re:/i.test(subject)
 										? subject
 										: subject
 											? `Re: ${subject}`
 											: "",
-									threadId: target.threadId,
+									threadId,
 								})
 							}
 						>
 							<Mail size={14} aria-hidden="true" /> {t("Новое письмо игроку")}
 						</Button>
+						<span className="mail-ticket-keys ticket-muted">
+							<Keyboard size={13} aria-hidden="true" />
+							{t(
+								"R ответить · T полный тикет · P ждём игрока · C закрыть · J/K следующее/предыдущее",
+							)}
+						</span>
 					</div>
 				</div>
 				<aside className="zammad-side">
@@ -338,7 +596,9 @@ export function MailTicketZoom({
 								value={shown}
 								disabled={change.isPending}
 								onChange={(event) =>
-									change.mutate(event.target.value as MailThreadStatus)
+									change.mutate({
+										status: event.target.value as MailThreadStatus,
+									})
 								}
 							>
 								<option value="open">{mailCaseLabels.new}</option>
@@ -346,16 +606,41 @@ export function MailTicketZoom({
 								<option value="closed">{mailCaseLabels.closed}</option>
 							</select>
 						</Field>
+						<div className="mail-ticket-owner">
+							<span className="ticket-muted">{t("Ответственный")}</span>
+							<strong className="mail-ticket-owner-name">
+								<UserRound size={13} aria-hidden="true" />
+								{owner ?? t("Не назначен")}
+							</strong>
+							{current?.assigneeId !== userId && (
+								<button
+									type="button"
+									className="stats-person-reset"
+									disabled={change.isPending}
+									onClick={() => change.mutate({ assignee: "me" })}
+								>
+									{t("Взять себе")}
+								</button>
+							)}
+						</div>
 						<Field label={t("Ящик")}>
-							<p className="mail-ticket-box">{address || "—"}</p>
+							<p className="mail-ticket-box">
+								{address || "—"}
+								{team && (
+									<span className="ticket-muted">
+										{" "}
+										· {t("команда {team}", { team })}
+									</span>
+								)}
+							</p>
 						</Field>
-						{item && (
+						{current && (
 							<div className="mail-ticket-tags">
 								<span className="ticket-muted">{t("Теги")}</span>
 								<MailCaseTags
-									box={item.boxId}
-									threadId={item.threadId}
-									value={item.tags}
+									box={current.boxId}
+									threadId={current.threadId}
+									value={current.tags}
 									tags={tags.data?.tags ?? []}
 									canManage={Boolean(tags.data?.canManage)}
 									onManage={() => setManaging(true)}
@@ -366,6 +651,7 @@ export function MailTicketZoom({
 							variant="secondary"
 							size="small"
 							onClick={() => setMaking(true)}
+							title="T"
 						>
 							<TicketIcon size={14} aria-hidden="true" />{" "}
 							{t("Сделать полным тикетом")}
@@ -374,31 +660,47 @@ export function MailTicketZoom({
 					<section className="zammad-side-card" aria-label={t("Игрок")}>
 						<h4>{t("Игрок")}</h4>
 						<p className="mail-ticket-player">
-							<strong>{item?.player.name ?? item?.player.email ?? "—"}</strong>
-							{item?.player.name && item.player.email && (
-								<span className="ticket-muted">{item.player.email}</span>
+							<strong>
+								{current?.player.name ?? current?.player.email ?? "—"}
+							</strong>
+							{current?.player.name && current.player.email && (
+								<span className="ticket-muted">{current.player.email}</span>
 							)}
 						</p>
 						{from && (
-							<MailPlayerCard
-								box={target.boxId}
-								threadId={target.threadId}
-								from={from}
-							/>
+							<MailPlayerCard box={boxId} threadId={threadId} from={from} />
+						)}
+						{others.length > 0 && (
+							<div className="mail-ticket-history">
+								<span className="ticket-muted">{t("Раньше писал")}</span>
+								<ul>
+									{others.map((other) => (
+										<li key={other.id}>
+											<button
+												type="button"
+												disabled={!onOpen}
+												onClick={() => onOpen?.(other.id)}
+											>
+												<strong>{other.label}</strong> {other.title}
+											</button>
+										</li>
+									))}
+								</ul>
+							</div>
 						)}
 					</section>
-					{item && (
+					{current && (
 						<section className="zammad-side-card" aria-label={t("Сроки")}>
 							<h4>{t("Сроки")}</h4>
 							<dl className="mail-ticket-times">
 								<dt>{t("Пришло")}</dt>
-								<dd>{when(item.receivedAt)}</dd>
+								<dd>{when(current.receivedAt)}</dd>
 								<dt>{t("Первый ответ")}</dt>
-								<dd>{when(item.firstReplyAt)}</dd>
+								<dd>{when(current.firstReplyAt)}</dd>
 								<dt>{t("Писем от игрока")}</dt>
-								<dd>{item.inbound}</dd>
+								<dd>{current.inbound}</dd>
 								<dt>{t("Наших ответов")}</dt>
-								<dd>{item.replies}</dd>
+								<dd>{current.replies}</dd>
 							</dl>
 						</section>
 					)}
@@ -416,7 +718,7 @@ export function MailTicketZoom({
 						setDraft(undefined);
 						void client.invalidateQueries({ queryKey: ["mail-cases"] });
 						void client.invalidateQueries({
-							queryKey: ["mail", "thread", target.boxId, target.threadId],
+							queryKey: ["mail", "thread", boxId, threadId],
 						});
 					}}
 				/>
@@ -425,8 +727,8 @@ export function MailTicketZoom({
 				<CreateTicketDialog
 					sourceKind="mail"
 					source={{
-						mailboxId: target.boxId,
-						threadId: target.threadId,
+						mailboxId: boxId,
+						threadId,
 						subject: subject.slice(0, 300),
 						address,
 					}}
@@ -441,10 +743,7 @@ export function MailTicketZoom({
 						// The team works on the full ticket now: the letter leaves the queue.
 						// A new letter from the player brings it back.
 						await mailService
-							.threadState(target.boxId, {
-								id: target.threadId,
-								status: "closed",
-							})
+							.threadState(boxId, { id: threadId, status: "closed" })
 							.catch(() => undefined);
 						void client.invalidateQueries({ queryKey: ["mail-cases"] });
 					}}

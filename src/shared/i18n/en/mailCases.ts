@@ -77,4 +77,43 @@ export const mailCases: Record<string, string> = {
 	"Разделы тикетов": "Ticket sections",
 	"Аналитика писем": "Mail analytics",
 	"Не удалось загрузить обращения.": "Could not load cases.",
+	"Письмо #{number} ждёт ответа дольше {minutes} мин":
+		"Letter #{number} has waited for a reply over {minutes} min",
+	везде: "anywhere",
+	"в теме": "in subject",
+	"в тексте": "in text",
+	"в отправителе": "in sender",
+	"в адресе получателя": "in recipient address",
+	"Автоматизация писем": "Mail automation",
+	"Общие настройки": "General settings",
+	"Время на первый ответ, минут (0 — без таймера)":
+		"First reply time, minutes (0 = no timer)",
+	"Закрывать «Ждём игрока» после, дней (0 — не закрывать)":
+		"Close “Waiting for player” after, days (0 = never)",
+	"Назначать новое письмо сотруднику с наименьшим числом открытых писем (из команды правила или из тех, у кого есть доступ к ящику)":
+		"Assign each new letter to the employee with the fewest open letters (from the rule's team or from those with access to the mailbox)",
+	"Сохранить настройки": "Save settings",
+	"Правило проверяет каждое новое письмо: если текст найден, письмо получает теги и уходит команде. Срабатывают все подходящие правила, команду задаёт первое.":
+		"A rule checks every new letter: if the text is found, the letter gets tags and goes to a team. All matching rules apply; the first one sets the team.",
+	"→ команда {team}": "→ team {team}",
+	выключено: "disabled",
+	"Удалить правило {name}": "Delete rule {name}",
+	"Правил пока нет.": "No rules yet.",
+	"Например: Вывод средств": "For example: Withdrawals",
+	"Если найдено": "If found",
+	вывод: "withdrawal",
+	"Где искать": "Where to look",
+	"Сначала создайте теги в карточке письма.":
+		"Create tags in a letter card first.",
+	"Передать команде": "Hand over to team",
+	"Не передавать": "Don't hand over",
+	"Правило включено": "Rule enabled",
+	"Подходящие шаблоны": "Matching templates",
+	"Подходящие шаблоны:": "Matching templates:",
+	"R ответить · T полный тикет · P ждём игрока · C закрыть · J/K следующее/предыдущее":
+		"R reply · T full ticket · P waiting for player · C close · J/K next/previous",
+	"Взять себе": "Take it",
+	"команда {team}": "team {team}",
+	"Раньше писал": "Wrote before",
+	"Ещё писем от игрока: {count}": "More letters from the player: {count}",
 };

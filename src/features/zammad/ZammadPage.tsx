@@ -11,6 +11,7 @@ import {
 	RotateCcw,
 	Search,
 	Send,
+	Settings2,
 	Tag,
 	Ticket,
 	UserRound,
@@ -59,6 +60,11 @@ import {
 import "../tickets/tickets.css";
 import "./zammad.css";
 
+const MailAutomation = lazy(() =>
+	import("./MailAutomation").then((module) => ({
+		default: module.MailAutomation,
+	})),
+);
 const WriteToPlayer = lazy(() =>
 	import("@/features/mail-cases/WriteToPlayer").then((module) => ({
 		default: module.WriteToPlayer,
@@ -224,7 +230,7 @@ function TicketCard({
 }) {
 	const groupLabel = useGroupLabel();
 	const Channel = channelIcon(ticket.channel);
-	const mail = (ticket as Partial<MailTicket>).mail;
+	const { mail, related = [], team } = ticket as Partial<MailTicket>;
 	return (
 		<button
 			type="button"
@@ -245,6 +251,16 @@ function TicketCard({
 						<Mail size={12} aria-hidden="true" />
 						{mail.status === "new" ? mailCaseLabels.new : t("Письмо")} #
 						{ticket.number}
+						{related.length > 0 && (
+							<span
+								className="zammad-mail-more"
+								title={t("Ещё писем от игрока: {count}", {
+									count: related.length,
+								})}
+							>
+								+{related.length}
+							</span>
+						)}
 					</span>
 				) : (
 					<>
@@ -252,8 +268,8 @@ function TicketCard({
 						<Channel size={13} aria-label={channelName(ticket.channel)} />
 					</>
 				)}
-				<span className="zammad-group">
-					{mail ? mail.address : groupLabel(ticket.group)}
+				<span className="zammad-group" title={mail?.address}>
+					{mail ? (team ?? mail.address) : groupLabel(ticket.group)}
 				</span>
 			</span>
 			<span className="zammad-card-title">{ticket.title}</span>
@@ -379,7 +395,7 @@ function Table({
 				<tbody>
 					{tickets.map((ticket) => {
 						const state = stateOf(ticket.state);
-						const mail = (ticket as Partial<MailTicket>).mail;
+						const { mail, team } = ticket as Partial<MailTicket>;
 						return (
 							<tr
 								key={ticket.id}
@@ -410,7 +426,9 @@ function Table({
 									</button>
 								</td>
 								<td>{ticket.customer.name}</td>
-								<td>{mail ? mail.address : groupLabel(ticket.group)}</td>
+								<td>
+									{mail ? (team ?? mail.address) : groupLabel(ticket.group)}
+								</td>
 								<td>
 									<span
 										className="zammad-state"
@@ -1025,6 +1043,7 @@ function ZammadScreen() {
 	const [group, setGroup] = useState("");
 	const [open, setOpen] = useState<string>();
 	const [making, setMaking] = useState(false);
+	const [automating, setAutomating] = useState(false);
 	const [creating, setCreating] = useState(false);
 	const navigate = useNavigate();
 	const destination = useRouterState({
@@ -1036,6 +1055,7 @@ function ZammadScreen() {
 		all: overview === "all",
 		query,
 		states: source.states,
+		me: source.me,
 	});
 	const tickets = useMemo(
 		() =>
@@ -1102,6 +1122,9 @@ function ZammadScreen() {
 				)
 		);
 	}, [tickets, current, group, query, now, source.me]);
+	const openMail = mail.tickets.find((item) => item.id === open) as
+		| MailTicket
+		| undefined;
 	const zoom = useZammadTicket(
 		open && !isMailTicketId(open) ? open : undefined,
 	);
@@ -1214,6 +1237,16 @@ function ZammadScreen() {
 							</button>
 						);
 					})}
+					{mail.enabled && (
+						<button
+							type="button"
+							className="zammad-reset zammad-automation"
+							onClick={() => setAutomating(true)}
+						>
+							<Settings2 size={12} aria-hidden="true" />{" "}
+							{t("Автоматизация писем")}
+						</button>
+					)}
 					{source.reset && (
 						<button
 							type="button"
@@ -1256,18 +1289,29 @@ function ZammadScreen() {
 					key={open}
 					id={open}
 					makeTicket={making}
-					item={
-						(
-							mail.tickets.find((item) => item.id === open) as
-								| MailTicket
-								| undefined
-						)?.mail
-					}
+					item={openMail?.mail}
+					related={openMail?.related}
+					owner={openMail?.owner}
+					team={openMail?.team}
+					onOpen={(id) => {
+						setMaking(false);
+						setOpen(id);
+					}}
+					onStep={(delta) => {
+						const index = shown.findIndex((ticket) => ticket.id === open);
+						const next = shown[index + delta];
+						if (next) setOpen(next.id);
+					}}
 					onClose={() => {
 						setOpen(undefined);
 						setMaking(false);
 					}}
 				/>
+			)}
+			{automating && (
+				<Suspense fallback={null}>
+					<MailAutomation onClose={() => setAutomating(false)} />
+				</Suspense>
 			)}
 			{zoom && (
 				<TicketZoom
