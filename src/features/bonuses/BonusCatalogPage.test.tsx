@@ -16,6 +16,11 @@ vi.mock("@/services/authenticated-fetch", () => ({
 	authenticatedFetch: request,
 }));
 
+const currencyData = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock("./useBonusToolsData", () => ({
+	useBonusToolsData: () => currencyData.current,
+}));
+
 import { BonusCatalogPage } from "./BonusCatalogPage";
 
 const sample = {
@@ -50,6 +55,7 @@ function show(permissions = ["work", "bonuses.read"]) {
 }
 
 afterEach(() => {
+	currencyData.current = undefined;
 	cleanup();
 	request.mockReset();
 	useAuthStore.setState({ session: undefined });
@@ -85,6 +91,48 @@ it("shows expandable terms and paginates on the server", async () => {
 	await screen.findByText("Вторая страница");
 	expect(params(0).get("offset")).toBe("0");
 	expect(params(1).get("offset")).toBe("30");
+});
+
+it("shows a condition's EUR amounts in the project's currencies from the calculator", async () => {
+	currencyData.current = {
+		sourceUrl: "",
+		loadedAt: "",
+		rules: [{ site: "Stelario", group: "B2C" }],
+		currencyTables: [
+			{
+				name: "Currency B2C",
+				currencies: ["EUR", "AUD", "BRL"],
+				rows: [
+					{
+						base: "25 EUR",
+						baseAmount: 25,
+						values: { EUR: "25 EUR", AUD: "40 AUD", BRL: "150 BRL" },
+					},
+				],
+			},
+		],
+	};
+	const record = {
+		...sample,
+		project: "ST",
+		fields: {
+			min_deposit: "25 EUR",
+			max_bonus: "5000 EUR",
+			wager_bonus: "x35",
+		},
+	};
+	request.mockResolvedValueOnce(Response.json({ ...data, items: [record] }));
+	show();
+	await screen.findByText("Тестовая запись");
+	const hints = screen.getAllByText("В валютах · Currency B2C");
+	expect(hints).toHaveLength(2);
+	const deposit = hints[0].closest("details");
+	if (!deposit) throw new Error("Missing currency hint");
+	expect(within(deposit).getByText("40 AUD", { exact: false })).toBeTruthy();
+	expect(within(deposit).getByText("150 BRL", { exact: false })).toBeTruthy();
+	expect(
+		screen.getByText("5000 EUR нет в таблице валют калькулятора"),
+	).toBeTruthy();
 });
 
 it("sends project, type, status, direction and search to the catalog and can clear filters", async () => {
@@ -185,6 +233,20 @@ it("lets an editor add a bonus and archive one", async () => {
 	fireEvent.click(screen.getByRole("button", { name: "В архив" }));
 	await waitFor(() => expect(posts).toHaveLength(2));
 	expect(posts[1]).toEqual({ action: "archive", id: sample.id });
+});
+
+it("shows only restore, copy, history and delete for an archived bonus", async () => {
+	request.mockResolvedValue(
+		Response.json({ ...data, items: [{ ...sample, status: "archived" }] }),
+	);
+	show(["work", "bonuses.read", "bonuses.write"]);
+	fireEvent.click(await screen.findByText("Тестовая запись"));
+	expect(
+		screen.getByRole("button", { name: "Вернуть из архива" }),
+	).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Дублировать" })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Изменить" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "В архив" })).toBeNull();
 });
 
 it("parses an announcement, adds the ticked bonuses and keeps a duplicate for review", async () => {

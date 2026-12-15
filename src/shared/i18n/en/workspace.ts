@@ -643,6 +643,9 @@ export const workspace: Record<string, string> = {
 	"вейджер {value}": "wager {value}",
 	"Добавлено бонусов: {count}": "Bonuses added: {count}",
 	"Бонусы из текста": "Bonuses from text",
+	"В валютах · {table}": "In currencies · {table}",
+	"{amount} нет в таблице валют калькулятора":
+		"{amount} is not in the calculator's currency table",
 	"Добавляю…": "Adding…",
 	"Добавить {count}": "Add {count}",
 	"Разбираю…": "Parsing…",

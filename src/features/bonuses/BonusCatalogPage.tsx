@@ -40,6 +40,7 @@ import {
 	purgeBonusArchive,
 	setBonusArchived,
 } from "@/services/bonus-catalog.service";
+import type { BonusToolsData } from "@/services/bonus-tools.service";
 import { showActionToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
@@ -47,9 +48,11 @@ import { can } from "../../../shared/access.js";
 import { BonusCatalogForm, type BonusFormMode } from "./BonusCatalogForm";
 import { BonusCatalogHistory } from "./BonusCatalogHistory";
 import { BonusCatalogParse } from "./BonusCatalogParse";
+import { BonusCurrencyHint } from "./BonusCurrencyHint";
 import { BonusDialog } from "./BonusDialog";
 import { conditionFields } from "./bonus-catalog-fields";
 import { displayPeriod } from "./bonus-catalog-format";
+import { useBonusToolsData } from "./useBonusToolsData";
 import "./bonus-catalog.css";
 
 const pageSizes = [30, 50, 100] as const;
@@ -95,6 +98,7 @@ function BonusRow({
 	onDuplicate,
 	onHistory,
 	onChanged,
+	currencyData,
 }: {
 	record: BonusCatalogRecord;
 	canWrite: boolean;
@@ -102,6 +106,7 @@ function BonusRow({
 	onDuplicate: () => void;
 	onHistory: () => void;
 	onChanged: () => void;
+	currencyData?: BonusToolsData;
 }) {
 	const labels = conditionFields();
 	const fields = (Object.keys(labels) as (keyof typeof labels)[]).flatMap(
@@ -195,6 +200,11 @@ function BonusRow({
 											{detail}
 										</dd>
 									)}
+									<BonusCurrencyHint
+										project={record.project}
+										value={value}
+										data={currencyData}
+									/>
 								</div>
 							))}
 						</dl>
@@ -218,10 +228,12 @@ function BonusRow({
 									<Copy size={14} aria-hidden="true" />
 									{t("Дублировать")}
 								</Button>
-								<Button variant="secondary" size="small" onClick={onEdit}>
-									<Pencil size={14} aria-hidden="true" />
-									{t("Изменить")}
-								</Button>
+								{!archived && (
+									<Button variant="secondary" size="small" onClick={onEdit}>
+										<Pencil size={14} aria-hidden="true" />
+										{t("Изменить")}
+									</Button>
+								)}
 								<Button
 									variant="secondary"
 									size="small"
@@ -328,6 +340,7 @@ function PurgeArchiveDialog({
 export function BonusCatalogPage() {
 	const user = useAuthStore((state) => state.session?.user);
 	const client = useQueryClient();
+	const currencyData = useBonusToolsData();
 	const [draft, setDraft] = useState("");
 	const [search, setSearch] = useState("");
 	const [project, setProject] = useState("");
@@ -684,6 +697,7 @@ export function BonusCatalogPage() {
 												})
 											}
 											onChanged={refresh}
+											currencyData={currencyData}
 										/>
 									))}
 								</ul>
