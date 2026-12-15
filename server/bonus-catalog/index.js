@@ -16,14 +16,59 @@ async function readJson(req) {
  catch (error) { throw error.status ? error : badRequest('Некорректный запрос.'); }
 }
 
+/** Every valid project code; BonusHub's list adds its name, group and currency table. */
 async function projectList(s) {
- const { projects, aliases } = projectCatalog(await s.projects());
+ const [{ projects, aliases }, bonus] = await Promise.all([s.projects().then((rows) => projectCatalog(rows)), s.bonusProjects?.() ?? []]);
  const names = new Map();
  for (const [name, code] of aliases) if (!names.has(code) && name.toUpperCase() !== code) names.set(code, name);
- return [...projects].sort().map((code) => ({ code, name: names.get(code) ?? '' }));
+ const known = new Map(bonus.map((p) => [p.code, p]));
+ return [...projects].sort().map((code) => {
+  const p = known.get(code);
+  return p
+   ? { code, name: p.name, group: p.group, currency_table: p.currency_table, archived: p.archived }
+   : { code, name: names.get(code) ?? '', group: '', currency_table: '', archived: false };
+ });
+}
+
+const projectGroups = new Set(['B2C', 'B2B']);
+
+/** A project as the form sends it: the code is fixed, the group is B2C or B2B. */
+function normalizeProject(input) {
+ const p = input && typeof input === 'object' ? input : {};
+ const code = (typeof p.code === 'string' ? p.code : '').trim().toUpperCase();
+ const name = (typeof p.name === 'string' ? p.name : '').trim().slice(0, 120);
+ const currency = (typeof p.currency_table === 'string' ? p.currency_table : '').trim().slice(0, 120);
+ if (!/^[A-Z0-9][A-Z0-9_-]{0,29}$/.test(code)) throw badRequest('Код проекта: латинские буквы и цифры, до 30 знаков.');
+ if (!name) throw badRequest('Укажите название проекта.');
+ if (!projectGroups.has(p.group)) throw badRequest('Группа проекта: B2C или B2B.');
+ return { code, row: { name, group: p.group, currency_table: currency, archived: p.archived === true } };
 }
 
 const vipText = /vip|вип/iu;
+const templateKinds = new Set(['casino', 'vip', 'nodep', 'sport']);
+
+/** A template as the form sends it; the project, if any, must be a known code. */
+function normalizeTemplate(input, projects) {
+ const t = input && typeof input === 'object' ? input : {};
+ const text = (value, max) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n') : '').slice(0, max);
+ const name = text(t.name, 120).trim();
+ const body = text(t.body, 8000).trim();
+ const project = text(t.project, 30).trim().toUpperCase() || null;
+ const position = Number.isInteger(t.position) && t.position >= 0 && t.position < 10000 ? t.position : 0;
+ if (!templateKinds.has(t.kind)) throw badRequest('Выберите раздел шаблона.');
+ if (!name) throw badRequest('Укажите название шаблона.');
+ if (!body) throw badRequest('Шаблон пустой.');
+ if (project && !projects.has(project)) throw badRequest('Такого проекта нет в справочнике.');
+ return { kind: t.kind, name, body, project, position };
+}
+
+/** Projects with their number of running bonuses for the Projects tab. */
+async function projectsWithCounts(s, now) {
+ const [projects, active] = await Promise.all([projectList(s), s.activeProjects(new Date(now()).toISOString().slice(0, 10))]);
+ const counts = new Map();
+ for (const code of active) counts.set(code, (counts.get(code) ?? 0) + 1);
+ return projects.map((p) => ({ ...p, active: counts.get(p.code) ?? 0 }));
+}
 
 /** «Из текста»: the same parsing as #бонус in Slack, returned for review instead of being stored. */
 async function parseAnnouncement(s, env, input, now) {
@@ -66,7 +111,11 @@ export function createBonusCatalogHandler({ authorize = requireUser, store = bon
     await authorize(req, { permission: 'bonuses.read' });
     const view = url.searchParams.get('view');
     if (view === 'history') return send(200, await store().history(readHistoryFilters(url)));
-    if (view === 'projects') return send(200, { projects: await projectList(store()) });
+    if (view === 'projects') {
+     const s = store();
+     return send(200, { projects: url.searchParams.get('counts') === '1' ? await projectsWithCounts(s, now) : await projectList(s) });
+    }
+    if (view === 'templates') return send(200, { templates: (await store().templates()) ?? [] });
     return send(200, await store().read(readFilters(url)));
    }
    const user = await authorize(req, { permission: 'bonuses.write' });
@@ -93,6 +142,20 @@ export function createBonusCatalogHandler({ authorize = requireUser, store = bon
     case 'delete': {
      if (!id) throw badRequest('Некорректный бонус.');
      return (await s.remove(id, actor)) ? send(200, { ok: true }) : send(404, { error: 'Бонус не найден.' });
+    }
+    case 'template_save': {
+     const projects = new Set((await projectList(s)).map((p) => p.code));
+     const saved = await s.saveTemplate(id, normalizeTemplate(body.template, projects), actor);
+     return saved ? send(200, { template: saved }) : send(404, { error: 'Шаблон не найден.' });
+    }
+    case 'project_save': {
+     const { code, row } = normalizeProject(body.project);
+     const saved = await s.saveBonusProject(code, row, actor);
+     return saved ? send(200, { project: saved }) : send(503, { error: 'Не удалось сохранить проект.' });
+    }
+    case 'template_delete': {
+     if (!id) throw badRequest('Некорректный шаблон.');
+     return (await s.deleteTemplate(id)) ? send(200, { ok: true }) : send(404, { error: 'Шаблон не найден.' });
     }
     case 'purge': {
      if (typeof body.before !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.before)) throw badRequest('Укажите дату.');

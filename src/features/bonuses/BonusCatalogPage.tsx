@@ -6,6 +6,7 @@ import {
 	ChevronDown,
 	Copy,
 	History,
+	MessageSquareText,
 	Pencil,
 	Plus,
 	RefreshCw,
@@ -40,6 +41,7 @@ import {
 	purgeBonusArchive,
 	setBonusArchived,
 } from "@/services/bonus-catalog.service";
+import type { BonusToolsData } from "@/services/bonus-tools.service";
 import { showActionToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
@@ -47,9 +49,16 @@ import { can } from "../../../shared/access.js";
 import { BonusCatalogForm, type BonusFormMode } from "./BonusCatalogForm";
 import { BonusCatalogHistory } from "./BonusCatalogHistory";
 import { BonusCatalogParse } from "./BonusCatalogParse";
+import { BonusCurrencyHint } from "./BonusCurrencyHint";
+import { BonusCurrencyTab } from "./BonusCurrencyTab";
 import { BonusDialog } from "./BonusDialog";
+import { BonusGenerateDialog } from "./BonusGenerateDialog";
+import { BonusProjectsTab } from "./BonusProjectsTab";
+import { BonusTemplatesTab } from "./BonusTemplatesTab";
 import { conditionFields } from "./bonus-catalog-fields";
 import { displayPeriod } from "./bonus-catalog-format";
+import { useBonusProjects } from "./useBonusProjects";
+import { useBonusToolsData } from "./useBonusToolsData";
 import "./bonus-catalog.css";
 
 const pageSizes = [30, 50, 100] as const;
@@ -88,6 +97,20 @@ function daysLeft(record: BonusCatalogRecord) {
 	return days <= 3 ? days : null;
 }
 
+/** A one-line summary of the main terms for a bonus card. */
+function shortTerms(record: BonusCatalogRecord) {
+	const f = record.fields;
+	return [
+		f.bonus_pct &&
+			`${f.bonus_pct}%${f.max_bonus ? ` ${t("до {amount}", { amount: f.max_bonus })}` : ""}`,
+		f.free_spins && `${f.free_spins} FS`,
+		f.min_deposit && t("от {amount}", { amount: f.min_deposit }),
+		f.wager_bonus && t("вейджер {value}", { value: f.wager_bonus }),
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
 function BonusRow({
 	record,
 	canWrite,
@@ -95,13 +118,19 @@ function BonusRow({
 	onDuplicate,
 	onHistory,
 	onChanged,
+	currencyData,
+	tableName,
+	cards = false,
 }: {
 	record: BonusCatalogRecord;
+	tableName?: string;
+	cards?: boolean;
 	canWrite: boolean;
 	onEdit: () => void;
 	onDuplicate: () => void;
 	onHistory: () => void;
 	onChanged: () => void;
+	currencyData?: BonusToolsData;
 }) {
 	const labels = conditionFields();
 	const fields = (Object.keys(labels) as (keyof typeof labels)[]).flatMap(
@@ -141,46 +170,91 @@ function BonusRow({
 		meta: { actionFeedback: { success: t("Бонус удалён") } },
 		onSuccess: onChanged,
 	});
+	const [generating, setGenerating] = useState(false);
 	const left = daysLeft(record);
 	const author = record.updated_by_name || record.created_by_name;
 	return (
-		<li className="min-w-0 border-t border-border first:border-t-0">
+		<li
+			className={
+				cards
+					? "bonus-card min-w-0 rounded-xl border border-border bg-surface-elevated [&:has(>details[open])]:col-span-full"
+					: "min-w-0 border-t border-border first:border-t-0"
+			}
+		>
 			<details className="group">
-				<summary className="grid min-w-0 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-sm outline-offset-[-2px] hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-accent sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)_7.5rem] [&::-webkit-details-marker]:hidden">
-					<span className="min-w-0 break-words">
-						<span className="block font-medium text-foreground">
-							{record.name}
-						</span>
-						<span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-							{record.project}
+				{cards ? (
+					<summary className="grid h-full min-w-0 cursor-pointer list-none content-start gap-2 rounded-xl p-4 text-sm outline-offset-[-2px] hover:bg-background/40 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+						<span className="flex items-center gap-1.5 text-xs text-muted">
+							<span className="font-semibold">{record.project}</span>
 							{record.is_vip && <Badge className="py-0 text-accent">VIP</Badge>}
 							{record.is_nodep && <Badge className="py-0">{t("Бездеп")}</Badge>}
+							<Badge className={`ml-auto ${statusClasses[record.status]}`}>
+								{statusLabel(record.status)}
+							</Badge>
 						</span>
-					</span>
-					<span className="col-start-1 row-start-2 min-w-0 break-words text-muted sm:col-start-2 sm:row-start-1">
-						{record.bonus_type || t("Тип не указан")}
-					</span>
-					<span className="col-start-1 row-start-3 text-xs text-muted sm:col-start-3 sm:row-start-1">
-						{displayPeriod(record.date_start, record.date_end)}
-						{left !== null && (
-							<span className="ml-1 text-amber-400">
-								{left === 0
-									? t("· последний день")
-									: t("· ещё {days} дн.", { days: left })}
+						<span className="break-words font-semibold text-foreground">
+							{record.name}
+						</span>
+						<span className="text-xs text-muted">
+							{record.bonus_type || t("Тип не указан")}
+						</span>
+						{shortTerms(record) && (
+							<span className="break-words text-foreground">
+								{shortTerms(record)}
 							</span>
 						)}
-					</span>
-					<span className="col-start-2 row-start-1 flex items-center justify-end gap-2 sm:col-start-4">
-						<Badge className={statusClasses[record.status]}>
-							{statusLabel(record.status)}
-						</Badge>
-						<ChevronDown
-							size={14}
-							aria-hidden="true"
-							className="shrink-0 text-muted transition-transform group-open:rotate-180"
-						/>
-					</span>
-				</summary>
+						<span className="text-xs text-muted">
+							{displayPeriod(record.date_start, record.date_end)}
+							{left !== null && (
+								<span className="ml-1 text-amber-400">
+									{left === 0
+										? t("· последний день")
+										: t("· ещё {days} дн.", { days: left })}
+								</span>
+							)}
+						</span>
+					</summary>
+				) : (
+					<summary className="grid min-w-0 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-sm outline-offset-[-2px] hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-accent sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)_7.5rem] [&::-webkit-details-marker]:hidden">
+						<span className="min-w-0 break-words">
+							<span className="block font-medium text-foreground">
+								{record.name}
+							</span>
+							<span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+								{record.project}
+								{record.is_vip && (
+									<Badge className="py-0 text-accent">VIP</Badge>
+								)}
+								{record.is_nodep && (
+									<Badge className="py-0">{t("Бездеп")}</Badge>
+								)}
+							</span>
+						</span>
+						<span className="col-start-1 row-start-2 min-w-0 break-words text-muted sm:col-start-2 sm:row-start-1">
+							{record.bonus_type || t("Тип не указан")}
+						</span>
+						<span className="col-start-1 row-start-3 text-xs text-muted sm:col-start-3 sm:row-start-1">
+							{displayPeriod(record.date_start, record.date_end)}
+							{left !== null && (
+								<span className="ml-1 text-amber-400">
+									{left === 0
+										? t("· последний день")
+										: t("· ещё {days} дн.", { days: left })}
+								</span>
+							)}
+						</span>
+						<span className="col-start-2 row-start-1 flex items-center justify-end gap-2 sm:col-start-4">
+							<Badge className={statusClasses[record.status]}>
+								{statusLabel(record.status)}
+							</Badge>
+							<ChevronDown
+								size={14}
+								aria-hidden="true"
+								className="shrink-0 text-muted transition-transform group-open:rotate-180"
+							/>
+						</span>
+					</summary>
+				)}
 				<div className="mx-4 mb-3 grid gap-3 rounded-lg bg-background px-4 py-3">
 					{fields.length ? (
 						<dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3 text-sm">
@@ -195,6 +269,12 @@ function BonusRow({
 											{detail}
 										</dd>
 									)}
+									<BonusCurrencyHint
+										project={record.project}
+										value={value}
+										data={currencyData}
+										tableName={tableName}
+									/>
 								</div>
 							))}
 						</dl>
@@ -208,6 +288,16 @@ function BonusRow({
 							{sourceLabel(record.source)}
 							{author ? ` · ${author}` : ""}
 						</span>
+						{!archived && (
+							<Button
+								variant="secondary"
+								size="small"
+								onClick={() => setGenerating(true)}
+							>
+								<MessageSquareText size={14} aria-hidden="true" />
+								{t("Сформировать")}
+							</Button>
+						)}
 						<Button variant="ghost" size="small" onClick={onHistory}>
 							<History size={14} aria-hidden="true" />
 							{t("История")}
@@ -218,10 +308,12 @@ function BonusRow({
 									<Copy size={14} aria-hidden="true" />
 									{t("Дублировать")}
 								</Button>
-								<Button variant="secondary" size="small" onClick={onEdit}>
-									<Pencil size={14} aria-hidden="true" />
-									{t("Изменить")}
-								</Button>
+								{!archived && (
+									<Button variant="secondary" size="small" onClick={onEdit}>
+										<Pencil size={14} aria-hidden="true" />
+										{t("Изменить")}
+									</Button>
+								)}
 								<Button
 									variant="secondary"
 									size="small"
@@ -263,6 +355,14 @@ function BonusRow({
 					</div>
 				</div>
 			</details>
+			{generating && (
+				<BonusGenerateDialog
+					bonus={record}
+					currencyData={currencyData}
+					tableName={tableName}
+					onClose={() => setGenerating(false)}
+				/>
+			)}
 		</li>
 	);
 }
@@ -325,9 +425,26 @@ function PurgeArchiveDialog({
 	);
 }
 
+type CatalogView = "bonuses" | "projects" | "currencies" | "templates";
+
 export function BonusCatalogPage() {
 	const user = useAuthStore((state) => state.session?.user);
 	const client = useQueryClient();
+	const currencyData = useBonusToolsData();
+	const [view, setView] = useState<CatalogView>("bonuses");
+	const catalogProjects = useBonusProjects(can(user?.access, "bonuses.read"));
+	const tableOf = (code: string) =>
+		catalogProjects.data?.find((item) => item.code === code)?.currency_table;
+	const [cards, setCardsState] = useState(
+		() => globalThis.localStorage?.getItem("bonus-catalog-layout") === "cards",
+	);
+	const setCards = (value: boolean) => {
+		setCardsState(value);
+		globalThis.localStorage?.setItem(
+			"bonus-catalog-layout",
+			value ? "cards" : "list",
+		);
+	};
 	const [draft, setDraft] = useState("");
 	const [search, setSearch] = useState("");
 	const [project, setProject] = useState("");
@@ -469,7 +586,7 @@ export function BonusCatalogPage() {
 							>
 								<RefreshCw size={16} aria-hidden="true" />
 							</Button>
-							{canWrite && (
+							{canWrite && view === "bonuses" && (
 								<Button
 									variant="secondary"
 									className="ml-auto sm:ml-0"
@@ -479,7 +596,7 @@ export function BonusCatalogPage() {
 									{t("Из текста")}
 								</Button>
 							)}
-							{canWrite && (
+							{canWrite && view === "bonuses" && (
 								<Button
 									variant="primary"
 									onClick={() => setForm({ kind: "create" })}
@@ -498,239 +615,319 @@ export function BonusCatalogPage() {
 					/>
 				) : (
 					<>
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:[&>*+*]:border-l sm:[&>*+*]:border-border sm:[&>*+*]:pl-3">
-							<Tabs
-								className="bonus-catalog-tabs"
-								ariaLabel={t("Направление")}
-								value={direction}
-								onValueChange={(value) =>
-									reset(setDirection)(value as BonusDirection)
-								}
-								items={[
-									{ value: "", label: t("Казино и спорт") },
-									{ value: "casino", label: t("Казино") },
-									{ value: "sport", label: t("Спорт") },
-								]}
-							/>
-							<Tabs
-								className="bonus-catalog-tabs"
-								ariaLabel={t("Раздел")}
-								value={section}
-								onValueChange={(value) =>
-									reset(setSection)(value as BonusSection)
-								}
-								items={[
-									{ value: "", label: t("Все бонусы") },
-									{ value: "vip", label: "VIP" },
-									{ value: "nodep", label: t("Бездеп") },
-								]}
-							/>
-						</div>
 						<Tabs
 							className="bonus-catalog-tabs"
-							ariaLabel={t("Статус")}
-							value={status}
-							onValueChange={(value) =>
-								reset(setStatus)(value as BonusCatalogView)
-							}
+							ariaLabel={t("Раздел справочника")}
+							value={view}
+							onValueChange={(value) => setView(value as CatalogView)}
 							items={[
-								{ value: "", label: t("Текущие") },
-								{
-									value: "active",
-									label: withCount(t("Активные"), counts?.active),
-								},
-								{
-									value: "upcoming",
-									label: withCount(t("Скоро начнутся"), counts?.upcoming),
-								},
-								{
-									value: "ending",
-									label: withCount(t("Скоро закончатся"), counts?.ending),
-								},
-								{
-									value: "archive",
-									label: withCount(t("Архив"), counts?.archive),
-								},
+								{ value: "bonuses", label: t("Бонусы") },
+								{ value: "projects", label: t("Проекты") },
+								{ value: "currencies", label: t("Валюты") },
+								{ value: "templates", label: t("Шаблоны") },
 							]}
 						/>
-						<Panel
-							aria-label={t("Фильтры справочника бонусов")}
-							className="p-4"
-						>
-							<form
-								onSubmit={submit}
-								className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(13rem,2fr)_repeat(3,minmax(0,1fr))]"
-							>
-								<div className={label}>
-									<label htmlFor="bonus-catalog-search">
-										{t("Поиск бонусов")}
-									</label>
-									<div className="flex min-w-0 gap-2">
-										<Input
-											id="bonus-catalog-search"
-											type="search"
-											maxLength={120}
-											className="min-w-0 flex-1"
-											placeholder={t("Название или условия")}
-											value={draft}
-											onChange={(event) => setDraft(event.target.value)}
-										/>
-										<Button
-											type="submit"
-											variant="secondary"
-											aria-label={t("Найти бонусы")}
-										>
-											<Search size={16} aria-hidden="true" />
-										</Button>
-									</div>
-								</div>
-								<label className={label}>
-									<span>{t("Проект")}</span>
-									<Select
-										value={project}
-										onChange={(event) => reset(setProject)(event.target.value)}
-									>
-										<option value="">{t("Все проекты")}</option>
-										{projects.map((value) => (
-											<option key={value} value={value}>
-												{value}
-											</option>
-										))}
-									</Select>
-								</label>
-								<label className={label}>
-									<span>{t("Тип бонуса")}</span>
-									<Select
-										value={type}
-										onChange={(event) => reset(setType)(event.target.value)}
-									>
-										<option value="">{t("Все типы")}</option>
-										{types.map((value) => (
-											<option key={value} value={value}>
-												{value}
-											</option>
-										))}
-									</Select>
-								</label>
-								{archiveView ? (
-									<label className={label}>
-										<span>{t("Порядок")}</span>
-										<Select
-											value={sort}
-											onChange={(event) =>
-												reset(setSort)(event.target.value as "" | "oldest")
-											}
-										>
-											<option value="">
-												{t("Недавно закончились сверху")}
-											</option>
-											<option value="oldest">
-												{t("Давно закончились сверху")}
-											</option>
-										</Select>
-									</label>
-								) : (
-									<span aria-hidden="true" className="hidden lg:block" />
-								)}
-							</form>
-							{archiveView && canWrite && (
-								<div className="mt-3 flex justify-end">
-									<Button
-										variant="danger-quiet"
-										size="small"
-										onClick={() => setPurging(true)}
-									>
-										<Trash2 size={14} aria-hidden="true" />
-										{t("Очистить архив")}
-									</Button>
-								</div>
-							)}
-						</Panel>
-						{query.isPending ? (
-							<LoadingState message={t("Загружаем справочник бонусов…")} />
-						) : query.isError ? (
-							<ErrorState
-								title={t("Не удалось загрузить справочник бонусов")}
-								description={query.error.message}
-								retrying={query.isFetching}
-								onRetry={() => void query.refetch()}
-							/>
-						) : query.data.items.length ? (
-							<Panel
-								aria-label={t("Записи справочника бонусов")}
-								className="overflow-hidden"
-							>
-								<div
-									className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)_7.5rem] gap-3 bg-surface-elevated px-4 py-2 text-xs font-medium text-muted sm:grid"
-									aria-hidden="true"
-								>
-									<span>{t("Бонус и проект")}</span>
-									<span>{t("Тип бонуса")}</span>
-									<span>{t("Период")}</span>
-									<span className="text-right">{t("Статус")}</span>
-								</div>
-								<ul>
-									{query.data.items.map((record) => (
-										<BonusRow
-											key={record.id}
-											record={record}
-											canWrite={canWrite}
-											onEdit={() => setForm({ kind: "edit", record })}
-											onDuplicate={() => setForm({ kind: "duplicate", record })}
-											onHistory={() =>
-												setHistory({
-													bonus: record.id,
-													title: t("История: {name}", { name: record.name }),
-												})
-											}
-											onChanged={refresh}
-										/>
-									))}
-								</ul>
-							</Panel>
-						) : (
-							<EmptyState
-								icon={<BookOpen size={20} />}
-								title={
-									filtered
-										? t("По этим фильтрам ничего не найдено")
-										: t("В справочнике пока нет бонусов")
-								}
-								description={
-									filtered
-										? undefined
-										: t("Здесь появятся бонусы из Slack и добавленные вручную.")
-								}
-								action={
-									filtered ? (
-										<Button variant="secondary" onClick={clearFilters}>
-											{t("Сбросить фильтры")}
-										</Button>
-									) : canWrite ? (
-										<Button
-											variant="primary"
-											onClick={() => setForm({ kind: "create" })}
-										>
-											{t("Добавить бонус")}
-										</Button>
-									) : undefined
-								}
-							/>
-						)}
-						{query.data && (query.data.items.length > 0 || page > 0) && (
-							<Pagination
-								label={t("Страницы справочника бонусов")}
-								page={page + 1}
-								pageSize={limit}
-								total={query.data.total}
-								busy={query.isFetching}
-								onPageChange={(value) => setPage(value - 1)}
-								pageSizeOptions={pageSizes}
-								onPageSizeChange={(size) => {
-									setLimit(size);
-									setPage(0);
+						{view === "projects" && (
+							<BonusProjectsTab
+								canWrite={canWrite}
+								currencyData={currencyData}
+								onOpen={(code) => {
+									reset(setProject)(code);
+									setView("bonuses");
 								}}
 							/>
+						)}
+						{view === "currencies" && (
+							<BonusCurrencyTab currencyData={currencyData} />
+						)}
+						{view === "templates" && <BonusTemplatesTab canWrite={canWrite} />}
+						{view === "bonuses" && (
+							<>
+								<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:[&>*+*]:border-l sm:[&>*+*]:border-border sm:[&>*+*]:pl-3">
+									<Tabs
+										className="bonus-catalog-tabs"
+										ariaLabel={t("Направление")}
+										value={direction}
+										onValueChange={(value) =>
+											reset(setDirection)(value as BonusDirection)
+										}
+										items={[
+											{ value: "", label: t("Казино и спорт") },
+											{ value: "casino", label: t("Казино") },
+											{ value: "sport", label: t("Спорт") },
+										]}
+									/>
+									<Tabs
+										className="bonus-catalog-tabs"
+										ariaLabel={t("Раздел")}
+										value={section}
+										onValueChange={(value) =>
+											reset(setSection)(value as BonusSection)
+										}
+										items={[
+											{ value: "", label: t("Все бонусы") },
+											{ value: "vip", label: "VIP" },
+											{ value: "nodep", label: t("Бездеп") },
+										]}
+									/>
+									<Tabs
+										className="bonus-catalog-tabs"
+										ariaLabel={t("Вид")}
+										value={cards ? "cards" : "list"}
+										onValueChange={(value) => setCards(value === "cards")}
+										items={[
+											{ value: "list", label: t("Список") },
+											{ value: "cards", label: t("Карточки") },
+										]}
+									/>
+								</div>
+								<Tabs
+									className="bonus-catalog-tabs"
+									ariaLabel={t("Статус")}
+									value={status}
+									onValueChange={(value) =>
+										reset(setStatus)(value as BonusCatalogView)
+									}
+									items={[
+										{ value: "", label: t("Текущие") },
+										{
+											value: "active",
+											label: withCount(t("Активные"), counts?.active),
+										},
+										{
+											value: "upcoming",
+											label: withCount(t("Скоро начнутся"), counts?.upcoming),
+										},
+										{
+											value: "ending",
+											label: withCount(t("Скоро закончатся"), counts?.ending),
+										},
+										{
+											value: "archive",
+											label: withCount(t("Архив"), counts?.archive),
+										},
+									]}
+								/>
+								<Panel
+									aria-label={t("Фильтры справочника бонусов")}
+									className="p-4"
+								>
+									<form
+										onSubmit={submit}
+										className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(13rem,2fr)_repeat(3,minmax(0,1fr))]"
+									>
+										<div className={label}>
+											<label htmlFor="bonus-catalog-search">
+												{t("Поиск бонусов")}
+											</label>
+											<div className="flex min-w-0 gap-2">
+												<Input
+													id="bonus-catalog-search"
+													type="search"
+													maxLength={120}
+													className="min-w-0 flex-1"
+													placeholder={t("Название или условия")}
+													value={draft}
+													onChange={(event) => setDraft(event.target.value)}
+												/>
+												<Button
+													type="submit"
+													variant="secondary"
+													aria-label={t("Найти бонусы")}
+												>
+													<Search size={16} aria-hidden="true" />
+												</Button>
+											</div>
+										</div>
+										<label className={label}>
+											<span>{t("Проект")}</span>
+											<Select
+												value={project}
+												onChange={(event) =>
+													reset(setProject)(event.target.value)
+												}
+											>
+												<option value="">{t("Все проекты")}</option>
+												{projects.map((value) => (
+													<option key={value} value={value}>
+														{value}
+													</option>
+												))}
+											</Select>
+										</label>
+										<label className={label}>
+											<span>{t("Тип бонуса")}</span>
+											<Select
+												value={type}
+												onChange={(event) => reset(setType)(event.target.value)}
+											>
+												<option value="">{t("Все типы")}</option>
+												{types.map((value) => (
+													<option key={value} value={value}>
+														{value}
+													</option>
+												))}
+											</Select>
+										</label>
+										{archiveView ? (
+											<label className={label}>
+												<span>{t("Порядок")}</span>
+												<Select
+													value={sort}
+													onChange={(event) =>
+														reset(setSort)(event.target.value as "" | "oldest")
+													}
+												>
+													<option value="">
+														{t("Недавно закончились сверху")}
+													</option>
+													<option value="oldest">
+														{t("Давно закончились сверху")}
+													</option>
+												</Select>
+											</label>
+										) : (
+											<span aria-hidden="true" className="hidden lg:block" />
+										)}
+									</form>
+									{archiveView && canWrite && (
+										<div className="mt-3 flex justify-end">
+											<Button
+												variant="danger-quiet"
+												size="small"
+												onClick={() => setPurging(true)}
+											>
+												<Trash2 size={14} aria-hidden="true" />
+												{t("Очистить архив")}
+											</Button>
+										</div>
+									)}
+								</Panel>
+								{query.isPending ? (
+									<LoadingState message={t("Загружаем справочник бонусов…")} />
+								) : query.isError ? (
+									<ErrorState
+										title={t("Не удалось загрузить справочник бонусов")}
+										description={query.error.message}
+										retrying={query.isFetching}
+										onRetry={() => void query.refetch()}
+									/>
+								) : query.data.items.length && cards ? (
+									<ul
+										aria-label={t("Записи справочника бонусов")}
+										className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] items-start gap-3"
+									>
+										{query.data.items.map((record) => (
+											<BonusRow
+												key={record.id}
+												record={record}
+												canWrite={canWrite}
+												onEdit={() => setForm({ kind: "edit", record })}
+												onDuplicate={() =>
+													setForm({ kind: "duplicate", record })
+												}
+												onHistory={() =>
+													setHistory({
+														bonus: record.id,
+														title: t("История: {name}", {
+															name: record.name,
+														}),
+													})
+												}
+												onChanged={refresh}
+												currencyData={currencyData}
+												cards={cards}
+												tableName={tableOf(record.project)}
+											/>
+										))}
+									</ul>
+								) : query.data.items.length ? (
+									<Panel
+										aria-label={t("Записи справочника бонусов")}
+										className="overflow-hidden"
+									>
+										<div
+											className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)_7.5rem] gap-3 bg-surface-elevated px-4 py-2 text-xs font-medium text-muted sm:grid"
+											aria-hidden="true"
+										>
+											<span>{t("Бонус и проект")}</span>
+											<span>{t("Тип бонуса")}</span>
+											<span>{t("Период")}</span>
+											<span className="text-right">{t("Статус")}</span>
+										</div>
+										<ul>
+											{query.data.items.map((record) => (
+												<BonusRow
+													key={record.id}
+													record={record}
+													canWrite={canWrite}
+													onEdit={() => setForm({ kind: "edit", record })}
+													onDuplicate={() =>
+														setForm({ kind: "duplicate", record })
+													}
+													onHistory={() =>
+														setHistory({
+															bonus: record.id,
+															title: t("История: {name}", {
+																name: record.name,
+															}),
+														})
+													}
+													onChanged={refresh}
+													currencyData={currencyData}
+													cards={cards}
+													tableName={tableOf(record.project)}
+												/>
+											))}
+										</ul>
+									</Panel>
+								) : (
+									<EmptyState
+										icon={<BookOpen size={20} />}
+										title={
+											filtered
+												? t("По этим фильтрам ничего не найдено")
+												: t("В справочнике пока нет бонусов")
+										}
+										description={
+											filtered
+												? undefined
+												: t(
+														"Здесь появятся бонусы из Slack и добавленные вручную.",
+													)
+										}
+										action={
+											filtered ? (
+												<Button variant="secondary" onClick={clearFilters}>
+													{t("Сбросить фильтры")}
+												</Button>
+											) : canWrite ? (
+												<Button
+													variant="primary"
+													onClick={() => setForm({ kind: "create" })}
+												>
+													{t("Добавить бонус")}
+												</Button>
+											) : undefined
+										}
+									/>
+								)}
+								{query.data && (query.data.items.length > 0 || page > 0) && (
+									<Pagination
+										label={t("Страницы справочника бонусов")}
+										page={page + 1}
+										pageSize={limit}
+										total={query.data.total}
+										busy={query.isFetching}
+										onPageChange={(value) => setPage(value - 1)}
+										pageSizeOptions={pageSizes}
+										onPageSizeChange={(size) => {
+											setLimit(size);
+											setPage(0);
+										}}
+									/>
+								)}
+							</>
 						)}
 					</>
 				)}
