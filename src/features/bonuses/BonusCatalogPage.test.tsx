@@ -522,3 +522,142 @@ it("lets an editor change a project's group and currency table", async () => {
 		},
 	});
 });
+
+it("gives editors an admin with the bot switch, bonus check, Claude rules and log rollback", async () => {
+	vi.spyOn(window, "confirm").mockReturnValue(true);
+	const posts: Record<string, unknown>[] = [];
+	request.mockImplementation(async (url: string, init?: RequestInit) => {
+		if (init?.method === "POST") {
+			const body = JSON.parse(String(init.body));
+			posts.push(body);
+			return Response.json(
+				body.action === "bot"
+					? { settings: { bot_enabled: false } }
+					: body.action === "purge_expired"
+						? { deleted: 2 }
+						: { version: { id: 3 }, action: "update", bonus: sample },
+			);
+		}
+		if (url.includes("view=settings"))
+			return Response.json({
+				settings: { bot_enabled: true },
+				env_rules: false,
+				rules: [
+					{
+						id: 2,
+						rules: "Правило 2",
+						note: "",
+						actor_name: "Анна",
+						at: "2026-12-15T10:00:00Z",
+					},
+					{
+						id: 1,
+						rules: "Правило 1",
+						note: "первое",
+						actor_name: "Анна",
+						at: "2026-12-14T10:00:00Z",
+					},
+				],
+			});
+		if (url.includes("view=checks"))
+			return Response.json({
+				issues: [
+					{
+						id: sample.id,
+						project: "QA",
+						name: "Без вейджера",
+						date_start: null,
+						date_end: null,
+						problem: "no_wager",
+					},
+				],
+				old: 2,
+			});
+		if (url.includes("view=history"))
+			return Response.json({
+				total: 2,
+				items: [
+					{
+						id: 11,
+						bonus_id: sample.id,
+						action: "update",
+						actor_name: "Анна",
+						snapshot: sample,
+						at: "2026-12-15T10:00:00Z",
+					},
+					{
+						id: 10,
+						bonus_id: sample.id,
+						action: "create",
+						actor_name: "Анна",
+						snapshot: sample,
+						at: "2026-12-14T10:00:00Z",
+						rolled_back: true,
+					},
+				],
+			});
+		return Response.json(data);
+	});
+	show(["work", "bonuses.read", "bonuses.write"]);
+	await screen.findByText("Тестовая запись");
+	fireEvent.click(screen.getByRole("tab", { name: "Админка" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Выключить бота" }),
+	);
+	await waitFor(() =>
+		expect(posts.at(-1)).toEqual({ action: "bot", enabled: false }),
+	);
+
+	fireEvent.click(screen.getByRole("tab", { name: "Проверка бонусов" }));
+	expect(await screen.findByText("Депозитный бонус без вейджера")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Удалить старые" }));
+	await waitFor(() =>
+		expect(posts.at(-1)).toEqual({ action: "purge_expired" }),
+	);
+
+	fireEvent.click(screen.getByRole("tab", { name: "Правила для Claude" }));
+	const rules = (await screen.findByRole("textbox", {
+		name: "Правила для Claude",
+	})) as HTMLTextAreaElement;
+	expect(rules.value).toBe("Правило 2");
+	fireEvent.change(rules, { target: { value: "Правило 3" } });
+	fireEvent.click(
+		screen.getByRole("button", { name: "Сохранить новую версию" }),
+	);
+	await waitFor(() =>
+		expect(posts.at(-1)).toEqual({
+			action: "rules_save",
+			rules: "Правило 3",
+			note: "",
+		}),
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Вернуть" }));
+	await waitFor(() =>
+		expect(posts.at(-1)).toEqual({ action: "rules_restore", version: 1 }),
+	);
+
+	fireEvent.click(screen.getByRole("tab", { name: "Журнал изменений" }));
+	expect(await screen.findByText("Откачено")).toBeTruthy();
+	const undo = screen.getAllByRole("button", { name: "Откатить" });
+	expect(undo).toHaveLength(1);
+	fireEvent.click(undo[0]);
+	await waitFor(() =>
+		expect(posts.at(-1)).toEqual({ action: "rollback", entry: 11 }),
+	);
+
+	fireEvent.click(screen.getByRole("tab", { name: "Проверка бонусов" }));
+	fireEvent.click(await screen.findByText("Без вейджера"));
+	await waitFor(() =>
+		expect(params(request.mock.calls.length - 1).get("search")).toBe(
+			"Без вейджера",
+		),
+	);
+	expect(params(request.mock.calls.length - 1).get("project")).toBe("QA");
+});
+
+it("hides the admin from people who only read the catalogue", async () => {
+	request.mockResolvedValue(Response.json(data));
+	show();
+	await screen.findByText("Тестовая запись");
+	expect(screen.queryByRole("tab", { name: "Админка" })).toBeNull();
+});

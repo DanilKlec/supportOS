@@ -94,6 +94,43 @@ export type BonusHistoryEntry = {
 	actor_name: string;
 	snapshot: BonusCatalogRecord;
 	at: string;
+	/** The entry this one undid. */
+	rollback_of?: number | null;
+	/** A later entry already undid this one. */
+	rolled_back?: boolean;
+};
+
+export type BonusBotSettings = {
+	bot_enabled: boolean;
+	bot_enabled_at?: string | null;
+	updated_by_name?: string;
+	updated_at?: string;
+};
+
+export type BonusRuleVersion = {
+	id: number;
+	rules: string;
+	note: string;
+	restored_from?: number | null;
+	actor_name: string;
+	at: string;
+};
+
+export type BonusCheckProblem =
+	| "unknown_project"
+	| "archived_project"
+	| "no_dates"
+	| "no_wager"
+	| "fs_no_wager"
+	| "pct_no_min_deposit";
+
+export type BonusCheckIssue = {
+	id: string;
+	project: string;
+	name: string;
+	date_start: string | null;
+	date_end: string | null;
+	problem: BonusCheckProblem;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -174,6 +211,21 @@ export function getBonusHistory(
 	);
 }
 
+export function getBonusAdminSettings(signal?: AbortSignal) {
+	return request<{
+		settings: BonusBotSettings;
+		rules: BonusRuleVersion[];
+		env_rules: boolean;
+	}>("/api/bonus-catalog?view=settings", { signal });
+}
+
+export function getBonusChecks(signal?: AbortSignal) {
+	return request<{ issues: BonusCheckIssue[]; old: number }>(
+		"/api/bonus-catalog?view=checks",
+		{ signal },
+	);
+}
+
 function post<T>(payload: Record<string, unknown>) {
 	return request<T>("/api/bonus-catalog", {
 		method: "POST",
@@ -208,3 +260,17 @@ export const parseBonusText = (text: string) =>
 		action: "parse",
 		text,
 	});
+export const setBonusBotEnabled = (enabled: boolean) =>
+	post<{ settings: BonusBotSettings }>({ action: "bot", enabled });
+export const saveBonusRules = (rules: string, note: string) =>
+	post<{ version: BonusRuleVersion }>({ action: "rules_save", rules, note });
+export const restoreBonusRules = (version: number) =>
+	post<{ version: BonusRuleVersion }>({ action: "rules_restore", version });
+export const rollbackBonusEntry = (entry: number) =>
+	post<{ action: BonusHistoryEntry["action"]; bonus: BonusCatalogRecord }>({
+		action: "rollback",
+		entry,
+	});
+/** Deletes bonuses that ended more than 30 days ago and were not archived. */
+export const purgeExpiredBonuses = () =>
+	post<{ deleted: number }>({ action: "purge_expired" });

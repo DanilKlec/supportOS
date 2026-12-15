@@ -46,6 +46,7 @@ import { showActionToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
+import { BonusAdminTab } from "./BonusAdminTab";
 import { BonusCatalogForm, type BonusFormMode } from "./BonusCatalogForm";
 import { BonusCatalogHistory } from "./BonusCatalogHistory";
 import { BonusCatalogParse } from "./BonusCatalogParse";
@@ -425,7 +426,12 @@ function PurgeArchiveDialog({
 	);
 }
 
-type CatalogView = "bonuses" | "projects" | "currencies" | "templates";
+type CatalogView =
+	| "bonuses"
+	| "projects"
+	| "currencies"
+	| "templates"
+	| "admin";
 
 export function BonusCatalogPage() {
 	const user = useAuthStore((state) => state.session?.user);
@@ -625,6 +631,7 @@ export function BonusCatalogPage() {
 								{ value: "projects", label: t("Проекты") },
 								{ value: "currencies", label: t("Валюты") },
 								{ value: "templates", label: t("Шаблоны") },
+								...(canWrite ? [{ value: "admin", label: t("Админка") }] : []),
 							]}
 						/>
 						{view === "projects" && (
@@ -641,6 +648,18 @@ export function BonusCatalogPage() {
 							<BonusCurrencyTab currencyData={currencyData} />
 						)}
 						{view === "templates" && <BonusTemplatesTab canWrite={canWrite} />}
+						{view === "admin" && canWrite && (
+							<BonusAdminTab
+								onOpenBonus={(issue) => {
+									setProject(issue.project);
+									setDraft(issue.name);
+									setSearch(issue.name);
+									setStatus("");
+									setPage(0);
+									setView("bonuses");
+								}}
+							/>
+						)}
 						{view === "bonuses" && (
 							<>
 								<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:[&>*+*]:border-l sm:[&>*+*]:border-border sm:[&>*+*]:pl-3">
@@ -947,6 +966,7 @@ export function BonusCatalogPage() {
 				<BonusCatalogHistory
 					bonus={history.bonus}
 					title={history.title}
+					canWrite={canWrite}
 					onClose={() => setHistory(null)}
 				/>
 			)}

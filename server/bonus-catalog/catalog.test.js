@@ -8,7 +8,7 @@ import { normalizeManualBonus } from './manual.js';
 import { parseBonusCommand } from './parse.js';
 import { createSlackBonusHandler, createSlackPollHandler, getCommand, processSlackCommand, projectCatalog, slackBonusConfig, verifySlackSignature } from './slack.js';
 
-const migrations = ['20261211130000_bonus_catalog.sql', '20261214100000_bonus_catalog_editing.sql']
+const migrations = ['20261211130000_bonus_catalog.sql', '20261214100000_bonus_catalog_editing.sql', '20261215120000_bonus_admin.sql']
  .map((name) => new URL('../../supabase/migrations/' + name, import.meta.url));
 const cfg = {
  workspace: 'T12345678', channel: 'C12345678', users: new Set(),
@@ -81,6 +81,10 @@ describe('Slack -> Supabase functions -> catalogue', () => {
   read: (f) => rpc('supportos_bonus_catalog_read', { p_project: f.project, p_type: f.type, p_status: f.status, p_search: f.search, p_limit: f.limit, p_offset: f.offset, p_direction: f.direction, p_section: f.section, p_sort: f.sort }),
   save: (id, row) => rpc('supportos_bonus_save', { p_id: id, p_row: row, p_actor: null, p_actor_name: 'Тест' }),
   history: () => rpc('supportos_bonus_history_read', { p_bonus: null, p_search: '', p_limit: 50, p_offset: 0 }),
+  rollback: (entry) => rpc('supportos_bonus_rollback', { p_entry: entry, p_actor: null, p_actor_name: 'Откат' }),
+  remove: (id) => rpc('supportos_bonus_delete', { p_id: id, p_actor: null, p_actor_name: 'Тест' }),
+  checks: (projects, archived, before) => rpc('supportos_bonus_checks', { p_projects: `{${projects}}`, p_archived: `{${archived}}`, p_old_before: before }),
+  purgeExpired: (before) => rpc('supportos_bonus_purge_expired', { p_before: before, p_actor: null, p_actor_name: 'Тест' }),
  };
  const filters = (query = '') => readFilters(new URL('http://localhost/?' + query));
  const send = async (msg) => {
@@ -129,6 +133,39 @@ describe('Slack -> Supabase functions -> catalogue', () => {
   expect((await store.read(filters('direction=sport&section=vip'))).total).toBe(1);
   expect((await store.read(filters('direction=casino'))).total).toBe(0);
   expect((await store.history()).items.map((h) => h.action)).toEqual(['update', 'create']);
+ });
+
+ it('rolls back any change-log entry and logs the rollback', async () => {
+  const row = { project: 'ONE', name: 'Релоад', bonus_type: 'Bonus on deposit', segment: '', vip: false, date_start: '2026-12-01', date_end: '2027-12-31', fields: { wager_bonus: 'x35' }, details: {} };
+  const created = await store.save(null, row);
+  await store.save(created.id, { ...row, name: 'Релоад 2', fields: { wager_bonus: 'x40' } });
+  const entries = async () => (await store.history()).items;
+  const entry = async (action) => (await entries()).find((h) => h.action === action && !h.rollback_of);
+  // The first version has nothing before it.
+  expect(await store.rollback((await entry('create')).id + 1000)).toEqual({ error: 'not_found' });
+  let out = await store.rollback((await entry('update')).id);
+  expect(out).toMatchObject({ action: 'update', bonus: { name: 'Релоад', fields: { wager_bonus: 'x35' } } });
+  await store.remove(created.id);
+  out = await store.rollback((await entry('delete')).id);
+  expect(out).toMatchObject({ action: 'create', bonus: { id: created.id, name: 'Релоад', archived: false } });
+  out = await store.rollback((await entry('create')).id);
+  expect(out).toMatchObject({ action: 'delete' });
+  expect(await store.rollback((await entry('create')).id)).toEqual({ error: 'gone' });
+  const log = await entries();
+  expect(log.filter((h) => h.rollback_of).map((h) => h.action)).toEqual(['delete', 'create', 'update']);
+  expect(log.filter((h) => h.rolled_back).map((h) => h.action).sort()).toEqual(['create', 'delete', 'update']);
+ });
+
+ it('finds incomplete bonuses and deletes long-expired ones', async () => {
+  const base = { segment: '', vip: false, details: {} };
+  await store.save(null, { ...base, project: 'ZZ', name: 'Без вейджера', bonus_type: 'Bonus on deposit', date_start: '2026-12-01', date_end: '2099-01-01', fields: { free_spins: '50', bonus_pct: '100' } });
+  await store.save(null, { ...base, project: 'ONE', name: 'Бездеп', bonus_type: 'No-deposit bonus', date_start: null, date_end: null, fields: { free_spins: '10', wager_fs: 'x30' } });
+  await store.save(null, { ...base, project: 'TWO', name: 'Старый', bonus_type: 'Bonus on deposit', date_start: '2020-01-01', date_end: '2020-01-31', fields: {} });
+  const found = await store.checks(['ONE', 'TWO'], ['TWO'], '2026-11-15');
+  expect(found.old).toBe(1);
+  expect(found.issues.map((i) => `${i.project}:${i.problem}`)).toEqual(['ONE:no_dates', 'ZZ:unknown_project', 'ZZ:no_wager', 'ZZ:fs_no_wager', 'ZZ:pct_no_min_deposit']);
+  expect(await store.purgeExpired('2026-11-15')).toBe(1);
+  expect((await store.history()).items[0]).toMatchObject({ action: 'delete', snapshot: { name: 'Старый' } });
  });
 
  it('lets a failed message be processed again', async () => {
@@ -339,6 +376,60 @@ describe('HTTP endpoints', () => {
   expect(fake.saveBonusProject).toHaveBeenCalledWith('ZZ', { name: 'Zeta', group: 'B2B', currency_table: 'Currency CS', archived: false }, { id: 'u1', name: 'a@test.invalid' });
   res = await call({ method: 'POST', body: { action: 'project_save', project: { code: 'ZZ', name: 'Zeta', group: 'B2X' } } });
   expect(res.statusCode).toBe(400);
+ });
+
+ it('switches the Slack bot off and ignores messages from before it was switched on again', async () => {
+  const pollEnv = { BONUS_SLACK_POLL_SECRET: 'p'.repeat(32), BONUS_SLACK_CHANNEL_ID: cfg.channel, BONUS_SLACK_BOT_TOKEN: 'xoxb-test', BONUS_SLACK_TEAM_ID: cfg.workspace };
+  const settings = { bot_enabled: false, bot_enabled_at: null };
+  const fake = {
+   projects: async () => [{ name: 'One', slug: 'one' }], settings: async () => settings,
+   lastTs: vi.fn().mockResolvedValue(null), claim: vi.fn(),
+  };
+  const read = vi.fn(async () => ({ ok: true, messages: [] }));
+  const poll = createSlackPollHandler({ env: pollEnv, store: () => fake, read, defer: () => {}, now: () => now });
+  const req = { method: 'POST', headers: { 'x-cron-secret': pollEnv.BONUS_SLACK_POLL_SECRET } };
+  let res = response();
+  await poll(req, res);
+  expect(res.json()).toEqual({ ok: true, disabled: true });
+  expect(read).not.toHaveBeenCalled();
+  Object.assign(settings, { bot_enabled: true, bot_enabled_at: new Date(now - 60_000).toISOString() });
+  await poll(req, response());
+  expect(read.mock.calls[0][2].oldest).toBe(((now - 60_000) / 1000).toFixed(6));
+ });
+
+ it('keeps Claude rules as versions, toggles the bot and rolls back log entries', async () => {
+  const versions = [{ id: 2, rules: 'Новое правило', note: '', at: '2026-12-15T10:00:00Z' }, { id: 1, rules: 'Старое правило', note: '', at: '2026-12-14T09:30:00Z' }];
+  const fake = {
+   projects: async () => [{ name: 'One', slug: 'one' }],
+   settings: async () => ({ bot_enabled: true }), ruleVersions: async () => versions,
+   addRuleVersion: vi.fn(async (v) => ({ id: 3, ...v })), setBotEnabled: vi.fn(async (enabled) => ({ bot_enabled: enabled })),
+   rollback: vi.fn(async (entry) => (entry === 5 ? { error: 'no_previous' } : { action: 'update', bonus: { id: 'b' } })),
+   checks: vi.fn(async () => ({ issues: [], old: 0 })), purgeExpired: vi.fn(async () => 4),
+  };
+  const permissions = [];
+  const api = createBonusCatalogHandler({ authorize: async (_req, { permission }) => { permissions.push(permission); return { id: 'u1', email: 'a@test.invalid' }; }, store: () => fake, env: { BONUS_CATALOG_EXTRACTION_RULES: 'env' }, now: () => Date.UTC(2026, 11, 15) });
+  const call = async (req) => { const res = response(); await api({ url: '/api/bonus-catalog', ...req }, res); return res; };
+  let res = await call({ method: 'GET', url: '/api/bonus-catalog?view=settings' });
+  expect(res.json()).toMatchObject({ settings: { bot_enabled: true }, rules: versions, env_rules: true });
+  expect(permissions).toEqual(['bonuses.read', 'bonuses.write']);
+  res = await call({ method: 'GET', url: '/api/bonus-catalog?view=checks' });
+  expect(fake.checks).toHaveBeenCalledWith(expect.arrayContaining(['ONE', 'ST']), [], '2026-11-15');
+  res = await call({ method: 'POST', body: { action: 'rules_save', rules: ' Правило\r\n ', note: 'тест' } });
+  expect(fake.addRuleVersion).toHaveBeenLastCalledWith({ rules: 'Правило', note: 'тест', restoredFrom: null }, { id: 'u1', name: 'a@test.invalid' });
+  res = await call({ method: 'POST', body: { action: 'rules_restore', version: 1 } });
+  expect(fake.addRuleVersion).toHaveBeenLastCalledWith({ rules: 'Старое правило', note: 'Возврат к версии от 2026-12-14 09:30', restoredFrom: 1 }, expect.anything());
+  expect((await call({ method: 'POST', body: { action: 'rules_restore', version: 9 } })).statusCode).toBe(404);
+  expect((await call({ method: 'POST', body: { action: 'rules_save', rules: 'x'.repeat(6001) } })).statusCode).toBe(400);
+  res = await call({ method: 'POST', body: { action: 'bot', enabled: false } });
+  expect(res.json()).toEqual({ settings: { bot_enabled: false } });
+  expect((await call({ method: 'POST', body: { action: 'bot', enabled: 'no' } })).statusCode).toBe(400);
+  expect((await call({ method: 'POST', body: { action: 'rollback', entry: 4 } })).json()).toMatchObject({ action: 'update' });
+  res = await call({ method: 'POST', body: { action: 'rollback', entry: 5 } });
+  expect(res.statusCode).toBe(409);
+  expect((await call({ method: 'POST', body: { action: 'rollback', entry: '5' } })).statusCode).toBe(400);
+  res = await call({ method: 'POST', body: { action: 'purge_expired' } });
+  expect(res.json()).toEqual({ deleted: 4 });
+  expect(fake.purgeExpired).toHaveBeenCalledWith('2026-11-15', expect.anything());
  });
 
  it('lists projects with running bonuses and keeps message templates', async () => {
