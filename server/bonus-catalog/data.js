@@ -38,7 +38,7 @@ export function readHistoryFilters(url) {
 
 /** Supabase access for the catalogue. Every call runs as service_role on the server. */
 export function bonusStore(env = config()) {
- return {
+ const store = {
   read: (f) => rpc(env, 'supportos_bonus_catalog_read', {
    p_project: f.project, p_type: f.type, p_status: f.status, p_search: f.search, p_limit: f.limit, p_offset: f.offset,
    p_direction: f.direction ?? '', p_section: f.section ?? '', p_sort: f.sort ?? '',
@@ -61,7 +61,74 @@ export function bonusStore(env = config()) {
    const rows = await db(env, `supportos_bonus_imports?select=message_ts&workspace_id=eq.${encodeURIComponent(workspace)}&channel_id=eq.${encodeURIComponent(channel)}&order=created_at.desc&limit=20`);
    return (Array.isArray(rows) ? rows : []).map((r) => r.message_ts).sort((a, b) => Number(b) - Number(a))[0] ?? null;
   },
-  /** Project codes and full names from the SupportOS project list. */
-  projects: () => db(env, 'supportos_projects?select=name,slug&limit=1000'),
+  /** Project codes of bonuses running on the given day, one entry per bonus. */
+  activeProjects: async (day) => {
+   const rows = await db(env, `supportos_bonus_catalog?select=project&archived_at=is.null&and=(or(date_start.is.null,date_start.lte.${day}),or(date_end.is.null,date_end.gte.${day}))&limit=10000`);
+   return (Array.isArray(rows) ? rows : []).map((r) => r.project);
+  },
+  /** Message templates for «Сформировать». */
+  templates: () => db(env, 'supportos_bonus_templates?select=id,kind,name,body,project,position,updated_by_name,updated_at&order=kind.asc,position.asc,name.asc&limit=500'),
+  saveTemplate: async (id, row, actor) => {
+   const values = { ...row, updated_by: actor.id, updated_by_name: actor.name, updated_at: new Date().toISOString() };
+   const rows = id
+    ? await db(env, `supportos_bonus_templates?id=eq.${id}`, values, 'PATCH', { returnRows: true })
+    : await db(env, 'supportos_bonus_templates', values, 'POST', { returnRows: true });
+   return Array.isArray(rows) ? rows[0] ?? null : null;
+  },
+  deleteTemplate: async (id) => {
+   const rows = await db(env, `supportos_bonus_templates?id=eq.${id}`, undefined, 'DELETE', { returnRows: true });
+   return Array.isArray(rows) && rows.length > 0;
+  },
+  /** BonusHub's project list: code, name, B2C/B2B and currency table. Empty until its migration runs. */
+  bonusProjects: async () => {
+   try { return (await db(env, 'supportos_bonus_projects?select=code,name,group,currency_table,archived&order=code.asc&limit=1000')) ?? []; }
+   catch (error) { if (error.storageCode === 'PGRST205') return []; throw error; }
+  },
+  saveBonusProject: async (code, row, actor) => {
+   const values = { ...row, updated_by: actor.id, updated_by_name: actor.name, updated_at: new Date().toISOString() };
+   const updated = await db(env, `supportos_bonus_projects?code=eq.${encodeURIComponent(code)}`, values, 'PATCH', { returnRows: true });
+   if (Array.isArray(updated) && updated.length) return updated[0];
+   const created = await db(env, 'supportos_bonus_projects', { ...values, code }, 'POST', { returnRows: true });
+   return Array.isArray(created) ? created[0] ?? null : null;
+  },
+  /** Admin: the Slack bot switch. Defaults to on until the migration runs. */
+  settings: async () => {
+   try {
+    const rows = await db(env, 'supportos_bonus_settings?select=bot_enabled,bot_enabled_at,updated_by_name,updated_at&limit=1');
+    return (Array.isArray(rows) ? rows[0] : null) ?? { bot_enabled: true, bot_enabled_at: null };
+   } catch (error) { if (error.storageCode === 'PGRST205') return { bot_enabled: true, bot_enabled_at: null }; throw error; }
+  },
+  setBotEnabled: async (enabled, actor) => {
+   const now = new Date().toISOString();
+   const values = { bot_enabled: enabled, updated_by: actor.id, updated_by_name: actor.name, updated_at: now, ...(enabled ? { bot_enabled_at: now } : {}) };
+   const rows = await db(env, 'supportos_bonus_settings?id=eq.true', values, 'PATCH', { returnRows: true });
+   return Array.isArray(rows) ? rows[0] ?? null : null;
+  },
+  /** Claude rule versions, newest first; the first one is in use. */
+  ruleVersions: async () => {
+   try { return (await db(env, 'supportos_bonus_rule_versions?select=id,rules,note,restored_from,actor_name,at&order=id.desc&limit=100')) ?? []; }
+   catch (error) { if (error.storageCode === 'PGRST205') return []; throw error; }
+  },
+  currentRules: async () => {
+   try {
+    const rows = await db(env, 'supportos_bonus_rule_versions?select=rules&order=id.desc&limit=1');
+    return Array.isArray(rows) && rows.length ? rows[0].rules : null;
+   } catch (error) { if (error.storageCode === 'PGRST205') return null; throw error; }
+  },
+  addRuleVersion: async ({ rules, note, restoredFrom }, actor) => {
+   const rows = await db(env, 'supportos_bonus_rule_versions', {
+    rules, note, restored_from: restoredFrom ?? null, actor: actor.id, actor_name: actor.name,
+   }, 'POST', { returnRows: true });
+   return Array.isArray(rows) ? rows[0] ?? null : null;
+  },
+  rollback: (entry, actor) => rpc(env, 'supportos_bonus_rollback', { p_entry: entry, p_actor: actor.id, p_actor_name: actor.name }),
+  checks: (projects, archived, oldBefore) => rpc(env, 'supportos_bonus_checks', { p_projects: projects, p_archived: archived, p_old_before: oldBefore }),
+  purgeExpired: (before, actor) => rpc(env, 'supportos_bonus_purge_expired', { p_before: before, p_actor: actor.id, p_actor_name: actor.name }),
+  /** Project codes and full names: the SupportOS project list plus BonusHub's codes and names. */
+  projects: async () => {
+   const [rows, bonus] = await Promise.all([db(env, 'supportos_projects?select=name,slug&limit=1000'), store.bonusProjects()]);
+   return [...(Array.isArray(rows) ? rows : []), ...bonus.map((p) => ({ name: p.name, slug: p.code }))];
+  },
  };
+ return store;
 }

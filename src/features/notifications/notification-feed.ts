@@ -14,6 +14,8 @@ export type ActivityNotice = Notice &
 				threadId?: string;
 				from?: string;
 				subject?: string;
+				/** Set when the letter is a case on the Tickets page: the notice opens it there. */
+				caseNumber?: number;
 		  }
 		| { source: "ticket"; ticketId: string; detail?: string }
 	);
@@ -148,6 +150,15 @@ export function noticeDestination(notice: ActivityNotice) {
 		return {
 			to: "/tickets",
 			state: { workspaceSearch: { ticketId: notice.ticketId } },
+		} as const;
+	if (notice.caseNumber && notice.threadId)
+		return {
+			to: "/tickets",
+			state: {
+				workspaceSearch: {
+					mailCase: { boxId: notice.mailboxId, threadId: notice.threadId },
+				},
+			},
 		} as const;
 	return {
 		to: "/mail",

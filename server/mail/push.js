@@ -1,6 +1,7 @@
 import { createPublicKey, createVerify } from 'node:crypto';
 import { config, db } from '../supabase-rest.js';
-import { addressOf, gmail, mailboxToken, validAddress } from './google.js';
+import { addressOf, gmail, googleConfig, mailboxToken, validAddress } from './google.js';
+import { syncMailboxCases } from './cases.js';
 
 // Gmail push through Google Cloud Pub/Sub. Gmail publishes "something changed in
 // this mailbox" to a topic; a push subscription POSTs it here with a Google-signed
@@ -111,8 +112,13 @@ export default async function mailPush(req, res) {
 	if (!change) return done(204);
 	try {
 		const env = config();
-		await db(env, `supportos_mailboxes?provider=eq.gmail&address=eq.${encodeURIComponent(change.address)}`,
-			{ pushed_at: new Date().toISOString() }, 'PATCH');
+		const [mailbox] = await db(env, `supportos_mailboxes?provider=eq.gmail&address=eq.${encodeURIComponent(change.address)}&select=id,address,encrypted_token,auth_status`,
+			{ pushed_at: new Date().toISOString() }, 'PATCH', { returnRows: true }) ?? [];
+		// The new letter becomes a case right away, even when nobody has SupportOS open.
+		const cfg = googleConfig();
+		if (mailbox && cfg) await syncMailboxCases(env, cfg, mailbox).catch((error) => {
+			if (error?.code !== 'reconnect') console.error('Mail push case sync failed', error?.status ?? error?.storageCode ?? error?.name);
+		});
 		return done(204);
 	} catch (error) {
 		// Let Pub/Sub retry: the change would otherwise wait for the next poll.

@@ -12,6 +12,7 @@ import { ensureWatch, pushConfig, pushProblems } from './push.js';
 import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 import { workPool } from './work-pool.js';
+import { caseArrivals, caseCounts, caseStats, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags } from './cases.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
@@ -430,12 +431,50 @@ export async function ticketMailAttachment(env, mailboxId, threadId, messageId, 
 	return { name: file.name, type: file.type, data: attachment.data };
 }
 
+const caseMailboxFields = `${privateMailboxFields},icon,cases_history_id,cases_synced_at`;
+const caseReads = new Set(['cases', 'case-poll', 'case-tag-list', 'case-stats']);
+const caseWrites = new Set(['case-tag-save', 'case-tag-delete']);
+// Before the migration the case columns are missing: answer so the screen can say what to run.
+const missingCaseSchema = (error) => ['42703', '42P01', 'PGRST202', 'PGRST205', 'PGRST204'].includes(error?.storageCode);
+
+async function caseMailboxes(env, actor, admin) {
+	if (admin) return db(env, `supportos_mailboxes?select=${caseMailboxFields}&order=address`);
+	const ids = await accessibleMailboxIds(env, actor);
+	if (!ids.length) return [];
+	return db(env, `supportos_mailboxes?select=${caseMailboxFields}&id=in.(${ids.join(',')})&order=address`);
+}
+
+/** Cases across the person's mailboxes: the queue, its counters, notifications, tags and analytics. */
+async function caseAction(env, cfg, user, admin, action, url, body) {
+	const canTag = admin || can(user.access, 'tickets.manage');
+	if (caseWrites.has(action)) {
+		if (!canTag) throw mailError('Теги настраивает руководитель или администратор почты.', 403);
+		return action === 'case-tag-save' ? saveTag(env, user.id, body) : deleteTag(env, body);
+	}
+	if (action === 'case-tag-list') return { tags: await listTags(env), canManage: canTag };
+	const rows = await caseMailboxes(env, user.id, admin) ?? [];
+	const mailboxes = new Map(rows.map((box) => [box.id, box]));
+	if (action === 'case-stats') return caseStats(env, mailboxes, url.searchParams);
+	// Reading the queue is what keeps it fresh when Gmail push is not set up.
+	// The notification poll runs in every open tab, so it also keeps the Gmail push watches alive.
+	await Promise.all([
+		refreshCases(env, cfg, rows, { budget: action === 'case-poll' ? 6_000 : 8_000 }),
+		action === 'case-poll' ? collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
+	]);
+	if (action === 'case-poll') return { arrivals: await caseArrivals(env, mailboxes, url.searchParams.get('since')), at: new Date().toISOString() };
+	const [page, counts] = await Promise.all([listCases(env, mailboxes, url.searchParams, user.id), caseCounts(env, [...mailboxes.keys()])]);
+	return {
+		...page, counts,
+		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
+	};
+}
+
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);
 const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete', 'save-folder-order']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['case-tag-save', 'case-tag-delete', 'case-tags', 'save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 const mailFolderIds = new Set(['INBOX', 'UNREAD', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
 
@@ -498,6 +537,14 @@ export default async function handler(req, res) {
 			return send(200, { folderOrder: order });
 		}
 		if (action === 'department-save' || action === 'department-delete') return send(200, await changeMailDepartment(env, action, body));
+		if (caseReads.has(action) || caseWrites.has(action)) {
+			try {
+				return send(200, await caseAction(env, cfg, user, admin, action, url, body));
+			} catch (error) {
+				if (!missingCaseSchema(error)) throw error;
+				return send(200, { ready: false, error: 'Обращения из писем заработают после миграции 20261215150000_mail_cases.sql.' });
+			}
+		}
 		if (action === 'oauth-start') {
 			const address = addressOf(body.address);
 			if (!validAddress(address)) throw mailError('Введите адрес Gmail или Google Workspace.');
@@ -608,6 +655,7 @@ export default async function handler(req, res) {
 		if (accessActions.has(action)) return send(200, await changeMailboxAccess(env, box.id, user.id, action, body));
 		if (action === 'folder') return send(200, await folderPage(env, cfg, box, url));
 		if (action === 'assignees') return send(200, { assignees: await threadAssignees(env, box.id) });
+		if (action === 'case-tags') return send(200, await setCaseTags(env, box.id, body));
 		if (action === 'thread-state') {
 			const state = await updateThreadState(env, box, user.id, body);
 			folderPages.delete(box.id);
@@ -807,6 +855,7 @@ export default async function handler(req, res) {
 			const result = await (draftId ? g('/drafts/send', { method: 'POST', body: { id: draftId } }) : g('/messages/send', { method: 'POST', body: message }));
 			if (draftId) invalidateFolderCounts(box.id, ['DRAFT']);
 			await markReplied(env, box.id, user.id, result.threadId ?? body.threadId);
+			await recordCaseReply(env, box.id, result, user.id);
 			try {
 				await db(env, senderTable, {
 					mailbox_id: box.id, gmail_message_id: result.id, sender_id: user.id,
