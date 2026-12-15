@@ -227,6 +227,9 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				return json({ tickets: [] });
 			if (path === "/api/mail" && action === "changes")
 				return json({ push: false, at: null });
+			// Mail cases need their migration; until a test mocks them they answer "not ready".
+			if (path === "/api/mail" && ["cases", "case-poll", "case-tag-list", "case-stats"].includes(action ?? ""))
+				return json({ ready: false, error: "Обращения из писем не включены." });
 			if (path === "/api/mail" && action === "player")
 				return json({ chats: true, contact: null });
 			if (path === "/api/ai/status")

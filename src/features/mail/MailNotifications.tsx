@@ -80,7 +80,8 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 	const stats = useQuery({
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),
-		enabled: started && hasMail && cases.data?.ready === false,
+		enabled:
+			started && hasMail && (cases.data?.ready === false || cases.isError),
 		refetchInterval: 30_000,
 		refetchIntervalInBackground: true,
 		staleTime: 30_000,

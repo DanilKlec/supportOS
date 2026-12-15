@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
 	createFileRoute,
 	lazyRouteComponent,
@@ -5,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { BarChart3, Mail, Ticket } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { mailService } from "@/services/mail.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../shared/access.js";
@@ -39,7 +41,15 @@ const storageKey = "supportos-tickets-section";
 function TicketsRoute() {
 	const access = useAuthStore((state) => state.session?.user.access);
 	// Letters are the main work of whoever reads the team's mailboxes.
-	const mail = can(access, "mail.use");
+	// The letters tab shows to whoever works with at least one mailbox.
+	const boxes = useQuery({
+		queryKey: ["mail-cases", "mailboxes"],
+		queryFn: async ({ signal }) => (await mailService.list(signal)).mailboxes,
+		enabled: can(access, "mail.use"),
+		staleTime: 60_000,
+		retry: false,
+	});
+	const mail = Boolean(boxes.data?.length);
 	const [section, setSection] = useState<Section>(() => {
 		const saved = localStorage.getItem(storageKey) as Section | null;
 		return saved === "tickets" || saved === "stats" || saved === "mail"
@@ -64,6 +74,7 @@ function TicketsRoute() {
 			}
 		/>
 	);
+	if (boxes.isPending && boxes.fetchStatus !== "idle") return null;
 	if (!mail) return tickets;
 	return (
 		<div className="tickets-sections">
