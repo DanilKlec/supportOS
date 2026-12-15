@@ -791,7 +791,11 @@
 }
 .zammad-quick button[aria-pressed="true"] {
 	border-color: var(--color-accent, var(--color-primary));
-	background: color-mix(in srgb, var(--color-accent, var(--color-primary)) 16%, transparent);
+	background: color-mix(
+		in srgb,
+		var(--color-accent, var(--color-primary)) 16%,
+		transparent
+	);
 }
 
 /* Ticket: history without Zammad's bookkeeping */
