@@ -283,10 +283,13 @@ function Board({
 	tickets,
 	now,
 	onOpen,
+	onMakeTicket,
 }: {
 	tickets: ZammadTicket[];
 	now: number;
 	onOpen: (id: string) => void;
+	/** A letter dropped on the full tickets' column becomes one. */
+	onMakeTicket?: (id: string) => void;
 }) {
 	const source = useZammad();
 	const moveMail = useMoveMailTicket();
@@ -297,8 +300,9 @@ function Board({
 		const id = event.dataTransfer.getData("text/zammad-ticket");
 		const ticket = tickets.find((item) => item.id === id);
 		const mail = (ticket as Partial<MailTicket> | undefined)?.mail;
-		if (mail) moveMail(mail, state);
-		else if (id && ticket?.state !== state) source.update(id, { state });
+		if (mail) {
+			if (!moveMail(mail, state) && ticket) onMakeTicket?.(ticket.id);
+		} else if (id && ticket?.state !== state) source.update(id, { state });
 	};
 	return (
 		<div className="zammad-board">
@@ -1020,6 +1024,7 @@ function ZammadScreen() {
 	const [query, setQuery] = useState("");
 	const [group, setGroup] = useState("");
 	const [open, setOpen] = useState<string>();
+	const [making, setMaking] = useState(false);
 	const [creating, setCreating] = useState(false);
 	const navigate = useNavigate();
 	const destination = useRouterState({
@@ -1224,7 +1229,15 @@ function ZammadScreen() {
 					{source.loading ? (
 						<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
 					) : view === "board" ? (
-						<Board tickets={shown} now={now} onOpen={setOpen} />
+						<Board
+							tickets={shown}
+							now={now}
+							onOpen={setOpen}
+							onMakeTicket={(id) => {
+								setMaking(true);
+								setOpen(id);
+							}}
+						/>
 					) : shown.length === 0 ? (
 						<EmptyState
 							icon={<Search size={22} aria-hidden="true" />}
@@ -1242,6 +1255,7 @@ function ZammadScreen() {
 				<MailTicketZoom
 					key={open}
 					id={open}
+					makeTicket={making}
 					item={
 						(
 							mail.tickets.find((item) => item.id === open) as
@@ -1249,7 +1263,10 @@ function ZammadScreen() {
 								| undefined
 						)?.mail
 					}
-					onClose={() => setOpen(undefined)}
+					onClose={() => {
+						setOpen(undefined);
+						setMaking(false);
+					}}
 				/>
 			)}
 			{zoom && (

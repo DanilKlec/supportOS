@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Reply, Ticket as TicketIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
 import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
 import { MailPlayerCard } from "@/features/mail/MailPlayerCard";
@@ -46,12 +46,16 @@ function parseMailTicketId(id: string) {
 
 export const mailCaseLabels: Record<MailCaseStatus, string> = {
 	new: t("Новое письмо"),
-	open: t("Открыто"),
+	open: t("Новое письмо"),
 	pending: t("Ждём игрока"),
 	closed: t("Закрыто"),
 };
 
-/** The board column of a letter: the same states the tickets have. */
+/**
+ * The board column of a letter. A letter is a light ticket, so until it is
+ * answered and waits for the player it stays in "new"; "open" is for full
+ * tickets a team works on.
+ */
 export function mailState(
 	status: MailCaseStatus,
 	states: { id: string }[],
@@ -61,14 +65,16 @@ export function mailState(
 			states.find((state) => state.id.startsWith("pending"))?.id ??
 			"pending reminder"
 		);
-	return status;
+	if (status === "closed") return "closed";
+	return "new";
 }
 
-/** Where a letter goes when it is dropped on a board column. */
-export function mailStatusFor(state: ZammadState): MailThreadStatus {
+/** Where a letter goes when it is dropped on a board column; null: it becomes a full ticket. */
+export function mailStatusFor(state: ZammadState): MailThreadStatus | null {
 	if (state.startsWith("pending")) return "pending";
 	if (state === "closed") return "closed";
-	return "open";
+	if (state === "new") return "open";
+	return null;
 }
 
 export function mailTicket(
@@ -81,7 +87,12 @@ export function mailTicket(
 		number: String(item.number),
 		title: item.subject || t("Без темы"),
 		state: mailState(item.status, states),
-		stateType: item.status === "pending" ? "pending reminder" : item.status,
+		stateType:
+			item.status === "pending"
+				? "pending reminder"
+				: item.status === "closed"
+					? "closed"
+					: "new",
 		priority: 2,
 		group: "",
 		owner: null,
@@ -173,10 +184,13 @@ export function useMoveMailTicket() {
 		onSettled: () => client.invalidateQueries({ queryKey: ["mail-cases"] }),
 		onError: (error) => showErrorToast(error.message),
 	});
+	/** False when the letter was dropped on a full tickets' column: it has to become one. */
 	return (item: MailCase, state: ZammadState) => {
 		const status = mailStatusFor(state);
+		if (!status) return false;
 		const current = item.status === "new" ? "open" : item.status;
 		if (status !== current) move.mutate({ item, status });
+		return true;
 	};
 }
 
@@ -196,9 +210,12 @@ const when = (iso: string | null) => (iso ? time.format(new Date(iso)) : "—");
 export function MailTicketZoom({
 	id,
 	item,
+	makeTicket = false,
 	onClose,
 }: {
 	id: string;
+	/** Opens straight on the full ticket form, e.g. after a drop on "open". */
+	makeTicket?: boolean;
 	/** Missing when the letter is not in the loaded list, e.g. opened from a notice. */
 	item?: MailCase;
 	onClose: () => void;
@@ -219,7 +236,8 @@ export function MailTicketZoom({
 	});
 	const [draft, setDraft] = useState<MailDraft>();
 	const [last, setLast] = useState<MailMessage>();
-	const [making, setMaking] = useState(false);
+	const [making, setMaking] = useState(makeTicket);
+	const created = useRef(false);
 	const [managing, setManaging] = useState(false);
 	const [status, setStatus] = useState<MailThreadStatus>();
 	const box = boxes.data?.find(({ id: boxId }) => boxId === target?.boxId);
@@ -323,11 +341,7 @@ export function MailTicketZoom({
 									change.mutate(event.target.value as MailThreadStatus)
 								}
 							>
-								<option value="open">
-									{item?.status === "new" && !status
-										? mailCaseLabels.new
-										: mailCaseLabels.open}
-								</option>
+								<option value="open">{mailCaseLabels.new}</option>
 								<option value="pending">{mailCaseLabels.pending}</option>
 								<option value="closed">{mailCaseLabels.closed}</option>
 							</select>
@@ -418,7 +432,22 @@ export function MailTicketZoom({
 					}}
 					player={mailPlayer(from)}
 					title={subject.slice(0, 200)}
-					onClose={() => setMaking(false)}
+					onClose={() => {
+						setMaking(false);
+						if (created.current) onClose();
+					}}
+					onCreated={async () => {
+						created.current = true;
+						// The team works on the full ticket now: the letter leaves the queue.
+						// A new letter from the player brings it back.
+						await mailService
+							.threadState(target.boxId, {
+								id: target.threadId,
+								status: "closed",
+							})
+							.catch(() => undefined);
+						void client.invalidateQueries({ queryKey: ["mail-cases"] });
+					}}
 				/>
 			)}
 			{managing && (
