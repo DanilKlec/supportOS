@@ -1,0 +1,6 @@
+services:
+  mail:
+    image: mirror.gcr.io/greenmail/standalone:2.1.8
+    environment:
+      GREENMAIL_OPTS: "-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled -Dgreenmail.users=support:pass@project.com,partners:pass@partner.com,player:pass@gmail.test,player2:pass@gmail.test -Dgreenmail.users.login=email"
+    ports: ["3025:3025","3143:3143"]

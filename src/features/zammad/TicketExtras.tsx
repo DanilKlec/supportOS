@@ -1,0 +1,188 @@
+import { useQuery } from "@tanstack/react-query";
+import { Search, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { type HistoryChange, zammadService } from "@/services/zammad.service";
+import { localeTag, t, tv } from "@/shared/i18n";
+import { stateLabel } from "./zammad-source";
+
+/** Tags SupportOS adds to remember which team handed a ticket over. */
+export const isHandoffTag = (tag: string) => tag.startsWith("из-");
+
+/** The ticket's macros with a search box: there can be dozens of them. */
+export function MacroPicker({
+	ticketId,
+	group,
+	onApply,
+}: {
+	ticketId: string;
+	group: string;
+	onApply: (macro: string) => Promise<void>;
+}) {
+	const [query, setQuery] = useState("");
+	const [running, setRunning] = useState<string | null>(null);
+	const macros = useQuery({
+		// The group decides which macros fit, so a moved ticket asks again.
+		queryKey: ["zammad", "macros", ticketId, group],
+		queryFn: ({ signal }) =>
+			zammadService.macros(ticketId, signal).then((result) => result.macros),
+		staleTime: 60_000,
+	});
+	const list = macros.data ?? [];
+	const needle = query.trim().toLowerCase();
+	const shown = needle
+		? list.filter((macro) => macro.name.toLowerCase().includes(needle))
+		: list;
+	if (macros.isPending)
+		return <p className="ticket-muted">{t("Загружаем макросы…")}</p>;
+	if (macros.isError)
+		return (
+			<p className="ticket-muted">{t("Макросы сейчас не загрузились.")}</p>
+		);
+	if (!list.length)
+		return <p className="ticket-muted">{t("Для этой команды макросов нет")}</p>;
+	return (
+		<div className="zammad-macros">
+			{list.length > 5 && (
+				<label className="zammad-macro-search">
+					<Search size={13} aria-hidden="true" />
+					<input
+						type="search"
+						aria-label={t("Найти макрос")}
+						placeholder={t("Найти макрос")}
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key === "Enter" && shown.length === 1 && !running) {
+								event.preventDefault();
+								setRunning(shown[0].id);
+								void onApply(shown[0].id)
+									.then(() => setQuery(""))
+									.catch(() => {})
+									.finally(() => setRunning(null));
+							}
+						}}
+					/>
+				</label>
+			)}
+			<ul>
+				{shown.map((macro) => (
+					<li key={macro.id}>
+						<button
+							type="button"
+							disabled={running !== null}
+							onClick={() => {
+								setRunning(macro.id);
+								void onApply(macro.id)
+									.then(() => setQuery(""))
+									.catch(() => {})
+									.finally(() => setRunning(null));
+							}}
+						>
+							<Zap size={12} aria-hidden="true" />
+							{running === macro.id ? t("Применяем…") : macro.name}
+						</button>
+					</li>
+				))}
+				{!shown.length && <li className="ticket-muted">{t("Не найдено")}</li>}
+			</ul>
+		</div>
+	);
+}
+
+const fieldNames: Record<string, string> = {
+	group: "Команда",
+	owner: "Ответственный",
+	state: "Статус",
+	priority: "Приоритет",
+	title: "Тема",
+	request_type: "Тип запроса",
+	customer: "Клиент",
+};
+
+function describe(
+	change: HistoryChange,
+	groupLabel: (group: string) => string,
+): string {
+	if (change.field === "created") return t("Создал тикет");
+	if (change.field === "tag")
+		return change.to
+			? t("Тег «{tag}» добавлен", { tag: change.to })
+			: t("Тег «{tag}» снят", { tag: change.from ?? "" });
+	const value = (raw?: string) => {
+		if (!raw) return t("не задано");
+		if (change.field === "group") return groupLabel(raw);
+		if (change.field === "state") return tv(stateLabel(raw));
+		if (change.field === "priority") return tv(raw);
+		return raw;
+	};
+	const name = t(fieldNames[change.field] ?? change.field);
+	return change.from
+		? `${name}: ${value(change.from)} → ${value(change.to)}`
+		: `${name}: ${value(change.to)}`;
+}
+
+const viaNames = {
+	macro: "макрос",
+	trigger: "правило",
+	filter: "фильтр почты",
+	scheduler: "планировщик",
+} as const;
+
+/** Who changed what and when, without Zammad's bookkeeping. */
+export function TicketHistory({
+	ticketId,
+	groupLabel,
+}: {
+	ticketId: string;
+	groupLabel: (group: string) => string;
+}) {
+	const history = useQuery({
+		queryKey: ["zammad", "history", ticketId],
+		queryFn: ({ signal }) =>
+			zammadService.history(ticketId, signal).then((result) => result.history),
+		refetchInterval: 30_000,
+	});
+	const format = useMemo(
+		() =>
+			new Intl.DateTimeFormat(localeTag(), {
+				day: "numeric",
+				month: "short",
+				hour: "2-digit",
+				minute: "2-digit",
+			}),
+		[],
+	);
+	if (history.isPending)
+		return <p className="ticket-muted">{t("Загружаем историю…")}</p>;
+	if (history.isError)
+		return (
+			<p className="ticket-muted">{t("История сейчас не загрузилась.")}</p>
+		);
+	if (!history.data.length)
+		return <p className="ticket-muted">{t("Изменений пока нет")}</p>;
+	return (
+		<ol className="zammad-history">
+			{history.data.map((entry) => (
+				<li key={`${entry.at}-${entry.changes.map((c) => c.field).join()}`}>
+					<span className="zammad-history-head">
+						<strong>{entry.actor ?? t("Система")}</strong>
+						{entry.via && (
+							<span>
+								{t(viaNames[entry.via.kind])} «{entry.via.name}»
+							</span>
+						)}
+						<time className="ticket-muted" dateTime={entry.at}>
+							{format.format(new Date(entry.at))}
+						</time>
+					</span>
+					<ul>
+						{entry.changes.map((change, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: changes of one entry never reorder
+							<li key={index}>{describe(change, groupLabel)}</li>
+						))}
+					</ul>
+				</li>
+			))}
+		</ol>
+	);
+}

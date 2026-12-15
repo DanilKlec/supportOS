@@ -58,6 +58,8 @@ export type ZammadSource = {
 		state?: string,
 	) => Promise<void>;
 	create: (input: NewTicketInput) => Promise<string>;
+	/** Runs a Zammad macro; only a connected Zammad has macros. */
+	applyMacro?: (id: string, macro: string) => Promise<void>;
 	reset?: () => void;
 	busy: boolean;
 };
@@ -69,6 +71,9 @@ const knownStates: Record<string, { name: string; color: string }> = {
 	"pending close": { name: "Ожидание · закрыть", color: "#94a3b8" },
 	closed: { name: "Закрыт", color: "#34d399" },
 };
+
+/** A Zammad state as the board names it. */
+export const stateLabel = (id: string) => knownStates[id]?.name ?? id;
 
 function column(id: string, type = id) {
 	return {
@@ -231,6 +236,17 @@ function useLiveSource(
 			zammadService.article(input.id, input.body, input.internal, input.state),
 		onSuccess: ({ ticket }) => replace(ticket),
 	});
+	const macro = useMutation({
+		meta: { actionFeedback: { success: t("Макрос применён") } },
+		mutationFn: (input: { id: string; macro: string }) =>
+			zammadService.macro(input.id, input.macro),
+		onSuccess: ({ ticket }) => {
+			replace(ticket);
+			void client.invalidateQueries({
+				queryKey: ["zammad", "history", ticket.id],
+			});
+		},
+	});
 	const create = useMutation({
 		mutationFn: (input: NewTicketInput) =>
 			zammadService.create({
@@ -266,6 +282,9 @@ function useLiveSource(
 				throw error;
 			}
 		},
+		applyMacro: async (id, chosen) => {
+			await macro.mutateAsync({ id, macro: chosen });
+		},
 		create: async (input) => {
 			try {
 				return (await create.mutateAsync(input)).ticket.id;
@@ -274,7 +293,11 @@ function useLiveSource(
 				throw error;
 			}
 		},
-		busy: update.isPending || article.isPending || create.isPending,
+		busy:
+			update.isPending ||
+			article.isPending ||
+			create.isPending ||
+			macro.isPending,
 	};
 }
 

@@ -21,6 +21,7 @@ import { Button, EmptyState, Field } from "@/components/ui";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
 import { BaseModal } from "@/shared/modals/BaseModal";
+import { isHandoffTag, MacroPicker, TicketHistory } from "./TicketExtras";
 import {
 	overviews,
 	type ZammadChannel,
@@ -393,8 +394,10 @@ function TicketZoom({
 	const [next, setNext] = useState<ZammadState | "">("");
 	const [tag, setTag] = useState("");
 	const [sending, setSending] = useState(false);
+	const [view, setView] = useState<"thread" | "history">("thread");
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
+	const visibleTags = ticket.tags.filter((name) => !isHandoffTag(name));
 	return (
 		<BaseModal
 			title={`#${ticket.number} · ${ticket.title}`}
@@ -405,42 +408,70 @@ function TicketZoom({
 		>
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
-					<ol className="zammad-articles">
-						{ticket.articles.map((article) => {
-							const Channel =
-								article.type === "note" ? Lock : channelIcon(article.type);
-							return (
-								<li
-									key={article.id}
-									data-sender={article.sender}
-									data-internal={article.internal}
-								>
-									<Avatar name={article.from} />
-									<div className="zammad-bubble">
-										<span className="zammad-bubble-head">
-											<strong>{article.from}</strong>
-											<Channel size={12} aria-hidden="true" />
-											{article.internal
-												? t("внутренняя заметка")
-												: article.type === "note"
-													? ""
-													: channelName(article.type)}
-											<span className="ticket-muted">
-												· {ago(article.at, now)}
+					{source.live && (
+						<div
+							className="zammad-view-tabs"
+							role="tablist"
+							aria-label={t("Вид тикета")}
+						>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={view === "thread"}
+								onClick={() => setView("thread")}
+							>
+								{t("Переписка")}
+							</button>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={view === "history"}
+								onClick={() => setView("history")}
+							>
+								{t("История")}
+							</button>
+						</div>
+					)}
+					{view === "history" ? (
+						<TicketHistory ticketId={ticket.id} groupLabel={groupLabel} />
+					) : (
+						<ol className="zammad-articles">
+							{ticket.articles.map((article) => {
+								const Channel =
+									article.type === "note" ? Lock : channelIcon(article.type);
+								return (
+									<li
+										key={article.id}
+										data-sender={article.sender}
+										data-internal={article.internal}
+									>
+										<Avatar name={article.from} />
+										<div className="zammad-bubble">
+											<span className="zammad-bubble-head">
+												<strong>{article.from}</strong>
+												<Channel size={12} aria-hidden="true" />
+												{article.internal
+													? t("внутренняя заметка")
+													: article.type === "note"
+														? ""
+														: channelName(article.type)}
+												<span className="ticket-muted">
+													· {ago(article.at, now)}
+												</span>
 											</span>
-										</span>
-										<span className="zammad-bubble-body">
-											{article.internal ? (
-												<InternalNote body={article.body} />
-											) : (
-												article.body
-											)}
-										</span>
-									</div>
-								</li>
-							);
-						})}
-					</ol>
+											<span className="zammad-bubble-body">
+												{article.internal ? (
+													<InternalNote body={article.body} />
+												) : (
+													article.body
+												)}
+											</span>
+										</div>
+									</li>
+								);
+							})}
+						</ol>
+					)}
 					<form
 						className="zammad-composer"
 						data-internal={internal}
@@ -614,7 +645,7 @@ function TicketZoom({
 						</Field>
 						<Sla ticket={ticket} now={now} />
 						<div className="zammad-tags">
-							{ticket.tags.map((name) => (
+							{visibleTags.map((name) => (
 								<button
 									type="button"
 									key={name}
@@ -649,6 +680,18 @@ function TicketZoom({
 							</form>
 						</div>
 					</section>
+					{source.live && source.applyMacro && (
+						<section className="zammad-side-card" aria-label={t("Макросы")}>
+							<h4>{t("Макросы")}</h4>
+							<MacroPicker
+								ticketId={ticket.id}
+								group={ticket.group}
+								onApply={(macro) =>
+									source.applyMacro?.(ticket.id, macro) ?? Promise.resolve()
+								}
+							/>
+						</section>
+					)}
 					<section className="zammad-side-card" aria-label={t("Клиент")}>
 						<h4>{t("Клиент")}</h4>
 						<p className="zammad-customer">

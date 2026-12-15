@@ -9,8 +9,9 @@ import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSi
 import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket, tidyName } from './sync.js';
 import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
+import { cleanHistory, creditMacros, handoffTag, macroNote, macrosFor } from './history.js';
 
-const postActions = new Set(['update', 'article', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
+const postActions = new Set(['update', 'article', 'macro', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
 const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect', 'admin']);
 const ticketColumns = 'id,number,title,state,state_type,article_count,priority_id,group_id,owner_id,customer_id,customer_name,customer_email,channel,tags,created_at,updated_at,escalation_at,pending_time,first_response_at,close_at';
 /** Catch-up sync runs at most this often when someone opens tickets. */
@@ -144,9 +145,10 @@ export function ticketView(row, dir, articles) {
 async function scope(env, user, dir) {
 	if (can(user.access, 'tickets.manage')) return { all: true };
 	const teams = new Set(await userTeamIds(env, user.id));
-	const groups = dir.groups.filter((group) => group.team_id && teams.has(group.team_id)).map((group) => group.id);
+	const own = dir.groups.filter((group) => group.team_id && teams.has(group.team_id));
 	const mine = dir.users.filter((person) => person.user_id === user.id).map((person) => person.id);
-	return { all: false, groups, mine };
+	// A team keeps seeing a ticket it handed over to another team.
+	return { all: false, groups: own.map((group) => group.id), mine, handed: own.map((group) => handoffTag(group.name)) };
 }
 
 function scopeFilter(seen) {
@@ -154,11 +156,13 @@ function scopeFilter(seen) {
 	const parts = [];
 	if (seen.groups.length) parts.push(`group_id.in.(${seen.groups.join(',')})`);
 	if (seen.mine.length) parts.push(`owner_id.in.(${seen.mine.join(',')})`);
+	if (seen.handed?.length) parts.push(`tags.ov.${encodeURIComponent(`{${seen.handed.map((tag) => `"${tag.replace(/["\\]/g, '')}"`).join(',')}}`)}`);
 	return `&or=(${parts.length ? parts.join(',') : 'id.eq.0'})`;
 }
 
 function allowed(seen, row) {
-	return seen.all || seen.groups.includes(row.group_id) || seen.mine.includes(row.owner_id);
+	return seen.all || seen.groups.includes(row.group_id) || seen.mine.includes(row.owner_id) ||
+		Boolean(seen.handed?.length && (row.tags ?? []).some((tag) => seen.handed.includes(tag)));
 }
 
 /** Runs the catch-up sync in the background of a request, once per instance at a time. */
@@ -191,6 +195,17 @@ async function connection(env, cfg) {
 		lastError: cfg.row?.last_error ?? null,
 		deliveries,
 	};
+}
+
+const integrationUsers = new Map();
+/** Zammad user behind the integration token, remembered per server. */
+async function integrationUserId(cfg) {
+	if (!integrationUsers.has(cfg.baseUrl)) {
+		const me = await zammad(cfg, 'users/me').catch(() => null);
+		if (!me?.id) return null;
+		integrationUsers.set(cfg.baseUrl, Number(me.id));
+	}
+	return integrationUsers.get(cfg.baseUrl);
 }
 
 const authorName = (user) => String(user.access?.display_name || user.email || '').trim().slice(0, 200) || null;
@@ -473,11 +488,55 @@ export default async function handler(req, res) {
 			const articles = await db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`);
 			return send(200, { ticket: ticketView(row, dir, articles) });
 		}
+		if (action === 'history' || action === 'macros') {
+			const id = checkedId(url.searchParams.get('id'));
+			const dir = await people(env);
+			const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${id}`);
+			if (!row || !allowed(await scope(env, user, dir), row)) throw zammadError('Тикет не найден.', 404);
+			if (action === 'macros') return send(200, { macros: macrosFor(await zammad(cfg, 'macros?per_page=500'), row.group_id) });
+			const found = await zammad(cfg, `ticket_history/${id}`);
+			// Changes made through the integration token are SupportOS's own, not its owner's.
+			const tokenOwner = await integrationUserId(cfg);
+			const articles = await db(env, `supportos_zammad_articles?select=internal,author,body,created_at&ticket_id=eq.${id}&internal=is.true&order=created_at`);
+			const history = creditMacros(
+				cleanHistory(found?.history, {
+					userName: (userId) => dir.userById.get(userId)?.name ?? null,
+					systemIds: [1, tokenOwner].filter(Boolean),
+				}),
+				articles,
+			);
+			return send(200, { history: history.reverse() });
+		}
+		if (action === 'macro') {
+			const id = checkedId(body.id);
+			const [dir, [row], behalf] = await Promise.all([
+				people(env),
+				db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${id}`),
+				onBehalf(env, cfg, user),
+			]);
+			if (!row || !allowed(await scope(env, user, dir), row)) throw zammadError('Тикет не найден.', 404);
+			const macro = macrosFor(await zammad(cfg, 'macros?per_page=500'), row.group_id).find((item) => item.id === String(body.macro));
+			if (!macro) throw zammadError('Этот макрос не подходит команде тикета.', 409, 'macro-group');
+			// Zammad refuses macros sent on an agent's behalf, so the integration runs it and a short
+			// note names the person, which keeps the history honest.
+			await zammad(cfg, 'tickets/mass_macro', { method: 'POST', body: { macro_id: Number(macro.id), ticket_ids: [id] } });
+			const note = { body: macroNote(macro.name), type: 'note', internal: true, content_type: 'text/plain' };
+			await asAgent(cfg, 'ticket_articles', { method: 'POST', body: { ticket_id: id, ...note } }, behalf).catch(() =>
+				zammad(cfg, 'ticket_articles', { method: 'POST', body: { ticket_id: id, ...note, body: signed(note.body, authorName(user)) } }),
+			);
+			await syncTicket(env, cfg, id);
+			const [fresh, [stored], articles] = await Promise.all([
+				people(env),
+				db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`),
+				db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`),
+			]);
+			return send(200, { ticket: ticketView(stored, fresh, articles) });
+		}
 		if (action === 'update' || action === 'article') {
 			const id = checkedId(body.id);
 			const [dir, [row], zdir, behalf] = await Promise.all([
 				people(env),
-				db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,customer_email,title,number&id=eq.${id}`),
+				db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,customer_email,title,number,tags&id=eq.${id}`),
 				directory(cfg),
 				onBehalf(env, cfg, user),
 			]);
