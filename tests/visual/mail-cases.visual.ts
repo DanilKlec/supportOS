@@ -1,4 +1,11 @@
+import type { TestInfo } from "@playwright/test";
 import { expect, test } from "./fixture";
+
+// Screenshots for a person to look at go to MAIL_CASES_SHOTS when it is set, otherwise next to the test results.
+const shot = (info: TestInfo, name: string) =>
+	process.env.MAIL_CASES_SHOTS
+		? `${process.env.MAIL_CASES_SHOTS}/${info.project.name}-${name}`
+		: info.outputPath(name);
 
 test.use({ seedAppearance: false });
 
@@ -183,7 +190,7 @@ test("a letter is a case on the Tickets page: read it, tag it, answer from our m
 	await expect(list.getByText("Не пришёл вывод на карту")).toBeVisible();
 	await expect(list.getByRole("tab", { name: /Новые/ })).toContainText("2");
 	await page.screenshot({
-		path: `/mnt/project-files/mail-cases/${info.project.name}-1-ochered.png`,
+		path: shot(info, "1-ochered.png"),
 	});
 
 	await list.getByText("Не пришёл вывод на карту").click();
@@ -197,7 +204,7 @@ test("a letter is a case on the Tickets page: read it, tag it, answer from our m
 		.toEqual({ threadId: "t12", tags: [tags[0].id, tags[1].id] });
 	await page.keyboard.press("Escape");
 	await page.screenshot({
-		path: `/mnt/project-files/mail-cases/${info.project.name}-2-obrashchenie.png`,
+		path: shot(info, "2-obrashchenie.png"),
 	});
 
 	await thread.getByRole("button", { name: "Ответить", exact: true }).click();
@@ -205,7 +212,7 @@ test("a letter is a case on the Tickets page: read it, tag it, answer from our m
 		page.getByRole("button", { name: "Шаблоны", exact: true }),
 	).toBeVisible();
 	await page.screenshot({
-		path: `/mnt/project-files/mail-cases/${info.project.name}-3-otvet.png`,
+		path: shot(info, "3-otvet.png"),
 	});
 
 	await page.getByRole("button", { name: "Закрыть редактор" }).click();
@@ -214,7 +221,7 @@ test("a letter is a case on the Tickets page: read it, tag it, answer from our m
 	await expect(page.getByText("Пришло обращений")).toBeVisible();
 	await expect(page.getByText("22 мин")).toBeVisible();
 	await page.screenshot({
-		path: `/mnt/project-files/mail-cases/${info.project.name}-4-analitika.png`,
+		path: shot(info, "4-analitika.png"),
 		fullPage: true,
 	});
 	expect(sent).toEqual([]);
