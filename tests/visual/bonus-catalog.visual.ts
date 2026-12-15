@@ -44,7 +44,7 @@ test("operator opens the separate Slack-backed catalog from the dashboard and fi
 	await page
 		.getByRole("searchbox", { name: "Поиск бонусов" })
 		.fill("нет совпадений");
-	await page.getByRole("button", { name: "Найти бонусы" }).click();
+	// Typing alone starts the search; there is no search button.
 	await expect(
 		page.getByText("По этим фильтрам ничего не найдено"),
 	).toBeVisible();
