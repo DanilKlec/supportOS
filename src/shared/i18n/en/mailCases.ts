@@ -1,5 +1,17 @@
 /** Mail cases on the Tickets page: every letter becomes a light ticket. */
 export const mailCases: Record<string, string> = {
+	"Тикеты из писем": "Tickets from letters",
+	"Пришло писем": "Letters received",
+	"{count} писем": "{count} letters",
+	Писем: "Letters",
+	"Письмо игрока": "Player's letter",
+	"Ответить игроку": "Reply to the player",
+	"Новое письмо игроку": "New letter to the player",
+	"Сделать полным тикетом": "Make a full ticket",
+	Сроки: "Timing",
+	"Писем от игрока": "Letters from the player",
+	"Наших ответов": "Our replies",
+	"Письма игроков": "Players' letters",
 	"Новое письмо в обращении #{number}": "New letter in case #{number}",
 	"Новое обращение #{number}": "New case #{number}",
 	Сутки: "24 hours",

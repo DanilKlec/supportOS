@@ -33,6 +33,9 @@ test('queue filters become PostgREST conditions', () => {
 	});
 	expect(Object.fromEntries(caseQuery([box], new URLSearchParams({ q: '#42' }), 'me').query).or).toContain('case_number.eq.42');
 	expect(() => caseQuery([box], new URLSearchParams({ status: 'deleted' }), 'me')).toThrow('Неизвестный фильтр');
+	const active = caseQuery([box], new URLSearchParams({ status: 'active', size: '200' }), 'me');
+	expect(Object.fromEntries(active.query)).toMatchObject({ status: 'in.(open,pending)', limit: '201' });
+	expect(() => caseQuery([box], new URLSearchParams({ size: '500' }), 'me')).toThrow('размер страницы');
 });
 
 function backend({ cursor, history, ingest = [] }) {

@@ -51,11 +51,113 @@ const cases = [
 	item(10, "Бонус за депозит", "pending", { replies: 1 }),
 ];
 
-test("a letter is a case on the Tickets page: read it, tag it, answer from our mailbox", async ({
+const figures = {
+	created: 30,
+	closed: 26,
+	replies: 54,
+	notes: 12,
+	touched: 31,
+	firstResponses: 28,
+	frtMedianMin: 35,
+	resolutionMedianMin: 300,
+	slaBreaches: 1,
+	reopened: 2,
+	openNow: 9,
+};
+const zammadTicket = {
+	id: "36034",
+	number: "36034",
+	title: "Документы на верификацию",
+	state: "open",
+	stateType: "open",
+	priority: 2,
+	group: "Support",
+	owner: null,
+	customer: { name: "Иван Игрок", email: "player@example.com" },
+	channel: "email",
+	tags: [],
+	createdAt: at(6),
+	updatedAt: at(7),
+	escalationAt: null,
+	pendingUntil: null,
+	articles: [],
+};
+
+test("players' letters are tickets: on the board, opened as a ticket, answered by mail, counted in the statistics", async ({
 	context,
 	isMobile,
 	page,
 }, info) => {
+	await context.addInitScript(() => {
+		for (const [key, value] of Object.entries({
+			"supportos-theme-mode": "dark",
+			"supportos-palette:v2": "glass",
+		}))
+			localStorage.setItem(key, value);
+	});
+	await page.route("**/api/accounts?action=me", (route) =>
+		route.fulfill({
+			json: {
+				access: {
+					userId: "visual-user",
+					status: "active",
+					roles: [{ id: "admin", name: "Администратор" }],
+					permissions: [
+						"work",
+						"tickets.use",
+						"tickets.manage",
+						"team.stats",
+						"mail.use",
+					],
+				},
+			},
+		}),
+	);
+	await page.route("**/api/zammad?**", async (route) => {
+		const action = new URL(route.request().url()).searchParams.get("action");
+		if (action === "meta")
+			return route.fulfill({
+				json: {
+					connected: true,
+					baseUrl: "https://zammad.example.com",
+					lastSyncAt: null,
+					lastError: null,
+					me: "Анна Котова",
+					groups: ["Support", "VIP"],
+					groupLabels: {},
+					agents: ["Анна Котова"],
+					groupAgents: {},
+					states: [
+						{ name: "new", type: "new" },
+						{ name: "open", type: "open" },
+						{ name: "pending reminder", type: "pending reminder" },
+						{ name: "closed", type: "closed" },
+					],
+				},
+			});
+		if (action === "list")
+			return route.fulfill({
+				json: { tickets: [zammadTicket], lastSyncAt: null },
+			});
+		if (action === "stats")
+			return route.fulfill({
+				json: {
+					connected: true,
+					lastSyncAt: null,
+					from: at(0),
+					to: at(23),
+					totals: { ...figures, unassignedOpen: 3 },
+					before: figures,
+					agents: [],
+					teams: [],
+					team: null,
+					teamList: [],
+					daily: [],
+					heatmap: Array.from({ length: 7 }, () => Array(24).fill(0)),
+				},
+			});
+		return route.fulfill({ json: {} });
+	});
 	const sent: unknown[] = [];
 	let tagged: unknown;
 	await context.route("**/api/mail?**", (route) => {
@@ -186,43 +288,49 @@ test("a letter is a case on the Tickets page: read it, tag it, answer from our m
 		}
 	});
 	await page.goto("/tickets");
-	const list = page.getByRole("region", { name: "Обращения из писем" });
-	await expect(list.getByText("Не пришёл вывод на карту")).toBeVisible();
-	await expect(list.getByRole("tab", { name: /Новые/ })).toContainText("2");
-	await page.screenshot({
-		path: shot(info, "1-ochered.png"),
-	});
+	const card = page.getByRole("button", { name: /Не пришёл вывод на карту/ });
+	await expect(card.first()).toBeVisible();
+	await expect(card.first()).toContainText("Новое письмо #12");
+	await expect(
+		page.getByRole("button", { name: /Документы на верификацию/ }).first(),
+	).toBeVisible();
+	await expect(
+		page.getByRole("navigation", { name: "Обзоры Zammad" }).getByRole("button", {
+			name: /Письма игроков/,
+		}),
+	).toContainText("3");
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "1-doska.png") });
 
-	await list.getByText("Не пришёл вывод на карту").click();
-	const thread = page.getByRole("region", { name: "Переписка" });
-	await expect(thread.getByText("Вывел 200 € три дня назад")).toBeVisible();
-	await expect(thread.getByRole("button", { name: "Тикет" })).toBeVisible();
-	await thread.getByRole("button", { name: /Теги/ }).click();
+	await card.first().click();
+	const zoom = page.getByRole("dialog", { name: /Письмо #12/ });
+	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
+	await expect(
+		zoom.getByRole("button", { name: "Сделать полным тикетом" }),
+	).toBeVisible();
+	await zoom.getByRole("button", { name: /Теги/ }).click();
 	await page.getByRole("menuitemcheckbox", { name: "KYC" }).click();
 	await expect
 		.poll(() => tagged)
 		.toEqual({ threadId: "t12", tags: [tags[0].id, tags[1].id] });
-	await page.keyboard.press("Escape");
-	await page.screenshot({
-		path: shot(info, "2-obrashchenie.png"),
-	});
+	await zoom.getByRole("button", { name: /Теги/ }).click();
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "2-pismo.png") });
 
-	await thread.getByRole("button", { name: "Ответить", exact: true }).click();
+	await zoom.getByRole("button", { name: "Ответить игроку" }).click();
 	await expect(
 		page.getByRole("button", { name: "Шаблоны", exact: true }),
 	).toBeVisible();
-	await page.screenshot({
-		path: shot(info, "3-otvet.png"),
-	});
-
+	await page.screenshot({ path: shot(info, "3-otvet.png") });
 	await page.getByRole("button", { name: "Закрыть редактор" }).click();
-	if (isMobile) await page.goto("/tickets");
-	await page.getByRole("tab", { name: "Аналитика писем" }).click();
-	await expect(page.getByText("Пришло обращений")).toBeVisible();
-	await expect(page.getByText("22 мин")).toBeVisible();
+
+	await page.goto("/productivity");
+	const stats = page.getByRole("region", { name: "Тикеты из писем" });
+	await expect(stats.getByText("Пришло писем")).toBeVisible();
+	await expect(stats.getByText("22 мин")).toBeVisible();
 	await page.screenshot({
-		path: shot(info, "4-analitika.png"),
-		fullPage: true,
+		path: shot(info, "4-statistika.png"),
+		fullPage: !isMobile,
 	});
 	expect(sent).toEqual([]);
 });

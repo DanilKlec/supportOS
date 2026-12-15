@@ -4,7 +4,7 @@ import type { Mailbox } from "./mail.service";
 
 /** new: nobody answered yet; open: back to the team; pending: waits for the player. */
 export type MailCaseStatus = "new" | "open" | "pending" | "closed";
-export type MailCaseFilter = MailCaseStatus | "all" | "mine";
+export type MailCaseFilter = MailCaseStatus | "all" | "mine" | "active";
 
 export type MailCase = {
 	boxId: string;
@@ -120,6 +120,8 @@ export const mailCasesService = {
 			tag?: string;
 			q?: string;
 			offset?: number;
+			/** Rows per page, up to 200; 40 when left out. */
+			size?: number;
 		},
 		signal?: AbortSignal,
 	) =>
@@ -129,6 +131,7 @@ export const mailCasesService = {
 				Object.entries({
 					...filter,
 					offset: String(filter.offset ?? 0),
+					size: filter.size ? String(filter.size) : "",
 				}).filter(([, value]) => value),
 			) as Record<string, string>,
 			undefined,

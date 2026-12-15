@@ -16,7 +16,7 @@ const backfillThreads = 40;
 const messagesPerRun = 150;
 const withSyncSlot = workPool(6);
 const lastSync = new Map();
-export const caseStatuses = new Set(['new', 'open', 'pending', 'closed', 'all', 'mine']);
+export const caseStatuses = new Set(['new', 'open', 'pending', 'closed', 'all', 'mine', 'active']);
 const caseFields = [
 	'mailbox_id', 'gmail_thread_id', 'case_number', 'status', 'assignee_id', 'subject', 'player_email', 'player_name', 'snippet',
 	'tag_ids', 'first_inbound_at', 'last_inbound_at', 'inbound_count', 'first_reply_at', 'last_reply_at', 'reply_count', 'closed_at', 'updated_at',
@@ -208,6 +208,7 @@ export function caseQuery(boxIds, params, actor) {
 	if (status === 'new') { query.set('status', 'eq.open'); query.set('reply_count', 'eq.0'); }
 	else if (status === 'open') query.set('status', 'eq.open');
 	else if (status === 'pending' || status === 'closed') query.set('status', `eq.${status}`);
+	else if (status === 'active') query.set('status', 'in.(open,pending)');
 	else if (status === 'mine') { query.set('first_reply_by', `eq.${actor}`); query.set('status', 'neq.closed'); }
 	const tag = params.get('tag');
 	if (tag) {
@@ -221,9 +222,12 @@ export function caseQuery(boxIds, params, actor) {
 	}
 	const offset = Number(params.get('offset') ?? 0);
 	if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) throw mailError('Проверьте номер страницы.');
-	query.set('limit', String(pageSize + 1));
+	// The tickets board shows every letter still in work at once, so it asks for a longer page.
+	const size = params.has('size') ? Number(params.get('size')) : pageSize;
+	if (!Number.isSafeInteger(size) || size < 1 || size > 200) throw mailError('Проверьте размер страницы.');
+	query.set('limit', String(size + 1));
 	query.set('offset', String(offset));
-	return { query, offset };
+	return { query, offset, size };
 }
 
 export async function listCases(env, mailboxes, params, actor) {
@@ -231,20 +235,20 @@ export async function listCases(env, mailboxes, params, actor) {
 	if (boxId && !mailboxes.has(boxId)) throw mailError('К этому ящику нет доступа.', 403);
 	const ids = boxId ? [boxId] : [...mailboxes.keys()];
 	if (!ids.length) return { cases: [], next: null, counts: {} };
-	const { query, offset } = caseQuery(ids, params, actor);
+	const { query, offset, size } = caseQuery(ids, params, actor);
 	const rows = [];
 	// Long lists of mailboxes go in chunks so the URL stays short.
 	for (let start = 0; start < ids.length; start += 120) {
 		if (start) query.set('mailbox_id', `in.(${ids.slice(start, start + 120).join(',')})`);
 		else query.set('mailbox_id', `in.(${ids.slice(0, 120).join(',')})`);
-		if (ids.length > 120) { query.set('offset', '0'); query.set('limit', String(offset + pageSize + 1)); }
+		if (ids.length > 120) { query.set('offset', '0'); query.set('limit', String(offset + size + 1)); }
 		rows.push(...await db(env, `supportos_mail_threads?${query}`) ?? []);
 	}
 	if (ids.length > 120) rows.sort((a, b) => (Date.parse(b.last_inbound_at ?? '') || 0) - (Date.parse(a.last_inbound_at ?? '') || 0));
-	const page = ids.length > 120 ? rows.slice(offset, offset + pageSize + 1) : rows;
+	const page = ids.length > 120 ? rows.slice(offset, offset + size + 1) : rows;
 	return {
-		cases: page.slice(0, pageSize).map((row) => caseView(row, mailboxes)),
-		next: page.length > pageSize ? offset + pageSize : null,
+		cases: page.slice(0, size).map((row) => caseView(row, mailboxes)),
+		next: page.length > size ? offset + size : null,
 	};
 }
 

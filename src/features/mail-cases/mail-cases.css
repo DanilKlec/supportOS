@@ -1,161 +1,3 @@
-/* Tickets page: switch between letters, tickets and analytics. */
-.tickets-sections {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	min-height: 0;
-}
-.tickets-sections-bar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.75rem;
-	padding: 1rem 1rem 0;
-}
-.tickets-sections-bar h1 {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.45rem;
-	font-size: 1.1rem;
-	font-weight: 700;
-}
-.tickets-sections-body {
-	flex: 1;
-	min-height: 0;
-}
-.tickets-sections-body > .zammad-page,
-.tickets-sections-body > .tickets-page {
-	height: 100%;
-}
-
-.mail-cases,
-.mail-cases-empty {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	min-height: 0;
-	padding: 0.75rem 1rem 1rem;
-}
-.mail-cases .tickets-body {
-	grid-template-columns: minmax(18rem, 26rem) 1fr;
-}
-.mail-cases-list {
-	display: flex;
-	flex-direction: column;
-}
-.mail-cases-filters {
-	position: sticky;
-	top: 0;
-	z-index: 1;
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	padding: 0.6rem;
-	border-bottom: 1px solid var(--color-border);
-	background: var(--color-surface);
-}
-.mail-cases-tabs {
-	flex-wrap: wrap;
-}
-.mail-cases-tabs button {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.3rem;
-}
-.mail-cases-count {
-	min-width: 1.3rem;
-	padding: 0 0.35rem;
-	border-radius: 999px;
-	background: var(--color-surface-elevated);
-	color: var(--color-muted);
-	font-size: max(11px, 0.68rem);
-	text-align: center;
-}
-.mail-cases-count[data-alert="true"] {
-	background: var(--color-accent);
-	color: var(--color-accent-foreground);
-}
-.mail-cases-search {
-	display: flex;
-	align-items: center;
-	gap: 0.4rem;
-	width: 100%;
-	height: var(--ui-control-small-height, 2.1rem);
-	padding: 0 0.7rem;
-	border: 1px solid var(--g-line, var(--color-border));
-	border-radius: 0.7rem;
-	background: var(--g-fill-1, var(--color-surface));
-	color: var(--color-muted);
-}
-.mail-cases-search input {
-	flex: 1;
-	min-width: 0;
-	background: transparent;
-	color: var(--color-foreground);
-	font-size: 0.82rem;
-	outline: none;
-}
-.mail-cases-selects {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0.4rem;
-}
-.mail-cases-selects select.ui-input {
-	height: var(--ui-control-small-height);
-	min-width: 0;
-	font-size: 13px;
-}
-.mail-case-row[data-status="new"] .ticket-row-title {
-	font-weight: 750;
-}
-.mail-case-player,
-.mail-case-snippet {
-	overflow: hidden;
-	color: var(--color-muted);
-	font-size: max(11px, 0.75rem);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.mail-case-snippet {
-	opacity: 0.8;
-}
-.ticket-chip[data-status="pending"] {
-	background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-.ticket-chip[data-status="closed"] {
-	opacity: 0.7;
-}
-.mail-cases-pages {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-	margin-top: auto;
-	padding: 0.5rem 0.6rem;
-	border-top: 1px solid var(--color-border);
-}
-.mail-cases-pane {
-	display: flex;
-	flex-direction: column;
-}
-.mail-cases-pane > .mail-thread {
-	flex: 1;
-	min-height: 0;
-	border: 0;
-	border-radius: 0;
-}
-.mail-cases-placeholder {
-	display: grid;
-	place-items: center;
-	gap: 0.5rem;
-	min-height: 100%;
-}
-.mail-case-number {
-	color: var(--color-muted);
-	font-size: max(11px, 0.75rem);
-	font-weight: 650;
-}
-
 /* Tags */
 .mail-case-tags {
 	position: relative;
@@ -259,26 +101,11 @@
 }
 
 /* Analytics */
+/* Tickets from letters on the team statistics page. */
 .mail-stats {
 	display: flex;
 	flex-direction: column;
 	gap: 0.9rem;
-	height: 100%;
-	min-height: 0;
-	overflow: auto;
-	padding: 0.75rem 1rem 1rem;
-}
-.mail-stats-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.6rem;
-}
-.mail-stats-head .ui-input {
-	width: auto;
-	min-width: 12rem;
-	height: var(--ui-control-small-height);
-	font-size: 13px;
 }
 .mail-stats-cards {
 	display: grid;
@@ -394,17 +221,76 @@
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
-@media (max-width: 760px) {
-	.mail-cases,
-	.mail-stats {
-		padding: 0.5rem;
-	}
-	.mail-cases .tickets-body {
-		grid-template-columns: 1fr;
-	}
+
+/* Players' letters among the tickets. */
+.zammad-card[data-kind="mail"] {
+	border-left: 3px solid var(--color-accent);
 }
-.tickets-sections-bar .tickets-tabs button {
+.zammad-card[data-new="true"] .zammad-card-title {
+	font-weight: 750;
+}
+.zammad-mail-mark {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
+	gap: 0.3rem;
+	white-space: nowrap;
+	color: var(--color-accent);
+	font-size: max(11px, 0.74rem);
+	font-weight: 650;
+}
+.zammad-mail-icon {
+	display: inline-block;
+	margin-right: 0.3rem;
+	color: var(--color-accent);
+	vertical-align: -1px;
+}
+.mail-ticket-zoom .zammad-conversation {
+	min-height: 0;
+}
+.mail-ticket-zoom .mail-messages {
+	flex: 1;
+	min-height: 0;
+	padding: 0;
+}
+.zammad-card[data-kind="mail"] .zammad-group {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.mail-ticket-zoom .mail-ticket-actions {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+}
+.mail-ticket-zoom .mail-ticket-actions .ui-button {
+	width: auto;
+	flex: none;
+}
+.mail-ticket-box {
+	overflow-wrap: anywhere;
+	font-size: 13px;
+}
+.mail-ticket-tags {
+	display: flex;
+	flex-direction: column;
 	gap: 0.35rem;
+	font-size: 13px;
+}
+.mail-ticket-player {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	overflow-wrap: anywhere;
+	font-size: 13px;
+}
+.mail-ticket-times {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.3rem 0.75rem;
+	font-size: 13px;
+}
+.mail-ticket-times dt {
+	color: var(--color-muted);
 }

@@ -9,7 +9,7 @@ import {
 	Minus,
 	RefreshCcw,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import {
 	type Figures,
@@ -18,6 +18,18 @@ import {
 } from "@/services/zammad.service";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { ago } from "./ZammadPage";
+
+const MailCaseStats = lazy(() =>
+	import("@/features/mail-cases/MailCaseStats").then((module) => ({
+		default: module.MailCaseStats,
+	})),
+);
+const periodDays: Record<Period, number> = {
+	today: 1,
+	"7d": 7,
+	"30d": 30,
+	"90d": 90,
+};
 import "../tickets/tickets.css";
 import "./zammad.css";
 import "./productivity.css";
@@ -606,6 +618,12 @@ export function ProductivityPage() {
 						</section>
 					)}
 				</>
+			)}
+			{/* Tickets from players' letters count in the same statistics; a team filter has no mailboxes yet. */}
+			{!team && (
+				<Suspense fallback={null}>
+					<MailCaseStats days={periodDays[period]} />
+				</Suspense>
 			)}
 		</div>
 	);

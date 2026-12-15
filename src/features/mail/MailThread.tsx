@@ -7,6 +7,7 @@ import {
 	ReplyAll,
 	UserRound,
 } from "lucide-react";
+import { useEffect } from "react";
 import { LoadingState } from "@/components/ui/LoadingState";
 import {
 	type MailAttachment,
@@ -52,6 +53,44 @@ function MailBody({ message }: { message: MailMessage }) {
 	return <p className="mail-muted">{t("Письмо без текста")}</p>;
 }
 
+const specificAddress = (value: string) =>
+	(/<([^<>]+)>$/.exec(value)?.[1] ?? value).trim().toLowerCase();
+
+/** A reply to one letter of the thread, from the mailbox at address. */
+export function replyDraft(
+	message: MailMessage,
+	address: string,
+	all = false,
+): MailDraft {
+	const sender = message.replyTo || message.from;
+	const to = specificAddress(sender) === address ? message.to : sender;
+	const copy = [message.to, message.cc]
+		.filter(Boolean)
+		.flatMap((list) => list.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/));
+	const cc = all
+		? [
+				...new Set(
+					copy
+						.map(specificAddress)
+						.filter(
+							(email) =>
+								email && ![address, specificAddress(to)].includes(email),
+						),
+				),
+			].join(", ")
+		: "";
+	return {
+		...emptyMailDraft,
+		to,
+		cc,
+		subject: /^re:/i.test(message.subject)
+			? message.subject
+			: `Re: ${message.subject}`,
+		threadId: message.threadId,
+		replyId: message.messageId ?? undefined,
+	};
+}
+
 function MessageCard({
 	message,
 	box,
@@ -81,43 +120,13 @@ function MessageCard({
 			window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 		},
 	});
-	const specificAddress = (value: string) =>
-		(/<([^<>]+)>$/.exec(value)?.[1] ?? value).trim().toLowerCase();
 	const from = message.from.trim();
 	const fromParts = /^(.*?)\s*<([^<>]+)>$/.exec(from);
 	const senderName = fromParts?.[1].trim().replace(/^"|"$/g, "");
 	const senderAddress = fromParts?.[2] ?? from;
 	const initial =
 		Array.from(senderName || senderAddress)[0]?.toLocaleUpperCase() ?? "·";
-	const reply = (all = false) => {
-		const sender = message.replyTo || message.from;
-		const to = specificAddress(sender) === address ? message.to : sender;
-		const copy = [message.to, message.cc]
-			.filter(Boolean)
-			.flatMap((list) => list.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/));
-		const cc = all
-			? [
-					...new Set(
-						copy
-							.map(specificAddress)
-							.filter(
-								(email) =>
-									email && ![address, specificAddress(to)].includes(email),
-							),
-					),
-				].join(", ")
-			: "";
-		onCompose({
-			...emptyMailDraft,
-			to,
-			cc,
-			subject: /^re:/i.test(message.subject)
-				? message.subject
-				: `Re: ${message.subject}`,
-			threadId: message.threadId,
-			replyId: message.messageId ?? undefined,
-		});
-	};
+	const reply = (all = false) => onCompose(replyDraft(message, address, all));
 	return (
 		<article className="mail-message">
 			<header className="mail-message-meta">
@@ -175,7 +184,9 @@ function MessageCard({
 					))}
 				</div>
 			)}
-			<ErrorToast message={download.error ? download.error.message : undefined} />
+			<ErrorToast
+				message={download.error ? download.error.message : undefined}
+			/>
 			<footer className="mail-message-actions">
 				<button
 					type="button"
@@ -234,24 +245,6 @@ export function MailThread({
 	toolbar: React.ReactNode;
 	organizer: React.ReactNode;
 }) {
-	const thread = useInfiniteQuery({
-		queryKey: ["mail", "thread", box, row.threadId],
-		queryFn: ({ pageParam, signal }) =>
-			mailService.thread(box, row.threadId, pageParam, signal),
-		initialPageParam: "",
-		getNextPageParam: (value) => value.before ?? undefined,
-		gcTime: 0,
-	});
-	const messages = [
-		...new Map(
-			(thread.data?.pages ?? [])
-				.slice()
-				.reverse()
-				.flatMap(({ messages }) =>
-					messages.map((message) => [message.id, message] as const),
-				),
-		).values(),
-	];
 	const counterpart = row.labels.includes("SENT") && row.to ? row.to : row.from;
 	return (
 		<section className="mail-thread" aria-label={t("Переписка")}>
@@ -292,38 +285,88 @@ export function MailThread({
 				</div>
 				{toolbar}
 			</header>
-			<div className="mail-messages supportos-scroll">
-				{thread.isPending ? (
-					<LoadingState message={t("Загружаем переписку…")} />
-				) : thread.error && !messages.length ? (
-					<p role="alert" className="mail-empty mail-error">
-						{thread.error.message}
-					</p>
-				) : (
-					<>
-						{thread.hasNextPage && (
-							<button
-								type="button"
-								className="mail-button self-center"
-								disabled={thread.isFetchingNextPage}
-								onClick={() => void thread.fetchNextPage()}
-							>
-								{t("Более ранние письма")}
-							</button>
-						)}
-						<ErrorToast message={thread.error ? thread.error.message : undefined} />
-						{messages.map((message) => (
-							<MessageCard
-								key={message.id}
-								message={message}
-								box={box}
-								address={address}
-								onCompose={onCompose}
-							/>
-						))}
-					</>
-				)}
-			</div>
+			<MailMessages
+				box={box}
+				address={address}
+				threadId={row.threadId}
+				onCompose={onCompose}
+			/>
 		</section>
+	);
+}
+
+/** The letters of one thread, oldest first, each with its reply buttons. */
+export function MailMessages({
+	box,
+	address,
+	threadId,
+	onCompose,
+	onLoaded,
+}: {
+	box: string;
+	address: string;
+	threadId: string;
+	onCompose: (draft: MailDraft) => void;
+	/** The letters as they load, e.g. to answer the last one from elsewhere. */
+	onLoaded?: (messages: MailMessage[]) => void;
+}) {
+	const thread = useInfiniteQuery({
+		queryKey: ["mail", "thread", box, threadId],
+		queryFn: ({ pageParam, signal }) =>
+			mailService.thread(box, threadId, pageParam, signal),
+		initialPageParam: "",
+		getNextPageParam: (value) => value.before ?? undefined,
+		gcTime: 0,
+	});
+	const messages = [
+		...new Map(
+			(thread.data?.pages ?? [])
+				.slice()
+				.reverse()
+				.flatMap(({ messages }) =>
+					messages.map((message) => [message.id, message] as const),
+				),
+		).values(),
+	];
+	const last = messages.at(-1)?.id;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: report when the last letter changes
+	useEffect(() => {
+		onLoaded?.(messages);
+	}, [last, messages.length]);
+	return (
+		<div className="mail-messages supportos-scroll">
+			{thread.isPending ? (
+				<LoadingState message={t("Загружаем переписку…")} />
+			) : thread.error && !messages.length ? (
+				<p role="alert" className="mail-empty mail-error">
+					{thread.error.message}
+				</p>
+			) : (
+				<>
+					{thread.hasNextPage && (
+						<button
+							type="button"
+							className="mail-button self-center"
+							disabled={thread.isFetchingNextPage}
+							onClick={() => void thread.fetchNextPage()}
+						>
+							{t("Более ранние письма")}
+						</button>
+					)}
+					<ErrorToast
+						message={thread.error ? thread.error.message : undefined}
+					/>
+					{messages.map((message) => (
+						<MessageCard
+							key={message.id}
+							message={message}
+							box={box}
+							address={address}
+							onCompose={onCompose}
+						/>
+					))}
+				</>
+			)}
+		</div>
 	);
 }

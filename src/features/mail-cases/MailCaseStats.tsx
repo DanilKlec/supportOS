@@ -1,19 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { BarChart3 } from "lucide-react";
-import { useState } from "react";
-import { EmptyState } from "@/components/ui";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { mailCasesService } from "@/services/mail-cases.service";
 import { localeTag, t } from "@/shared/i18n";
 import { TagChip } from "./MailCaseTags";
 import "./mail-cases.css";
-
-const periods = [
-	{ days: 1, label: t("Сутки") },
-	{ days: 7, label: t("7 дней") },
-	{ days: 30, label: t("30 дней") },
-	{ days: 90, label: t("90 дней") },
-];
 
 /** Minutes as "45 мин", "3 ч 10 мин" or "2 д 4 ч". */
 export function duration(minutes: number | null) {
@@ -40,30 +30,22 @@ const dayLabel = new Intl.DateTimeFormat(localeTag(), {
 	timeZone: "UTC",
 });
 
-export function MailCaseStats() {
-	const [days, setDays] = useState(7);
-	const [box, setBox] = useState("");
-	const boxes = useQuery({
-		queryKey: ["mail-cases", "list", "all", "", "", "", 0],
-		queryFn: ({ signal }) => mailCasesService.list({ status: "all" }, signal),
-		staleTime: 60_000,
-	});
+/**
+ * Tickets from letters on the team statistics page: how fast the player gets
+ * the first answer, who answers, which tags and mailboxes. Hidden for whoever
+ * works with no mailbox and until the migration runs.
+ */
+export function MailCaseStats({ days }: { days: number }) {
 	const stats = useQuery({
-		queryKey: ["mail-cases", "stats", days, box],
-		queryFn: ({ signal }) =>
-			mailCasesService.stats(days, box || undefined, signal),
+		queryKey: ["mail-cases", "stats", days],
+		queryFn: ({ signal }) => mailCasesService.stats(days, undefined, signal),
 		placeholderData: keepPreviousData,
 		refetchInterval: 60_000,
+		retry: false,
 	});
 	const data = stats.data;
-	if (data?.ready === false)
-		return (
-			<EmptyState
-				icon={<BarChart3 size={22} aria-hidden="true" />}
-				title={t("Аналитика ещё не включена")}
-				description={data.error}
-			/>
-		);
+	if (data?.ready === false || (stats.error && !data)) return null;
+	if (data && !data.mailboxes.length && !data.totals.received) return null;
 	const peak = Math.max(
 		1,
 		...(data?.days ?? []).map((item) => Math.max(item.received, item.replies)),
@@ -72,52 +54,24 @@ export function MailCaseStats() {
 		? Math.round((data.totals.answered / data.totals.received) * 100)
 		: null;
 	return (
-		<div className="mail-stats">
-			<header className="mail-stats-head">
-				<div className="tickets-tabs" role="tablist" aria-label={t("Период")}>
-					{periods.map((item) => (
-						<button
-							key={item.days}
-							type="button"
-							role="tab"
-							aria-selected={days === item.days}
-							onClick={() => setDays(item.days)}
-						>
-							{item.label}
-						</button>
-					))}
-				</div>
-				<select
-					className="ui-input"
-					aria-label={t("Ящик")}
-					value={box}
-					onChange={(event) => setBox(event.target.value)}
-				>
-					<option value="">{t("Все ящики")}</option>
-					{(boxes.data?.mailboxes ?? []).map((item) => (
-						<option key={item.id} value={item.id}>
-							{item.address}
-						</option>
-					))}
-				</select>
-			</header>
+		<section
+			className="stats-card mail-stats"
+			aria-label={t("Тикеты из писем")}
+		>
+			<h2>{t("Тикеты из писем")}</h2>
 			{stats.isPending ? (
 				<LoadingState message={t("Считаем аналитику…")} />
-			) : stats.error && !data ? (
-				<p className="ticket-error" role="alert">
-					{stats.error.message}
-				</p>
 			) : data ? (
 				<>
 					<section className="mail-stats-cards" aria-label={t("Итоги")}>
 						<Card
-							label={t("Пришло обращений")}
+							label={t("Пришло писем")}
 							value={String(data.totals.received)}
 						/>
 						<Card
 							label={t("С ответом")}
 							value={answeredShare === null ? "—" : `${answeredShare}%`}
-							hint={t("{count} обращений", { count: data.totals.answered })}
+							hint={t("{count} писем", { count: data.totals.answered })}
 						/>
 						<Card
 							label={t("Первый ответ, медиана")}
@@ -211,7 +165,7 @@ export function MailCaseStats() {
 						<section className="mail-stats-panel">
 							<h3>{t("Теги")}</h3>
 							<Table
-								head={[t("Тег"), t("Обращений"), t("Не закрыто")]}
+								head={[t("Тег"), t("Писем"), t("Не закрыто")]}
 								rows={data.tags
 									.filter((item) => item.cases > 0)
 									.map((item) => [
@@ -243,7 +197,7 @@ export function MailCaseStats() {
 					</div>
 				</>
 			) : null}
-		</div>
+		</section>
 	);
 }
 
