@@ -58,11 +58,12 @@ test("zammad preview: board, list, ticket and new ticket", async ({
 	await expect(zoom.getByText("Игрок в SupportOS")).toBeVisible();
 	await page.waitForTimeout(700);
 	await page.screenshot({ path: info.outputPath(`03-ticket-${name}.png`) });
-	await zoom.getByRole("tab", { name: /Внутренняя заметка/ }).click();
+	// Tickets are an internal chat: no "internal note" labels or tabs.
+	await expect(zoom.getByText(/внутренняя заметка/i)).toHaveCount(0);
 	await zoom
 		.getByLabel("Текст сообщения")
 		.fill("Шлюз подтвердил возврат, деньги вернутся на баланс сегодня.");
-	await zoom.getByRole("button", { name: "Сохранить заметку" }).click();
+	await zoom.getByRole("button", { name: "Отправить" }).click();
 	await expect(
 		zoom.getByText("Шлюз подтвердил возврат", { exact: false }),
 	).toBeVisible();

@@ -468,11 +468,6 @@
 	border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
 	background: var(--g-fill-3, var(--color-surface-elevated));
 }
-.zammad-articles li[data-internal="true"] .zammad-bubble,
-.zammad-composer[data-internal="true"] .ui-input {
-	border-color: color-mix(in srgb, var(--color-warning) 45%, transparent);
-	background: color-mix(in srgb, var(--color-warning) 9%, transparent);
-}
 .zammad-bubble-head {
 	display: flex;
 	flex-wrap: wrap;

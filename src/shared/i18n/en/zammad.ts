@@ -119,4 +119,5 @@ export const zammad: Record<string, string> = {
 	планировщик: "scheduler",
 	"Загружаем историю…": "Loading history…",
 	"Макрос применён": "Macro applied",
+	"Сообщение команде": "Message to the team",
 };
