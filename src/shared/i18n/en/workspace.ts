@@ -644,6 +644,8 @@ export const workspace: Record<string, string> = {
 	"Добавлено бонусов: {count}": "Bonuses added: {count}",
 	"Бонусы из текста": "Bonuses from text",
 	"В валютах · {table}": "In currencies · {table}",
+	"≈ расчёт по курсу: точной суммы в таблице нет":
+		"≈ estimated: the table has no row for this amount",
 	"{amount} нет в таблице валют калькулятора":
 		"{amount} is not in the calculator's currency table",
 	"Добавляю…": "Adding…",

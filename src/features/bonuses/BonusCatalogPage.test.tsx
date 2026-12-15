@@ -130,9 +130,12 @@ it("shows a condition's EUR amounts in the project's currencies from the calcula
 	if (!deposit) throw new Error("Missing currency hint");
 	expect(within(deposit).getByText("40 AUD", { exact: false })).toBeTruthy();
 	expect(within(deposit).getByText("150 BRL", { exact: false })).toBeTruthy();
+	const max = hints[1].closest("details");
+	if (!max) throw new Error("Missing currency hint");
 	expect(
-		screen.getByText("5000 EUR нет в таблице валют калькулятора"),
+		within(max).getByText("≈ расчёт по курсу: точной суммы в таблице нет"),
 	).toBeTruthy();
+	expect(within(max).getByText("8000 AUD", { exact: false })).toBeTruthy();
 });
 
 it("sends project, type, status, direction and search to the catalog and can clear filters", async () => {

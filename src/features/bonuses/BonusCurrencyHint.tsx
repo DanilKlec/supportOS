@@ -81,16 +81,23 @@ export function BonusCurrencyHint({
 					<Coins size={12} aria-hidden="true" />
 					{t("В валютах · {table}", { table: table.name })}
 				</summary>
-				{amounts.map(({ eur, values }) => (
+				{amounts.map(({ eur, exact, values }) => (
 					<div key={eur} className="mt-1.5 text-xs">
 						{amounts.length > 1 && (
 							<div className="font-medium text-foreground">{eur}</div>
+						)}
+						{!exact && values.length > 0 && (
+							<p className="text-amber-400">
+								{t("≈ расчёт по курсу: точной суммы в таблице нет")}
+							</p>
 						)}
 						{values.length ? (
 							<ul className="bonus-currency-list">
 								{values.map(({ code, value: converted }) => (
 									<li key={code}>
-										<span className="text-muted">{code}</span> {converted}
+										<span className="text-muted">{code}</span>{" "}
+										{exact ? "" : "≈ "}
+										{converted}
 									</li>
 								))}
 							</ul>

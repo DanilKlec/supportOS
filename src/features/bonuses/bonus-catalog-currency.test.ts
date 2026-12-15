@@ -25,6 +25,7 @@ describe("currencyAmounts", () => {
 		expect(currencyAmounts(table, "20 EUR")).toEqual([
 			{
 				eur: "20 EUR",
+				exact: true,
 				values: [
 					{ code: "AUD", value: "30 AUD" },
 					{ code: "BRL", value: "100 BRL" },
@@ -32,15 +33,30 @@ describe("currencyAmounts", () => {
 			},
 		]);
 		expect(currencyAmounts(table, "€100 / 20€")).toEqual([
-			{ eur: "100 EUR", values: [{ code: "AUD", value: "150 AUD" }] },
-			{ eur: "20 EUR", values: expect.any(Array) },
+			{
+				eur: "100 EUR",
+				exact: true,
+				values: [{ code: "AUD", value: "150 AUD" }],
+			},
+			expect.objectContaining({ eur: "20 EUR", exact: true }),
 		]);
 	});
 
-	it("does not guess for amounts the table does not list", () => {
-		expect(currencyAmounts(table, "35 EUR")).toEqual([
-			{ eur: "35 EUR", values: [] },
+	it("estimates amounts the table does not list, between rows and by rate past the edges", () => {
+		expect(currencyAmounts(table, "60 EUR")).toEqual([
+			{
+				eur: "60 EUR",
+				exact: false,
+				values: [
+					{ code: "AUD", value: "90 AUD" },
+					{ code: "BRL", value: "300 BRL" },
+				],
+			},
 		]);
+		expect(currencyAmounts(table, "10 EUR")[0].values[0]).toEqual({
+			code: "AUD",
+			value: "15 AUD",
+		});
 	});
 
 	it("ignores text without EUR amounts and a missing table", () => {
