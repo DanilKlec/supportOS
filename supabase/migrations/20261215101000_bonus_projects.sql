@@ -1,0 +1,71 @@
+-- Bonus catalogue: the project list from BonusHub. code is what people write in Slack (ST, GZ…),
+-- currency_table is the name of the calculator's currency table for the project's sums.
+-- A project with bonuses is archived rather than deleted, so old codes stay valid. Safe to run again.
+create table if not exists public.supportos_bonus_projects (
+  code text primary key check (code ~ '^[A-Z0-9][A-Z0-9_-]{0,29}$'),
+  name text not null check (length(btrim(name)) between 1 and 120),
+  "group" text not null check ("group" in ('B2C', 'B2B')),
+  currency_table text not null default '',
+  archived boolean not null default false,
+  updated_by uuid,
+  updated_by_name text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.supportos_bonus_projects enable row level security;
+revoke all on public.supportos_bonus_projects from public, anon, authenticated;
+grant select, insert, update, delete on public.supportos_bonus_projects to service_role;
+
+insert into public.supportos_bonus_projects (code, name, "group", currency_table) values
+  ('HX', 'Hexabet', 'B2C', 'Currency B2C'),
+  ('BEF', 'Betflare', 'B2C', 'Currency B2C'),
+  ('MR', 'Megarich', 'B2C', 'Currency B2C'),
+  ('CAB', 'CasaBet', 'B2C', 'Currency B2C'),
+  ('LOL', 'Lollyspins', 'B2C', 'Currency B2C'),
+  ('COR', 'Corsaza', 'B2C', 'Currency B2C'),
+  ('VW', 'Velwins', 'B2C', 'Currency B2C'),
+  ('NS', 'Nikaspin', 'B2C', 'Currency B2C'),
+  ('CC', 'Crixcasino', 'B2C', 'Currency B2C'),
+  ('SPI', 'Spinko', 'B2C', 'Currency B2C'),
+  ('DN', 'Dionyx', 'B2C', 'Currency B2C'),
+  ('KIB', 'Kairosbet', 'B2C', 'Currency B2C'),
+  ('RA', 'RioAce', 'B2C', 'Currency B2C'),
+  ('ST', 'Stelario', 'B2C', 'Currency B2C'),
+  ('WL', 'Winlegends', 'B2C', 'Currency B2C'),
+  ('SA', 'Smokace', 'B2C', 'Currency B2C'),
+  ('WD', 'Windetta', 'B2C', 'Currency B2C'),
+  ('SPT', 'Spartibet', 'B2C', 'Currency B2C'),
+  ('OW', 'Olymposwin', 'B2C', 'Currency B2C'),
+  ('WSR', 'Winserra', 'B2C', 'Currency B2C'),
+  ('SF', 'Spinfyre', 'B2C', 'Currency B2C'),
+  ('CK', 'Casikora', 'B2C', 'Currency B2C'),
+  ('VIS', 'Vibespins', 'B2C', 'Currency B2C'),
+  ('STD', 'Spintado', 'B2C', 'Currency B2C'),
+  ('RLZ', 'Rollizor', 'B2C', 'Currency B2C'),
+  ('BN', 'Betnaro', 'B2C', 'Currency B2C'),
+  ('SPM', 'Spinmills', 'B2C', 'Currency B2C'),
+  ('WBD', 'Winbandits', 'B2C', 'Currency B2C'),
+  ('STT', 'Spintitans', 'B2C', 'Currency B2C'),
+  ('DB', 'Drellabet', 'B2C', 'Currency B2C'),
+  ('GT', 'Grattiano', 'B2C', 'Currency B2C'),
+  ('ES', 'Eclipspins', 'B2C', 'Currency B2C'),
+  ('PS', 'PulsarSpins', 'B2C', 'Currency B2C'),
+  ('MSG', 'Myspingo', 'B2C', 'Currency B2C'),
+  ('ZE', 'ZeuzBet', 'B2C', 'Currency B2C'),
+  ('WRG', 'WinRushGo', 'B2C', 'Currency B2C'),
+  ('SPJ', 'Spindjinn', 'B2C', 'Currency B2C'),
+  ('MW', 'Moroswin', 'B2C', 'Currency B2C'),
+  ('SW', 'Spartanwin', 'B2C', 'Currency B2C'),
+  ('ORW', 'Oroswin', 'B2C', 'Currency B2C'),
+  ('ZNB', 'Zenosbet', 'B2C', 'Currency B2C'),
+  ('RL', 'Rollino', 'B2B', 'Currency RL,CJ,JB,CB'),
+  ('JB', 'Jettbet', 'B2B', 'Currency RL,CJ,JB,CB'),
+  ('CJ', 'Casinojoy', 'B2B', 'Currency RL,CJ,JB,CB'),
+  ('CB', 'Casperbets', 'B2B', 'Currency RL,CJ,JB,CB'),
+  ('CL', 'CashLounge', 'B2B', 'Currency RL,CJ,JB,CB'),
+  ('IG', 'Ignibet', 'B2B', 'Currency IG'),
+  ('GZ', 'Gamblezen', 'B2B', 'Currency GZ, EC'),
+  ('EC', 'Emperiacasino', 'B2B', 'Currency GZ, EC'),
+  ('EG', 'Ego.games', 'B2B', 'Currency EG'),
+  ('CS', 'CosmicSlot', 'B2B', 'Currency CS')
+on conflict (code) do nothing;

@@ -51,10 +51,16 @@ export async function slackBonusConfig(env = process.env, store = bonusStore(), 
  if ((reply || poll) && !token.startsWith('xoxb-')) throw new Error('Задайте BONUS_SLACK_BOT_TOKEN.');
  const { projects, aliases } = projectCatalog(await store.projects(), env);
  if (!projects.size) throw new Error('Нет проектов: добавьте их в SupportOS или в BONUS_CATALOG_PROJECT_CODES.');
- const legacy = readLegacyConfig(env, projects);
+ // Rules saved in the admin win over BONUS_CATALOG_EXTRACTION_RULES.
+ const stored = await store.currentRules?.();
+ const legacy = readLegacyConfig(typeof stored === 'string' ? { ...env, BONUS_CATALOG_EXTRACTION_RULES: stored } : env, projects);
  // Names from the project list are aliases too; explicit env aliases win.
  for (const [name, code] of aliases) if (!legacy.aliases.has(name)) legacy.aliases.set(name, code);
- return { workspace, channel, token, users, projects, legacy, reply };
+ const settings = (await store.settings?.()) ?? {};
+ // While the bot is off, messages are ignored; after it is switched on, older ones stay ignored.
+ const enabled = settings.bot_enabled !== false;
+ const since = settings.bot_enabled_at ? Date.parse(settings.bot_enabled_at) / 1000 : 0;
+ return { workspace, channel, token, users, projects, legacy, reply, enabled, since: Number.isFinite(since) ? since : 0 };
 }
 
 export function getCommand(message, users) {
@@ -180,6 +186,7 @@ export function createSlackBonusHandler({ env = process.env, store = () => bonus
   }
   const msg = body.event;
   if (body.team_id !== cfg.workspace || msg?.type !== 'message' || msg.channel !== cfg.channel || !atom(msg.ts, slackTs)) return send(200, { ok: true });
+  if (!cfg.enabled || Number(msg.ts) < cfg.since) return send(200, { ok: true, ignored: true });
   const cmd = getCommand(msg, cfg.users);
   if (!cmd) return send(200, { ok: true });
   let importId;
@@ -219,12 +226,13 @@ export function createSlackPollHandler({ env = process.env, store = () => bonusS
    const allowed = (secret.length >= 24 && equal(given, secret)) || (await s.pollSecretOk(given)) === true;
    if (!allowed) return send(401, { error: 'Unauthorized' });
    cfg = await slackBonusConfig(env, s, { poll: true });
+   if (!cfg.enabled) return send(200, { ok: true, disabled: true });
    if (!cfg.workspace) {
     if (teamCache?.token !== cfg.token) teamCache = { token: cfg.token, team: (await read(cfg, 'auth.test', {})).team_id };
     cfg.workspace = teamCache.team;
    }
    const last = Number(await s.lastTs(cfg.workspace, cfg.channel)) || 0;
-   const oldest = Math.max(last, now() / 1000 - POLL_LOOKBACK_S).toFixed(6);
+   const oldest = Math.max(last, now() / 1000 - POLL_LOOKBACK_S, cfg.since).toFixed(6);
    const history = await read(cfg, 'conversations.history', { channel: cfg.channel, oldest, limit: '100' });
    const messages = (Array.isArray(history.messages) ? history.messages : []).filter((m) => atom(m?.ts, slackTs)).reverse();
    const commands = [];
