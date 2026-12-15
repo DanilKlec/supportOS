@@ -157,3 +157,101 @@ test("zammad ticket: macros search and clean history", async ({
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: info.outputPath(`02-history-${name}.png`) });
 });
+
+test("zammad new ticket: the team's macros as quick requests", async ({
+	context,
+	page,
+}, info) => {
+	await context.addInitScript(() => {
+		for (const [key, value] of Object.entries({
+			"supportos-theme-mode": "dark",
+			"supportos-palette:v2": "glass",
+		}))
+			localStorage.setItem(key, value);
+	});
+	const created: Record<string, unknown>[] = [];
+	const asked: string[] = [];
+	const perGroup: Record<string, string[]> = {
+		Support: [
+			"Бездеп: на рассмотрение Shift",
+			"Бездеп: на рассмотрение VIP",
+			"Передать в Sport",
+		],
+		KYC: ["Спорт чек", "Передать в Support"],
+	};
+	await page.route("**/api/zammad?**", async (route) => {
+		const url = new URL(route.request().url());
+		const action = url.searchParams.get("action");
+		if (action === "meta")
+			return route.fulfill({
+				json: {
+					connected: true,
+					baseUrl: "https://zammad.example.com",
+					lastSyncAt: null,
+					lastError: null,
+					me: "Анна Котова",
+					groups: ["Support", "KYC"],
+					groupLabels: {},
+					agents: ["Анна Котова"],
+					groupAgents: {},
+					states: [
+						{ name: "new", type: "new" },
+						{ name: "open", type: "open" },
+					],
+				},
+			});
+		if (action === "list")
+			return route.fulfill({ json: { tickets: [], lastSyncAt: null } });
+		if (action === "macros") {
+			const group = url.searchParams.get("group") ?? "";
+			asked.push(group);
+			return route.fulfill({
+				json: {
+					macros: (perGroup[group] ?? []).map((name, index) => ({
+						id: `${group}-${index}`,
+						name,
+					})),
+				},
+			});
+		}
+		if (action === "create") {
+			created.push(route.request().postDataJSON());
+			return route.fulfill({
+				json: {
+					ticket: { ...ticket, id: "40001", number: "40001", group: "Shift" },
+				},
+			});
+		}
+		return route.fulfill({ json: {} });
+	});
+	const name = info.project.name;
+	await page.goto("/tickets");
+	await page.getByRole("button", { name: "Новый тикет" }).click();
+	const form = page.getByRole("dialog", { name: "Новый тикет в Zammad" });
+	await expect(
+		form.getByRole("button", { name: "Бездеп: на рассмотрение Shift" }),
+	).toBeVisible();
+	// Another team has its own list.
+	await form.getByLabel("Группа").selectOption("KYC");
+	await expect(form.getByRole("button", { name: "Спорт чек" })).toBeVisible();
+	await expect(form.getByRole("button", { name: /Бездеп/ })).toHaveCount(0);
+	await form.getByLabel("Группа").selectOption("Support");
+	await form
+		.getByRole("button", { name: "Бездеп: на рассмотрение Shift" })
+		.click();
+	await expect(form.getByLabel("Тема")).toHaveValue(
+		"Бездеп: на рассмотрение Shift",
+	);
+	await form.getByLabel("Email").fill("player@example.com");
+	await form.getByLabel("Сообщение").fill("Игрок просит бездеп, ID 123.");
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: info.outputPath(`03-new-ticket-${name}.png`) });
+	await form.getByRole("button", { name: "Создать тикет" }).click();
+	await expect.poll(() => created.length).toBe(1);
+	expect(created[0]).toMatchObject({
+		group: "Support",
+		title: "Бездеп: на рассмотрение Shift",
+		macro: "Support-0",
+	});
+	expect(asked).toContain("KYC");
+});

@@ -20,7 +20,12 @@ import { Button, EmptyState, Field } from "@/components/ui";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
 import { BaseModal } from "@/shared/modals/BaseModal";
-import { isHandoffTag, MacroPicker, TicketHistory } from "./TicketExtras";
+import {
+	isHandoffTag,
+	MacroPicker,
+	QuickRequests,
+	TicketHistory,
+} from "./TicketExtras";
 import {
 	overviews,
 	type ZammadChannel,
@@ -722,6 +727,7 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [body, setBody] = useState("");
+	const [macro, setMacro] = useState<{ id: string; name: string } | null>(null);
 	const internal = source.live;
 	const ready = title.trim() && group && email.includes("@") && body.trim();
 	return (
@@ -740,6 +746,7 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 							customer: { name: name.trim() || email, email: email.trim() },
 							body: body.trim(),
 							internal,
+							...(macro ? { macro: macro.id } : {}),
 						});
 						onClose(id);
 					} catch {
@@ -776,7 +783,12 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 						<select
 							className="ui-input w-full"
 							value={group}
-							onChange={(event) => setGroup(event.target.value)}
+							onChange={(event) => {
+								setGroup(event.target.value);
+								// Macros belong to a team: another team has its own list.
+								if (macro && title === macro.name) setTitle("");
+								setMacro(null);
+							}}
 						>
 							{source.groups.map((item) => (
 								<option key={item} value={item}>
@@ -801,6 +813,28 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 						</select>
 					</Field>
 				</div>
+				{source.live && (
+					<fieldset className="ui-field zammad-quick-field">
+						<legend>{t("Быстрый запрос")}</legend>
+						<QuickRequests
+							group={group}
+							selected={macro?.id ?? null}
+							onSelect={(next) => {
+								// The macro names the request unless the subject was typed by hand.
+								if (!title.trim() || title === macro?.name)
+									setTitle(next?.name ?? "");
+								setMacro(next);
+							}}
+						/>
+						{macro && (
+							<p className="ticket-muted">
+								{t("После создания тикета сработает макрос «{name}».", {
+									name: macro.name,
+								})}
+							</p>
+						)}
+					</fieldset>
+				)}
 				<Field label={t("Сообщение")}>
 					<textarea
 						className="ui-input ticket-textarea w-full"

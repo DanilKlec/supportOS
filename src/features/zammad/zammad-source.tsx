@@ -28,6 +28,8 @@ export type NewTicketInput = {
 	customer: { name: string; email: string };
 	body: string;
 	internal?: boolean;
+	/** Zammad macro to run right after the ticket is created. */
+	macro?: string;
 };
 
 /**
@@ -256,6 +258,7 @@ function useLiveSource(
 				body: input.body,
 				priority: input.priority,
 				internal: input.internal ?? true,
+				...(input.macro ? { macro: input.macro } : {}),
 			}),
 		onSuccess: ({ ticket }) => replace(ticket),
 	});

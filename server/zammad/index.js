@@ -224,6 +224,18 @@ async function onBehalf(env, _cfg, user) {
 }
 
 /**
+ * Zammad refuses macros sent on an agent's behalf, so the integration runs it and a short
+ * note names the person, which keeps the history honest.
+ */
+async function runMacro(cfg, id, macro, behalf, user) {
+	await zammad(cfg, 'tickets/mass_macro', { method: 'POST', body: { macro_id: Number(macro.id), ticket_ids: [Number(id)] } });
+	const note = { body: macroNote(macro.name), type: 'note', internal: true, content_type: 'text/plain' };
+	await asAgent(cfg, 'ticket_articles', { method: 'POST', body: { ticket_id: id, ...note } }, behalf).catch(() =>
+		zammad(cfg, 'ticket_articles', { method: 'POST', body: { ticket_id: id, ...note, body: signed(note.body, authorName(user)) } }),
+	);
+}
+
+/**
  * Calls Zammad in the agent's name. SupportOS decides who may work on a ticket (a manager sees
  * every team), while the agent's Zammad account only reaches the groups of their own teams.
  * When Zammad refuses the agent, the integration token makes the change instead.
@@ -488,6 +500,13 @@ export default async function handler(req, res) {
 			const articles = await db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`);
 			return send(200, { ticket: ticketView(row, dir, articles) });
 		}
+		if (action === 'macros' && !url.searchParams.get('id')) {
+			const dir = await people(env);
+			const group = resolveName(dir.groups, url.searchParams.get('group'), 'Группа');
+			const seen = await scope(env, user, dir);
+			if (!group || (!seen.all && !seen.groups.includes(group))) throw zammadError('Эта группа не относится к вашим командам.', 403);
+			return send(200, { macros: macrosFor(await zammad(cfg, 'macros?per_page=500'), group) });
+		}
 		if (action === 'history' || action === 'macros') {
 			const id = checkedId(url.searchParams.get('id'));
 			const dir = await people(env);
@@ -517,13 +536,7 @@ export default async function handler(req, res) {
 			if (!row || !allowed(await scope(env, user, dir), row)) throw zammadError('Тикет не найден.', 404);
 			const macro = macrosFor(await zammad(cfg, 'macros?per_page=500'), row.group_id).find((item) => item.id === String(body.macro));
 			if (!macro) throw zammadError('Этот макрос не подходит команде тикета.', 409, 'macro-group');
-			// Zammad refuses macros sent on an agent's behalf, so the integration runs it and a short
-			// note names the person, which keeps the history honest.
-			await zammad(cfg, 'tickets/mass_macro', { method: 'POST', body: { macro_id: Number(macro.id), ticket_ids: [id] } });
-			const note = { body: macroNote(macro.name), type: 'note', internal: true, content_type: 'text/plain' };
-			await asAgent(cfg, 'ticket_articles', { method: 'POST', body: { ticket_id: id, ...note } }, behalf).catch(() =>
-				zammad(cfg, 'ticket_articles', { method: 'POST', body: { ticket_id: id, ...note, body: signed(note.body, authorName(user)) } }),
-			);
+			await runMacro(cfg, id, macro, behalf, user);
 			await syncTicket(env, cfg, id);
 			const [fresh, [stored], articles] = await Promise.all([
 				people(env),
@@ -609,7 +622,13 @@ export default async function handler(req, res) {
 			const internal = body.internal !== false;
 			if (!internal && env.ZAMMAD_PUBLIC_EMAIL !== 'true')
 				throw zammadError('Публичные письма из Zammad отключены. Ответьте в исходной почте или чате.', 409, 'public-email-disabled');
-			const behalf = await onBehalf(env, cfg, user);
+			const [behalf, macro] = await Promise.all([
+				onBehalf(env, cfg, user),
+				body.macro
+					? zammad(cfg, 'macros?per_page=500').then((macros) => macrosFor(macros, group).find((item) => item.id === String(body.macro)))
+					: null,
+			]);
+			if (body.macro && !macro) throw zammadError('Этот макрос не подходит выбранной команде.', 409, 'macro-group');
 			const ticketBody = (author) => ({
 				title: text(body.title, 250, 'Тема'),
 				group_id: group,
@@ -625,7 +644,8 @@ export default async function handler(req, res) {
 				if (error?.code !== 'forbidden' || !behalf) throw error;
 				created = await zammad(cfg, 'tickets?expand=true', { method: 'POST', body: ticketBody(authorName(user)) });
 			}
-			await syncTicket(env, cfg, created.id, { ticket: created?.title !== undefined ? created : undefined });
+			if (macro) await runMacro(cfg, created.id, macro, behalf, user);
+			await syncTicket(env, cfg, created.id, { ticket: !macro && created?.title !== undefined ? created : undefined });
 			const fresh = await people(env);
 			const [stored] = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${created.id}`);
 			return send(200, { ticket: ticketView(stored, fresh, []) });
