@@ -3,7 +3,7 @@
 // owns, and people Zammad knows but SupportOS does not, are left alone.
 import { allRows, db } from '../supabase-rest.js';
 import { loadSettings, upsert, zammad, zammadError } from './client.js';
-import { directory, ensureUsers, syncDirectory } from './sync.js';
+import { ensureUsers, syncDirectory } from './sync.js';
 
 const groupName = (name) => String(name ?? '').replaceAll('::', ':').trim().slice(0, 150);
 const key = (name) => groupName(name).toLowerCase();
@@ -61,10 +61,11 @@ const message = (error) => String(error?.message ?? error).slice(0, 200);
 /** Creates and links team groups, then gives every member access to their teams' groups. */
 export async function syncTeams(env, cfg) {
 	const result = { groupsCreated: 0, groupsLinked: 0, groupsRenamed: 0, agentsCreated: 0, agentsUpdated: 0, problems: [] };
-	const [teams, links, dir] = await Promise.all([
+	// Groups made in Zammad itself must be in the copy before they can be linked to a team.
+	const dir = await syncDirectory(env, cfg);
+	const [teams, links] = await Promise.all([
 		db(env, 'supportos_teams?select=id,name&order=name'),
 		db(env, 'supportos_zammad_groups?select=id,name,team_id'),
-		directory(cfg, { fresh: true }),
 	]);
 	const plan = planGroups({ teams, links, groups: dir.groups });
 	const now = new Date().toISOString();
