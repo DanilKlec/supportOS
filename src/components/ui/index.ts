@@ -14,6 +14,8 @@ export { IconButton } from "./IconButton";
 export { Input } from "./Input";
 export type { LoadingStateProps } from "./LoadingState";
 export { LoadingState } from "./LoadingState";
+export type { PaginationProps } from "./Pagination";
+export { Pagination } from "./Pagination";
 export { Panel } from "./Panel";
 export { Select } from "./Select";
 export type { SpinnerProps } from "./Spinner";

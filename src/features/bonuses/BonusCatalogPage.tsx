@@ -4,8 +4,6 @@ import {
 	ArchiveRestore,
 	BookOpen,
 	ChevronDown,
-	ChevronLeft,
-	ChevronRight,
 	Copy,
 	History,
 	Pencil,
@@ -25,6 +23,7 @@ import {
 	Field,
 	Input,
 	LoadingState,
+	Pagination,
 	Panel,
 	Select,
 	Tabs,
@@ -53,7 +52,7 @@ import { conditionFields } from "./bonus-catalog-fields";
 import { displayPeriod } from "./bonus-catalog-format";
 import "./bonus-catalog.css";
 
-const limit = 30;
+const pageSizes = [30, 50, 100] as const;
 const statusClasses: Record<BonusCatalogStatus, string> = {
 	active: "text-success",
 	upcoming: "text-accent",
@@ -338,6 +337,7 @@ export function BonusCatalogPage() {
 	const [section, setSection] = useState<BonusSection>("");
 	const [sort, setSort] = useState<"" | "oldest">("");
 	const [page, setPage] = useState(0);
+	const [limit, setLimit] = useState<number>(pageSizes[0]);
 	const [form, setForm] = useState<BonusFormMode | null>(null);
 	const [parsing, setParsing] = useState(false);
 	const [history, setHistory] = useState<{
@@ -360,6 +360,7 @@ export function BonusCatalogPage() {
 			section,
 			archiveView ? sort : "",
 			page,
+			limit,
 		],
 		queryFn: ({ signal }) =>
 			getBonusCatalog(
@@ -717,37 +718,19 @@ export function BonusCatalogPage() {
 							/>
 						)}
 						{query.data && (query.data.items.length > 0 || page > 0) && (
-							<footer className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-								<span>
-									{t("Всего записей: {total}", { total: query.data.total })}
-								</span>
-								{(page > 0 || query.data.total > limit) && (
-									<nav
-										aria-label={t("Страницы справочника бонусов")}
-										className="flex items-center gap-2"
-									>
-										<Button
-											type="button"
-											variant="secondary"
-											disabled={page === 0}
-											onClick={() => setPage((value) => value - 1)}
-											aria-label={t("Предыдущая страница")}
-										>
-											<ChevronLeft size={16} aria-hidden="true" />
-										</Button>
-										<span aria-current="page">{page + 1}</span>
-										<Button
-											type="button"
-											variant="secondary"
-											disabled={(page + 1) * limit >= query.data.total}
-											onClick={() => setPage((value) => value + 1)}
-											aria-label={t("Следующая страница")}
-										>
-											<ChevronRight size={16} aria-hidden="true" />
-										</Button>
-									</nav>
-								)}
-							</footer>
+							<Pagination
+								label={t("Страницы справочника бонусов")}
+								page={page + 1}
+								pageSize={limit}
+								total={query.data.total}
+								busy={query.isFetching}
+								onPageChange={(value) => setPage(value - 1)}
+								pageSizeOptions={pageSizes}
+								onPageSizeChange={(size) => {
+									setLimit(size);
+									setPage(0);
+								}}
+							/>
 						)}
 					</>
 				)}

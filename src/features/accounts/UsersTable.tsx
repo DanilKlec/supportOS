@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, Pagination, Select } from "@/components/ui";
 import { t } from "@/shared/i18n";
 import type { ManagedRole, User } from "./account-types";
+
+/** The server returns the registry in pages of 50. */
+const USERS_PAGE_SIZE = 50;
 
 export function UsersTable({
 	users,
@@ -25,8 +28,7 @@ export function UsersTable({
 	showHeading,
 	onEdit,
 	onHistory,
-	onPreviousPage,
-	onNextPage,
+	onPageChange,
 	children,
 }: {
 	users: User[];
@@ -50,8 +52,7 @@ export function UsersTable({
 	showHeading: boolean;
 	onEdit: (user: User) => void;
 	onHistory: (user: User) => void;
-	onPreviousPage: () => void;
-	onNextPage: () => void;
+	onPageChange: (page: number) => void;
 	children: ReactNode;
 }) {
 	return (
@@ -113,8 +114,7 @@ export function UsersTable({
 				)}
 			</form>
 			<p className="text-sm text-muted">
-				{t("Найдено:")} {total} {t("· Страница")} {page} {t("из")}{" "}
-				{Math.max(1, Math.ceil(total / 50))}
+				{t("Найдено:")} {total}
 			</p>
 			{children}
 			<div
@@ -221,17 +221,14 @@ export function UsersTable({
 					</tbody>
 				</table>
 			</div>
-			<div className="ui-actions items-center flex  gap-3">
-				<Button disabled={busy || page === 1} onClick={onPreviousPage}>
-					{t("Назад")}
-				</Button>
-				<span>
-					{t("Страница")} {page}
-				</span>
-				<Button disabled={busy || page * 50 >= total} onClick={onNextPage}>
-					{t("Далее")}
-				</Button>
-			</div>
+			<Pagination
+				label={t("Страницы реестра пользователей")}
+				page={page}
+				pageSize={USERS_PAGE_SIZE}
+				total={total}
+				busy={busy}
+				onPageChange={onPageChange}
+			/>
 		</>
 	);
 }

@@ -9,7 +9,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	ArrowUpDown,
 	ChevronDown,
-	ChevronLeft,
 	ChevronRight,
 	Inbox,
 	Mail,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Pagination } from "@/components/ui/Pagination";
 import { ScreenSpinner } from "@/components/ui/Spinner";
 import {
 	type Mailbox,
@@ -1017,34 +1017,19 @@ export function MailWorkspace() {
 							</div>
 							{(folder.data?.next || pages.length > 1) && (
 								<footer className="mail-pagination">
-									<span>
-										{t("Страница")} {pages.length}
-									</span>
-									<button
-										type="button"
-										className="mail-icon"
-										aria-label={t("Предыдущая страница")}
-										disabled={pages.length === 1}
-										onClick={() => {
-											setPages(pages.slice(0, -1));
+									<Pagination
+										label={t("Страницы писем")}
+										page={pages.length}
+										hasMore={Boolean(folder.data?.next)}
+										busy={folder.isFetching}
+										onPageChange={(target) => {
+											if (target > pages.length) {
+												if (folder.data?.next)
+													setPages([...pages, folder.data.next]);
+											} else setPages(pages.slice(0, target));
 											setOpenRow(undefined);
 										}}
-									>
-										<ChevronLeft size={17} />
-									</button>
-									<button
-										type="button"
-										className="mail-icon"
-										aria-label={t("Следующая страница")}
-										disabled={!folder.data?.next}
-										onClick={() => {
-											if (folder.data?.next)
-												setPages([...pages, folder.data.next]);
-											setOpenRow(undefined);
-										}}
-									>
-										<ChevronRight size={17} />
-									</button>
+									/>
 								</footer>
 							)}
 						</section>

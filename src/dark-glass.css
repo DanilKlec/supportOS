@@ -755,3 +755,28 @@ html.dark[data-palette="glass"]
 	border-color: var(--g-line-strong);
 	background: var(--glass-sheen), var(--g-fill-2);
 }
+
+/* ---------- Pagination ---------- */
+html.dark[data-palette="glass"] .ui-pagination__step {
+	background: var(--g-fill-2);
+	border-color: var(--g-line);
+	box-shadow: var(--g-rim);
+}
+html.dark[data-palette="glass"] .ui-pagination__step:hover:not(:disabled),
+html.dark[data-palette="glass"]
+	.ui-pagination__page:hover:not(:disabled, [aria-current="page"]) {
+	background: var(--g-fill-3);
+	border-color: var(--g-line-strong);
+}
+html.dark[data-palette="glass"] .ui-pagination__page[aria-current="page"] {
+	background: var(--g-primary);
+	border-color: rgb(255 255 255 / 60%);
+	color: var(--g-primary-text);
+	box-shadow:
+		inset 0 1px 0 #fff,
+		0 6px 22px -8px rgb(210 216 232 / 45%);
+}
+html.dark[data-palette="glass"] .ui-pagination__size select {
+	background-color: rgb(255 255 255 / 4%);
+	border-color: var(--g-line);
+}

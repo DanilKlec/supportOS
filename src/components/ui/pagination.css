@@ -1,0 +1,144 @@
+/* Pagination under paged tables and lists. Range and page count on the left,
+   page numbers on the right. In a narrow container the numbers fold into
+   "2 / 5" between the arrows, so the bar never wraps into two rows of buttons. */
+.ui-pagination {
+	container: ui-pagination / inline-size;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	width: 100%;
+	min-width: 0;
+	font-size: var(--text-ui-label);
+	color: var(--color-muted);
+}
+.ui-pagination__summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	min-width: 0;
+}
+.ui-pagination__range {
+	color: var(--color-foreground);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+.ui-pagination__status {
+	font-variant-numeric: tabular-nums;
+}
+.ui-pagination__size {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.ui-pagination__size select {
+	height: 28px;
+	padding: 0 6px;
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+	background: var(--color-surface);
+	color: var(--color-foreground);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+.ui-pagination__nav {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
+.ui-pagination__pages {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	transition: opacity 140ms ease;
+}
+.ui-pagination[aria-busy="true"] .ui-pagination__pages {
+	opacity: 0.7;
+}
+.ui-pagination__step,
+.ui-pagination__page {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 32px;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--color-foreground);
+	font: inherit;
+	font-size: var(--text-ui-control);
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	transition:
+		background-color 140ms ease,
+		border-color 140ms ease,
+		color 140ms ease;
+}
+.ui-pagination__step {
+	border-color: var(--color-border);
+	background: var(--color-surface);
+}
+.ui-pagination__step svg {
+	width: 16px;
+	height: 16px;
+}
+.ui-pagination__step:hover:not(:disabled),
+.ui-pagination__page:hover:not(:disabled, [aria-current="page"]) {
+	background: var(--color-surface-elevated);
+}
+.ui-pagination__step:disabled,
+.ui-pagination__page:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+.ui-pagination__page[aria-current="page"] {
+	border-color: var(--color-accent);
+	background: var(--color-accent);
+	color: var(--color-accent-foreground);
+	font-weight: 600;
+	cursor: default;
+}
+.ui-pagination__step:focus-visible,
+.ui-pagination__page:focus-visible,
+.ui-pagination__size select:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 2px;
+}
+.ui-pagination__gap {
+	min-width: 20px;
+	text-align: center;
+	user-select: none;
+}
+.ui-pagination__compact {
+	display: none;
+	min-width: 48px;
+	color: var(--color-foreground);
+	font-size: var(--text-ui-control);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+@container ui-pagination (max-width: 520px) {
+	.ui-pagination__pages {
+		display: none;
+	}
+	.ui-pagination__compact {
+		display: inline;
+	}
+	.ui-pagination__status {
+		display: none;
+	}
+	.ui-pagination__step {
+		min-width: 36px;
+		height: 36px;
+	}
+}

@@ -248,7 +248,7 @@ it("pages the history by ten entries", async () => {
 			<StaffProfilePage userId="user" embedded />
 		</QueryClientProvider>,
 	);
-	await screen.findByText("1 из 3");
+	await screen.findByText("Страница 1 из 3");
 	expect(screen.getByText("Компьютер · B0 · Windows")).toBeTruthy();
 	expect(screen.getAllByText("IP-адрес")[0]).toBeTruthy();
 	expect(screen.getByText("203.0.113.7")).toBeTruthy();
@@ -256,14 +256,14 @@ it("pages the history by ten entries", async () => {
 	expect(document.querySelectorAll(".staff-profile-timeline li")).toHaveLength(
 		10,
 	);
-	fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
-	fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
-	expect(screen.getByText("3 из 3")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));
+	fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));
+	expect(screen.getByText("Страница 3 из 3")).toBeTruthy();
 	expect(document.querySelectorAll(".staff-profile-timeline li")).toHaveLength(
 		3,
 	);
 	expect(
-		(screen.getByRole("button", { name: "Дальше" }) as HTMLButtonElement)
+		(screen.getByRole("button", { name: "Следующая страница" }) as HTMLButtonElement)
 			.disabled,
 	).toBe(true);
 });

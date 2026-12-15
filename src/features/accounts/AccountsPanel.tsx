@@ -264,8 +264,7 @@ export function AccountsPanel({
 					onCreate={() => setCreate(true)}
 					onEdit={onOpenProfile}
 					onHistory={setHistoryUser}
-					onPreviousPage={() => setPage((p) => p - 1)}
-					onNextPage={() => setPage((p) => p + 1)}
+					onPageChange={setPage}
 				>
 					{create && (
 						<BaseModal

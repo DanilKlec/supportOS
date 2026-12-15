@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { Pagination } from "@/components/ui/Pagination";
 import { authenticatedFetch } from "@/services/authenticated-fetch";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
@@ -8,6 +9,9 @@ interface ShareRecipientsResponse {
 	users: { id: string; display_name: string; email: string }[];
 	hasMore: boolean;
 }
+/** The server returns colleagues in pages of 50. */
+const SHARE_PAGE_SIZE = 50;
+
 export function ShareRecipientPicker({
 	value,
 	onChange,
@@ -97,25 +101,15 @@ export function ShareRecipientPicker({
 			{users && !users.length && !accounts.isFetching && !accounts.error && (
 				<p className="text-sm text-muted">{t("Сотрудники не найдены.")}</p>
 			)}
-			<div className="ui-actions items-center flex gap-3">
-				<button
-					type="button"
-					disabled={page === 1 || accounts.isFetching}
-					onClick={() => setPage(page - 1)}
-				>
-					{t("Назад")}
-				</button>
-				<span>
-					{t("Страница")} {page}
-				</span>
-				<button
-					type="button"
-					disabled={!accounts.data?.hasMore || accounts.isFetching}
-					onClick={() => setPage(page + 1)}
-				>
-					{t("Далее")}
-				</button>
-			</div>
+			<Pagination
+				label={t("Страницы сотрудников")}
+				page={page}
+				pageSize={SHARE_PAGE_SIZE}
+				hasMore={accounts.data?.hasMore === true}
+				itemCount={users?.length}
+				busy={accounts.isFetching}
+				onPageChange={setPage}
+			/>
 		</div>
 	);
 }
