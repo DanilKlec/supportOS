@@ -91,6 +91,39 @@ export function bonusStore(env = config()) {
    const created = await db(env, 'supportos_bonus_projects', { ...values, code }, 'POST', { returnRows: true });
    return Array.isArray(created) ? created[0] ?? null : null;
   },
+  /** Admin: the Slack bot switch. Defaults to on until the migration runs. */
+  settings: async () => {
+   try {
+    const rows = await db(env, 'supportos_bonus_settings?select=bot_enabled,bot_enabled_at,updated_by_name,updated_at&limit=1');
+    return (Array.isArray(rows) ? rows[0] : null) ?? { bot_enabled: true, bot_enabled_at: null };
+   } catch (error) { if (error.storageCode === 'PGRST205') return { bot_enabled: true, bot_enabled_at: null }; throw error; }
+  },
+  setBotEnabled: async (enabled, actor) => {
+   const now = new Date().toISOString();
+   const values = { bot_enabled: enabled, updated_by: actor.id, updated_by_name: actor.name, updated_at: now, ...(enabled ? { bot_enabled_at: now } : {}) };
+   const rows = await db(env, 'supportos_bonus_settings?id=eq.true', values, 'PATCH', { returnRows: true });
+   return Array.isArray(rows) ? rows[0] ?? null : null;
+  },
+  /** Claude rule versions, newest first; the first one is in use. */
+  ruleVersions: async () => {
+   try { return (await db(env, 'supportos_bonus_rule_versions?select=id,rules,note,restored_from,actor_name,at&order=id.desc&limit=100')) ?? []; }
+   catch (error) { if (error.storageCode === 'PGRST205') return []; throw error; }
+  },
+  currentRules: async () => {
+   try {
+    const rows = await db(env, 'supportos_bonus_rule_versions?select=rules&order=id.desc&limit=1');
+    return Array.isArray(rows) && rows.length ? rows[0].rules : null;
+   } catch (error) { if (error.storageCode === 'PGRST205') return null; throw error; }
+  },
+  addRuleVersion: async ({ rules, note, restoredFrom }, actor) => {
+   const rows = await db(env, 'supportos_bonus_rule_versions', {
+    rules, note, restored_from: restoredFrom ?? null, actor: actor.id, actor_name: actor.name,
+   }, 'POST', { returnRows: true });
+   return Array.isArray(rows) ? rows[0] ?? null : null;
+  },
+  rollback: (entry, actor) => rpc(env, 'supportos_bonus_rollback', { p_entry: entry, p_actor: actor.id, p_actor_name: actor.name }),
+  checks: (projects, archived, oldBefore) => rpc(env, 'supportos_bonus_checks', { p_projects: projects, p_archived: archived, p_old_before: oldBefore }),
+  purgeExpired: (before, actor) => rpc(env, 'supportos_bonus_purge_expired', { p_before: before, p_actor: actor.id, p_actor_name: actor.name }),
   /** Project codes and full names: the SupportOS project list plus BonusHub's codes and names. */
   projects: async () => {
    const [rows, bonus] = await Promise.all([db(env, 'supportos_projects?select=name,slug&limit=1000'), store.bonusProjects()]);

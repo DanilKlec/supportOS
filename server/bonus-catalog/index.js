@@ -62,6 +62,13 @@ function normalizeTemplate(input, projects) {
  return { kind: t.kind, name, body, project, position };
 }
 
+const daysAgo = (now, days) => new Date(now() - days * 86_400_000).toISOString().slice(0, 10);
+const rollbackErrors = {
+ not_found: [404, 'Запись журнала не найдена.'],
+ gone: [409, 'Бонус уже удалён, откатывать нечего.'],
+ no_previous: [409, 'Нет предыдущей версии бонуса: откатить эту запись нельзя.'],
+};
+
 /** Projects with their number of running bonuses for the Projects tab. */
 async function projectsWithCounts(s, now) {
  const [projects, active] = await Promise.all([projectList(s), s.activeProjects(new Date(now()).toISOString().slice(0, 10))]);
@@ -76,8 +83,9 @@ async function parseAnnouncement(s, env, input, now) {
  if (!text) throw badRequest('Вставьте текст анонса или ссылку на Google-таблицу.');
  if (text.length > 24_000) throw badRequest('Текст длиннее 24 000 символов. Разделите анонс.');
  const { projects, aliases } = projectCatalog(await s.projects(), env);
+ const stored = await s.currentRules?.();
  let legacy;
- try { legacy = readLegacyConfig(env, projects); }
+ try { legacy = readLegacyConfig(typeof stored === 'string' ? { ...env, BONUS_CATALOG_EXTRACTION_RULES: stored } : env, projects); }
  catch { throw Object.assign(new Error('Разбор текста настроен неверно: проверьте переменные BONUS_CLAUDE_* в Vercel.'), { status: 422 }); }
  for (const [name, code] of aliases) if (!legacy.aliases.has(name)) legacy.aliases.set(name, code);
  let parsed;
@@ -116,6 +124,17 @@ export function createBonusCatalogHandler({ authorize = requireUser, store = bon
      return send(200, { projects: url.searchParams.get('counts') === '1' ? await projectsWithCounts(s, now) : await projectList(s) });
     }
     if (view === 'templates') return send(200, { templates: (await store().templates()) ?? [] });
+    if (view === 'settings' || view === 'checks') {
+     await authorize(req, { permission: 'bonuses.write' });
+     const s = store();
+     if (view === 'settings') {
+      const [settings, rules] = await Promise.all([s.settings(), s.ruleVersions()]);
+      return send(200, { settings, rules, env_rules: Boolean((env.BONUS_CATALOG_EXTRACTION_RULES ?? '').trim()) });
+     }
+     const projects = await projectList(s);
+     const found = await s.checks(projects.map((p) => p.code), projects.filter((p) => p.archived).map((p) => p.code), daysAgo(now, 30));
+     return send(200, found ?? { issues: [], old: 0 });
+    }
     return send(200, await store().read(readFilters(url)));
    }
    const user = await authorize(req, { permission: 'bonuses.write' });
@@ -157,6 +176,36 @@ export function createBonusCatalogHandler({ authorize = requireUser, store = bon
      if (!id) throw badRequest('Некорректный шаблон.');
      return (await s.deleteTemplate(id)) ? send(200, { ok: true }) : send(404, { error: 'Шаблон не найден.' });
     }
+    case 'bot': {
+     if (typeof body.enabled !== 'boolean') throw badRequest('Некорректная настройка.');
+     const saved = await s.setBotEnabled(body.enabled, actor);
+     return saved ? send(200, { settings: saved }) : send(503, { error: 'Настройки бота ещё не созданы в базе: выполните миграцию bonus_admin.' });
+    }
+    case 'rules_save':
+    case 'rules_restore': {
+     let rules, note, restoredFrom = null;
+     if (body.action === 'rules_save') {
+      rules = typeof body.rules === 'string' ? body.rules.replace(/\r\n?/g, '\n').trim() : '';
+      note = typeof body.note === 'string' ? body.note.trim().slice(0, 200) : '';
+     } else {
+      if (!Number.isSafeInteger(body.version) || body.version < 1) throw badRequest('Некорректная версия.');
+      const version = (await s.ruleVersions()).find((v) => v.id === body.version);
+      if (!version) return send(404, { error: 'Версия не найдена.' });
+      ({ rules } = version);
+      restoredFrom = version.id;
+      note = 'Возврат к версии от ' + version.at.slice(0, 16).replace('T', ' ');
+     }
+     if (rules.length > 6000) throw badRequest('Правила длиннее 6000 символов.');
+     return send(200, { version: await s.addRuleVersion({ rules, note, restoredFrom }, actor) });
+    }
+    case 'rollback': {
+     if (!Number.isSafeInteger(body.entry) || body.entry < 1) throw badRequest('Некорректная запись журнала.');
+     const result = await s.rollback(body.entry, actor);
+     const problem = rollbackErrors[result?.error];
+     return problem ? send(problem[0], { error: problem[1] }) : send(200, result);
+    }
+    case 'purge_expired':
+     return send(200, { deleted: await s.purgeExpired(daysAgo(now, 30), actor) });
     case 'purge': {
      if (typeof body.before !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.before)) throw badRequest('Укажите дату.');
      return send(200, { deleted: await s.purge(body.before, actor) });
