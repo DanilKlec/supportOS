@@ -198,7 +198,9 @@ export function QuickRequests({
 }: {
 	group: string;
 	selected: string | null;
-	onSelect: (macro: { id: string; name: string } | null) => void;
+	onSelect: (
+		macro: { id: string; name: string; group?: string } | null,
+	) => void;
 }) {
 	const macros = useQuery({
 		queryKey: ["zammad", "group-macros", group],

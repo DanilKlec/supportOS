@@ -58,12 +58,22 @@ export function cleanHistory(entries, { userName = (_userId) => null, systemIds 
 	return out.map(({ actorId: _id, ...entry }) => entry);
 }
 
-/** Active macros that Zammad allows on a ticket of this group. */
-export function macrosFor(macros, groupId) {
+/**
+ * Active macros that Zammad allows on a ticket of this group, with the team a macro sends
+ * the ticket to, when it does.
+ * @param {any} macros
+ * @param {any} groupId
+ * @param {(groupId: number) => string | undefined} [groupName]
+ */
+export function macrosFor(macros, groupId, groupName = (_groupId) => undefined) {
 	return (Array.isArray(macros) ? macros : [])
 		.filter((macro) => macro?.active !== false)
 		.filter((macro) => !macro.group_ids?.length || macro.group_ids.map(Number).includes(Number(groupId)))
-		.map((macro) => ({ id: String(macro.id), name: String(macro.name ?? '') }))
+		.map((macro) => {
+			const target = Number(macro.perform?.['ticket.group_id']?.value);
+			const group = Number.isFinite(target) && target !== Number(groupId) ? groupName(target) : undefined;
+			return { id: String(macro.id), name: String(macro.name ?? ''), ...(group ? { group } : {}) };
+		})
 		.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 

@@ -19,7 +19,8 @@ export const TEAMS = [
 		requests: ['Верификация', 'Документы', 'Спорт чек', 'Другое'] },
 	{ key: 'risk', name: 'Risk', alias: 'risk', note: 'Проверки Risk',
 		requests: ['Блокировка', 'Проверка игрока', 'Мультиаккаунт', 'Другое'] },
-	{ key: 'sport', name: 'Sport', alias: 'sport', note: 'Спортивные ставки',
+	// Support в Sport не передаёт: туда тикеты приходят из KYC («Спорт чек»).
+	{ key: 'sport', name: 'Sport', alias: 'sport', note: 'Спортивные ставки', notFrom: ['support'],
 		requests: ['Расчёт ставки', 'Спорт чек', 'Фрибет', 'Другое'] },
 	{ key: 'shift', name: 'Shift', alias: 'shift', note: 'Старшие смены: бездепы и другие запросы на рассмотрение',
 		requests: ['Бездеп', 'Компенсация', 'Исключение из правил', 'Другое'] },
@@ -52,7 +53,7 @@ const note = (body) => ({ subject: 'Макрос', body, internal: 'true' });
 export function macroPlan() {
 	const transfers = TEAMS.map((team) => ({
 		name: `Передать в ${team.name}`,
-		groups: TEAMS.filter((other) => other.key !== team.key).map((other) => other.key),
+		groups: TEAMS.filter((other) => other.key !== team.key && !team.notFrom?.includes(other.key)).map((other) => other.key),
 		group: team.key,
 		owner: 'nobody',
 		state: 'open',

@@ -121,6 +121,8 @@ export const zammad: Record<string, string> = {
 	"Макрос применён": "Macro applied",
 	"Сообщение команде": "Message to the team",
 	"Быстрый запрос": "Quick request",
+	"Тикет сразу уйдёт команде {team}.":
+		"The ticket goes straight to the {team} team.",
 	"После создания тикета сработает макрос «{name}».":
 		"The macro “{name}” runs once the ticket is created.",
 };

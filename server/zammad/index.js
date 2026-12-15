@@ -505,7 +505,8 @@ export default async function handler(req, res) {
 			const group = resolveName(dir.groups, url.searchParams.get('group'), 'Группа');
 			const seen = await scope(env, user, dir);
 			if (!group || (!seen.all && !seen.groups.includes(group))) throw zammadError('Эта группа не относится к вашим командам.', 403);
-			return send(200, { macros: macrosFor(await zammad(cfg, 'macros?per_page=500'), group) });
+			const nameOf = (id) => dir.groups.find((item) => item.id === id)?.name;
+			return send(200, { macros: macrosFor(await zammad(cfg, 'macros?per_page=500'), group, nameOf) });
 		}
 		if (action === 'history' || action === 'macros') {
 			const id = checkedId(url.searchParams.get('id'));
