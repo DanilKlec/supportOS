@@ -29,8 +29,17 @@ const key = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
  * (ST → stelario) or named in the table's title. A code that stands for projects with different
  * tables gets none.
  */
-export function projectCurrencyTable(project: string, data?: BonusToolsData) {
+export function projectCurrencyTable(
+	project: string,
+	data?: BonusToolsData,
+	tableName?: string,
+) {
 	if (!project || !data) return undefined;
+	// The table set for the project in its card wins.
+	if (tableName) {
+		const set = data.currencyTables.find((table) => table.name === tableName);
+		if (set) return set;
+	}
 	const code = project.trim().toUpperCase();
 	// A table named after its projects ("Currency GZ, EC") wins.
 	const named = data.currencyTables.filter((table) =>
@@ -66,12 +75,14 @@ export function BonusCurrencyHint({
 	project,
 	value,
 	data,
+	tableName,
 }: {
 	project: string;
 	value: string;
 	data?: BonusToolsData;
+	tableName?: string;
 }) {
-	const table = projectCurrencyTable(project, data);
+	const table = projectCurrencyTable(project, data, tableName);
 	const amounts = currencyAmounts(table, value);
 	if (!table || !amounts.length) return null;
 	return (

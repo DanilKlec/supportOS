@@ -322,4 +322,49 @@ describe('HTTP endpoints', () => {
   await api({ method: 'PUT' }, res);
   expect(res.statusCode).toBe(405);
  });
+
+ it('uses BonusHub projects for names, groups and currency tables and lets editors change them', async () => {
+  const fake = {
+   projects: async () => [],
+   bonusProjects: async () => [{ code: 'ST', name: 'Stelario', group: 'B2C', currency_table: 'Currency B2C', archived: false }],
+   saveBonusProject: vi.fn(async (code, row) => ({ code, ...row })),
+  };
+  const api = createBonusCatalogHandler({ authorize: async () => ({ id: 'u1', email: 'a@test.invalid' }), store: () => fake });
+  const call = async (req) => { const res = response(); await api({ url: '/api/bonus-catalog', ...req }, res); return res; };
+  const list = (await call({ method: 'GET', url: '/api/bonus-catalog?view=projects' })).json().projects;
+  expect(list.find((p) => p.code === 'ST')).toEqual({ code: 'ST', name: 'Stelario', group: 'B2C', currency_table: 'Currency B2C', archived: false });
+  expect(list.find((p) => p.code === 'GZ')).toMatchObject({ code: 'GZ', group: '' });
+  let res = await call({ method: 'POST', body: { action: 'project_save', project: { code: 'zz', name: ' Zeta ', group: 'B2B', currency_table: 'Currency CS' } } });
+  expect(res.statusCode).toBe(200);
+  expect(fake.saveBonusProject).toHaveBeenCalledWith('ZZ', { name: 'Zeta', group: 'B2B', currency_table: 'Currency CS', archived: false }, { id: 'u1', name: 'a@test.invalid' });
+  res = await call({ method: 'POST', body: { action: 'project_save', project: { code: 'ZZ', name: 'Zeta', group: 'B2X' } } });
+  expect(res.statusCode).toBe(400);
+ });
+
+ it('lists projects with running bonuses and keeps message templates', async () => {
+  const saved = [];
+  const fake = {
+   projects: async () => [{ name: 'One', slug: 'one' }],
+   activeProjects: vi.fn(async () => ['ONE', 'ONE', 'ST']),
+   templates: async () => [{ id: 't1', kind: 'casino', name: 'Казино', body: '{название}', project: null, position: 0 }],
+   saveTemplate: vi.fn(async (id, row, actor) => { saved.push({ id, row, actor }); return { id: id ?? 'new', ...row }; }),
+   deleteTemplate: vi.fn(async () => true),
+  };
+  const api = createBonusCatalogHandler({ authorize: async () => ({ id: 'u1', email: 'a@test.invalid', access: { display_name: 'Анна' } }), store: () => fake, now: () => Date.UTC(2026, 11, 15) });
+  const call = async (req) => { const res = response(); await api({ url: '/api/bonus-catalog', ...req }, res); return res; };
+  let res = await call({ method: 'GET', url: '/api/bonus-catalog?view=projects&counts=1' });
+  expect(fake.activeProjects).toHaveBeenCalledWith('2026-12-15');
+  expect(res.json().projects).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'ONE', active: 2 }), expect.objectContaining({ code: 'ST', active: 1 }), expect.objectContaining({ code: 'BEF', active: 0 })]));
+  res = await call({ method: 'GET', url: '/api/bonus-catalog?view=templates' });
+  expect(res.json().templates).toHaveLength(1);
+  res = await call({ method: 'POST', body: { action: 'template_save', id: null, template: { kind: 'vip', name: ' VIP ', body: 'Текст\r\n{макс}', project: 'st' } } });
+  expect(res.statusCode).toBe(200);
+  expect(saved[0]).toEqual({ id: null, row: { kind: 'vip', name: 'VIP', body: 'Текст\n{макс}', project: 'ST', position: 0 }, actor: { id: 'u1', name: 'Анна' } });
+  for (const template of [{ kind: 'other', name: 'x', body: 'x' }, { kind: 'vip', name: '', body: 'x' }, { kind: 'vip', name: 'x', body: 'x', project: 'NOPE' }]) {
+   res = await call({ method: 'POST', body: { action: 'template_save', id: null, template } });
+   expect(res.statusCode).toBe(400);
+  }
+  res = await call({ method: 'POST', body: { action: 'template_delete', id: '00000000-0000-4000-8000-000000000001' } });
+  expect(res.json()).toEqual({ ok: true });
+ });
 });

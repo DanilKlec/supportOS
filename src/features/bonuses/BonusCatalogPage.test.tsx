@@ -13,7 +13,37 @@ import { useAuthStore } from "@/store/auth.store";
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock("@/services/authenticated-fetch", () => ({
-	authenticatedFetch: request,
+	// The project list is answered here, so tests can count and order the catalogue requests.
+	authenticatedFetch: async (url: string, init?: RequestInit) =>
+		url.includes("view=projects") && !url.includes("counts=1")
+			? Response.json({
+					projects: [
+						{ code: "QA", name: "Quality" },
+						{
+							code: "ST",
+							name: "Stelario",
+							group: "B2C",
+							currency_table: "Currency B2C",
+						},
+					],
+				})
+			: request(url, init),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({
+		to,
+		children,
+		className,
+	}: {
+		to: string;
+		children: unknown;
+		className?: string;
+	}) => (
+		<a href={to} className={className}>
+			{children as never}
+		</a>
+	),
 }));
 
 const currencyData = vi.hoisted(() => ({ current: undefined as unknown }));
@@ -56,6 +86,7 @@ function show(permissions = ["work", "bonuses.read"]) {
 
 afterEach(() => {
 	currencyData.current = undefined;
+	localStorage.clear();
 	cleanup();
 	request.mockReset();
 	useAuthStore.setState({ session: undefined });
@@ -307,4 +338,187 @@ it("parses an announcement, adds the ticked bonuses and keeps a duplicate for re
 	]);
 	expect(dialog.getByText("QA — Второй: Такой бонус уже есть")).toBeTruthy();
 	expect(dialog.queryByText("Первый")).toBeNull();
+});
+
+it("composes a message for the player from a template, in the player's currency", async () => {
+	currencyData.current = {
+		sourceUrl: "",
+		loadedAt: "",
+		rules: [{ site: "stelario", group: "B2C" }],
+		currencyTables: [
+			{
+				name: "Currency B2C",
+				currencies: ["EUR", "CAD"],
+				rows: [
+					{
+						base: "25 EUR",
+						baseAmount: 25,
+						values: { EUR: "25 EUR", CAD: "40 CAD" },
+					},
+				],
+			},
+		],
+	};
+	const record = {
+		...sample,
+		project: "ST",
+		bonus_type: "Bonus on deposit",
+		fields: { min_deposit: "25 EUR" },
+	};
+	request.mockImplementation(async (url: string) =>
+		url.includes("view=templates")
+			? Response.json({
+					templates: [
+						{
+							id: "t1",
+							kind: "casino",
+							name: "Коротко",
+							body: "«{название}», депозит от {мин_деп}",
+							project: null,
+							position: 0,
+						},
+						{
+							id: "t2",
+							kind: "vip",
+							name: "VIP",
+							body: "VIP",
+							project: null,
+							position: 1,
+						},
+					],
+				})
+			: Response.json({ ...data, items: [record] }),
+	);
+	show();
+	fireEvent.click(await screen.findByText("Тестовая запись"));
+	fireEvent.click(screen.getByRole("button", { name: "Сформировать" }));
+	const dialog = within(document.querySelector("dialog") as HTMLElement);
+	const text = (await dialog.findByRole("textbox", {
+		name: "Текст для игрока",
+	})) as HTMLTextAreaElement;
+	expect(text.value).toBe("«Тестовая запись», депозит от 25€");
+	expect(dialog.queryByRole("radio", { name: "VIP" })).toBeNull();
+	fireEvent.change(dialog.getByRole("combobox", { name: "Валюта" }), {
+		target: { value: "CAD" },
+	});
+	expect(text.value).toBe("«Тестовая запись», депозит от 40 CAD");
+});
+
+it("switches to cards, projects, currencies and templates", async () => {
+	currencyData.current = {
+		sourceUrl: "",
+		loadedAt: "",
+		rules: [{ site: "stelario", group: "B2C" }],
+		currencyTables: [
+			{
+				name: "Currency B2C",
+				currencies: ["EUR", "CAD"],
+				rows: [
+					{
+						base: "20 EUR",
+						baseAmount: 20,
+						values: { EUR: "20 EUR", CAD: "30 CAD" },
+					},
+				],
+			},
+		],
+	};
+	request.mockImplementation(async (url: string) => {
+		if (url.includes("counts=1"))
+			return Response.json({ projects: [{ code: "ST", name: "", active: 3 }] });
+		if (url.includes("view=projects"))
+			return Response.json({ projects: [{ code: "ST", name: "" }] });
+		if (url.includes("view=templates")) return Response.json({ templates: [] });
+		return Response.json({
+			...data,
+			items: [
+				{ ...sample, fields: { bonus_pct: "100", min_deposit: "20 EUR" } },
+			],
+		});
+	});
+	show();
+	await screen.findByText("Тестовая запись");
+	fireEvent.click(screen.getByRole("tab", { name: "Карточки" }));
+	expect(screen.getByText("100% · от 20 EUR")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: "Проекты" }));
+	expect(await screen.findByText("Действующих бонусов: 3")).toBeTruthy();
+	expect(screen.getByText("stelario")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: "Валюты" }));
+	fireEvent.change(screen.getByRole("textbox", { name: "Сумма в EUR" }), {
+		target: { value: "40" },
+	});
+	expect(
+		screen.getAllByText("60 CAD", { exact: false }).length,
+	).toBeGreaterThan(0);
+	fireEvent.click(screen.getByRole("tab", { name: "Шаблоны" }));
+	expect(await screen.findByText("Шаблонов пока нет")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: "Проекты" }));
+	fireEvent.click(await screen.findByRole("button", { name: /stelario/ }));
+	await screen.findByText("Тестовая запись");
+	expect(params(request.mock.calls.length - 1).get("project")).toBe("ST");
+});
+
+it("lets an editor change a project's group and currency table", async () => {
+	currencyData.current = {
+		sourceUrl: "",
+		loadedAt: "",
+		rules: [],
+		currencyTables: [
+			{ name: "Currency B2C", currencies: ["EUR"], rows: [] },
+			{ name: "Currency CS", currencies: ["EUR"], rows: [] },
+		],
+	};
+	const posts: unknown[] = [];
+	request.mockImplementation(async (url: string, init?: RequestInit) => {
+		if (init?.method === "POST") {
+			posts.push(JSON.parse(String(init.body)));
+			return Response.json({ project: {} });
+		}
+		if (url.includes("counts=1"))
+			return Response.json({
+				projects: [
+					{
+						code: "ST",
+						name: "Stelario",
+						group: "B2C",
+						currency_table: "Currency B2C",
+						archived: false,
+						active: 1,
+					},
+				],
+			});
+		return Response.json(data);
+	});
+	show(["work", "bonuses.read", "bonuses.write"]);
+	await screen.findByText("Тестовая запись");
+	fireEvent.click(screen.getByRole("tab", { name: "Проекты" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Изменить проект ST" }),
+	);
+	const dialog = within(document.querySelector("dialog") as HTMLElement);
+	expect(
+		(dialog.getByRole("textbox", { name: "Код" }) as HTMLInputElement).readOnly,
+	).toBe(true);
+	const group = dialog.getByRole("combobox", { name: "Группа" });
+	expect(
+		within(group)
+			.getAllByRole("option")
+			.map((o) => o.textContent),
+	).toEqual(["B2C", "B2B"]);
+	fireEvent.change(group, { target: { value: "B2B" } });
+	fireEvent.change(dialog.getByRole("combobox", { name: "Таблица валют" }), {
+		target: { value: "Currency CS" },
+	});
+	fireEvent.click(dialog.getByRole("button", { name: "Сохранить проект" }));
+	await waitFor(() => expect(posts).toHaveLength(1));
+	expect(posts[0]).toEqual({
+		action: "project_save",
+		project: {
+			code: "ST",
+			name: "Stelario",
+			group: "B2B",
+			currency_table: "Currency CS",
+			archived: false,
+		},
+	});
 });
