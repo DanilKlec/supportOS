@@ -10,6 +10,8 @@
 //
 // Токену нужны права admin и ticket.agent.
 
+import { pathToFileURL } from 'node:url';
+
 export const TEAMS = [
 	{ key: 'support', name: 'Support', alias: '', note: 'Первая линия: всё, что пришло на общий адрес',
 		requests: ['Выплата', 'Депозит', 'Доступ к аккаунту', 'Бонус', 'Другое'] },
@@ -118,11 +120,17 @@ function client(url, token, dryRun) {
 			console.log(`  [dry-run] ${method} ${path}`);
 			return { id: 0, ...body };
 		}
-		const response = await fetch(`${base}/api/v1${path}`, {
-			method,
-			headers: { Authorization: `Token token=${token}`, 'Content-Type': 'application/json' },
-			body: body ? JSON.stringify(body) : undefined,
-		});
+		let response;
+		// Zammad restarts after a new object attribute is migrated and answers 502/503 for a while.
+		for (let attempt = 0; ; attempt++) {
+			response = await fetch(`${base}/api/v1${path}`, {
+				method,
+				headers: { Authorization: `Token token=${token}`, 'Content-Type': 'application/json' },
+				body: body ? JSON.stringify(body) : undefined,
+			});
+			if (![502, 503, 504].includes(response.status) || attempt >= 30) break;
+			await new Promise((resolve) => setTimeout(resolve, 5000));
+		}
 		const text = await response.text();
 		if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${text.slice(0, 300)}`);
 		return text ? JSON.parse(text) : null;
@@ -339,7 +347,7 @@ export async function setup({ url, token, supportEmail, partnerEmail, dryRun = f
 	return ids;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const url = process.env.ZAMMAD_URL;
 	const token = process.env.ZAMMAD_TOKEN;
 	const supportEmail = process.env.SUPPORT_EMAIL;
