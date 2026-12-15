@@ -152,7 +152,7 @@ export const zammadService = {
 			signal,
 		),
 	groupMacros: (group: string, signal?: AbortSignal) =>
-		request<{ macros: { id: string; name: string }[] }>(
+		request<{ macros: { id: string; name: string; group?: string }[] }>(
 			"macros",
 			{ group },
 			undefined,

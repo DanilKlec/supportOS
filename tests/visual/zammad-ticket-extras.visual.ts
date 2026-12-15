@@ -175,7 +175,7 @@ test("zammad new ticket: the team's macros as quick requests", async ({
 		Support: [
 			"Бездеп: на рассмотрение Shift",
 			"Бездеп: на рассмотрение VIP",
-			"Передать в Sport",
+			"Передать в Risk",
 		],
 		KYC: ["Спорт чек", "Передать в Support"],
 	};
@@ -210,6 +210,7 @@ test("zammad new ticket: the team's macros as quick requests", async ({
 					macros: (perGroup[group] ?? []).map((name, index) => ({
 						id: `${group}-${index}`,
 						name,
+						group: name.split(" ").at(-1),
 					})),
 				},
 			});
@@ -242,6 +243,9 @@ test("zammad new ticket: the team's macros as quick requests", async ({
 	await expect(form.getByLabel("Тема")).toHaveValue(
 		"Бездеп: на рассмотрение Shift",
 	);
+	await expect(
+		form.getByText("Тикет сразу уйдёт команде Shift."),
+	).toBeVisible();
 	await form.getByLabel("Email").fill("player@example.com");
 	await form.getByLabel("Сообщение").fill("Игрок просит бездеп, ID 123.");
 	await page.waitForTimeout(300);

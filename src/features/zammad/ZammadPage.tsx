@@ -727,7 +727,11 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [body, setBody] = useState("");
-	const [macro, setMacro] = useState<{ id: string; name: string } | null>(null);
+	const [macro, setMacro] = useState<{
+		id: string;
+		name: string;
+		group?: string;
+	} | null>(null);
 	const internal = source.live;
 	const ready = title.trim() && group && email.includes("@") && body.trim();
 	return (
@@ -828,9 +832,13 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 						/>
 						{macro && (
 							<p className="ticket-muted">
-								{t("После создания тикета сработает макрос «{name}».", {
-									name: macro.name,
-								})}
+								{macro.group
+									? t("Тикет сразу уйдёт команде {team}.", {
+											team: groupLabel(macro.group),
+										})
+									: t("После создания тикета сработает макрос «{name}».", {
+											name: macro.name,
+										})}
 							</p>
 						)}
 					</fieldset>

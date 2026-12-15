@@ -63,6 +63,20 @@ describe('macrosFor', () => {
 		expect(macrosFor(macros, 3).map((macro) => macro.name)).toEqual(['Бездеп: на рассмотрение Shift', 'Закрыть как спам', 'Спорт чек']);
 		expect(macrosFor(macros, 5).map((macro) => macro.name)).toEqual(['Закрыть как спам']);
 	});
+
+	it('names the team a macro sends the ticket to', () => {
+		const moving = [
+			{ id: 7, name: 'Бездеп: на рассмотрение Shift', group_ids: [], perform: { 'ticket.group_id': { value: '8' } } },
+			{ id: 8, name: 'Закрыть', group_ids: [], perform: { 'ticket.state_id': { value: '4' } } },
+			{ id: 9, name: 'Передать в Support', group_ids: [], perform: { 'ticket.group_id': { value: '6' } } },
+		];
+		const names = new Map([[6, 'Support'], [8, 'Shift']]);
+		expect(macrosFor(moving, 6, (id) => names.get(id))).toEqual([
+			{ id: '7', name: 'Бездеп: на рассмотрение Shift', group: 'Shift' },
+			{ id: '8', name: 'Закрыть' },
+			{ id: '9', name: 'Передать в Support' },
+		]);
+	});
 });
 
 describe('creditMacros', () => {
