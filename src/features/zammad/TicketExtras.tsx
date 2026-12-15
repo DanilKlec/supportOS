@@ -186,3 +186,53 @@ export function TicketHistory({
 		</ol>
 	);
 }
+
+/**
+ * Macros of the chosen team for a new ticket: picking one names the request and runs the
+ * macro right after the ticket is created, so nobody types the same request again.
+ */
+export function QuickRequests({
+	group,
+	selected,
+	onSelect,
+}: {
+	group: string;
+	selected: string | null;
+	onSelect: (macro: { id: string; name: string } | null) => void;
+}) {
+	const macros = useQuery({
+		queryKey: ["zammad", "group-macros", group],
+		queryFn: ({ signal }) =>
+			zammadService.groupMacros(group, signal).then((result) => result.macros),
+		staleTime: 60_000,
+		enabled: Boolean(group),
+	});
+	if (!group) return null;
+	if (macros.isPending)
+		return <p className="ticket-muted">{t("Загружаем макросы…")}</p>;
+	if (macros.isError)
+		return (
+			<p className="ticket-muted">{t("Макросы сейчас не загрузились.")}</p>
+		);
+	const list = macros.data ?? [];
+	if (!list.length)
+		return <p className="ticket-muted">{t("Для этой команды макросов нет")}</p>;
+	return (
+		<div className="zammad-macros zammad-quick">
+			<ul>
+				{list.map((macro) => (
+					<li key={macro.id}>
+						<button
+							type="button"
+							aria-pressed={selected === macro.id}
+							onClick={() => onSelect(selected === macro.id ? null : macro)}
+						>
+							<Zap size={12} aria-hidden="true" />
+							{macro.name}
+						</button>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}

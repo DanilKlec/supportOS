@@ -764,6 +764,36 @@
 	opacity: 0.6;
 }
 
+/* New ticket: the team's macros as quick requests */
+.zammad-quick-field {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.zammad-quick-field > legend {
+	padding: 0;
+	font-size: var(--text-ui-control);
+	font-weight: inherit;
+	line-height: 20px;
+	margin-bottom: var(--ui-field-gap);
+}
+.zammad-quick ul {
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	max-height: none;
+}
+.zammad-quick button {
+	width: auto;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 999px;
+	padding: 0.3rem 0.7rem;
+}
+.zammad-quick button[aria-pressed="true"] {
+	border-color: var(--color-accent, var(--color-primary));
+	background: color-mix(in srgb, var(--color-accent, var(--color-primary)) 16%, transparent);
+}
+
 /* Ticket: history without Zammad's bookkeeping */
 .zammad-history {
 	display: flex;

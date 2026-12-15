@@ -151,6 +151,13 @@ export const zammadService = {
 			undefined,
 			signal,
 		),
+	groupMacros: (group: string, signal?: AbortSignal) =>
+		request<{ macros: { id: string; name: string }[] }>(
+			"macros",
+			{ group },
+			undefined,
+			signal,
+		),
 	macro: (id: string, macro: string) =>
 		request<{ ticket: ZammadTicket }>("macro", {}, { id, macro }),
 	meta: (signal?: AbortSignal) =>
@@ -184,6 +191,7 @@ export const zammadService = {
 		priority: number;
 		owner?: string | null;
 		internal: boolean;
+		macro?: string;
 	}) => request<{ ticket: ZammadTicket }>("create", {}, input),
 	admin: (signal?: AbortSignal) =>
 		request<ZammadAdmin>("admin", {}, undefined, signal),
