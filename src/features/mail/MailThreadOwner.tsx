@@ -9,8 +9,8 @@ import {
 	type MailThreadStatus,
 	mailService,
 } from "@/services/mail.service";
-import { t } from "@/shared/i18n";
 import { ErrorToast } from "@/shared/errors/error-toasts";
+import { t } from "@/shared/i18n";
 
 export const mailStatusLabels: Record<MailThreadStatus, string> = {
 	open: t("Открыто"),
@@ -85,6 +85,8 @@ export function MailThreadOwner({
 		onSuccess: ({ state: saved }) => {
 			setState(saved);
 			void client.invalidateQueries({ queryKey: ["mail", "folder", box] });
+			// The same status drives the case on the Tickets page.
+			void client.invalidateQueries({ queryKey: ["mail-cases"] });
 		},
 		onError: (error) => {
 			const current = (error as { state?: MailThreadState }).state;

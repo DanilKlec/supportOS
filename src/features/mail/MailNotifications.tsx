@@ -5,6 +5,7 @@ import {
 	publishNotifications,
 } from "@/features/notifications/notification-feed";
 import { mailService } from "@/services/mail.service";
+import { mailCasesService } from "@/services/mail-cases.service";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useMailNotificationPreference } from "./useMailNotificationPreference";
@@ -35,10 +36,51 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 	});
 	const hasMail = Boolean(list.data?.mailboxes.length);
 	useMailPushRefresh(userId, started && hasMail);
+	// Every letter becomes a case on the Tickets page; announce the cases, so
+	// the team never has to watch the mailboxes. Before the migration the
+	// server says it is not ready, and the counters below take over.
+	const since = useRef(new Date().toISOString());
+	const cases = useQuery({
+		queryKey: ["mail-cases", "poll", userId],
+		queryFn: async ({ signal }) => {
+			const result = await mailCasesService.poll(since.current, signal);
+			if (result.ready !== false && result.at) since.current = result.at;
+			return result;
+		},
+		enabled: started && hasMail,
+		refetchInterval: 15_000,
+		refetchIntervalInBackground: true,
+		retry: false,
+	});
+	const casesReady = cases.data !== undefined && cases.data.ready !== false;
+	useEffect(() => {
+		if (!casesReady || !cases.data?.arrivals.length) return;
+		publishNotifications(
+			userId,
+			cases.data.arrivals.map((item) => ({
+				key: `mail-case:${item.boxId}:${item.threadId}:${item.lastInboundAt ?? item.receivedAt}`,
+				source: "mail",
+				mailboxId: item.boxId,
+				address: item.address,
+				threadId: item.threadId,
+				caseNumber: item.number,
+				from:
+					item.player.name && item.player.email
+						? `${item.player.name} <${item.player.email}>`
+						: (item.player.email ?? item.player.name ?? undefined),
+				subject: item.subject,
+				title:
+					item.inbound > 1
+						? t("Новое письмо в обращении #{number}", { number: item.number })
+						: t("Новое обращение #{number}", { number: item.number }),
+				stamp: item.lastInboundAt ?? item.receivedAt,
+			})),
+		);
+	}, [cases.data, casesReady, userId]);
 	const stats = useQuery({
 		queryKey: ["mail", "stats", userId],
 		queryFn: ({ signal }) => mailService.stats(signal),
-		enabled: started && hasMail,
+		enabled: started && hasMail && cases.data?.ready === false,
 		refetchInterval: 30_000,
 		refetchIntervalInBackground: true,
 		staleTime: 30_000,

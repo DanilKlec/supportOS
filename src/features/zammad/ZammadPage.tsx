@@ -15,7 +15,14 @@ import {
 	Ticket,
 	UserRound,
 } from "lucide-react";
-import { type DragEvent, useEffect, useMemo, useState } from "react";
+import {
+	type DragEvent,
+	lazy,
+	Suspense,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { Button, EmptyState, Field } from "@/components/ui";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
@@ -41,6 +48,26 @@ import {
 } from "./zammad-source";
 import "../tickets/tickets.css";
 import "./zammad.css";
+
+const WriteToPlayer = lazy(() =>
+	import("@/features/mail-cases/MailCasesPage").then((module) => ({
+		default: module.WriteToPlayer,
+	})),
+);
+
+/** The letter a ticket was made from, to answer the player in the same thread. */
+export function mailSource(ticket: Pick<ZammadTicket, "source" | "title">) {
+	if (ticket.source?.kind !== "mail") return null;
+	const url = new URL(ticket.source.path, "https://supportos.invalid");
+	const boxId = url.searchParams.get("mailboxId");
+	const threadId = url.searchParams.get("threadId");
+	if (!boxId || !threadId) return null;
+	return {
+		boxId,
+		threadId,
+		subject: /^re:/i.test(ticket.title) ? ticket.title : `Re: ${ticket.title}`,
+	};
+}
 
 const relative = new Intl.RelativeTimeFormat(localeTag(), { numeric: "auto" });
 export function ago(at: string, now = Date.now()) {
@@ -398,6 +425,8 @@ function TicketZoom({
 	const [tag, setTag] = useState("");
 	const [sending, setSending] = useState(false);
 	const [view, setView] = useState<"thread" | "history">("thread");
+	const [writing, setWriting] = useState(false);
+	const letter = mailSource(ticket);
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
 	const visibleTags = ticket.tags.filter((name) => !isHandoffTag(name));
@@ -500,28 +529,28 @@ function TicketZoom({
 							}
 						}}
 					>
-						{answerElsewhere && (
-							<div className="zammad-composer-tabs">
+						<div className="zammad-composer-tabs">
+							{/* The player is answered by letter straight from the ticket, from one of our mailboxes. */}
+							<button
+								type="button"
+								className="zammad-composer-source"
+								onClick={() => setWriting(true)}
+							>
+								<Mail size={13} aria-hidden="true" /> {t("Написать игроку")}
+							</button>
+							{answerElsewhere && ticket.source?.kind === "chat" && (
 								<button
 									type="button"
 									className="zammad-composer-source"
-									disabled={!ticket.source}
-									title={
-										ticket.source
-											? undefined
-											: t("Клиенту отвечают в почте или чате SupportOS")
-									}
 									onClick={() => {
 										if (ticket.source)
 											void navigate({ href: ticket.source.path });
 									}}
 								>
-									{ticket.source?.kind === "chat"
-										? t("Ответить клиенту в чате")
-										: t("Ответить клиенту в почте")}
+									{t("Ответить клиенту в чате")}
 								</button>
-							</div>
-						)}
+							)}
+						</div>
 						<textarea
 							className="ui-input ticket-textarea"
 							rows={3}
@@ -713,6 +742,17 @@ function TicketZoom({
 					)}
 				</aside>
 			</div>
+			{writing && (
+				<Suspense fallback={null}>
+					<WriteToPlayer
+						email={ticket.customer.email}
+						subject={letter?.subject ?? ticket.title}
+						preferredBox={letter?.boxId}
+						threadId={letter?.threadId}
+						onClose={() => setWriting(false)}
+					/>
+				</Suspense>
+			)}
 		</BaseModal>
 	);
 }
