@@ -35,28 +35,24 @@ const sections = [
 			{
 				to: "/inbox",
 				label: t("Чаты"),
-				description: t("Диалоги с игроками и очередь"),
 				icon: MessagesSquare,
 				tone: "blue",
 			},
 			{
 				to: "/binds",
 				label: t("База знаний"),
-				description: t("Бинды, папки и избранное"),
 				icon: BookOpen,
 				tone: "blue",
 			},
 			{
 				to: "/mail",
 				label: t("Рабочая почта"),
-				description: t("Входящие и ответы с общих ящиков"),
 				icon: Mail,
 				tone: "green",
 			},
 			{
 				to: "/tickets",
 				label: t("Тикеты"),
-				description: t("Запросы игроков для команд"),
 				icon: Ticket,
 				tone: "amber",
 			},
@@ -67,25 +63,21 @@ const sections = [
 		cards: [
 			{
 				...bonuses,
-				description: t("Условия акций по проектам"),
 				icon: Gift,
 				tone: "amber",
 			},
 			{
 				...bonusCatalog,
-				description: t("Условия, добавленные Slack-ботом"),
 				icon: BookOpen,
 				tone: "violet",
 			},
 			{
 				...calculator,
-				description: t("Расчёт суммы бонуса"),
 				icon: Calculator,
 				tone: "blue",
 			},
 			{
 				...emails,
-				description: t("Адреса и контакты проектов"),
 				icon: Mailbox,
 				tone: "green",
 			},
@@ -97,21 +89,18 @@ const sections = [
 			{
 				to: "/qc",
 				label: t("Контроль качества"),
-				description: t("Материалы, предложения и проверки"),
 				icon: ShieldCheck,
 				tone: "blue",
 			},
 			{
 				to: "/productivity",
 				label: t("Продуктивность команды"),
-				description: t("Аналитика тикетов по командам и агентам"),
 				icon: BarChart3,
 				tone: "blue",
 			},
 			{
 				to: "/admin",
 				label: t("Администрирование"),
-				description: t("Пользователи, права и интеграции"),
 				icon: SlidersHorizontal,
 				tone: "violet",
 			},
@@ -287,9 +276,6 @@ export function DashboardPage() {
 											aria-hidden="true"
 										/>
 										<span className="dashboard-card-title">{card.label}</span>
-										<span className="dashboard-card-description">
-											{card.description}
-										</span>
 									</Link>
 								))}
 							</div>
