@@ -433,11 +433,14 @@ export async function caseStats(env, mailboxes, params) {
 	const boxId = params.get('box');
 	if (boxId && !mailboxes.has(boxId)) throw mailError('К этому ящику нет доступа.', 403);
 	const ids = boxId ? [boxId] : [...mailboxes.keys()];
+	// One person's own work: letters they answered first, their replies and closings.
+	const agent = params.get('agent');
+	if (agent && !uuid.test(agent)) throw mailError('Сотрудник не найден.');
 	const to = new Date().toISOString();
 	const from = new Date(Date.now() - span * 86_400_000).toISOString();
 	const tags = await listTags(env);
 	if (!ids.length) return summarizeCases({ cases: [], replies: [], closed: [], backlog: [], from, to, tags, mailboxes, people: new Map() });
-	const [cases, replies, closed, backlog] = await Promise.all([
+	const [allCases, allReplies, allClosed, backlog] = await Promise.all([
 		chunked(env, 'supportos_mail_threads', ids, (inBoxes) => new URLSearchParams({
 			select: 'mailbox_id,status,tag_ids,first_inbound_at,first_reply_at,first_reply_by', mailbox_id: inBoxes,
 			first_inbound_at: `gte.${from}`, limit: '20000',
@@ -452,6 +455,9 @@ export async function caseStats(env, mailboxes, params) {
 			select: 'status,reply_count,first_inbound_at', mailbox_id: inBoxes, first_inbound_at: 'not.is.null', status: 'in.(open,pending)', limit: '20000',
 		})),
 	]);
+	const cases = agent ? allCases.filter((row) => row.first_reply_by === agent) : allCases;
+	const replies = agent ? allReplies.filter((row) => row.sender_id === agent) : allReplies;
+	const closed = agent ? allClosed.filter((row) => row.closed_by === agent) : allClosed;
 	const staff = [...new Set([...replies.map((row) => row.sender_id), ...closed.map((row) => row.closed_by), ...cases.map((row) => row.first_reply_by)]
 		.filter((id) => typeof id === 'string' && uuid.test(id)))];
 	const people = new Map();

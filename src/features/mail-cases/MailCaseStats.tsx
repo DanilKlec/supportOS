@@ -35,10 +35,17 @@ const dayLabel = new Intl.DateTimeFormat(localeTag(), {
  * the first answer, who answers, which tags and mailboxes. Hidden for whoever
  * works with no mailbox and until the migration runs.
  */
-export function MailCaseStats({ days }: { days: number }) {
+export function MailCaseStats({
+	days,
+	agent,
+}: {
+	days: number;
+	/** A SupportOS user: only their own answers and closings. */
+	agent?: string;
+}) {
 	const stats = useQuery({
-		queryKey: ["mail-cases", "stats", days],
-		queryFn: ({ signal }) => mailCasesService.stats(days, undefined, signal),
+		queryKey: ["mail-cases", "stats", days, agent ?? ""],
+		queryFn: ({ signal }) => mailCasesService.stats(days, { agent }, signal),
 		placeholderData: keepPreviousData,
 		refetchInterval: 60_000,
 		retry: false,
@@ -64,15 +71,24 @@ export function MailCaseStats({ days }: { days: number }) {
 			) : data ? (
 				<>
 					<section className="mail-stats-cards" aria-label={t("Итоги")}>
-						<Card
-							label={t("Пришло писем")}
-							value={String(data.totals.received)}
-						/>
-						<Card
-							label={t("С ответом")}
-							value={answeredShare === null ? "—" : `${answeredShare}%`}
-							hint={t("{count} писем", { count: data.totals.answered })}
-						/>
+						{agent ? (
+							<Card
+								label={t("Ответил первым")}
+								value={String(data.totals.received)}
+							/>
+						) : (
+							<>
+								<Card
+									label={t("Пришло писем")}
+									value={String(data.totals.received)}
+								/>
+								<Card
+									label={t("С ответом")}
+									value={answeredShare === null ? "—" : `${answeredShare}%`}
+									hint={t("{count} писем", { count: data.totals.answered })}
+								/>
+							</>
+						)}
 						<Card
 							label={t("Первый ответ, медиана")}
 							value={duration(data.firstResponse.median)}
@@ -85,21 +101,23 @@ export function MailCaseStats({ days }: { days: number }) {
 							value={String(data.totals.replies)}
 						/>
 						<Card label={t("Закрыто")} value={String(data.totals.closed)} />
-						<Card
-							label={t("Ждут ответа сейчас")}
-							value={String(data.waiting.new + data.waiting.open)}
-							hint={
-								data.waiting.oldestNew
-									? t("Самое старое без ответа: {time}", {
-											time: duration(
-												(Date.now() - Date.parse(data.waiting.oldestNew)) /
-													60_000,
-											),
-										})
-									: undefined
-							}
-							alert={data.waiting.new > 0}
-						/>
+						{!agent && (
+							<Card
+								label={t("Ждут ответа сейчас")}
+								value={String(data.waiting.new + data.waiting.open)}
+								hint={
+									data.waiting.oldestNew
+										? t("Самое старое без ответа: {time}", {
+												time: duration(
+													(Date.now() - Date.parse(data.waiting.oldestNew)) /
+														60_000,
+												),
+											})
+										: undefined
+								}
+								alert={data.waiting.new > 0}
+							/>
+						)}
 					</section>
 					<section className="mail-stats-panel" aria-label={t("По дням")}>
 						<h3>{t("По дням")}</h3>
@@ -144,24 +162,26 @@ export function MailCaseStats({ days }: { days: number }) {
 						</div>
 					</section>
 					<div className="mail-stats-grid">
-						<section className="mail-stats-panel">
-							<h3>{t("Сотрудники")}</h3>
-							<Table
-								head={[
-									t("Сотрудник"),
-									t("Ответов"),
-									t("Первых ответов"),
-									t("Закрыл"),
-								]}
-								rows={data.agents.map((item) => [
-									item.name,
-									item.replies,
-									item.firstReplies,
-									item.closed,
-								])}
-								empty={t("За период ответов не было.")}
-							/>
-						</section>
+						{!agent && (
+							<section className="mail-stats-panel">
+								<h3>{t("Сотрудники")}</h3>
+								<Table
+									head={[
+										t("Сотрудник"),
+										t("Ответов"),
+										t("Первых ответов"),
+										t("Закрыл"),
+									]}
+									rows={data.agents.map((item) => [
+										item.name,
+										item.replies,
+										item.firstReplies,
+										item.closed,
+									])}
+									empty={t("За период ответов не было.")}
+								/>
+							</section>
+						)}
 						<section className="mail-stats-panel">
 							<h3>{t("Теги")}</h3>
 							<Table

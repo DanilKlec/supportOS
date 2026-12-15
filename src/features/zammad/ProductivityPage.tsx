@@ -308,10 +308,13 @@ function PeopleTable({
 	rows,
 	name,
 	link,
+	onPick,
 }: {
 	rows: (Row & { key: string; title: string })[];
 	name: string;
 	link?: (key: string) => string | null | undefined;
+	/** Shows this row's own statistics. */
+	onPick?: (key: string) => void;
 }) {
 	const [sort, setSort] = useState<keyof Figures>("closed");
 	const sorted = useMemo(
@@ -400,7 +403,16 @@ function PeopleTable({
 						return (
 							<tr key={row.key}>
 								<td>
-									{userId ? (
+									{onPick ? (
+										<button
+											type="button"
+											className="stats-person stats-person-pick"
+											title={t("Показать статистику сотрудника")}
+											onClick={() => onPick(row.key)}
+										>
+											{row.title}
+										</button>
+									) : userId ? (
 										<Link
 											to="/people/$userId"
 											params={{ userId }}
@@ -443,9 +455,10 @@ function PeopleTable({
 export function ProductivityPage() {
 	const [period, setPeriod] = useState<Period>("7d");
 	const [team, setTeam] = useState("");
+	const [agent, setAgent] = useState("");
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 	const stats = useQuery({
-		queryKey: ["zammad", "stats", period, team],
+		queryKey: ["zammad", "stats", period, team, agent],
 		queryFn: ({ signal }) => {
 			const { from, to } = range(period);
 			return zammadService.stats(
@@ -454,6 +467,7 @@ export function ProductivityPage() {
 					to: to.toISOString(),
 					tz,
 					team: team || undefined,
+					agent: agent || undefined,
 				},
 				signal,
 			);
@@ -463,6 +477,8 @@ export function ProductivityPage() {
 	});
 	const data = stats.data;
 	const teamList = data?.teamList ?? [];
+	const agentList = data?.agentList ?? [];
+	const picked = agentList.find((item) => String(item.id) === agent);
 	const agents = useMemo(
 		() =>
 			(data?.agents ?? []).map((agent) => ({
@@ -516,6 +532,21 @@ export function ProductivityPage() {
 						))}
 					</select>
 				)}
+				{agentList.length > 0 && (
+					<select
+						className="ui-input stats-team"
+						aria-label={t("Сотрудник")}
+						value={agent}
+						onChange={(event) => setAgent(event.target.value)}
+					>
+						<option value="">{t("Все сотрудники")}</option>
+						{agentList.map((item) => (
+							<option key={item.id} value={String(item.id)}>
+								{item.name}
+							</option>
+						))}
+					</select>
+				)}
 				<div className="zammad-view" role="tablist" aria-label={t("Период")}>
 					{periods.map((item) => (
 						<button
@@ -558,6 +589,18 @@ export function ProductivityPage() {
 				/>
 			) : (
 				<>
+					{picked && (
+						<p className="stats-person-head">
+							{t("Статистика сотрудника: {name}", { name: picked.name })}
+							<button
+								type="button"
+								className="stats-person-reset"
+								onClick={() => setAgent("")}
+							>
+								{t("Вся команда")}
+							</button>
+						</p>
+					)}
 					<section className="stats-tiles" aria-label={t("Итоги периода")}>
 						<Tile label={t("Закрыто тикетов")} field="closed" data={data} />
 						<Tile label={t("Ответов клиентам")} field="replies" data={data} />
@@ -576,9 +619,13 @@ export function ProductivityPage() {
 							label={t("Открыто сейчас")}
 							field="openNow"
 							data={data}
-							hint={t("без владельца: {count}", {
-								count: data.totals.unassignedOpen,
-							})}
+							hint={
+								agent
+									? undefined
+									: t("без владельца: {count}", {
+											count: data.totals.unassignedOpen,
+										})
+							}
 						/>
 					</section>
 					<div className="stats-grid-2">
@@ -591,19 +638,24 @@ export function ProductivityPage() {
 							<Heatmap cells={data.heatmap} />
 						</section>
 					</div>
-					<section className="stats-card" aria-label={t("Сотрудники")}>
-						<h2>{t("Сотрудники")}</h2>
-						{agents.length ? (
-							<PeopleTable
-								rows={agents}
-								name={t("Сотрудник")}
-								link={(key) => people.get(key)}
-							/>
-						) : (
-							<p className="ticket-muted">{t("За этот период работы нет.")}</p>
-						)}
-					</section>
-					{!team && (
+					{!agent && (
+						<section className="stats-card" aria-label={t("Сотрудники")}>
+							<h2>{t("Сотрудники")}</h2>
+							{agents.length ? (
+								<PeopleTable
+									rows={agents}
+									name={t("Сотрудник")}
+									link={(key) => people.get(key)}
+									onPick={setAgent}
+								/>
+							) : (
+								<p className="ticket-muted">
+									{t("За этот период работы нет.")}
+								</p>
+							)}
+						</section>
+					)}
+					{!team && !agent && (
 						<section className="stats-card" aria-label={t("Команды")}>
 							<h2>{t("Команды")}</h2>
 							{teams.length ? (
@@ -620,9 +672,12 @@ export function ProductivityPage() {
 				</>
 			)}
 			{/* Tickets from players' letters count in the same statistics; a team filter has no mailboxes yet. */}
-			{!team && (
+			{!team && (!agent || picked?.userId) && (
 				<Suspense fallback={null}>
-					<MailCaseStats days={periodDays[period]} />
+					<MailCaseStats
+						days={periodDays[period]}
+						agent={picked?.userId ?? undefined}
+					/>
 				</Suspense>
 			)}
 		</div>

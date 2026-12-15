@@ -1,5 +1,10 @@
 /** Mail cases on the Tickets page: every letter becomes a light ticket. */
 export const mailCases: Record<string, string> = {
+	"Ответил первым": "Answered first",
+	"Все сотрудники": "All staff",
+	"Статистика сотрудника: {name}": "Statistics for {name}",
+	"Вся команда": "Whole team",
+	"Показать статистику сотрудника": "Show this person's statistics",
 	"Тикеты из писем": "Tickets from letters",
 	"Пришло писем": "Letters received",
 	"{count} писем": "{count} letters",

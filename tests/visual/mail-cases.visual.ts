@@ -152,6 +152,14 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 					teams: [],
 					team: null,
 					teamList: [],
+					agent: null,
+					agentList: [
+						{
+							id: 3,
+							name: "Анна Котова",
+							userId: "60000000-0000-4000-8000-000000000003",
+						},
+					],
 					daily: [],
 					heatmap: Array.from({ length: 7 }, () => Array(24).fill(0)),
 				},
@@ -160,6 +168,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	});
 	const sent: unknown[] = [];
 	let tagged: unknown;
+	let statsAgent: string | null = null;
 	await context.route("**/api/mail?**", (route) => {
 		const url = new URL(route.request().url());
 		switch (url.searchParams.get("action")) {
@@ -186,6 +195,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 				tagged = route.request().postDataJSON();
 				return route.fulfill({ json: { tags: [tags[0].id, tags[1].id] } });
 			case "case-stats":
+				statsAgent = url.searchParams.get("agent");
 				return route.fulfill({
 					json: {
 						from: at(0),
@@ -330,6 +340,18 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	await expect(stats.getByText("22 мин")).toBeVisible();
 	await page.screenshot({
 		path: shot(info, "4-statistika.png"),
+		fullPage: !isMobile,
+	});
+
+	// Every number for one person: tickets and letters alike.
+	await page
+		.getByRole("combobox", { name: "Сотрудник" })
+		.selectOption({ label: "Анна Котова" });
+	await expect(page.getByText("Статистика сотрудника: Анна Котова")).toBeVisible();
+	await expect(stats.getByText("Ответил первым")).toBeVisible();
+	await expect.poll(() => statsAgent).toBe("60000000-0000-4000-8000-000000000003");
+	await page.screenshot({
+		path: shot(info, "5-sotrudnik.png"),
 		fullPage: !isMobile,
 	});
 	expect(sent).toEqual([]);

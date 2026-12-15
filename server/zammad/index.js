@@ -408,6 +408,9 @@ export default async function handler(req, res) {
 			const to = Date.parse(url.searchParams.get('to') ?? '') || Date.now();
 			const team = url.searchParams.get('team') || null;
 			if (team && !/^[a-z][a-z0-9_-]{1,39}$/.test(team)) throw zammadError('Команда не найдена.');
+			const agentParam = url.searchParams.get('agent');
+			const agent = agentParam ? Number(agentParam) : null;
+			if (agent !== null && !Number.isSafeInteger(agent)) throw zammadError('Сотрудник не найден.');
 			const from = Date.parse(url.searchParams.get('from') ?? '') || to - 7 * 86_400_000;
 			if (to <= from || to - from > 93 * 86_400_000) throw zammadError('Выберите период не длиннее трёх месяцев.');
 			const since = new Date(from - (to - from)).toISOString();
@@ -422,7 +425,7 @@ export default async function handler(req, res) {
 			return send(200, {
 				connected: cfg.connected,
 				lastSyncAt: cfg.row?.last_sync_at ?? null,
-				...productivity({ tickets, articles, events, users: dir.users, groups: dir.groups, teams, team, from, to, tz: url.searchParams.get('tz') || 'UTC' }),
+				...productivity({ tickets, articles, events, users: dir.users, groups: dir.groups, teams, team, agent, from, to, tz: url.searchParams.get('tz') || 'UTC' }),
 			});
 		}
 

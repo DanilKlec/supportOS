@@ -85,6 +85,10 @@ export type ProductivityStats = {
 	team: string | null;
 	/** Teams linked to a Zammad group: the choices of the team filter. */
 	teamList: { id: string; name: string }[];
+	/** The person every total is limited to, or null for the whole team. */
+	agent?: number | null;
+	/** Everyone who can be picked in the person filter. */
+	agentList?: { id: number; name: string; userId: string | null }[];
 	daily: { date: string; created: number; closed: number; replies: number }[];
 	heatmap: number[][];
 };
@@ -229,12 +233,21 @@ export const zammadService = {
 	linkGroup: (groupId: number, teamId: string | null) =>
 		request<{ ok: true }>("group-team", {}, { groupId, teamId }),
 	stats: (
-		query: { from: string; to: string; tz: string; team?: string },
+		query: {
+			from: string;
+			to: string;
+			tz: string;
+			team?: string;
+			/** A Zammad person id: that person's own figures. */
+			agent?: string;
+		},
 		signal?: AbortSignal,
 	) =>
 		request<ProductivityStats>(
 			"stats",
-			query.team ? query : { from: query.from, to: query.to, tz: query.tz },
+			Object.fromEntries(
+				Object.entries(query).filter(([, value]) => value),
+			) as Record<string, string>,
 			undefined,
 			signal,
 		),

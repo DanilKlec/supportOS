@@ -248,3 +248,28 @@ html.dark .stats-number[data-alert="true"] {
 a.stats-person:hover {
 	text-decoration: underline;
 }
+
+/* One person's statistics. */
+.stats-person-pick {
+	text-align: left;
+	cursor: pointer;
+}
+.stats-person-pick:hover {
+	color: var(--color-accent);
+	text-decoration: underline;
+}
+.stats-person-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+	font-weight: 650;
+}
+.stats-person-reset {
+	color: var(--color-accent);
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+.stats-person-reset:hover {
+	text-decoration: underline;
+}
