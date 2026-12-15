@@ -9,7 +9,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	ArrowUpDown,
 	ChevronDown,
-	ChevronRight,
 	Inbox,
 	Mail,
 	Pencil,
@@ -64,6 +63,7 @@ import { useMailPushRefresh } from "./useMailPushRefresh";
 import "./mail.css";
 import "./mail-projects.css";
 import { t } from "@/shared/i18n";
+import { useLiveSearch } from "@/shared/useLiveSearch";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 
 type OpenComposer = { box: Mailbox; draft: MailDraft };
@@ -99,8 +99,14 @@ export function MailWorkspace() {
 	const [orderingFolders, setOrderingFolders] = useState(false);
 	const [projectId, setProjectId] = useState<string | null>(null);
 	const [label, setLabel] = useState("INBOX");
-	const [search, setSearch] = useState("");
-	const [query, setQuery] = useState("");
+	// Gmail is searched after a slightly longer pause, so typing makes fewer requests.
+	const {
+		draft: search,
+		setDraft: setSearch,
+		search: query,
+		set: applySearch,
+		flush: flushSearch,
+	} = useLiveSearch({ delay: 500, onApply: () => reset() });
 	const [pages, setPages] = useState<string[]>([""]);
 	const [openRow, setOpenRow] = useState<{ boxId: string; row: MailRow }>();
 	// A letter opened from a notification or a ticket is read, as if clicked in the list.
@@ -188,6 +194,12 @@ export function MailWorkspace() {
 		gcTime: 45_000,
 		// Первая страница папки обновляется сама, как в открытом Gmail.
 		refetchInterval: !query && !pageToken ? 20_000 : false,
+		// While the search text changes, the current letters stay on screen until new ones arrive.
+		placeholderData: (previous, previousQuery) =>
+			previousQuery?.queryKey[2] === boxId &&
+			previousQuery.queryKey[3] === label
+				? previous
+				: undefined,
 	});
 	const stats = useQuery({
 		queryKey: ["mail", "stats", userId],
@@ -287,11 +299,10 @@ export function MailWorkspace() {
 		(value: string) => {
 			setSelectedBox(value);
 			setLabel("INBOX");
-			setQuery("");
-			setSearch("");
+			applySearch("");
 			reset();
 		},
-		[reset],
+		[applySearch, reset],
 	);
 	useEffect(() => {
 		if (!destination || !("mailboxId" in destination)) return;
@@ -753,8 +764,7 @@ export function MailWorkspace() {
 									className="mail-search"
 									onSubmit={(event) => {
 										event.preventDefault();
-										setQuery(search.trim());
-										reset();
+										flushSearch();
 									}}
 								>
 									<Search size={15} />
@@ -763,21 +773,8 @@ export function MailWorkspace() {
 										placeholder={t("Поиск")}
 										maxLength={300}
 										value={search}
-										onChange={(event) => {
-											setSearch(event.target.value);
-											if (!event.target.value && query) {
-												setQuery("");
-												reset();
-											}
-										}}
+										onChange={(event) => setSearch(event.target.value)}
 									/>
-									<button
-										type="submit"
-										className="mail-icon"
-										aria-label={t("Найти")}
-									>
-										<ChevronRight size={16} />
-									</button>
 								</form>
 								<button
 									type="button"
@@ -1048,8 +1045,7 @@ export function MailWorkspace() {
 									const text = `from:${email} OR to:${email}`;
 									// Every letter with this player: their own and the team's answers.
 									setLabel("ALL");
-									setSearch(text);
-									setQuery(text);
+									applySearch(text);
 									reset();
 								}}
 								organizer={

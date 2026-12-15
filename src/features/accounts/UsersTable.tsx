@@ -82,9 +82,6 @@ export function UsersTable({
 					maxLength={120}
 					onChange={(e) => onSearchChange(e.target.value)}
 				/>
-				<Button type="submit" disabled={busy}>
-					{t("Найти")}
-				</Button>
 				<Select
 					aria-label={t("Статус сотрудников")}
 					value={statusFilter}
