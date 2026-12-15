@@ -1,5 +1,8 @@
 .mail-workspace,
-.mail-admin-dialog {
+.mail-admin-dialog,
+/* The composer and letters also open outside Mail, e.g. from a ticket. */
+.mail-overlay,
+.mail-ticket-zoom {
 	--mail-line: color-mix(in srgb, var(--color-border) 65%, transparent);
 	--mail-control: color-mix(
 		in srgb,
