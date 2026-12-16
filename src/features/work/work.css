@@ -1,0 +1,122 @@
+.work-page {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	max-width: 64rem;
+	padding: 1.25rem;
+}
+.work-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+.work-header p {
+	margin-top: 0.25rem;
+	font-size: 0.85rem;
+}
+.work-counts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.work-counts > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.35rem 0.7rem;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	background: var(--color-surface);
+	font-size: 0.82rem;
+}
+.work-section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.work-section h2 {
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+.work-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+.work-list > li {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.work-row {
+	display: grid;
+	flex: 1;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 0.6rem 0.8rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.7rem;
+	background: var(--color-surface);
+	text-align: left;
+}
+.work-row:hover,
+.work-row:focus-visible {
+	border-color: var(--color-accent);
+}
+.work-list > li[data-ours] .work-row {
+	border-left: 3px solid var(--color-warning);
+}
+.work-kind {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 0.5rem;
+	background: var(--color-surface-elevated);
+}
+.work-main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	font-size: 0.85rem;
+}
+.work-main > * {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.work-state {
+	color: var(--color-muted);
+	font-size: 0.75rem;
+}
+.work-wait {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.8rem;
+	font-variant-numeric: tabular-nums;
+}
+.work-wait[data-late] {
+	color: var(--color-danger);
+	font-weight: 700;
+}
+@media (max-width: 640px) {
+	.work-page {
+		padding: 0.75rem;
+	}
+	.work-row {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+	}
+	.work-state {
+		display: none;
+	}
+}
+.work-header .page-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}

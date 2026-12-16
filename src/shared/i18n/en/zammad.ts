@@ -167,4 +167,28 @@ export const zammad: Record<string, string> = {
 		"Successful",
 	"Бонусная активность на проверке":
 		"Bonus activity under review",
+	"Моя работа":
+		"My work",
+	"{n} мин":
+		"{n} min",
+	"{n} ч":
+		"{n} h",
+	"{n} дн":
+		"{n} d",
+	"Чаты, письма и тикеты в одном списке: сначала то, где ход за нами и ждут дольше.":
+		"Chats, letters and tickets in one list: what waits on us, longest wait first.",
+	"Взять следующий · {count}":
+		"Take next · {count}",
+	"Свободных нет":
+		"Nothing free",
+	"Сводка":
+		"Summary",
+	"Сейчас на вас ничего не висит.":
+		"Nothing is waiting on you right now.",
+	"Свободные в очереди":
+		"Free in the queue",
+	"Очередь пуста.":
+		"The queue is empty.",
+	"Ход за нами":
+		"Our move",
 };

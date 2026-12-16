@@ -1,0 +1,354 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import {
+	Clock,
+	Hand,
+	Inbox,
+	ListTodo,
+	Mail,
+	MessagesSquare,
+	Ticket as TicketIcon,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Button, EmptyState } from "@/components/ui";
+import {
+	assignedChats,
+	assignedChatsKey,
+} from "@/features/chatwoot/chat-alerts";
+import { useLiveInterval } from "@/features/live/work-live";
+import { chatwootService } from "@/services/chatwoot.service";
+import { mailService } from "@/services/mail.service";
+import { mailCasesService } from "@/services/mail-cases.service";
+import { zammadService } from "@/services/zammad.service";
+import { showErrorToast } from "@/shared/errors/error-toasts";
+import { t } from "@/shared/i18n";
+import { useAuthStore } from "@/store/auth.store";
+import { can } from "../../../shared/access.js";
+import {
+	byUrgency,
+	chatItems,
+	mailItems,
+	nextFree,
+	ticketItems,
+	type WorkItem,
+	type WorkKind,
+} from "./work-queue";
+import "./work.css";
+
+const kindIcon: Record<WorkKind, ReactNode> = {
+	chat: <MessagesSquare size={15} aria-hidden="true" />,
+	ticket: <TicketIcon size={15} aria-hidden="true" />,
+	mail: <Mail size={15} aria-hidden="true" />,
+};
+const kindLabel: Record<WorkKind, string> = {
+	chat: "Чат",
+	ticket: "Тикет",
+	mail: "Письмо",
+};
+
+/** "5 мин", "3 ч", "2 дн" since the player started waiting. */
+export function waited(since: number, now: number) {
+	const minutes = Math.max(0, Math.floor((now - since) / 60_000));
+	if (minutes < 1) return t("только что");
+	if (minutes < 60) return t("{n} мин", { n: minutes });
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return t("{n} ч", { n: hours });
+	return t("{n} дн", { n: Math.floor(hours / 24) });
+}
+
+function useNow() {
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+		return () => window.clearInterval(timer);
+	}, []);
+	return now;
+}
+
+/**
+ * One queue for the shift: the person's chats, letters and tickets together, the most
+ * urgent first, and the free tickets and letters of their teams with "Take next".
+ */
+export function WorkQueuePage() {
+	const access = useAuthStore((state) => state.session?.user.access);
+	const userId = useAuthStore((state) => state.session?.user.id);
+	const canChats = can(access, "chats.use");
+	const canTickets = can(access, "tickets.use");
+	const canMail = can(access, "mail.use");
+	const navigate = useNavigate();
+	const client = useQueryClient();
+	const now = useNow();
+	const every = useLiveInterval(30_000);
+	const mailEvery = useLiveInterval(30_000, "mail");
+
+	const chats = useQuery({
+		queryKey: assignedChatsKey,
+		queryFn: () => chatwootService.conversations(assignedChats),
+		enabled: canChats,
+		refetchInterval: every,
+		retry: false,
+	});
+	const meta = useQuery({
+		queryKey: ["zammad", "meta"],
+		queryFn: ({ signal }) => zammadService.meta(signal),
+		enabled: canTickets,
+		staleTime: 60_000,
+		retry: false,
+	});
+	const connected = meta.data?.connected === true;
+	const tickets = useQuery({
+		queryKey: ["zammad", "list"],
+		queryFn: ({ signal }) => zammadService.list("", signal),
+		enabled: connected,
+		refetchInterval: every,
+		retry: false,
+	});
+	const letters = useQuery({
+		queryKey: ["mail-cases", "work"],
+		queryFn: ({ signal }) =>
+			mailCasesService.list({ status: "active", size: 200 }, signal),
+		enabled: canMail && canTickets,
+		refetchInterval: mailEvery,
+		retry: false,
+	});
+
+	const me = meta.data?.connected ? meta.data.me : null;
+	const groupAgents = meta.data?.connected ? meta.data.groupAgents : undefined;
+	const items = useMemo(() => {
+		const rows = chats.data?.payload ?? chats.data?.data?.payload ?? [];
+		return [
+			...chatItems(rows),
+			...ticketItems(tickets.data?.tickets ?? [], me, groupAgents),
+			...(letters.data?.ready === false
+				? []
+				: mailItems(
+						letters.data?.cases ?? [],
+						userId,
+						letters.data?.slaMinutes,
+					)),
+		];
+	}, [chats.data, tickets.data, letters.data, me, groupAgents, userId]);
+	const mine = items.filter((item) => item.mine).sort(byUrgency);
+	const free = items.filter((item) => !item.mine).sort(byUrgency);
+	const next = nextFree(items);
+	const counts = {
+		chat: mine.filter((item) => item.kind === "chat").length,
+		ticket: mine.filter((item) => item.kind === "ticket").length,
+		mail: mine.filter((item) => item.kind === "mail").length,
+	};
+
+	const open = (item: WorkItem) => {
+		if (item.chatId)
+			void navigate({
+				to: "/inbox",
+				state: (previous) => ({
+					...previous,
+					workspaceSearch: { chatId: item.chatId as number },
+				}),
+			});
+		else if (item.ticketId)
+			void navigate({
+				to: "/tickets",
+				state: (previous) => ({
+					...previous,
+					workspaceSearch: { ticketId: item.ticketId as string },
+				}),
+			});
+		else if (item.mail)
+			void navigate({
+				to: "/tickets",
+				state: (previous) => ({
+					...previous,
+					workspaceSearch: {
+						mailCase: item.mail as { boxId: string; threadId: string },
+					},
+				}),
+			});
+	};
+	const take = useMutation({
+		mutationFn: async (item: WorkItem) => {
+			if (item.ticketId && me)
+				await zammadService.update(item.ticketId, {
+					owner: me,
+					state: "open",
+				});
+			else if (item.mail)
+				await mailService.threadState(item.mail.boxId, {
+					id: item.mail.threadId,
+					assignee: "me",
+				});
+			return item;
+		},
+		onSuccess: (item) => {
+			void client.invalidateQueries({ queryKey: ["zammad", "list"] });
+			void client.invalidateQueries({ queryKey: ["mail-cases"] });
+			open(item);
+		},
+		onError: (error) => showErrorToast(error.message),
+	});
+	const takeNext = () => {
+		if (next) take.mutate(next);
+	};
+	// Alt+N takes the next free ticket or letter, as on the tickets page.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the latest `next` is read on each press
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			if (event.altKey && event.code === "KeyN" && !event.repeat) {
+				event.preventDefault();
+				takeNext();
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [next]);
+
+	const loading =
+		(canChats && chats.isPending) ||
+		(canTickets && meta.isPending) ||
+		(connected && tickets.isPending);
+
+	return (
+		<div className="work-page">
+			<header className="work-header">
+				<div>
+					<h1 className="page-title">
+						<ListTodo size={20} aria-hidden="true" /> {t("Моя работа")}
+					</h1>
+					<p className="ticket-muted">
+						{t(
+							"Чаты, письма и тикеты в одном списке: сначала то, где ход за нами и ждут дольше.",
+						)}
+					</p>
+				</div>
+				<Button
+					variant="primary"
+					disabled={!next || take.isPending}
+					onClick={takeNext}
+					title={t("Alt+N")}
+				>
+					<Hand size={15} aria-hidden="true" />
+					{next
+						? t("Взять следующий · {count}", { count: free.length })
+						: t("Свободных нет")}
+				</Button>
+			</header>
+			<div className="work-counts" aria-label={t("Сводка")}>
+				{canChats && (
+					<span>
+						{kindIcon.chat} {t("Чаты")} <strong>{counts.chat}</strong>
+					</span>
+				)}
+				{canMail && canTickets && (
+					<span>
+						{kindIcon.mail} {t("Письма")} <strong>{counts.mail}</strong>
+					</span>
+				)}
+				{canTickets && (
+					<span>
+						{kindIcon.ticket} {t("Тикеты")} <strong>{counts.ticket}</strong>
+					</span>
+				)}
+				<span>
+					<Clock size={15} aria-hidden="true" /> {t("Ждут ответа")}{" "}
+					<strong>{mine.filter((item) => item.ours).length}</strong>
+				</span>
+			</div>
+			<WorkList
+				title={t("Мои")}
+				items={mine}
+				now={now}
+				loading={loading}
+				empty={t("Сейчас на вас ничего не висит.")}
+				onOpen={open}
+			/>
+			<WorkList
+				title={t("Свободные в очереди")}
+				items={free}
+				now={now}
+				loading={false}
+				empty={t("Очередь пуста.")}
+				onOpen={open}
+				onTake={(item) => take.mutate(item)}
+				taking={take.isPending}
+			/>
+		</div>
+	);
+}
+
+function WorkList({
+	title,
+	items,
+	now,
+	loading,
+	empty,
+	onOpen,
+	onTake,
+	taking,
+}: {
+	title: string;
+	items: WorkItem[];
+	now: number;
+	loading: boolean;
+	empty: string;
+	onOpen: (item: WorkItem) => void;
+	onTake?: (item: WorkItem) => void;
+	taking?: boolean;
+}) {
+	return (
+		<section className="work-section" aria-label={title}>
+			<h2>
+				{title} <span className="ticket-muted">{items.length}</span>
+			</h2>
+			{items.length === 0 ? (
+				loading ? (
+					<p className="ticket-muted">{t("Загрузка…")}</p>
+				) : (
+					<EmptyState
+						icon={<Inbox size={22} aria-hidden="true" />}
+						title={empty}
+					/>
+				)
+			) : (
+				<ul className="work-list">
+					{items.map((item) => {
+						const late = item.due !== null && item.due < now;
+						return (
+							<li key={item.key} data-ours={item.ours || undefined}>
+								<button
+									type="button"
+									className="work-row"
+									onClick={() => onOpen(item)}
+								>
+									<span className="work-kind" data-kind={item.kind}>
+										{kindIcon[item.kind]}
+										<span className="sr-only">{t(kindLabel[item.kind])}</span>
+									</span>
+									<span className="work-main">
+										<strong>{item.who}</strong>
+										<span className="ticket-muted">{item.title}</span>
+									</span>
+									<span className="work-state">
+										{item.ours ? t("Ход за нами") : t("Ждём игрока")}
+									</span>
+									<span className="work-wait" data-late={late || undefined}>
+										<Clock size={13} aria-hidden="true" />
+										{waited(item.since, now)}
+									</span>
+								</button>
+								{onTake && (
+									<Button
+										size="small"
+										disabled={taking}
+										onClick={() => onTake(item)}
+									>
+										{t("Взять")}
+									</Button>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			)}
+		</section>
+	);
+}
