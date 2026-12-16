@@ -116,4 +116,50 @@ export const mailCases: Record<string, string> = {
 	"команда {team}": "team {team}",
 	"Раньше писал": "Wrote before",
 	"Ещё писем от игрока: {count}": "More letters from the player: {count}",
+	"Gmail не вернул историю ящика.": "Gmail didn't return the mailbox history.",
+	"Неизвестный фильтр обращений.": "Unknown case filter.",
+	"Выберите тег.": "Choose a tag.",
+	"Проверьте номер страницы.": "Check the page number.",
+	"Проверьте размер страницы.": "Check the page size.",
+	"Введите название тега до 40 символов.":
+		"Enter a tag name up to 40 characters.",
+	"Выберите цвет тега.": "Choose a tag colour.",
+	"Тег не найден.": "Tag not found.",
+	"Тег с таким названием уже есть.": "A tag with this name already exists.",
+	"Выберите до 20 тегов.": "Choose up to 20 tags.",
+	"Один из тегов удалён. Обновите страницу.":
+		"One of the tags was deleted. Refresh the page.",
+	"Обращение не найдено.": "Letter not found.",
+	"Выберите период.": "Choose a period.",
+	"Сотрудник не найден.": "Employee not found.",
+	"Правило должно ставить тег или передавать письмо команде.":
+		"A rule must set a tag or hand the letter to a team.",
+	"Правило не найдено.": "Rule not found.",
+	"Время на ответ: от 0 до 10080 минут.": "Response time: 0 to 10080 minutes.",
+	"Автозакрытие: от 0 до 60 дней.": "Auto-close: 0 to 60 days.",
+	"Правила писем настраивает руководитель или администратор почты.":
+		"Mail rules are set up by a manager or mail administrator.",
+	"Теги настраивает руководитель или администратор почты.":
+		"Tags are set up by a manager or mail administrator.",
+	"Правила писем заработают после миграции 20261215210000_mail_automation.sql.":
+		"Mail rules will work after migration 20261215210000_mail_automation.sql.",
+	"Обращения из писем заработают после миграции 20261215150000_mail_cases.sql.":
+		"Letters in tickets will work after migration 20261215150000_mail_cases.sql.",
+	"Google вернул другой почтовый ящик.": "Google returned a different mailbox.",
+	"Название правила: от 1 до 80 символов.": "Rule name: 1 to 80 characters.",
+	"Текст для поиска: от 1 до 200 символов.":
+		"Search text: 1 to 200 characters.",
+	"Не удалось перевести: {error}": "Couldn't translate: {error}",
+	"Перевести текст письма на язык игрока. Оформление шаблона заменится обычным текстом.":
+		"Translate the letter into the player's language. Template formatting is replaced with plain text.",
+	"Перевожу…": "Translating…",
+	"На язык игрока ({language})": "Into player's language ({language})",
+	"Переводить тикеты и письма на английский":
+		"Translate tickets and letters into English",
+	"Темы, переписка и заметки на русском показываются в переводе. Оригинал открывается кнопкой «Показать оригинал».":
+		"Russian subjects, messages and notes are shown translated. “Show original” brings back the original.",
+	"Не удалось перевести": "Couldn't translate",
+	"Переведено с русского": "Translated from Russian",
+	"Показать перевод": "Show translation",
+	"Показать оригинал": "Show original",
 };

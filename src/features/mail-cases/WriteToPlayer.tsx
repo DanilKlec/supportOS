@@ -15,6 +15,7 @@ export function WriteToPlayer({
 	subject,
 	preferredBox,
 	threadId,
+	playerText,
 	onClose,
 }: {
 	email?: string | null;
@@ -22,6 +23,8 @@ export function WriteToPlayer({
 	preferredBox?: string;
 	/** The letter's thread in preferredBox: the answer joins it. */
 	threadId?: string;
+	/** What the player wrote, to offer translating the answer. */
+	playerText?: string;
 	onClose: () => void;
 }) {
 	const userId = useAuthStore((state) => state.session?.user.id);
@@ -77,6 +80,7 @@ export function WriteToPlayer({
 				subject: subject ?? "",
 				...(threadId && box.id === preferredBox ? { threadId } : {}),
 			}}
+			playerText={playerText}
 			onClose={onClose}
 			onDone={(message) => {
 				notify(message);

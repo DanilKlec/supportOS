@@ -38,6 +38,10 @@ import { showErrorToast } from "@/shared/errors/error-toasts";
 import { useActionToast } from "@/shared/hooks/useActionToast";
 import { localeTag, t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
+import {
+	TranslatedText,
+	useContentTranslation,
+} from "@/shared/translation/content-translation";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import type { ZammadState, ZammadTicket } from "./zammad-mock";
@@ -402,6 +406,7 @@ export function MailTicketZoom({
 				: current.player.email
 			: "");
 	const subject = current?.subject || last?.subject || "";
+	const shownSubject = useContentTranslation(subject).text;
 	const reply = () => last && box && setDraft(replyDraft(last, address));
 	const suggested = useMemo(
 		() =>
@@ -477,8 +482,8 @@ export function MailTicketZoom({
 		<BaseModal
 			title={
 				current
-					? `${t("Письмо")} #${current.number} · ${subject || t("Без темы")}`
-					: subject || t("Письмо игрока")
+					? `${t("Письмо")} #${current.number} · ${shownSubject || t("Без темы")}`
+					: shownSubject || t("Письмо игрока")
 			}
 			size="xl"
 			placement="right"
@@ -506,7 +511,12 @@ export function MailTicketZoom({
 										setLast(undefined);
 									}}
 								>
-									#{letter.number} · {letter.subject || t("Без темы")}
+									#{letter.number} ·{" "}
+									{letter.subject ? (
+										<TranslatedText text={letter.subject} />
+									) : (
+										t("Без темы")
+									)}
 								</button>
 							))}
 						</div>
@@ -681,7 +691,8 @@ export function MailTicketZoom({
 												disabled={!onOpen}
 												onClick={() => onOpen?.(other.id)}
 											>
-												<strong>{other.label}</strong> {other.title}
+												<strong>{other.label}</strong>{" "}
+												<TranslatedText text={other.title} />
 											</button>
 										</li>
 									))}
@@ -712,6 +723,7 @@ export function MailTicketZoom({
 					box={box}
 					userId={userId}
 					draft={draft}
+					playerText={last?.text || current?.snippet}
 					onClose={() => setDraft(undefined)}
 					onDone={(message) => {
 						notify(message);

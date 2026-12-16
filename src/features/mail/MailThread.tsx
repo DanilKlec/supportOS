@@ -16,13 +16,14 @@ import {
 	type MailRow,
 	mailService,
 } from "@/services/mail.service";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 import { localeTag, t } from "@/shared/i18n";
+import { TranslatedBlock } from "@/shared/translation/content-translation";
 import { emptyMailDraft } from "./MailComposer";
 import { MailHtmlPreview, plainFromMailPreview } from "./MailHtmlPreview";
 import { MailPlayerCard } from "./MailPlayerCard";
 import { MailThreadOwner } from "./MailThreadOwner";
 import { useMailImages } from "./useMailImages";
-import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const formatter = new Intl.DateTimeFormat(localeTag(), {
 	dateStyle: "medium",
@@ -158,7 +159,9 @@ function MessageCard({
 				</div>
 				<time>{mailDate(message.date)}</time>
 			</header>
-			<MailBody message={message} />
+			<TranslatedBlock text={plainMailBody(message)}>
+				<MailBody message={message} />
+			</TranslatedBlock>
 			{message.clipped && (
 				<p className="mail-muted">
 					{t(

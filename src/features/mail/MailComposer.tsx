@@ -4,6 +4,7 @@ import {
 	ChevronDown,
 	Clock3,
 	FileText,
+	Languages,
 	Mail,
 	MessageSquareText,
 	Paperclip,
@@ -25,6 +26,8 @@ import {
 	type MailTemplate,
 	mailService,
 } from "@/services/mail.service";
+import { translatorService } from "@/services/translator.service";
+import { ErrorToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { adjacentTemplateVariable } from "@/shared/lib/chat-bind-variables";
 import { mailHtmlLimit, mailTextHtml } from "../../../shared/mail-layout.js";
@@ -35,7 +38,6 @@ import {
 	fillMailTemplate,
 	mailRecipientContext,
 } from "./mail-template-variables";
-import { ErrorToast } from "@/shared/errors/error-toasts";
 
 export const emptyMailDraft: MailDraft = {
 	to: "",
@@ -84,14 +86,36 @@ export function MailComposer({
 	draft,
 	onDone,
 	onClose,
+	playerText,
 }: {
 	box: Mailbox;
 	userId?: string;
 	draft: MailDraft;
 	onDone: (message: string) => void;
 	onClose: () => void;
+	/** What the player wrote, to offer translating the reply into their language. */
+	playerText?: string;
 }) {
 	const [fields, setFields] = useState(draft);
+	const playerLanguage = playerText?.trim()
+		? translatorService.detectLanguage(playerText)
+		: undefined;
+	const writtenIn = fields.text.trim()
+		? translatorService.detectLanguage(fields.text)
+		: undefined;
+	const translation = useMutation({
+		mutationFn: async (target: string) => {
+			const { text } = await translatorService.translate(
+				{ text: fields.text, fromLanguage: "auto", toLanguage: target },
+				{ requireIntact: false },
+			);
+			return text;
+		},
+		onSuccess: (text) =>
+			setFields((current) => ({ ...current, text, html: undefined })),
+		onError: (failure) =>
+			setError(t("Не удалось перевести: {error}", { error: failure.message })),
+	});
 	const [files, setFiles] = useState<{ id: string; file: File }[]>([]);
 	const [copies, setCopies] = useState(Boolean(draft.cc || draft.bcc));
 	const [error, setError] = useState("");
@@ -282,6 +306,29 @@ export function MailComposer({
 								{showTemplates ? t("К письму") : t("Шаблоны")}
 							</span>
 						</button>
+						{!showTemplates &&
+							playerLanguage &&
+							writtenIn &&
+							writtenIn !== playerLanguage && (
+								<button
+									type="button"
+									className="mail-button"
+									title={t(
+										"Перевести текст письма на язык игрока. Оформление шаблона заменится обычным текстом.",
+									)}
+									disabled={mutation.isPending || translation.isPending}
+									onClick={() => translation.mutate(playerLanguage)}
+								>
+									<Languages size={15} aria-hidden="true" />
+									<span className="mail-tool-label">
+										{translation.isPending
+											? t("Перевожу…")
+											: t("На язык игрока ({language})", {
+													language: playerLanguage.toUpperCase(),
+												})}
+									</span>
+								</button>
+							)}
 						{!showTemplates && (
 							<button
 								type="button"

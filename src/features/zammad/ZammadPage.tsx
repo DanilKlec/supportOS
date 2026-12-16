@@ -29,6 +29,11 @@ import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import {
+	TranslatedBlock,
+	TranslatedText,
+	useContentTranslation,
+} from "@/shared/translation/content-translation";
+import {
 	isMailTicketId,
 	type MailTicket,
 	MailTicketZoom,
@@ -272,7 +277,9 @@ function TicketCard({
 					{mail ? (team ?? mail.address) : groupLabel(ticket.group)}
 				</span>
 			</span>
-			<span className="zammad-card-title">{ticket.title}</span>
+			<span className="zammad-card-title">
+				<TranslatedText text={ticket.title} />
+			</span>
 			<span className="zammad-card-customer">
 				{ticket.customer.name}
 				{ticket.priority === 3 && (
@@ -422,7 +429,7 @@ function Table({
 											onOpen(ticket.id);
 										}}
 									>
-										{ticket.title}
+										<TranslatedText text={ticket.title} />
 									</button>
 								</td>
 								<td>{ticket.customer.name}</td>
@@ -493,9 +500,10 @@ function TicketZoom({
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
 	const visibleTags = ticket.tags.filter((name) => !isHandoffTag(name));
+	const shownTitle = useContentTranslation(ticket.title).text;
 	return (
 		<BaseModal
-			title={`#${ticket.number} · ${ticket.title}`}
+			title={`#${ticket.number} · ${shownTitle}`}
 			size="xl"
 			placement="right"
 			onClose={onClose}
@@ -557,11 +565,13 @@ function TicketZoom({
 												</span>
 											</span>
 											<span className="zammad-bubble-body">
-												{article.internal ? (
-													<InternalNote body={article.body} />
-												) : (
-													article.body
-												)}
+												<TranslatedBlock text={article.body}>
+													{article.internal ? (
+														<InternalNote body={article.body} />
+													) : (
+														article.body
+													)}
+												</TranslatedBlock>
 											</span>
 										</div>
 									</li>
@@ -812,6 +822,11 @@ function TicketZoom({
 						subject={letter?.subject ?? ticket.title}
 						preferredBox={letter?.boxId}
 						threadId={letter?.threadId}
+						playerText={
+							ticket.articles.findLast(
+								(article) => article.sender === "customer",
+							)?.body ?? ticket.title
+						}
 						onClose={() => setWriting(false)}
 					/>
 				</Suspense>

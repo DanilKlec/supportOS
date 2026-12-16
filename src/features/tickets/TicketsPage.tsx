@@ -43,8 +43,12 @@ import {
 	ticketType,
 } from "../../../shared/ticket-types.js";
 import "./tickets.css";
-import { localeTag, t, tv } from "@/shared/i18n";
 import { ErrorToast } from "@/shared/errors/error-toasts";
+import { localeTag, t, tv } from "@/shared/i18n";
+import {
+	TranslatedBlock,
+	TranslatedText,
+} from "@/shared/translation/content-translation";
 
 type Scope = "team" | "assigned" | "mine" | "report";
 const dateFormat = new Intl.DateTimeFormat(localeTag(), {
@@ -235,7 +239,13 @@ function TicketFiles({
 					{t("Скриншоты, выписки, документы до 2,5 МБ")}
 				</p>
 			)}
-			<ErrorToast message={(upload.error || open.error) ? (upload.error ?? open.error)?.message : undefined} />
+			<ErrorToast
+				message={
+					upload.error || open.error
+						? (upload.error ?? open.error)?.message
+						: undefined
+				}
+			/>
 		</section>
 	);
 }
@@ -715,7 +725,9 @@ function TicketDetail({
 					{ticketNumber(ticket.number)} · {type?.name ?? ticket.type} ·{" "}
 					{teamName(meta, ticket.teamId)}
 				</p>
-				<h2>{ticket.title}</h2>
+				<h2>
+					<TranslatedText text={ticket.title} />
+				</h2>
 				<div className="ticket-chips">
 					<span className="ticket-chip" data-status={ticket.status}>
 						{tv(ticketStatuses[ticket.status])}
@@ -908,7 +920,13 @@ function TicketDetail({
 					<strong>{t("Итог:")}</strong> {ticket.resolution}
 				</p>
 			)}
-			<ErrorToast message={(update.error || note.error) ? (update.error ?? note.error)?.message : undefined} />
+			<ErrorToast
+				message={
+					update.error || note.error
+						? (update.error ?? note.error)?.message
+						: undefined
+				}
+			/>
 			<TicketFiles
 				ticketId={ticket.id}
 				files={detail.data.attachments ?? []}
@@ -922,7 +940,15 @@ function TicketDetail({
 							<span className="ticket-muted">
 								{event.actor?.name ?? t("Система")} · {when(event.createdAt)}
 							</span>
-							<span>{eventText(event, meta)}</span>
+							<span>
+								{event.kind === "comment" ? (
+									<TranslatedBlock text={event.body}>
+										{event.body}
+									</TranslatedBlock>
+								) : (
+									eventText(event, meta)
+								)}
+							</span>
 						</li>
 					))}
 				</ol>
@@ -1311,7 +1337,9 @@ export function TicketsPage() {
 												</span>
 												<time>{when(ticket.createdAt)}</time>
 											</span>
-											<span className="ticket-row-title">{ticket.title}</span>
+											<span className="ticket-row-title">
+												<TranslatedText text={ticket.title} />
+											</span>
 											<span className="ticket-chips">
 												<span
 													className="ticket-chip"

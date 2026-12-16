@@ -139,7 +139,7 @@ export function UsersTable({
 								key={u.id}
 								className="border-t border-border/60 transition hover:bg-surface-elevated/40"
 							>
-								<td data-label="Сотрудник" className="py-3">
+								<td data-label={t("Сотрудник")} className="py-3">
 									<div className="flex items-center gap-3">
 										<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-sm font-semibold uppercase text-accent">
 											{(u.display_name || u.email).slice(0, 2)}
@@ -157,7 +157,7 @@ export function UsersTable({
 										</div>
 									</div>
 								</td>
-								<td data-label="Роли">
+								<td data-label={t("Роли")}>
 									<div className="flex max-w-xs flex-wrap gap-1.5">
 										{u.roles.length ? (
 											u.roles.map((id) => (
@@ -180,7 +180,7 @@ export function UsersTable({
 										)}
 									</div>
 								</td>
-								<td data-label="Статус">
+								<td data-label={t("Статус")}>
 									<span
 										className={`registry-status registry-status-${u.status}`}
 									>
@@ -193,7 +193,7 @@ export function UsersTable({
 										}
 									</span>
 								</td>
-								<td data-label="Действия">
+								<td data-label={t("Действия")}>
 									<div className="ui-actions user-registry-actions">
 										<Button
 											variant="secondary"
