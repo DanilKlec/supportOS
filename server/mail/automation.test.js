@@ -36,6 +36,20 @@ describe('assignment', () => {
 });
 
 it('falls back to the default settings before they are saved', () => {
-	expect(settingsView(null)).toEqual({ slaMinutes: 30, autocloseDays: 0, autoassign: false });
-	expect(settingsView({ sla_minutes: 15, autoclose_days: 3, autoassign: true })).toEqual({ slaMinutes: 15, autocloseDays: 3, autoassign: true });
+	const allDay = { days: [1, 2, 3, 4, 5, 6, 7], from: 0, to: 24, timeZone: 'Europe/Bucharest' };
+	expect(settingsView(null)).toEqual({ slaMinutes: 30, autocloseDays: 0, autoassign: false, workingHours: allDay, csat: false });
+	expect(settingsView({ sla_minutes: 15, autoclose_days: 3, autoassign: true })).toEqual({
+		slaMinutes: 15, autocloseDays: 3, autoassign: true, workingHours: allDay, csat: false,
+	});
+	expect(settingsView({ sla_minutes: 15, sla_days: [1, 2, 3, 4, 5], sla_from_hour: 9, sla_to_hour: 18, sla_timezone: 'UTC', csat: true })).toMatchObject({
+		workingHours: { days: [1, 2, 3, 4, 5], from: 9, to: 18, timeZone: 'UTC' }, csat: true,
+	});
+});
+
+describe('working on the same letter', () => {
+	it('rejects a thread id that is not Gmail\'s', async () => {
+		const { drafting } = await import('./automation.js');
+		await expect(drafting({}, { mailboxId: '00000000-0000-4000-8000-000000000001', threadId: '../x', userId: 'u', writing: true }))
+			.rejects.toThrow('Обращение не найдено.');
+	});
 });

@@ -1,5 +1,6 @@
 import { db } from '../supabase-rest.js';
 import { mailError } from './google.js';
+import { allDay, normalizeHours } from '../../shared/working-hours.js';
 
 // Automation of players' letters: rules tag a new letter and hand it to a
 // team, the letter goes to the least busy person who can answer it, a letter
@@ -10,7 +11,9 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const teamId = /^[a-z][a-z0-9_-]{1,39}$/;
 export const ruleFields = new Set(['any', 'subject', 'text', 'from', 'to']);
 const ruleColumns = 'id,name,position,enabled,match_field,match_text,mailbox_id,tag_ids,team_id';
-export const defaultSettings = { slaMinutes: 30, autocloseDays: 0, autoassign: false };
+export const defaultSettings = { slaMinutes: 30, autocloseDays: 0, autoassign: false, workingHours: allDay, csat: false };
+const settingsColumns = 'sla_minutes,autoclose_days,autoassign,sla_days,sla_from_hour,sla_to_hour,sla_timezone,csat';
+const quickColumns = 'id,name,position,template_id,tag_ids,status_after';
 
 let cache = null;
 const cacheMs = 30_000;
@@ -22,7 +25,28 @@ export function forgetAutomation() {
 
 export function settingsView(row) {
 	if (!row) return { ...defaultSettings };
-	return { slaMinutes: row.sla_minutes ?? 30, autocloseDays: row.autoclose_days ?? 0, autoassign: Boolean(row.autoassign) };
+	return {
+		slaMinutes: row.sla_minutes ?? 30, autocloseDays: row.autoclose_days ?? 0, autoassign: Boolean(row.autoassign),
+		workingHours: normalizeHours({ days: row.sla_days, from: row.sla_from_hour, to: row.sla_to_hour, timeZone: row.sla_timezone }),
+		csat: Boolean(row.csat),
+	};
+}
+
+export function quickReplyView(row) {
+	return {
+		id: row.id, name: row.name, position: row.position ?? 0, templateId: row.template_id,
+		tagIds: Array.isArray(row.tag_ids) ? row.tag_ids : [], statusAfter: row.status_after ?? null,
+	};
+}
+
+/** Optional parts added by later steps of the migration: missing ones read as empty. */
+async function optional(read, fallback) {
+	try {
+		return await read();
+	} catch (error) {
+		if (['42703', '42P01', 'PGRST202', 'PGRST204', 'PGRST205'].includes(error?.storageCode)) return fallback;
+		throw error;
+	}
 }
 
 export function ruleView(row) {
@@ -36,11 +60,13 @@ export function ruleView(row) {
 /** Rules and settings, read at most twice a minute by each server instance. */
 export async function loadAutomation(env, { fresh = false } = {}) {
 	if (!fresh && cache && Date.now() - cache.at < cacheMs) return cache.value;
-	const [rules, settings] = await Promise.all([
+	const [rules, settings, quick] = await Promise.all([
 		db(env, `supportos_mail_rules?select=${ruleColumns}&order=position.asc,created_at.asc`),
-		db(env, 'supportos_mail_automation?select=sla_minutes,autoclose_days,autoassign&id=eq.true'),
+		optional(() => db(env, `supportos_mail_automation?select=${settingsColumns}&id=eq.true`),
+			null).then((rows) => rows ?? db(env, 'supportos_mail_automation?select=sla_minutes,autoclose_days,autoassign&id=eq.true')),
+		optional(() => db(env, `supportos_mail_quick_replies?select=${quickColumns}&order=position.asc,created_at.asc`), []),
 	]);
-	const value = { rules: (rules ?? []).map(ruleView), settings: settingsView(settings?.[0]) };
+	const value = { rules: (rules ?? []).map(ruleView), settings: settingsView(settings?.[0]), quickReplies: (quick ?? []).map(quickReplyView) };
 	cache = { at: Date.now(), value };
 	return value;
 }
@@ -200,11 +226,70 @@ export async function saveSettings(env, body, actor) {
 	const days = Number(body.autocloseDays);
 	if (!Number.isSafeInteger(sla) || sla < 0 || sla > 10080) throw mailError('Время на ответ: от 0 до 10080 минут.');
 	if (!Number.isSafeInteger(days) || days < 0 || days > 60) throw mailError('Автозакрытие: от 0 до 60 дней.');
+	const hours = normalizeHours(body.workingHours ?? allDay);
+	try {
+		new Intl.DateTimeFormat('en-US', { timeZone: hours.timeZone });
+	} catch {
+		throw mailError('Неизвестный часовой пояс.');
+	}
 	forgetAutomation();
 	// The migration adds the only row of settings.
 	const [saved] = await db(env, 'supportos_mail_automation?id=eq.true', {
 		sla_minutes: sla, autoclose_days: days, autoassign: body.autoassign === true,
+		sla_days: hours.days, sla_from_hour: hours.from, sla_to_hour: hours.to, sla_timezone: hours.timeZone,
+		csat: body.csat === true,
 		updated_by: actor, updated_at: new Date().toISOString(),
 	}, 'PATCH', { returnRows: true }) ?? [];
 	return settingsView(saved);
+}
+
+const statuses = new Set(['open', 'pending', 'closed']);
+
+export async function saveQuickReply(env, body, actor) {
+	if (!uuid.test(body.templateId ?? '')) throw mailError('Выберите шаблон.');
+	const row = {
+		name: text(body.name, 60, 'Название ответа: от 1 до 60 символов.'),
+		template_id: body.templateId,
+		position: Number.isSafeInteger(body.position) ? body.position : 0,
+		tag_ids: (Array.isArray(body.tagIds) ? body.tagIds : []).filter((id) => uuid.test(id ?? '')).slice(0, 20),
+		status_after: statuses.has(body.statusAfter) ? body.statusAfter : null,
+		updated_at: new Date().toISOString(),
+	};
+	forgetAutomation();
+	if (body.id) {
+		if (!uuid.test(body.id)) throw mailError('Быстрый ответ не найден.', 404);
+		const [saved] = await db(env, `supportos_mail_quick_replies?id=eq.${body.id}`, row, 'PATCH', { returnRows: true }) ?? [];
+		if (!saved) throw mailError('Быстрый ответ не найден.', 404);
+		return quickReplyView(saved);
+	}
+	const [saved] = await db(env, 'supportos_mail_quick_replies', { ...row, created_by: actor }, 'POST', { returnRows: true }) ?? [];
+	return quickReplyView(saved);
+}
+
+export async function deleteQuickReply(env, id) {
+	if (!uuid.test(id ?? '')) throw mailError('Быстрый ответ не найден.', 404);
+	forgetAutomation();
+	await db(env, `supportos_mail_quick_replies?id=eq.${id}`, undefined, 'DELETE');
+	return { ok: true };
+}
+
+const thread = /^[A-Za-z0-9_-]{1,200}$/;
+
+/**
+ * Marks that the person is writing an answer (or stopped) and returns the
+ * colleagues who wrote to the same letter in the last minute.
+ */
+export async function drafting(env, { mailboxId, threadId, userId, writing }) {
+	if (!uuid.test(mailboxId ?? '') || !thread.test(threadId ?? '')) throw mailError('Обращение не найдено.', 404);
+	const where = `mailbox_id=eq.${mailboxId}&thread_id=eq.${threadId}`;
+	return optional(async () => {
+		if (writing) await db(env, 'rpc/supportos_mail_drafting_touch', { p_mailbox: mailboxId, p_thread: threadId, p_user: userId });
+		else await db(env, `supportos_mail_drafting?${where}&user_id=eq.${userId}`, undefined, 'DELETE');
+		const since = new Date(Date.now() - 60_000).toISOString();
+		const rows = await db(env, `supportos_mail_drafting?select=user_id&${where}&user_id=neq.${userId}&at=gt.${since}`) ?? [];
+		const ids = rows.map((row) => row.user_id).filter((id) => uuid.test(id ?? ''));
+		if (!ids.length) return { writers: [] };
+		const users = await db(env, `supportos_users?select=id,display_name,email&id=in.(${ids.join(',')})`) ?? [];
+		return { writers: users.map((user) => ({ id: user.id, name: user.display_name?.trim() || user.email || 'Сотрудник' })) };
+	}, { writers: [] });
 }

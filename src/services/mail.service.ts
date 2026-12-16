@@ -153,6 +153,8 @@ export type MailDraft = {
 	draftId?: string;
 	attachments: { name: string; data: string }[];
 	preservedAttachments?: boolean;
+	/** An answer to a player's letter: adds the rating link when ratings are on. */
+	rate?: boolean;
 };
 
 async function request<T>(

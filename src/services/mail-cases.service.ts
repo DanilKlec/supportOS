@@ -1,4 +1,5 @@
 import { t } from "@/shared/i18n";
+import type { WorkingHours } from "../../shared/working-hours.js";
 import { authenticatedFetch } from "./authenticated-fetch";
 import type { Mailbox } from "./mail.service";
 
@@ -41,6 +42,21 @@ export type MailCaseList = {
 	slaMinutes?: number;
 	/** Names of the assignees and teams in the list. */
 	people?: { users: Record<string, string>; teams: Record<string, string> };
+	/** Days and hours the response timer runs. */
+	workingHours?: WorkingHours | null;
+	/** Answers carry a link for the player's rating. */
+	csat?: boolean;
+	quickReplies?: MailQuickReply[];
+};
+
+/** An answer in one click: a template, tags to set and the status after sending. */
+export type MailQuickReply = {
+	id: string;
+	name: string;
+	position: number;
+	templateId: string;
+	tagIds: string[];
+	statusAfter: "open" | "pending" | "closed" | null;
 };
 
 export type MailRuleField = "any" | "subject" | "text" | "from" | "to";
@@ -59,11 +75,14 @@ export type MailAutomationSettings = {
 	slaMinutes: number;
 	autocloseDays: number;
 	autoassign: boolean;
+	workingHours: WorkingHours;
+	csat: boolean;
 };
 export type MailAutomation = {
 	ready?: false;
 	error?: string;
 	rules: MailRule[];
+	quickReplies?: MailQuickReply[];
 	settings: MailAutomationSettings;
 	teams: { id: string; name: string }[];
 	mailboxes: { id: string; address: string }[];
@@ -110,7 +129,18 @@ export type MailCaseStats = {
 		replies: number;
 		closed: number;
 		firstReplies: number;
+		/** First answers given after the response target. */
+		slaBreached?: number;
+		rated?: { good: number; bad: number };
 	}[];
+	/** Letters answered within the target and past it, in working time. */
+	sla?: {
+		minutes: number;
+		met: number;
+		breached: number;
+		teams: { id: string; name: string; met: number; breached: number }[];
+	};
+	ratings?: { good: number; bad: number };
 };
 
 async function request<T>(
@@ -187,6 +217,21 @@ export const mailCasesService = {
 			position?: number;
 		},
 	) => request<MailRule>("case-rule-save", {}, rule),
+	saveQuickReply: (
+		reply: Omit<MailQuickReply, "id" | "position"> & {
+			id?: string;
+			position?: number;
+		},
+	) => request<MailQuickReply>("case-quick-save", {}, reply),
+	deleteQuickReply: (id: string) =>
+		request<{ ok: true }>("case-quick-delete", {}, { id }),
+	/** Says whether the person is writing an answer; returns colleagues who are. */
+	drafting: (box: string, threadId: string, writing: boolean) =>
+		request<{ writers: { id: string; name: string }[] }>(
+			"case-drafting",
+			{ box },
+			{ threadId, writing },
+		),
 	deleteRule: (id: string) =>
 		request<{ ok: true }>("case-rule-delete", {}, { id }),
 	saveSettings: (settings: MailAutomationSettings) =>

@@ -12,6 +12,25 @@ import {
 import { ErrorToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
+import { allDay, type WorkingHours } from "../../../shared/working-hours.js";
+import { MailQuickReplies } from "./MailQuickReplies";
+
+const weekdays: [number, string][] = [
+	[1, t("Пн")],
+	[2, t("Вт")],
+	[3, t("Ср")],
+	[4, t("Чт")],
+	[5, t("Пт")],
+	[6, t("Сб")],
+	[7, t("Вс")],
+];
+const zones = [
+	"Europe/Bucharest",
+	"Europe/Moscow",
+	"Europe/Kyiv",
+	"Europe/London",
+	"UTC",
+];
 
 const fieldLabels: Record<MailRuleField, string> = {
 	any: t("везде"),
@@ -77,6 +96,10 @@ export function MailAutomation({ onClose }: { onClose: () => void }) {
 	const mailboxes = data.data?.mailboxes ?? [];
 	const canManage = Boolean(data.data?.canManage);
 	const error = saveSettings.error ?? saveRule.error ?? removeRule.error;
+	const hours = settings?.workingHours ?? allDay;
+	const setHours = (change: Partial<WorkingHours>) =>
+		settings &&
+		setSettings({ ...settings, workingHours: { ...hours, ...change } });
 	const teamName = (id: string | null) =>
 		teams.find((team) => team.id === id)?.name ?? id;
 
@@ -134,6 +157,90 @@ export function MailAutomation({ onClose }: { onClose: () => void }) {
 										}
 									/>
 								</Field>
+								<fieldset className="mail-automation-hours">
+									<legend>{t("Рабочее время для таймера")}</legend>
+									<div className="mail-automation-days">
+										{weekdays.map(([day, label]) => (
+											<label key={day}>
+												<input
+													type="checkbox"
+													disabled={!canManage}
+													checked={hours.days.includes(day)}
+													onChange={(event) =>
+														setHours({
+															days: event.target.checked
+																? [...hours.days, day].sort()
+																: hours.days.filter((item) => item !== day),
+														})
+													}
+												/>
+												{label}
+											</label>
+										))}
+									</div>
+									<div className="mail-automation-row">
+										<Field label={t("С, час")}>
+											<input
+												className="ui-input"
+												type="number"
+												min={0}
+												max={23}
+												disabled={!canManage}
+												value={hours.from}
+												onChange={(event) =>
+													setHours({ from: Number(event.target.value) })
+												}
+											/>
+										</Field>
+										<Field label={t("До, час")}>
+											<input
+												className="ui-input"
+												type="number"
+												min={1}
+												max={24}
+												disabled={!canManage}
+												value={hours.to}
+												onChange={(event) =>
+													setHours({ to: Number(event.target.value) })
+												}
+											/>
+										</Field>
+										<Field label={t("Часовой пояс")}>
+											<input
+												className="ui-input"
+												list="mail-automation-zones"
+												disabled={!canManage}
+												value={hours.timeZone}
+												onChange={(event) =>
+													setHours({ timeZone: event.target.value.trim() })
+												}
+											/>
+											<datalist id="mail-automation-zones">
+												{zones.map((zone) => (
+													<option key={zone} value={zone} />
+												))}
+											</datalist>
+										</Field>
+									</div>
+									<p className="ticket-muted">
+										{t(
+											"Вне рабочего времени таймер стоит: письмо, пришедшее ночью, начинает отсчёт утром.",
+										)}
+									</p>
+								</fieldset>
+								<label className="mail-automation-check">
+									<input
+										type="checkbox"
+										disabled={!canManage}
+										checked={settings.csat}
+										onChange={(event) =>
+											setSettings({ ...settings, csat: event.target.checked })
+										}
+									/>
+									{t(
+										"Добавлять в ответы игроку ссылку «Оцените ответ» (оценки видны в статистике)",
+									)}
+								</label>
 								<label className="mail-automation-check">
 									<input
 										type="checkbox"
@@ -382,6 +489,12 @@ export function MailAutomation({ onClose }: { onClose: () => void }) {
 							</form>
 						)}
 					</section>
+					<MailQuickReplies
+						items={data.data?.quickReplies ?? []}
+						mailboxes={mailboxes}
+						tags={allTags}
+						canManage={canManage}
+					/>
 					<ErrorToast message={error ? error.message : undefined} />
 				</div>
 			)}

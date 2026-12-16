@@ -2,16 +2,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	Keyboard,
 	Mail,
+	PenLine,
 	Reply,
 	Sparkles,
 	Ticket as TicketIcon,
 	UserRound,
+	Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
 import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
 import { MailPlayerCard } from "@/features/mail/MailPlayerCard";
-import { MailMessages, replyDraft } from "@/features/mail/MailThread";
+import {
+	MailMessages,
+	plainMailBody,
+	replyDraft,
+} from "@/features/mail/MailThread";
 import { mailPlayer } from "@/features/mail/MailThreadOwner";
 import {
 	fillMailTemplate,
@@ -22,6 +28,7 @@ import {
 	MailTagManager,
 } from "@/features/mail-cases/MailCaseTags";
 import { CreateTicketDialog } from "@/features/tickets/CreateTicketDialog";
+import { answerAssistantService } from "@/services/answer-assistant.service";
 import {
 	type MailDraft,
 	type MailMessage,
@@ -32,11 +39,13 @@ import {
 import {
 	type MailCase,
 	type MailCaseStatus,
+	type MailQuickReply,
 	mailCasesService,
 } from "@/services/mail-cases.service";
+import { translatorService } from "@/services/translator.service";
 import { showErrorToast } from "@/shared/errors/error-toasts";
 import { useActionToast } from "@/shared/hooks/useActionToast";
-import { localeTag, t } from "@/shared/i18n";
+import { localeTag, t, translateMessage } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import {
 	TranslatedText,
@@ -44,6 +53,10 @@ import {
 } from "@/shared/translation/content-translation";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
+import {
+	addWorkingMinutes,
+	type WorkingHours,
+} from "../../../shared/working-hours.js";
 import type { ZammadState, ZammadTicket } from "./zammad-mock";
 import { useZammad } from "./zammad-source";
 import "../mail/mail.css";
@@ -107,6 +120,7 @@ type Names = {
 	userId?: string;
 	me?: string | null;
 	slaMinutes?: number;
+	workingHours?: WorkingHours | null;
 };
 
 export function mailTicket(
@@ -148,7 +162,9 @@ export function mailTicket(
 		// The response target runs from the player's last letter until someone answers.
 		escalationAt:
 			waiting && names.slaMinutes && since
-				? new Date(Date.parse(since) + names.slaMinutes * 60_000).toISOString()
+				? new Date(
+						addWorkingMinutes(since, names.slaMinutes, names.workingHours),
+					).toISOString()
 				: null,
 		pendingUntil: null,
 		articles: [],
@@ -219,6 +235,7 @@ export function useMailTickets({
 			userId,
 			me,
 			slaMinutes: list.data?.slaMinutes,
+			workingHours: list.data?.workingHours,
 		};
 		// Several letters in a row from one player to one mailbox are one ticket.
 		const groups = new Map<string, MailCase[]>();
@@ -238,6 +255,8 @@ export function useMailTickets({
 		tickets,
 		mailboxes: boxes.data ?? [],
 		canManage: Boolean(tags.data?.canManage),
+		quickReplies:
+			list.data?.ready === false ? [] : (list.data?.quickReplies ?? []),
 	};
 }
 
@@ -322,6 +341,7 @@ export function MailTicketZoom({
 	onClose,
 	onOpen,
 	onStep,
+	quickReplies = [],
 }: {
 	id: string;
 	/** Missing when the letter is not in the loaded list, e.g. opened from a notice. */
@@ -337,6 +357,8 @@ export function MailTicketZoom({
 	onOpen?: (id: string) => void;
 	/** The next (1) or previous (-1) ticket on the board. */
 	onStep?: (delta: 1 | -1) => void;
+	/** Answers in one click: template, tags and status after sending. */
+	quickReplies?: MailQuickReply[];
 }) {
 	const target = parseMailTicketId(id);
 	const source = useZammad();
@@ -407,7 +429,49 @@ export function MailTicketZoom({
 			: "");
 	const subject = current?.subject || last?.subject || "";
 	const shownSubject = useContentTranslation(subject).text;
-	const reply = () => last && box && setDraft(replyDraft(last, address));
+	// The answer carries the rating link when ratings are on (the server decides).
+	const reply = () =>
+		last && box && setDraft({ ...replyDraft(last, address), rate: true });
+	// What to do once the quick answer is sent: its tags and status.
+	const [afterSend, setAfterSend] = useState<MailQuickReply>();
+	const writers = useDrafting(boxId, threadId, Boolean(draft));
+	const quick = quickReplies.filter((item) =>
+		templates.data?.templates.some(({ id }) => id === item.templateId),
+	);
+	const aiDraft = useMutation({
+		mutationFn: async () => {
+			if (!last) throw new Error(t("Письмо ещё загружается."));
+			const { settings } = answerAssistantService.load();
+			const result = await answerAssistantService.generateReadyAnswer({
+				purpose: "composer",
+				customerMessage: plainMailBody(last).slice(0, 6000),
+				context: [
+					`${t("Тема")}: ${subject}`,
+					...others
+						.slice(0, 5)
+						.map((other) => `${other.label}: ${other.title}`),
+				].join("\n"),
+				settings: {
+					...settings,
+					aiEnabled: true,
+					language: translatorService.detectLanguage(plainMailBody(last)),
+				},
+				glossary: [],
+				memory: [],
+			});
+			return result;
+		},
+		onSuccess: (result) => {
+			if (!last || !box) return;
+			if (result.warning) showErrorToast(translateMessage(result.warning));
+			setDraft({
+				...replyDraft(last, address),
+				text: result.answer,
+				rate: true,
+			});
+		},
+		onError: (error) => showErrorToast(error.message),
+	});
 	const suggested = useMemo(
 		() =>
 			suggestTemplates(
@@ -416,13 +480,43 @@ export function MailTicketZoom({
 			),
 		[subject, current?.snippet, last?.text, templates.data],
 	);
+	const applyQuick = (item: MailQuickReply) => {
+		const summary = templates.data?.templates.find(
+			({ id }) => id === item.templateId,
+		);
+		if (!summary) return;
+		setAfterSend(item);
+		void applyTemplate(summary);
+	};
+	const finishQuick = async (item: MailQuickReply) => {
+		if (!current) return;
+		try {
+			if (item.tagIds.some((tag) => !current.tags.includes(tag)))
+				await mailCasesService.setTags(boxId, current.threadId, [
+					...new Set([...current.tags, ...item.tagIds]),
+				]);
+			if (item.statusAfter)
+				await mailService.threadState(boxId, {
+					id: current.threadId,
+					status: item.statusAfter,
+				});
+			if (item.statusAfter) setStatus(item.statusAfter);
+		} catch (error) {
+			showErrorToast((error as Error).message);
+		}
+	};
 	const applyTemplate = async (summary: MailTemplateSummary) => {
 		if (!last || !box) return;
 		try {
 			const template = await mailService.template(boxId, "shared", summary.id);
 			const base = replyDraft(last, address);
 			const filled = fillMailTemplate(template, mailRecipientContext(base.to));
-			setDraft({ ...base, text: filled.body, html: filled.html ?? undefined });
+			setDraft({
+				...base,
+				text: filled.body,
+				html: filled.html ?? undefined,
+				rate: true,
+			});
 		} catch (error) {
 			showErrorToast((error as Error).message);
 		}
@@ -541,6 +635,48 @@ export function MailTicketZoom({
 						}}
 					/>
 					<div className="zammad-composer mail-ticket-actions">
+						{writers.length > 0 && (
+							<p className="mail-ticket-writers" role="status">
+								<PenLine size={13} aria-hidden="true" />
+								{t("Сейчас отвечает: {names}", {
+									names: writers.map((writer) => writer.name).join(", "),
+								})}
+							</p>
+						)}
+						{quick.length > 0 && (
+							<div
+								className="mail-ticket-suggest"
+								role="group"
+								aria-label={t("Быстрые ответы")}
+							>
+								<Zap size={13} aria-hidden="true" />
+								<span className="ticket-muted">{t("Быстрые ответы:")}</span>
+								{quick.map((item) => (
+									<button
+										key={item.id}
+										type="button"
+										className="mail-ticket-suggestion"
+										data-quick="true"
+										disabled={!last || !box}
+										title={[
+											item.tagIds.length
+												? t("Теги: {count}", { count: item.tagIds.length })
+												: "",
+											item.statusAfter
+												? t("После отправки: {status}", {
+														status: mailCaseLabels[item.statusAfter],
+													})
+												: "",
+										]
+											.filter(Boolean)
+											.join(" · ")}
+										onClick={() => applyQuick(item)}
+									>
+										<TranslatedText text={item.name} />
+									</button>
+								))}
+							</div>
+						)}
 						{suggested.length > 0 && (
 							<div
 								className="mail-ticket-suggest"
@@ -557,7 +693,7 @@ export function MailTicketZoom({
 										disabled={!last || !box}
 										onClick={() => void applyTemplate(template)}
 									>
-										{template.title}
+										<TranslatedText text={template.title} />
 									</button>
 								))}
 							</div>
@@ -570,6 +706,15 @@ export function MailTicketZoom({
 							title="R"
 						>
 							<Reply size={14} aria-hidden="true" /> {t("Ответить игроку")}
+						</Button>
+						<Button
+							variant="secondary"
+							size="small"
+							disabled={!last || !box || aiDraft.isPending}
+							onClick={() => aiDraft.mutate()}
+						>
+							<Sparkles size={14} aria-hidden="true" />{" "}
+							{aiDraft.isPending ? t("Готовлю черновик…") : t("Черновик ИИ")}
 						</Button>
 						<Button
 							variant="secondary"
@@ -724,10 +869,15 @@ export function MailTicketZoom({
 					userId={userId}
 					draft={draft}
 					playerText={last?.text || current?.snippet}
-					onClose={() => setDraft(undefined)}
+					onClose={() => {
+						setDraft(undefined);
+						setAfterSend(undefined);
+					}}
 					onDone={(message) => {
 						notify(message);
 						setDraft(undefined);
+						if (afterSend) void finishQuick(afterSend);
+						setAfterSend(undefined);
 						void client.invalidateQueries({ queryKey: ["mail-cases"] });
 						void client.invalidateQueries({
 							queryKey: ["mail", "thread", boxId, threadId],
@@ -769,4 +919,29 @@ export function MailTicketZoom({
 			)}
 		</BaseModal>
 	);
+}
+
+/** Tells colleagues that this person is writing an answer, and returns who else is. */
+function useDrafting(box: string, threadId: string, writing: boolean) {
+	const [writers, setWriters] = useState<{ id: string; name: string }[]>([]);
+	useEffect(() => {
+		if (!box || !threadId) return;
+		let stopped = false;
+		const tell = (active: boolean) =>
+			mailCasesService
+				.drafting(box, threadId, active)
+				.then(({ writers: found }) => !stopped && setWriters(found ?? []))
+				.catch(() => undefined);
+		void tell(writing);
+		const timer = window.setInterval(() => void tell(writing), 20_000);
+		return () => {
+			stopped = true;
+			window.clearInterval(timer);
+			if (writing)
+				void mailCasesService
+					.drafting(box, threadId, false)
+					.catch(() => undefined);
+		};
+	}, [box, threadId, writing]);
+	return writers;
 }

@@ -13,7 +13,8 @@ import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 import { workPool } from './work-pool.js';
 import { caseArrivals, caseCounts, caseStats, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags, overdueCases } from './cases.js';
-import { autoCloseCases, deleteRule, loadAutomation, saveRule, saveSettings } from './automation.js';
+import { autoCloseCases, deleteQuickReply, deleteRule, drafting, loadAutomation, saveQuickReply, saveRule, saveSettings } from './automation.js';
+import { createRating, ratingUrl, withRatingLink } from './rating.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
@@ -435,7 +436,7 @@ export async function ticketMailAttachment(env, mailboxId, threadId, messageId, 
 const caseMailboxFields = `${privateMailboxFields},icon,cases_history_id,cases_synced_at`;
 const caseReads = new Set(['cases', 'case-poll', 'case-tag-list', 'case-stats']);
 const caseWrites = new Set(['case-tag-save', 'case-tag-delete']);
-const automationActions = new Set(['case-automation', 'case-rule-save', 'case-rule-delete', 'case-settings-save']);
+const automationActions = new Set(['case-automation', 'case-rule-save', 'case-rule-delete', 'case-settings-save', 'case-quick-save', 'case-quick-delete']);
 // Before the migration the case columns are missing: answer so the screen can say what to run.
 const missingCaseSchema = (error) => ['42703', '42P01', 'PGRST202', 'PGRST205', 'PGRST204'].includes(error?.storageCode);
 
@@ -460,6 +461,20 @@ async function caseNames(env, cases) {
 	};
 }
 
+/** Adds the rating link to an answer to a player's letter when ratings are on. */
+async function rated(env, req, box, threadId, userId, input) {
+	try {
+		const { settings } = await loadAutomation(env);
+		if (!settings.csat) return input;
+		const host = String(req.headers?.['x-forwarded-host'] ?? req.headers?.host ?? '').split(',')[0].trim();
+		if (!/^[a-z0-9.-]+(?::\d+)?$/i.test(host)) return input;
+		const token = await createRating(env, { mailboxId: box.id, threadId: safeId(threadId), agentId: userId });
+		return token ? withRatingLink(input, ratingUrl(`https://${host}`, token)) : input;
+	} catch {
+		return input;
+	}
+}
+
 /** Rules, the response target and the switches; only managers change them. */
 async function automationAction(env, user, admin, action, body) {
 	const canManage = admin || can(user.access, 'tickets.manage');
@@ -474,6 +489,8 @@ async function automationAction(env, user, admin, action, body) {
 	if (!canManage) throw mailError('Правила писем настраивает руководитель или администратор почты.', 403);
 	if (action === 'case-rule-save') return saveRule(env, body, user.id);
 	if (action === 'case-rule-delete') return deleteRule(env, body?.id);
+	if (action === 'case-quick-save') return saveQuickReply(env, body, user.id);
+	if (action === 'case-quick-delete') return deleteQuickReply(env, body?.id);
 	return saveSettings(env, body, user.id);
 }
 
@@ -495,17 +512,18 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 		action === 'case-poll' ? collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
 	]);
 	await autoCloseCases(env);
-	const { settings } = await loadAutomation(env).catch(() => ({ settings: { slaMinutes: 0 } }));
+	const { settings, quickReplies = [] } = await loadAutomation(env).catch(() => ({ settings: { slaMinutes: 0 } }));
 	if (action === 'case-poll') {
 		const [arrivals, overdue] = await Promise.all([
 			caseArrivals(env, mailboxes, url.searchParams.get('since')),
-			overdueCases(env, mailboxes, settings.slaMinutes).catch(() => []),
+			overdueCases(env, mailboxes, settings.slaMinutes, Date.now(), settings.workingHours).catch(() => []),
 		]);
 		return { arrivals, overdue, slaMinutes: settings.slaMinutes, at: new Date().toISOString() };
 	}
 	const [page, counts] = await Promise.all([listCases(env, mailboxes, url.searchParams, user.id), caseCounts(env, [...mailboxes.keys()])]);
 	return {
-		...page, counts, slaMinutes: settings.slaMinutes,
+		...page, counts, slaMinutes: settings.slaMinutes, workingHours: settings.workingHours ?? null,
+		csat: Boolean(settings.csat), quickReplies,
 		people: await caseNames(env, page.cases),
 		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
 	};
@@ -516,7 +534,7 @@ const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete', 'save-folder-order']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
-const postActions = new Set(['case-rule-save', 'case-rule-delete', 'case-settings-save', 'case-tag-save', 'case-tag-delete', 'case-tags', 'save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
+const postActions = new Set(['case-rule-save', 'case-rule-delete', 'case-settings-save', 'case-quick-save', 'case-quick-delete', 'case-drafting', 'case-tag-save', 'case-tag-delete', 'case-tags', 'save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 const mailFolderIds = new Set(['INBOX', 'UNREAD', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
 
@@ -706,6 +724,8 @@ export default async function handler(req, res) {
 		if (action === 'folder') return send(200, await folderPage(env, cfg, box, url));
 		if (action === 'assignees') return send(200, { assignees: await threadAssignees(env, box.id) });
 		if (action === 'case-tags') return send(200, await setCaseTags(env, box.id, body));
+		if (action === 'case-drafting')
+			return send(200, await drafting(env, { mailboxId: box.id, threadId: body.threadId, userId: user.id, writing: body.writing === true }));
 		if (action === 'thread-state') {
 			const state = await updateThreadState(env, box, user.id, body);
 			folderPages.delete(box.id);
@@ -895,6 +915,7 @@ export default async function handler(req, res) {
 				});
 				input = { ...body, attachments: [...preserved, ...(Array.isArray(body.attachments) ? body.attachments : [])] };
 			}
+			if (action === 'send' && body.rate === true && body.threadId) input = await rated(env, req, box, body.threadId, user.id, input);
 			const message = { raw: composeRaw(box.address, input, action === 'save-draft'), ...(body.threadId ? { threadId: safeId(body.threadId) } : {}) };
 			if (action === 'save-draft') {
 				const saved = await g(draftId ? `/drafts/${draftId}` : '/drafts', { method: draftId ? 'PUT' : 'POST', body: { message } });

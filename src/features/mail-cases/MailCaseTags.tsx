@@ -6,6 +6,7 @@ import { type MailTag, mailCasesService } from "@/services/mail-cases.service";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
+import { TranslatedText } from "@/shared/translation/content-translation";
 
 /** Eight tag colours that read on both the light and the dark theme. */
 export const tagColors = [
@@ -26,7 +27,7 @@ export function TagChip({ tag }: { tag: MailTag }) {
 			className="mail-case-tag"
 			style={{ "--tag-color": color } as React.CSSProperties}
 		>
-			{tag.name}
+			<TranslatedText text={tag.name} />
 		</span>
 	);
 }

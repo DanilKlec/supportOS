@@ -1,6 +1,8 @@
+import { addWorkingMinutes, workingMinutesBetween } from '../../shared/working-hours.js';
 import { db } from '../supabase-rest.js';
 import { addressOf, gmail, mailboxToken, mailError, mailMetadata, validAddress } from './google.js';
-import { automateCases } from './automation.js';
+import { automateCases, loadAutomation } from './automation.js';
+import { ratingStats } from './rating.js';
 import { probeMailbox } from './live.js';
 import { workPool } from './work-pool.js';
 
@@ -251,7 +253,7 @@ async function readThreads(env, query) {
 }
 
 /** Letters new and unanswered for longer than the team's target: the notifications warn about them. */
-export async function overdueCases(env, mailboxes, slaMinutes, now = Date.now()) {
+export async function overdueCases(env, mailboxes, slaMinutes, now = Date.now(), hours = null) {
 	const ids = [...mailboxes.keys()];
 	if (!slaMinutes || !ids.length) return [];
 	const before = new Date(now - slaMinutes * 60_000).toISOString();
@@ -264,7 +266,10 @@ export async function overdueCases(env, mailboxes, slaMinutes, now = Date.now())
 		});
 		rows.push(...await db(env, `supportos_mail_threads?${query}`) ?? []);
 	}
-	return rows.slice(0, 20).map((row) => caseView(row, mailboxes));
+	// Outside working hours the timer stands still: keep only letters past the target in working time.
+	return rows
+		.filter((row) => !hours || addWorkingMinutes(row.last_inbound_at, slaMinutes, hours) <= now)
+		.slice(0, 20).map((row) => caseView(row, mailboxes));
 }
 
 export async function listCases(env, mailboxes, params, actor) {
@@ -394,7 +399,7 @@ function responseSummary(values) {
 }
 
 /** Pure part of the analytics, from rows already read. */
-export function summarizeCases({ cases, replies, closed, backlog, from, to, tags, mailboxes, people }) {
+export function summarizeCases({ cases, replies, closed, backlog, from, to, tags, mailboxes, people, sla = null, ratings = null, teams = new Map() }) {
 	const days = new Map();
 	for (let at = Date.parse(`${day(from)}T00:00:00Z`); at <= Date.parse(to); at += 86_400_000) {
 		days.set(day(new Date(at).toISOString()), { day: day(new Date(at).toISOString()), received: 0, replies: 0, closed: 0 });
@@ -424,9 +429,30 @@ export function summarizeCases({ cases, replies, closed, backlog, from, to, tags
 	}
 	const agents = new Map();
 	const agent = (id) => {
-		if (!agents.has(id)) agents.set(id, { id, name: people.get(id) ?? 'Сотрудник', replies: 0, closed: 0, firstReplies: 0 });
+		if (!agents.has(id))
+			agents.set(id, { id, name: people.get(id) ?? 'Сотрудник', replies: 0, closed: 0, firstReplies: 0, slaBreached: 0, rated: { good: 0, bad: 0 } });
 		return agents.get(id);
 	};
+	// The response target in working time: answered late, or still unanswered past it.
+	const target = { minutes: sla?.minutes ?? 0, met: 0, breached: 0 };
+	const byTeam = new Map();
+	if (target.minutes) {
+		const now = Date.parse(to);
+		for (const row of cases) {
+			const end = row.first_reply_at ? Date.parse(row.first_reply_at) : now;
+			const late = workingMinutesBetween(row.first_inbound_at, end, sla.hours) > target.minutes;
+			if (!late && !row.first_reply_at) continue; // Still within the target.
+			target[late ? 'breached' : 'met'] += 1;
+			if (late && row.first_reply_by) agent(row.first_reply_by).slaBreached += 1;
+			if (row.team_id) {
+				const team = byTeam.get(row.team_id) ?? { id: row.team_id, name: teams.get(row.team_id) ?? row.team_id, met: 0, breached: 0 };
+				team[late ? 'breached' : 'met'] += 1;
+				byTeam.set(row.team_id, team);
+			}
+		}
+	}
+	const rated = { good: ratings?.good ?? 0, bad: ratings?.bad ?? 0 };
+	for (const [id, score] of ratings?.byAgent ?? []) if (id) Object.assign(agent(id).rated, score);
 	for (const reply of replies) {
 		bump(reply.sent_at, 'replies');
 		if (reply.sender_id) agent(reply.sender_id).replies += 1;
@@ -452,6 +478,8 @@ export function summarizeCases({ cases, replies, closed, backlog, from, to, tags
 		mailboxes: [...byBox.values()].map(({ responses, ...box }) => ({ ...box, firstResponse: responseSummary(responses).median }))
 			.sort((a, b) => b.received - a.received),
 		agents: [...agents.values()].sort((a, b) => b.replies - a.replies || b.closed - a.closed),
+		sla: { ...target, teams: [...byTeam.values()].sort((a, b) => b.breached - a.breached) },
+		ratings: rated,
 	};
 }
 
@@ -479,9 +507,15 @@ export async function caseStats(env, mailboxes, params) {
 	if (!ids.length) return summarizeCases({ cases: [], replies: [], closed: [], backlog: [], from, to, tags, mailboxes, people: new Map() });
 	const [allCases, allReplies, allClosed, backlog] = await Promise.all([
 		chunked(env, 'supportos_mail_threads', ids, (inBoxes) => new URLSearchParams({
-			select: 'mailbox_id,status,tag_ids,first_inbound_at,first_reply_at,first_reply_by', mailbox_id: inBoxes,
+			select: 'mailbox_id,status,tag_ids,first_inbound_at,first_reply_at,first_reply_by,team_id', mailbox_id: inBoxes,
 			first_inbound_at: `gte.${from}`, limit: '20000',
-		})),
+		})).catch((error) => {
+			if (error?.storageCode !== '42703') throw error;
+			return chunked(env, 'supportos_mail_threads', ids, (inBoxes) => new URLSearchParams({
+				select: 'mailbox_id,status,tag_ids,first_inbound_at,first_reply_at,first_reply_by', mailbox_id: inBoxes,
+				first_inbound_at: `gte.${from}`, limit: '20000',
+			}));
+		}),
 		chunked(env, 'supportos_mail_case_messages', ids, (inBoxes) => new URLSearchParams({
 			select: 'sender_id,sent_at', mailbox_id: inBoxes, direction: 'eq.out', sent_at: `gte.${from}`, limit: '50000',
 		})),
@@ -495,12 +529,21 @@ export async function caseStats(env, mailboxes, params) {
 	const cases = agent ? allCases.filter((row) => row.first_reply_by === agent) : allCases;
 	const replies = agent ? allReplies.filter((row) => row.sender_id === agent) : allReplies;
 	const closed = agent ? allClosed.filter((row) => row.closed_by === agent) : allClosed;
-	const staff = [...new Set([...replies.map((row) => row.sender_id), ...closed.map((row) => row.closed_by), ...cases.map((row) => row.first_reply_by)]
+	const [{ settings }, ratings, teamRows] = await Promise.all([
+		loadAutomation(env).catch(() => ({ settings: { slaMinutes: 0 } })),
+		ratingStats(env, { from, to, mailboxes: ids, agent }),
+		db(env, 'supportos_teams?select=id,name').catch(() => []),
+	]);
+	const staff = [...new Set([...replies.map((row) => row.sender_id), ...closed.map((row) => row.closed_by), ...cases.map((row) => row.first_reply_by), ...ratings.byAgent.keys()]
 		.filter((id) => typeof id === 'string' && uuid.test(id)))];
 	const people = new Map();
 	for (let start = 0; start < staff.length; start += 120) {
 		const rows = await db(env, `supportos_users?select=id,display_name,email&id=in.(${staff.slice(start, start + 120).join(',')})`) ?? [];
 		for (const row of rows) people.set(row.id, (row.display_name?.trim() || row.email || 'Сотрудник').slice(0, 120));
 	}
-	return summarizeCases({ cases, replies, closed, backlog, from, to, tags, mailboxes, people });
+	return summarizeCases({
+		cases, replies, closed, backlog, from, to, tags, mailboxes, people, ratings,
+		sla: settings.slaMinutes ? { minutes: settings.slaMinutes, hours: settings.workingHours } : null,
+		teams: new Map((teamRows ?? []).map((row) => [row.id, row.name])),
+	});
 }

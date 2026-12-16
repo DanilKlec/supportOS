@@ -466,3 +466,93 @@
 	align-items: center;
 	gap: 0.3rem;
 }
+
+.mail-bulk-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	margin-bottom: 0.6rem;
+	padding: 0.5rem 0.7rem;
+	border: 1px solid var(--color-border);
+	border-radius: 12px;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	font-size: 13px;
+}
+.mail-bulk-bar strong {
+	margin-right: 0.3rem;
+}
+.mail-bulk-bar button,
+.mail-bulk-bar select {
+	min-height: 30px;
+	padding: 0.2rem 0.65rem;
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+	background: var(--color-background);
+	color: var(--color-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+.mail-bulk-bar button:hover:not(:disabled) {
+	border-color: var(--color-accent);
+}
+.mail-bulk-bar button:disabled,
+.mail-bulk-bar select:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+.zammad-table .zammad-pick {
+	width: 2rem;
+	text-align: center;
+}
+
+.mail-ticket-writers {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex-basis: 100%;
+	margin: 0;
+	padding: 0.35rem 0.6rem;
+	border-radius: 8px;
+	background: color-mix(
+		in srgb,
+		var(--color-warning, #f59e0b) 16%,
+		transparent
+	);
+	color: var(--color-foreground);
+	font-size: 12px;
+}
+.mail-ticket-suggestion[data-quick="true"] {
+	border-color: color-mix(
+		in srgb,
+		var(--color-accent) 55%,
+		var(--color-border)
+	);
+}
+
+.mail-automation-hours {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.7rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.75rem;
+	font-size: 13px;
+}
+.mail-automation-hours legend {
+	padding: 0 0.3rem;
+	font-weight: 550;
+}
+.mail-automation-days {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+.mail-automation-days label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+.mail-automation-hours .mail-automation-row {
+	grid-template-columns: 6rem 6rem minmax(12rem, 1fr);
+}

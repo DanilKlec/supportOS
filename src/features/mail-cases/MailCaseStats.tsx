@@ -101,6 +101,30 @@ export function MailCaseStats({
 							value={String(data.totals.replies)}
 						/>
 						<Card label={t("Закрыто")} value={String(data.totals.closed)} />
+						{data.sla?.minutes ? (
+							<Card
+								label={t("В срок ({minutes} мин)", {
+									minutes: data.sla.minutes,
+								})}
+								value={
+									data.sla.met + data.sla.breached
+										? `${Math.round((data.sla.met / (data.sla.met + data.sla.breached)) * 100)}%`
+										: "—"
+								}
+								hint={t("Просрочено: {count}", { count: data.sla.breached })}
+								alert={data.sla.breached > 0}
+							/>
+						) : null}
+						{data.ratings && data.ratings.good + data.ratings.bad > 0 && (
+							<Card
+								label={t("Оценки игроков")}
+								value={`${Math.round((data.ratings.good / (data.ratings.good + data.ratings.bad)) * 100)}%`}
+								hint={t("👍 {good} · 👎 {bad}", {
+									good: data.ratings.good,
+									bad: data.ratings.bad,
+								})}
+							/>
+						)}
 						{!agent && (
 							<Card
 								label={t("Ждут ответа сейчас")}
@@ -171,17 +195,37 @@ export function MailCaseStats({
 										t("Ответов"),
 										t("Первых ответов"),
 										t("Закрыл"),
+										t("Просрочил"),
+										t("Оценки"),
 									]}
 									rows={data.agents.map((item) => [
 										item.name,
 										item.replies,
 										item.firstReplies,
 										item.closed,
+										item.slaBreached ?? 0,
+										item.rated && item.rated.good + item.rated.bad
+											? `👍 ${item.rated.good} · 👎 ${item.rated.bad}`
+											: "—",
 									])}
 									empty={t("За период ответов не было.")}
 								/>
 							</section>
 						)}
+						{!agent && data.sla?.minutes && data.sla.teams.length > 0 ? (
+							<section className="mail-stats-panel">
+								<h3>{t("Сроки по командам")}</h3>
+								<Table
+									head={[t("Команда"), t("В срок"), t("Просрочено")]}
+									rows={data.sla.teams.map((item) => [
+										item.name,
+										item.met,
+										item.breached,
+									])}
+									empty={t("За период писем не было.")}
+								/>
+							</section>
+						) : null}
 						<section className="mail-stats-panel">
 							<h3>{t("Теги")}</h3>
 							<Table

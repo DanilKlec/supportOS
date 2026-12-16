@@ -1,4 +1,4 @@
-import type { TestInfo } from "@playwright/test";
+import type { BrowserContext, Page, TestInfo } from "@playwright/test";
 import { expect, test } from "./fixture";
 
 // Screenshots for a person to look at go to MAIL_CASES_SHOTS when it is set, otherwise next to the test results.
@@ -58,8 +58,28 @@ const earlier = item(5, "Смена пароля", "closed", {
 	player: { email: "player12@example.invalid", name: "Игрок 12" },
 	closedAt: at(3),
 });
+const quickReply = {
+	id: "92000000-0000-4000-8000-000000000001",
+	name: "Вывод в обработке → ждём",
+	position: 0,
+	templateId: "80000000-0000-4000-8000-000000000001",
+	tagIds: [tags[0].id],
+	statusAfter: "pending",
+};
 const automation = {
-	settings: { slaMinutes: 30, autocloseDays: 3, autoassign: true },
+	settings: {
+		slaMinutes: 30,
+		autocloseDays: 3,
+		autoassign: true,
+		workingHours: {
+			days: [1, 2, 3, 4, 5, 6, 7],
+			from: 8,
+			to: 23,
+			timeZone: "Europe/Bucharest",
+		},
+		csat: true,
+	},
+	quickReplies: [quickReply],
 	rules: [
 		{
 			id: "90000000-0000-4000-8000-000000000001",
@@ -121,18 +141,11 @@ const zammadTicket = {
 	articles: [],
 };
 
-test("players' letters are tickets: on the board, opened as a ticket, answered by mail, counted in the statistics", async ({
-	context,
-	isMobile,
-	page,
-}, info) => {
-	await context.addInitScript(() => {
-		for (const [key, value] of Object.entries({
-			"supportos-theme-mode": "dark",
-			"supportos-palette:v2": "glass",
-		}))
-			localStorage.setItem(key, value);
-	});
+/** The APIs behind the tickets page with players' letters. */
+async function mockApis(context: BrowserContext, page: Page) {
+	const sent: unknown[] = [];
+	let tagged: unknown;
+	let statsAgent: string | null = null;
 	await page.route("**/api/accounts?action=me", (route) =>
 		route.fulfill({
 			json: {
@@ -204,9 +217,6 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 			});
 		return route.fulfill({ json: {} });
 	});
-	const sent: unknown[] = [];
-	let tagged: unknown;
-	let statsAgent: string | null = null;
 	await context.route("**/api/mail?**", (route) => {
 		const url = new URL(route.request().url());
 		switch (url.searchParams.get("action")) {
@@ -223,6 +233,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 					json: {
 						cases,
 						slaMinutes: 30,
+						quickReplies: [quickReply],
 						people: { users: {}, teams: {} },
 						next: null,
 						counts: { new: 2, open: 2, pending: 1 },
@@ -231,6 +242,10 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 				});
 			case "case-automation":
 				return route.fulfill({ json: automation });
+			case "case-drafting":
+				return route.fulfill({
+					json: { writers: [{ id: "u2", name: "Олег" }] },
+				});
 			case "case-tag-list":
 				return route.fulfill({ json: { tags, canManage: true } });
 			case "case-poll":
@@ -247,6 +262,16 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 						from: at(0),
 						to: at(23),
 						totals: { received: 48, answered: 41, replies: 63, closed: 37 },
+						sla: {
+							minutes: 30,
+							met: 36,
+							breached: 5,
+							teams: [
+								{ id: "kyc", name: "KYC", met: 10, breached: 3 },
+								{ id: "support", name: "Support", met: 26, breached: 2 },
+							],
+						},
+						ratings: { good: 17, bad: 2 },
 						firstResponse: { count: 41, median: 22, p90: 140, average: 41 },
 						waiting: { new: 2, open: 3, pending: 6, oldestNew: at(7) },
 						days: Array.from({ length: 8 }, (_, index) => ({
@@ -282,6 +307,8 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 								replies: 30,
 								closed: 18,
 								firstReplies: 22,
+								slaBreached: 3,
+								rated: { good: 11, bad: 1 },
 							},
 							{
 								id: "b",
@@ -289,6 +316,8 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 								replies: 21,
 								closed: 12,
 								firstReplies: 14,
+								slaBreached: 2,
+								rated: { good: 6, bad: 1 },
 							},
 						],
 					},
@@ -343,6 +372,22 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 				return route.fallback();
 		}
 	});
+	return { sent, tagged: () => tagged, statsAgent: () => statsAgent };
+}
+
+test("players' letters are tickets: on the board, opened as a ticket, answered by mail, counted in the statistics", async ({
+	context,
+	isMobile,
+	page,
+}, info) => {
+	await context.addInitScript(() => {
+		for (const [key, value] of Object.entries({
+			"supportos-theme-mode": "dark",
+			"supportos-palette:v2": "glass",
+		}))
+			localStorage.setItem(key, value);
+	});
+	const api = await mockApis(context, page);
 	await page.goto("/tickets");
 	const card = page.getByRole("button", { name: /Не пришёл вывод на карту/ });
 	await expect(card.first()).toBeVisible();
@@ -368,6 +413,19 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "1-doska.png") });
 
+	// Several letters at once from the list.
+	await page.getByRole("tab", { name: "Список" }).click();
+	await page.getByRole("checkbox", { name: "Выбрать все письма" }).check();
+	const bulk = page.getByRole("toolbar", {
+		name: "Действия с выбранными письмами",
+	});
+	await expect(bulk).toContainText("Выбрано писем: 4");
+	await page.waitForTimeout(200);
+	await page.screenshot({ path: shot(info, "1b-spisok.png") });
+	await bulk.getByRole("button", { name: "Снять выбор" }).click();
+	await expect(bulk).toBeHidden();
+	await page.getByRole("tab", { name: "Доска" }).click();
+
 	await card.first().click();
 	const zoom = page.getByRole("dialog", { name: /Письмо #12/ });
 	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
@@ -378,6 +436,12 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 			.getByRole("button", { name: "Вывод в обработке" }),
 	).toBeVisible();
 	await expect(zoom.getByText("Раньше писал")).toBeVisible();
+	await expect(zoom.getByText("Сейчас отвечает: Олег")).toBeVisible();
+	await expect(
+		zoom
+			.getByRole("group", { name: "Быстрые ответы" })
+			.getByRole("button", { name: "Вывод в обработке → ждём" }),
+	).toBeVisible();
 	await expect(zoom.getByText("Смена пароля")).toBeVisible();
 	await expect(
 		zoom.getByRole("button", { name: "Сделать полным тикетом" }),
@@ -385,7 +449,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	await zoom.getByRole("button", { name: /Теги/ }).click();
 	await page.getByRole("menuitemcheckbox", { name: "KYC" }).click();
 	await expect
-		.poll(() => tagged)
+		.poll(() => api.tagged())
 		.toEqual({ threadId: "t12", tags: [tags[0].id, tags[1].id] });
 	await zoom.getByRole("button", { name: /Теги/ }).click();
 	await page.waitForTimeout(300);
@@ -416,11 +480,72 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	).toBeVisible();
 	await expect(stats.getByText("Ответил первым")).toBeVisible();
 	await expect
-		.poll(() => statsAgent)
+		.poll(() => api.statsAgent())
 		.toBe("60000000-0000-4000-8000-000000000003");
 	await page.screenshot({
 		path: shot(info, "5-sotrudnik.png"),
 		fullPage: !isMobile,
 	});
-	expect(sent).toEqual([]);
+	expect(api.sent).toEqual([]);
+});
+
+const english: Record<string, string> = {
+	"Не пришёл вывод на карту": "Withdrawal to card not received",
+	"Верификация аккаунта": "Account verification",
+	"Бонус за депозит": "Deposit bonus",
+	"Документы на верификацию": "Documents for verification",
+	"Вывод так и не пришёл": "The withdrawal never arrived",
+	"Здравствуйте! Вывел 200 € три дня назад, деньги так и не пришли. Логин player12.":
+		"Hello! I withdrew €200 three days ago and the money never arrived. Login player12.",
+};
+
+test("an agent who chose English reads players' Russian letters in English", async ({
+	context,
+	page,
+}, info) => {
+	await context.addInitScript(() => {
+		for (const [key, value] of Object.entries({
+			"supportos-theme-mode": "dark",
+			"supportos-palette:v2": "glass",
+			"supportos-ui-locale": "en",
+		}))
+			localStorage.setItem(key, value);
+	});
+	await mockApis(context, page);
+	const asked: string[] = [];
+	// The translator (Lingva by default) answers from a small dictionary.
+	await context.route("https://lingva.ml/api/v1/**", (route) => {
+		const text = decodeURIComponent(
+			new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
+		);
+		asked.push(text);
+		return route.fulfill({
+			json: { translation: english[text] ?? `[en] ${text}` },
+			headers: { "Access-Control-Allow-Origin": "*" },
+		});
+	});
+	await page.goto("/tickets");
+	const card = page.getByRole("button", {
+		name: /Withdrawal to card not received/,
+	});
+	await expect(card.first()).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /Documents for verification/ }).first(),
+	).toBeVisible();
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "en-1-board.png") });
+
+	await card.first().click();
+	const zoom = page.getByRole("dialog", {
+		name: /Withdrawal to card not received/,
+	});
+	await expect(
+		zoom.getByText("I withdrew €200 three days ago", { exact: false }),
+	).toBeVisible();
+	await expect(zoom.getByText("Translated from Russian").first()).toBeVisible();
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "en-2-letter.png") });
+	await zoom.getByRole("button", { name: "Show original" }).first().click();
+	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
+	expect(asked).toContain("Не пришёл вывод на карту");
 });
