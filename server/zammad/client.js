@@ -125,6 +125,26 @@ export async function zammad(cfg, path, { method = 'GET', body, onBehalfOf, time
 	return data;
 }
 
+/** A file from Zammad as bytes, up to 10 MB. */
+export async function zammadFile(cfg, path) {
+	if (!cfg?.connected) throw zammadError('Zammad не подключён.', 409, 'not-connected');
+	let response;
+	try {
+		response = await fetch(`${cfg.baseUrl}/api/v1/${path}`, {
+			headers: { Authorization: `Token token=${cfg.token}` },
+			redirect: 'error',
+			signal: AbortSignal.timeout(30_000),
+		});
+	} catch {
+		throw zammadError('Zammad не отвечает. Проверьте адрес и попробуйте позже.', 502, 'unreachable');
+	}
+	if (response.status === 404) throw zammadError('Файл не найден.', 404, 'not-found');
+	if (!response.ok) throw zammadError(`Zammad ответил ошибкой ${response.status}.`, 502, 'upstream');
+	const bytes = Buffer.from(await response.arrayBuffer());
+	if (bytes.length > 10 * 1024 * 1024) throw zammadError('Файл слишком большой.', 413, 'too-large');
+	return bytes;
+}
+
 /** Checks the X-Hub-Signature-256 (or SHA1) header of a webhook body. */
 export function validSignature(secret, raw, headers) {
 	if (!secret) return false;

@@ -1557,3 +1557,36 @@
 		border-inline-start: 0;
 	}
 }
+
+/* Start a ticket from one player's message */
+.chat-bubble-ticket {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.05rem 0.45rem;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	background: var(--color-surface-elevated);
+	color: var(--color-muted);
+	font-weight: 600;
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+[data-thread-bubble]:hover .chat-bubble-ticket,
+.chat-bubble-ticket:focus-visible {
+	opacity: 1;
+}
+.chat-bubble-ticket:hover {
+	border-color: var(--color-accent);
+	color: var(--color-foreground);
+}
+@media (hover: none) {
+	.chat-bubble-ticket {
+		opacity: 1;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.chat-bubble-ticket {
+		transition: none;
+	}
+}

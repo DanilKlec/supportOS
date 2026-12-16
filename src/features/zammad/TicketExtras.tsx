@@ -32,60 +32,63 @@ export function MacroPicker({
 	const shown = needle
 		? list.filter((macro) => macro.name.toLowerCase().includes(needle))
 		: list;
-	if (macros.isPending)
-		return <p className="ticket-muted">{t("Загружаем макросы…")}</p>;
-	if (macros.isError)
-		return (
-			<p className="ticket-muted">{t("Макросы сейчас не загрузились.")}</p>
-		);
-	if (!list.length)
-		return <p className="ticket-muted">{t("Для этой команды макросов нет")}</p>;
+	// A team without macros gets no empty card in the side panel.
+	if (macros.isPending || (macros.isSuccess && !list.length)) return null;
 	return (
-		<div className="zammad-macros">
-			{list.length > 5 && (
-				<label className="zammad-macro-search">
-					<Search size={13} aria-hidden="true" />
-					<input
-						type="search"
-						aria-label={t("Найти макрос")}
-						placeholder={t("Найти макрос")}
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Enter" && shown.length === 1 && !running) {
-								event.preventDefault();
-								setRunning(shown[0].id);
-								void onApply(shown[0].id)
-									.then(() => setQuery(""))
-									.catch(() => {})
-									.finally(() => setRunning(null));
-							}
-						}}
-					/>
-				</label>
+		<section className="zammad-side-card" aria-label={t("Макросы")}>
+			<h4>{t("Макросы")}</h4>
+			{macros.isError ? (
+				<p className="ticket-muted">{t("Макросы сейчас не загрузились.")}</p>
+			) : (
+				<div className="zammad-macros">
+					{list.length > 5 && (
+						<label className="zammad-macro-search">
+							<Search size={13} aria-hidden="true" />
+							<input
+								type="search"
+								aria-label={t("Найти макрос")}
+								placeholder={t("Найти макрос")}
+								value={query}
+								onChange={(event) => setQuery(event.target.value)}
+								onKeyDown={(event) => {
+									if (event.key === "Enter" && shown.length === 1 && !running) {
+										event.preventDefault();
+										setRunning(shown[0].id);
+										void onApply(shown[0].id)
+											.then(() => setQuery(""))
+											.catch(() => {})
+											.finally(() => setRunning(null));
+									}
+								}}
+							/>
+						</label>
+					)}
+					<ul>
+						{shown.map((macro) => (
+							<li key={macro.id}>
+								<button
+									type="button"
+									disabled={running !== null}
+									onClick={() => {
+										setRunning(macro.id);
+										void onApply(macro.id)
+											.then(() => setQuery(""))
+											.catch(() => {})
+											.finally(() => setRunning(null));
+									}}
+								>
+									<Zap size={12} aria-hidden="true" />
+									{running === macro.id ? t("Применяем…") : macro.name}
+								</button>
+							</li>
+						))}
+						{!shown.length && (
+							<li className="ticket-muted">{t("Не найдено")}</li>
+						)}
+					</ul>
+				</div>
 			)}
-			<ul>
-				{shown.map((macro) => (
-					<li key={macro.id}>
-						<button
-							type="button"
-							disabled={running !== null}
-							onClick={() => {
-								setRunning(macro.id);
-								void onApply(macro.id)
-									.then(() => setQuery(""))
-									.catch(() => {})
-									.finally(() => setRunning(null));
-							}}
-						>
-							<Zap size={12} aria-hidden="true" />
-							{running === macro.id ? t("Применяем…") : macro.name}
-						</button>
-					</li>
-				))}
-				{!shown.length && <li className="ticket-muted">{t("Не найдено")}</li>}
-			</ul>
-		</div>
+		</section>
 	);
 }
 
@@ -99,7 +102,7 @@ const fieldNames: Record<string, string> = {
 	customer: "Клиент",
 };
 
-function describe(
+export function describe(
 	change: HistoryChange,
 	groupLabel: (group: string) => string,
 ): string {
@@ -121,7 +124,7 @@ function describe(
 		: `${name}: ${value(change.to)}`;
 }
 
-const viaNames = {
+export const viaNames = {
 	macro: "макрос",
 	trigger: "правило",
 	filter: "фильтр почты",

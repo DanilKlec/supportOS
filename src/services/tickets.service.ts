@@ -16,8 +16,17 @@ export type TicketPlayer = {
 	language?: string;
 };
 export type TicketSourceKind = "chat" | "mail" | "manual";
+/** A player's message attached to a ticket, shown in it in full. */
+export type TicketQuote = { from: string; at: string | null; text: string };
 export type TicketSource = {
 	conversationId?: number;
+	quotes?: TicketQuote[];
+	files?: {
+		name: string;
+		url?: string;
+		messageId?: string;
+		fileId?: string;
+	}[];
 	url?: string;
 	mailboxId?: string;
 	threadId?: string;

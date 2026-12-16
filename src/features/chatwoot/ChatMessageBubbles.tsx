@@ -1,4 +1,4 @@
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole, Ticket } from "lucide-react";
 import { createElement, type ReactNode } from "react";
 import type {
 	ChatwootCoachingNote,
@@ -49,7 +49,14 @@ export function CoachingBubble({ note }: { note: ChatwootCoachingNote }) {
 	);
 }
 
-export function MessageBubble({ message }: { message: ChatwootMessage }) {
+export function MessageBubble({
+	message,
+	onTicket,
+}: {
+	message: ChatwootMessage;
+	/** Start a ticket with this message attached. */
+	onTicket?: () => void;
+}) {
 	const type = String(message.message_type ?? "").toLowerCase();
 	const activity = type === "2" || type === "activity";
 	const outgoing = type === "1" || type === "outgoing";
@@ -135,7 +142,18 @@ export function MessageBubble({ message }: { message: ChatwootMessage }) {
 						{t("Перевод не удался. Игроку отправлен исходный текст.")}
 					</p>
 				)}
-				<div className="mt-1 text-right text-[11px] text-muted">
+				<div className="mt-1 flex items-center justify-end gap-2 text-[11px] text-muted">
+					{onTicket && !outgoing && !message.private && message.content && (
+						<button
+							type="button"
+							className="chat-bubble-ticket"
+							title={t("Создать тикет с этим сообщением")}
+							onClick={onTicket}
+						>
+							<Ticket size={11} aria-hidden="true" />
+							{t("В тикет")}
+						</button>
+					)}
 					<ReplyTime timestamp={message.created_at} />
 				</div>
 			</article>
@@ -219,4 +237,64 @@ function renderMessageContent(content: string): ReactNode {
 	return Array.from(parsed.body.childNodes).map((node, index) =>
 		renderNode(node, String(index)),
 	);
+}
+
+/** Plain text of a chat message, for quoting it in a ticket. */
+export function messagePlainText(content: string) {
+	if (typeof DOMParser === "undefined" || !/<[a-z][\s\S]*>/i.test(content))
+		return content.trim();
+	const parsed = new DOMParser().parseFromString(
+		content.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "</p>\n"),
+		"text/html",
+	);
+	return (parsed.body.textContent ?? "").trim();
+}
+
+/**
+ * The chat's last messages that can be attached to a ticket: the player's and
+ * ours, without notes and events. Returns the id of each one beside it.
+ */
+export function ticketCandidates(messages: ChatwootMessage[], limit = 30) {
+	return messages
+		.filter((message) => {
+			const type = String(message.message_type ?? "").toLowerCase();
+			return (
+				!message.private &&
+				message.id > 0 &&
+				["0", "1", "incoming", "outgoing"].includes(type) &&
+				(messagePlainText(message.content ?? "") ||
+					message.attachments?.some((file) => file.data_url))
+			);
+		})
+		.slice(-limit)
+		.map((message) => {
+			const type = String(message.message_type ?? "").toLowerCase();
+			const incoming = type === "0" || type === "incoming";
+			const names = (message.attachments ?? [])
+				.map((file) => file.file_name || "file")
+				.join(", ");
+			return {
+				id: message.id,
+				from:
+					message.sender?.available_name ||
+					message.sender?.name ||
+					(incoming ? "Игрок" : "Поддержка"),
+				at: message.created_at
+					? new Date(timestampMs(message.created_at)).toISOString()
+					: null,
+				text: (messagePlainText(message.content ?? "") || `📎 ${names}`).slice(
+					0,
+					4000,
+				),
+				incoming,
+				files: (message.attachments ?? [])
+					.filter(
+						(file) => file.data_url && /^https?:\/\//i.test(file.data_url),
+					)
+					.map((file) => ({
+						name: file.file_name || "file",
+						url: file.data_url as string,
+					})),
+			};
+		});
 }

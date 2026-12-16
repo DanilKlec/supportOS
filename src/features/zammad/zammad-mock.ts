@@ -25,6 +25,8 @@ export type ZammadArticle = {
 	internal: boolean;
 	body: string;
 	at: string;
+	/** Screenshots and documents of the message. */
+	files?: { id: number; name: string; size: number; type: string }[];
 };
 export type ZammadTicket = {
 	id: string;

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { validAddress } from '../mail/google.js';
 import { db } from '../supabase-rest.js';
 import { loadSettings, zammad, zammadError } from './client.js';
+import { loadSourceFiles } from './source-files.js';
 import { syncTicket } from './sync.js';
 
 const priorities = { low: 1, normal: 2, high: 3, urgent: 3 };
@@ -30,6 +31,23 @@ async function reserveRequest(env, draft) {
 		if (!saved.result) throw unconfirmed(requestId);
 		return { path, result: saved.result };
 	}
+}
+
+const quoteTime = new Intl.DateTimeFormat('ru-RU', {
+	day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+});
+
+/**
+ * The player's messages in the ticket's first note, quoted line by line so
+ * Zammad shows them as they are and SupportOS can show them as cards.
+ */
+export function quoteBlock(quotes, kind) {
+	if (!Array.isArray(quotes) || !quotes.length) return '';
+	const where = kind === 'mail' ? 'письмо' : 'чат';
+	return ['Обращение игрока:', ...quotes.flatMap((quote) => [
+		`— ${quote.from}${quote.at ? ` · ${quoteTime.format(new Date(quote.at))} UTC` : ''} (${where}):`,
+		...quote.text.split('\n').map((line) => `> ${line}`),
+	])].join('\n');
 }
 
 /** Create an escalation in the Zammad group linked to the receiving team. */
@@ -69,10 +87,15 @@ export async function createSourceTicket(env, draft) {
 		source.subject && `Тема письма: ${source.subject}`,
 		sourceUrl && `Источник в SupportOS: ${sourceUrl}`,
 		...draft.type.fields.filter((field) => draft.fields[field.id]).map((field) => `${field.label}: ${draft.fields[field.id]}`),
+		quoteBlock(source.quotes, draft.sourceKind),
 		draft.details && `Подробности:\n${draft.details}`,
 	].filter(Boolean).join('\n');
 
 	const reservation = draft.requestId ? await reserveRequest(env, draft) : null;
+	const files = reservation?.result || !source.files?.length
+		? { attachments: [], missing: [] }
+		: await loadSourceFiles(env, draft.sourceKind, source);
+	const noteBody = files.missing.length ? `${body}\nНе удалось приложить файлы: ${files.missing.join(', ')}` : body;
 	const withUrl = (result) => ({ ...result, url: `${cfg.baseUrl}/#ticket/zoom/${result.id}` });
 	if (reservation?.result) return withUrl(reservation.result);
 	let ticket;
@@ -87,7 +110,10 @@ export async function createSourceTicket(env, draft) {
 				priority_id: priorities[draft.priority],
 				tags: `supportos-type-${draft.type.id}, supportos-source-${draft.sourceKind}`,
 				...(ownerId ? { owner_id: ownerId } : {}),
-				article: { subject: draft.title, body, type: 'note', internal: true, content_type: 'text/plain' },
+				article: {
+					subject: draft.title, body: noteBody, type: 'note', internal: true, content_type: 'text/plain',
+					...(files.attachments.length ? { attachments: files.attachments } : {}),
+				},
 			},
 		});
 	} catch (error) {

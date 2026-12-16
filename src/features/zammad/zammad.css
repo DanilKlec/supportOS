@@ -426,10 +426,13 @@
 	max-width: min(1040px, 100vw);
 }
 .zammad-zoom .modal-body {
+	display: flex;
+	flex-direction: column;
 	padding: 0;
 }
 .zammad-zoom-grid {
 	display: grid;
+	flex: 1 0 auto;
 	grid-template-columns: minmax(0, 1fr) 17rem;
 	gap: 0;
 	min-height: 100%;
@@ -483,6 +486,162 @@
 	white-space: pre-wrap;
 	line-height: 1.45;
 }
+/* Ticket at a glance, above the conversation */
+.zammad-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	padding-bottom: 0.8rem;
+	border-bottom: 1px solid var(--g-line, var(--color-border));
+}
+.zammad-summary-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.15rem 0.55rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 999px;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	color: var(--color-foreground);
+	font-size: max(11px, 0.74rem);
+	font-weight: 600;
+}
+.zammad-summary-chip > svg {
+	color: var(--color-muted);
+}
+.zammad-summary-chip[data-empty="true"] {
+	color: var(--color-muted);
+	font-weight: 500;
+}
+.zammad-summary-chip[data-priority="3"] {
+	border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+	color: var(--color-danger);
+}
+.zammad-summary-chip[data-priority="1"] {
+	color: var(--color-muted);
+}
+.zammad-summary-state {
+	border-color: color-mix(in srgb, var(--zammad-state) 55%, transparent);
+	background: color-mix(in srgb, var(--zammad-state) 14%, transparent);
+}
+.zammad-summary-state > i {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--zammad-state);
+}
+.zammad-summary .zammad-sla {
+	padding: 0.2rem 0.55rem;
+}
+
+/* The request SupportOS wrote when it created the ticket */
+.zammad-articles li[data-kind="request"] {
+	display: block;
+}
+.zammad-request {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.85rem 0.95rem;
+	border: 1px solid var(--g-line-strong, var(--color-border));
+	border-left: 3px solid var(--color-accent, var(--color-primary, #6366f1));
+	border-radius: 0.8rem;
+	background: var(--g-fill-1, var(--color-surface));
+	font-size: 0.85rem;
+}
+.zammad-request-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.45rem;
+	font-size: max(11px, 0.76rem);
+}
+.zammad-request-head strong {
+	font-size: 0.86rem;
+}
+.zammad-request-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-left: auto;
+	color: var(--color-accent, var(--color-primary, #6366f1));
+	font-weight: 600;
+}
+.zammad-request-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	gap: 0.5rem 1rem;
+}
+.zammad-request-fields > div {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	min-width: 0;
+}
+.zammad-request-fields dt,
+.zammad-request-section h5 {
+	color: var(--color-muted);
+	font-size: max(11px, 0.74rem);
+	font-weight: 600;
+}
+.zammad-request-fields dd {
+	overflow-wrap: anywhere;
+	font-weight: 600;
+}
+.zammad-request-section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+.zammad-request-details {
+	white-space: pre-wrap;
+	line-height: 1.45;
+}
+.zammad-quotes {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+.zammad-quote {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.75rem 0.75rem 0.75rem 0.25rem;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+}
+.zammad-quote-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: max(11px, 0.72rem);
+}
+.zammad-quote-head > svg {
+	color: var(--color-muted);
+}
+.zammad-quote-body {
+	white-space: pre-wrap;
+	line-height: 1.5;
+}
+
+/* Compact controls in the side panel */
+.zammad-side-card .ui-field {
+	gap: 0.2rem;
+}
+.zammad-side-card .ui-field > span:first-child {
+	color: var(--color-muted);
+	font-size: max(11px, 0.7rem);
+	font-weight: 600;
+}
+.zammad-side-card select.ui-input {
+	min-height: 2rem;
+	padding-block: 0.25rem;
+	font-size: 0.8rem;
+}
+
 .zammad-composer {
 	display: flex;
 	flex-direction: column;
@@ -565,12 +724,23 @@
 	color: var(--color-danger);
 }
 .zammad-tag-input {
-	width: 4.5rem;
-	padding: 0.1rem 0.4rem;
+	width: 6rem;
+	min-height: 1.6rem;
+	padding: 0.1rem 0.55rem;
+	border: 1px dashed var(--g-line-strong, var(--color-border));
 	border-radius: 999px;
 	background: transparent;
-	font-size: max(11px, 0.72rem);
-	outline: none;
+	color: var(--color-foreground);
+	font-size: max(12px, 0.76rem);
+}
+.zammad-tag-input::placeholder {
+	color: var(--color-muted);
+	opacity: 1;
+}
+.zammad-tag-input:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 1px;
+	border-style: solid;
 }
 .zammad-actions-end {
 	display: flex;
@@ -600,7 +770,7 @@
 		flex: none;
 	}
 	.zammad-zoom-grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.zammad-side {
 		border-left: 0;
@@ -838,4 +1008,436 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.1rem;
+}
+
+/* Tickets in work: tabs to switch between several at once */
+.zammad-work-tabs {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	overflow-x: auto;
+	padding: 0.45rem 1rem;
+	border-bottom: 1px solid var(--g-line, var(--color-border));
+	scrollbar-width: thin;
+}
+.zammad-zoom .zammad-work-tabs {
+	padding-inline: 1rem;
+}
+.zammad-work-label {
+	flex: none;
+	color: var(--color-muted);
+	font-size: max(11px, 0.7rem);
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+.zammad-work-tab {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	max-width: 15rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 999px;
+	background: var(--g-fill-1, var(--color-surface));
+	font-size: max(11px, 0.76rem);
+}
+.zammad-work-tab[data-active="true"] {
+	border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+	background: color-mix(
+		in srgb,
+		var(--color-accent) 14%,
+		var(--g-fill-1, var(--color-surface))
+	);
+}
+.zammad-work-tab[data-unread="true"]::before {
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--color-danger);
+	content: "";
+}
+.zammad-work-tab > button:first-child {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	min-width: 0;
+	padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+	font-weight: 600;
+}
+.zammad-work-tab > button:first-child > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.zammad-work-close {
+	display: grid;
+	place-items: center;
+	width: 1.4rem;
+	height: 1.4rem;
+	margin-right: 0.15rem;
+	border-radius: 50%;
+	color: var(--color-muted);
+}
+.zammad-work-close:hover {
+	background: var(--g-fill-3, var(--color-surface-elevated));
+	color: var(--color-foreground);
+}
+.zammad-queue-count {
+	min-width: 1.2rem;
+	margin-left: 0.15rem;
+	padding: 0 0.3rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, currentColor 18%, transparent);
+	font-size: max(11px, 0.7rem);
+	text-align: center;
+}
+
+/* Changed since last viewed */
+.zammad-news {
+	display: inline-block;
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-right: 0.35rem;
+	border-radius: 50%;
+	background: var(--color-danger);
+	vertical-align: middle;
+}
+.zammad-articles li[data-new="true"] {
+	position: relative;
+	margin-top: 1.4rem;
+}
+.zammad-articles li[data-new="true"]::before {
+	position: absolute;
+	top: -1.15rem;
+	right: 0;
+	left: 0;
+	border-top: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
+	color: var(--color-danger);
+	content: attr(data-new-label);
+	font-size: max(11px, 0.68rem);
+	font-weight: 700;
+	line-height: 0;
+	text-align: center;
+}
+
+/* Changes inside the conversation */
+.zammad-articles li[data-kind="event"] {
+	justify-content: center;
+	gap: 0.45rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.74rem);
+	text-align: center;
+}
+.zammad-articles li[data-kind="event"] strong {
+	color: var(--color-foreground);
+	font-weight: 600;
+}
+.zammad-articles li[data-kind="event"] time {
+	flex: none;
+	opacity: 0.8;
+}
+
+/* One-click actions */
+.zammad-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.zammad-action-wrap {
+	position: relative;
+}
+.zammad-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: 2rem;
+	padding: 0.3rem 0.75rem;
+	border: 1px solid var(--g-line-strong, var(--color-border));
+	border-radius: 0.6rem;
+	background: var(--g-fill-2, var(--color-surface-elevated));
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+.zammad-action:hover {
+	border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+.zammad-action[data-primary="true"] {
+	border-color: transparent;
+	background: var(--color-accent);
+	color: var(--color-accent-foreground);
+}
+.zammad-action[data-tone="done"] {
+	border-color: color-mix(
+		in srgb,
+		var(--color-success, #34d399) 55%,
+		transparent
+	);
+	color: var(--color-success, #34d399);
+}
+.zammad-action-menu {
+	position: absolute;
+	z-index: 30;
+	top: calc(100% + 0.3rem);
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 12rem;
+	padding: 0.35rem;
+	border: 1px solid var(--g-line-strong, var(--color-border));
+	border-radius: 0.7rem;
+	background: var(--color-surface-elevated, var(--color-surface));
+	box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+.zammad-action-menu-title {
+	padding: 0.2rem 0.55rem 0.3rem;
+	color: var(--color-muted);
+	font-size: max(11px, 0.74rem);
+	font-weight: 600;
+}
+.zammad-action-menu > button {
+	padding: 0.4rem 0.55rem;
+	border-radius: 0.45rem;
+	font-size: 0.82rem;
+	text-align: left;
+}
+.zammad-action-menu > button:hover,
+.zammad-action-menu > button:focus-visible {
+	background: var(--g-fill-3, var(--color-surface));
+}
+.zammad-resolve {
+	gap: 0.5rem;
+	width: min(22rem, 80vw);
+	padding: 0.7rem;
+	font-size: 0.8rem;
+}
+.zammad-resolve label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	font-weight: 600;
+}
+.zammad-resolved {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	padding: 0.7rem 0.85rem;
+	border: 1px solid
+		color-mix(in srgb, var(--color-success, #34d399) 45%, transparent);
+	border-radius: 0.8rem;
+	background: color-mix(
+		in srgb,
+		var(--color-success, #34d399) 10%,
+		transparent
+	);
+	font-size: 0.84rem;
+}
+.zammad-resolved > svg {
+	flex: none;
+	margin-top: 0.15rem;
+	color: var(--color-success, #34d399);
+}
+.zammad-resolved > div {
+	flex: 1;
+	min-width: 0;
+}
+.zammad-resolved p {
+	white-space: pre-wrap;
+}
+
+/* @mentions */
+.zammad-mention {
+	position: relative;
+}
+.zammad-mention textarea {
+	width: 100%;
+}
+.zammad-mention-list {
+	position: absolute;
+	z-index: 30;
+	bottom: calc(100% + 0.25rem);
+	left: 0;
+	min-width: 14rem;
+	padding: 0.3rem;
+	border: 1px solid var(--g-line-strong, var(--color-border));
+	border-radius: 0.6rem;
+	background: var(--color-surface-elevated, var(--color-surface));
+	box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+.zammad-mention-list button {
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+	border-radius: 0.4rem;
+	font-size: 0.82rem;
+	text-align: left;
+}
+.zammad-mention-list li[data-active="true"] button {
+	background: var(--g-fill-3, var(--color-surface));
+}
+
+/* The player beside the ticket */
+.zammad-player-panel dl {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.25rem 0.6rem;
+}
+.zammad-player-panel dl > div {
+	display: contents;
+}
+.zammad-player-panel dt {
+	color: var(--color-muted);
+}
+.zammad-player-panel dd {
+	overflow-wrap: anywhere;
+	font-weight: 600;
+}
+.zammad-player-links {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+.zammad-player-links ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+.zammad-player-links button {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+	width: 100%;
+	padding: 0.25rem 0.35rem;
+	border-radius: 0.4rem;
+	overflow: hidden;
+	font-size: 0.78rem;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.zammad-player-links button:hover {
+	background: var(--g-fill-3, var(--color-surface-elevated));
+}
+
+/* Files of a message */
+.zammad-files {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-top: 0.35rem;
+}
+.zammad-file {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	max-width: 14rem;
+	padding: 0.2rem 0.5rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.5rem;
+	background: var(--g-fill-1, var(--color-surface));
+	font-size: max(11px, 0.74rem);
+}
+.zammad-file > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.zammad-file[data-image="true"] {
+	flex-direction: column;
+	align-items: stretch;
+	padding: 0.25rem;
+}
+.zammad-file img {
+	max-width: 13rem;
+	max-height: 9rem;
+	border-radius: 0.35rem;
+	object-fit: cover;
+}
+
+/* Ticket fields edited right in the summary chips */
+.zammad-chip-select {
+	position: relative;
+	padding-right: 0.4rem;
+}
+.zammad-chip-select select {
+	appearance: none;
+	field-sizing: content;
+	max-width: 14rem;
+	padding: 0 0.95rem 0 0;
+	margin-right: -0.85rem;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.zammad-chip-select select:focus-visible {
+	outline: none;
+}
+.zammad-chip-select:focus-within {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 1px;
+}
+.zammad-chip-select > svg:last-child {
+	pointer-events: none;
+	color: var(--color-muted);
+}
+.zammad-chip-select:hover {
+	border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.zammad-chip-select option {
+	background: var(--color-surface);
+	color: var(--color-foreground);
+}
+.zammad-summary-chip[data-quiet="true"] {
+	border-color: transparent;
+	background: transparent;
+	color: var(--color-muted);
+	font-weight: 500;
+}
+
+/* The reply box stays at hand however long the conversation is */
+.zammad-zoom .zammad-composer {
+	position: sticky;
+	bottom: 0;
+	z-index: 4;
+	margin: 0 -1rem -1rem;
+	padding: 0.7rem 1rem 1rem;
+	background: var(--color-surface);
+}
+.zammad-zoom .zammad-composer textarea.ui-input {
+	min-height: 4.5rem;
+}
+.zammad-zoom .zammad-composer-foot select.ui-input {
+	height: var(--ui-control-small-height);
+	font-size: var(--text-ui-control);
+}
+.zammad-zoom .zammad-composer-foot .ui-button:disabled {
+	opacity: 0.6;
+}
+
+/* On a phone the actions stay in one row that scrolls sideways */
+@media (max-width: 640px) {
+	.zammad-zoom .zammad-actions {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		margin-inline: -1rem;
+		padding: 0.1rem 1rem 0.3rem;
+		scrollbar-width: none;
+	}
+	.zammad-zoom .zammad-actions > * {
+		flex: none;
+	}
+	.zammad-zoom .zammad-action-menu {
+		position: fixed;
+		top: auto;
+		left: 1rem;
+		right: 1rem;
+		bottom: 1rem;
+		width: auto;
+	}
 }

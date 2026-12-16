@@ -5,7 +5,8 @@ import {
 	publishNotifications,
 } from "@/features/notifications/notification-feed";
 import { ticketsService } from "@/services/tickets.service";
-import { tv } from "@/shared/i18n";
+import { type ZammadNotice, zammadService } from "@/services/zammad.service";
+import { t, tv } from "@/shared/i18n";
 
 const interval = 60_000;
 const storageKey = (userId: string) => `supportos:ticket-feed:v1:${userId}`;
@@ -29,9 +30,77 @@ function saveCursor(userId: string, cursor: number) {
 	}
 }
 
+const zammadKey = (userId: string) => `supportos:zammad-notices:v1:${userId}`;
+
+/** The server writes notices in Russian; the person reads them in their language. */
+export function zammadNoticeTitle(
+	notice: Pick<ZammadNotice, "kind" | "title">,
+) {
+	const number = /#\d+/.exec(notice.title)?.[0] ?? "";
+	if (notice.kind === "resolved")
+		return t("Тикет {number} решён: можно ответить игроку", { number });
+	const name = /^(.+) упомянул\(а\) вас в тикете/.exec(notice.title)?.[1] ?? "";
+	return t("{name} упомянул(а) вас в тикете {number}", { name, number });
+}
+
+/** Zammad tickets: a ticket the person created is solved, or a colleague mentioned them. */
+function useZammadNotices(userId: string) {
+	useEffect(() => {
+		let cursor: number | null = null;
+		try {
+			const saved = Number(localStorage.getItem(zammadKey(userId)));
+			if (Number.isSafeInteger(saved) && saved > 0) cursor = saved;
+		} catch {
+			/* Start from now. */
+		}
+		let stopped = false;
+		let timer = 0;
+		let controller: AbortController | undefined;
+		const poll = async () => {
+			controller = new AbortController();
+			try {
+				const result = await zammadService.notices(cursor, controller.signal);
+				if (stopped) return;
+				// Before the migration there is nothing to poll.
+				if (!result.ready) return;
+				cursor = result.cursor;
+				try {
+					localStorage.setItem(zammadKey(userId), String(cursor));
+				} catch {
+					/* The cursor lives in this tab only. */
+				}
+				if (result.notices.length)
+					publishNotifications(
+						userId,
+						result.notices.map(
+							(notice): ActivityNotice => ({
+								key: `zammad-notice:${notice.id}`,
+								source: "ticket",
+								ticketId: notice.ticket_id,
+								title: zammadNoticeTitle(notice),
+								detail: notice.detail,
+								stamp: notice.created_at,
+							}),
+						),
+					);
+			} catch {
+				/* Zammad may be off; the next poll retries. */
+			}
+			if (!stopped) timer = window.setTimeout(poll, interval);
+		};
+		timer = window.setTimeout(poll, 6_000);
+		return () => {
+			stopped = true;
+			window.clearTimeout(timer);
+			controller?.abort();
+		};
+	}, [userId]);
+}
+
 /** Polls the ticket feed and turns events meant for this person into notifications. */
 export function TicketNotifications({ userId }: { userId: string }) {
 	const client = useQueryClient();
+	useZammadNotices(userId);
 	useEffect(() => {
 		// Events that arrived while the app was closed are still delivered.
 		let cursor = savedCursor(userId);
