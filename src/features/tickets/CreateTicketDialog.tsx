@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Paperclip } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button, Field } from "@/components/ui";
 import {
 	type CreatedTicket,
@@ -15,6 +16,12 @@ import { BaseModal } from "@/shared/modals/BaseModal";
 import type { TicketPriority } from "../../../shared/ticket-types.js";
 import { ticketPriorities, ticketTypes } from "../../../shared/ticket-types.js";
 import "./tickets.css";
+import {
+	quoteNote,
+	readTicketDraft,
+	saveTicketDraft,
+	suggestType,
+} from "./ticket-suggest";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 
@@ -30,9 +37,19 @@ export function ticketNote(ticket: CreatedTicket, typeName: string) {
 	].join("\n");
 }
 
+export type TicketFile = {
+	name: string;
+	/** A chat file by its link. */
+	url?: string;
+	/** A letter's file by the letter and file ids. */
+	messageId?: string;
+	fileId?: string;
+};
 export type TicketCandidate = TicketQuote & {
 	/** The player wrote it; our own replies are offered too, unpicked. */
 	incoming: boolean;
+	/** Screenshots and documents of the message: attached with it. */
+	files?: TicketFile[];
 };
 
 /** The player's last message is attached unless the agent picks others. */
@@ -42,17 +59,29 @@ export function defaultPicked(candidates: TicketCandidate[]) {
 }
 
 const maxQuotes = 10;
+const maxFiles = 5;
+
+const firstLine = (text: string) => text.trim().split("\n")[0].slice(0, 120);
 
 function attachQuotes(
 	source: TicketSource,
 	candidates: TicketCandidate[],
 	picked: Set<number>,
 ): TicketSource {
-	const quotes = candidates
+	const chosen = candidates
 		.filter((_, index) => picked.has(index))
-		.slice(-maxQuotes)
-		.map(({ from, at, text }) => ({ from, at, text: text.slice(0, 4000) }));
-	return quotes.length ? { ...source, quotes } : source;
+		.slice(-maxQuotes);
+	const quotes = chosen.map(({ from, at, text }) => ({
+		from,
+		at,
+		text: text.slice(0, 4000),
+	}));
+	const files = chosen.flatMap((item) => item.files ?? []).slice(0, maxFiles);
+	return {
+		...source,
+		...(quotes.length ? { quotes } : {}),
+		...(files.length ? { files } : {}),
+	};
 }
 
 const quoteTime = (at: string | null) =>
@@ -111,6 +140,16 @@ function QuotePicker({
 									<span className="ticket-muted">{quoteTime(item.at)}</span>
 								</span>
 								<span className="ticket-quote-text">{item.text}</span>
+								{item.files?.length ? (
+									<span className="ticket-quote-files">
+										{item.files.map((file) => (
+											<span key={file.url ?? file.fileId ?? file.name}>
+												<Paperclip size={11} aria-hidden="true" />
+												{file.name}
+											</span>
+										))}
+									</span>
+								) : null}
 							</span>
 						</label>
 					</li>
@@ -153,18 +192,52 @@ export function CreateTicketDialog({
 	const types = (
 		meta.data?.types.length ? meta.data.types : ticketTypes
 	).filter((item) => !item.archived);
-	const [typeId, setTypeId] = useState("");
-	const type =
-		types.find(({ id }) => id === typeId) ?? types[0] ?? ticketTypes[0];
-	const [title, setTitle] = useState(initialTitle);
-	const [details, setDetails] = useState("");
+	// What was typed for this chat or letter comes back if the window was closed by mistake.
+	const draftKey =
+		sourceKind === "chat" && source.conversationId
+			? `chat:${source.conversationId}`
+			: sourceKind === "mail" && source.threadId
+				? `mail:${source.mailboxId}:${source.threadId}`
+				: null;
+	const [saved] = useState(() => readTicketDraft(draftKey));
 	// New messages may arrive while the dialog is open; the list stays as it was offered.
 	const [candidates] = useState(offered);
 	const [picked, setPicked] = useState<Set<number>>(
 		() => new Set(initialPicked ?? defaultPicked(candidates)),
 	);
+	const [typeId, setTypeId] = useState(saved?.typeId ?? "");
+	const pickedText = candidates
+		.filter((_, index) => picked.has(index))
+		.map((item) => item.text)
+		.join("\n");
+	// Until the agent picks a type, it follows what the player wrote.
+	const suggested = typeId ? null : suggestType(types, pickedText);
+	const type =
+		types.find(({ id }) => id === typeId) ??
+		suggested ??
+		types[0] ??
+		ticketTypes[0];
+	const [title, setTitle] = useState(
+		() =>
+			saved?.title ||
+			initialTitle ||
+			firstLine(candidates.findLast((item) => item.incoming)?.text ?? ""),
+	);
+	const [details, setDetails] = useState(saved?.details ?? "");
 	const [priority, setPriority] = useState<TicketPriority | "">("");
-	const [fields, setFields] = useState<Record<string, string>>({});
+	const [fields, setFields] = useState<Record<string, string>>(
+		saved?.fields ?? {},
+	);
+	useEffect(() => {
+		const timer = window.setTimeout(
+			() => saveTicketDraft(draftKey, { title, details, typeId, fields }),
+			300,
+		);
+		return () => window.clearTimeout(timer);
+	}, [draftKey, title, details, typeId, fields]);
+	const [editPlayer, setEditPlayer] = useState(
+		() => !(initialPlayer.login || initialPlayer.email),
+	);
 	const [player, setPlayer] = useState<TicketPlayer>(initialPlayer);
 	const [teamChoice, setTeamChoice] = useState("");
 	const team = teamChoice || type.team;
@@ -183,6 +256,30 @@ export function CreateTicketDialog({
 		staleTime: 30_000,
 	});
 	const openTickets = existing.data?.tickets ?? [];
+	// The same request may already have a ticket: the messages go there instead.
+	const append = useMutation({
+		meta: { actionFeedback: "error" },
+		mutationFn: async (target: { id: string; number: string }) => {
+			const quotes = attachQuotes(source, candidates, picked).quotes ?? [];
+			const body = quoteNote(quotes, sourceKind, details);
+			if (!body)
+				throw new Error(
+					t("Отметьте сообщения игрока или напишите подробности."),
+				);
+			await zammadService.article(target.id, body, true);
+			return target;
+		},
+		onSuccess: (target) => {
+			saveTicketDraft(draftKey, null);
+			showToast(
+				t("Сообщения добавлены в тикет {ticketNumber}", {
+					ticketNumber: `#${target.number}`,
+				}),
+			);
+			void client.invalidateQueries({ queryKey: ["zammad"] });
+			onClose();
+		},
+	});
 	const create = useMutation({
 		meta: { actionFeedback: "error" },
 		mutationFn: async () => {
@@ -211,6 +308,7 @@ export function CreateTicketDialog({
 			return ticket;
 		},
 		onSuccess: (ticket) => {
+			saveTicketDraft(draftKey, null);
 			showToast(
 				t("Создан тикет {ticketNumber} · {name}", {
 					ticketNumber: `#${ticket.number}`,
@@ -241,7 +339,49 @@ export function CreateTicketDialog({
 					event.preventDefault();
 					if (!create.isPending) create.mutate();
 				}}
+				onKeyDown={(event) => {
+					if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+						event.preventDefault();
+						event.currentTarget.requestSubmit();
+					}
+				}}
 			>
+				{openTickets.length > 0 && (
+					<section
+						className="ticket-duplicates"
+						aria-label={t("Открытые тикеты игрока")}
+					>
+						<p>
+							<strong>{t("У игрока уже есть открытые тикеты.")}</strong>{" "}
+							{t("Если это тот же запрос, добавьте сообщения туда.")}
+						</p>
+						<ul>
+							{openTickets.map((ticket) => (
+								<li key={ticket.id}>
+									<span>
+										#{ticket.number} · {ticket.title}
+									</span>
+									<Button
+										type="button"
+										size="small"
+										variant="secondary"
+										disabled={append.isPending || create.isPending}
+										onClick={() => append.mutate(ticket)}
+									>
+										{t("Добавить в #{number}", { number: ticket.number })}
+									</Button>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+				{candidates.length > 0 && (
+					<QuotePicker
+						candidates={candidates}
+						picked={picked}
+						onChange={setPicked}
+					/>
+				)}
 				<div className="ticket-form-row">
 					<Field label={t("Тип")}>
 						<select
@@ -260,6 +400,11 @@ export function CreateTicketDialog({
 								</option>
 							))}
 						</select>
+						{suggested && (
+							<span className="ticket-hint">
+								{t("Подобран по тексту игрока")}
+							</span>
+						)}
 					</Field>
 					<Field label={t("Приоритет")}>
 						<select
@@ -314,15 +459,6 @@ export function CreateTicketDialog({
 						</select>
 					</Field>
 				</div>
-				{openTickets.length > 0 && (
-					<p className="ticket-warning" role="status">
-						{t("Открытых тикетов:")}{" "}
-						{openTickets.map((ticket) => `#${ticket.number}`).join(", ")}
-						{t(
-							". Если это тот же запрос, допишите комментарий в нём на странице «Тикеты».",
-						)}
-					</p>
-				)}
 				<Field label={t("Суть запроса")}>
 					<input
 						className={input}
@@ -363,45 +499,54 @@ export function CreateTicketDialog({
 						)}
 					</Field>
 				))}
-				<div className="ticket-form-row">
-					<Field label={t("Логин игрока")}>
-						<input
-							className={input}
-							maxLength={200}
-							value={player.login ?? ""}
-							onChange={(event) =>
-								setPlayer({ ...player, login: event.target.value })
-							}
-						/>
-					</Field>
-					<Field label={t("Email игрока")}>
-						<input
-							className={input}
-							type="email"
-							maxLength={200}
-							value={player.email ?? ""}
-							onChange={(event) =>
-								setPlayer({ ...player, email: event.target.value })
-							}
-						/>
-					</Field>
-				</div>
-				<Field label={t("Проект")}>
-					<input
-						className={input}
-						maxLength={200}
-						value={player.project ?? ""}
-						onChange={(event) =>
-							setPlayer({ ...player, project: event.target.value })
-						}
-					/>
-				</Field>
-				{candidates.length > 0 && (
-					<QuotePicker
-						candidates={candidates}
-						picked={picked}
-						onChange={setPicked}
-					/>
+				{editPlayer ? (
+					<>
+						<div className="ticket-form-row">
+							<Field label={t("Логин игрока")}>
+								<input
+									className={input}
+									maxLength={200}
+									value={player.login ?? ""}
+									onChange={(event) =>
+										setPlayer({ ...player, login: event.target.value })
+									}
+								/>
+							</Field>
+							<Field label={t("Email игрока")}>
+								<input
+									className={input}
+									type="email"
+									maxLength={200}
+									value={player.email ?? ""}
+									onChange={(event) =>
+										setPlayer({ ...player, email: event.target.value })
+									}
+								/>
+							</Field>
+						</div>
+						<Field label={t("Проект")}>
+							<input
+								className={input}
+								maxLength={200}
+								value={player.project ?? ""}
+								onChange={(event) =>
+									setPlayer({ ...player, project: event.target.value })
+								}
+							/>
+						</Field>
+					</>
+				) : (
+					<p className="ticket-player-line">
+						<span className="ticket-muted">{t("Игрок")}</span>
+						<strong>
+							{[player.name, player.login, player.email, player.project]
+								.filter(Boolean)
+								.join(" · ")}
+						</strong>
+						<button type="button" onClick={() => setEditPlayer(true)}>
+							{t("Изменить")}
+						</button>
+					</p>
 				)}
 				<Field label={t("Подробности для команды")}>
 					<textarea
@@ -423,7 +568,12 @@ export function CreateTicketDialog({
 					>
 						{t("Отмена")}
 					</Button>
-					<Button type="submit" variant="primary" disabled={create.isPending}>
+					<Button
+						type="submit"
+						variant="primary"
+						disabled={create.isPending}
+						title="Ctrl+Enter"
+					>
 						{create.isPending ? t("Создаём…") : t("Создать тикет")}
 					</Button>
 				</div>

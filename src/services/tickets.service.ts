@@ -21,6 +21,12 @@ export type TicketQuote = { from: string; at: string | null; text: string };
 export type TicketSource = {
 	conversationId?: number;
 	quotes?: TicketQuote[];
+	files?: {
+		name: string;
+		url?: string;
+		messageId?: string;
+		fileId?: string;
+	}[];
 	url?: string;
 	mailboxId?: string;
 	threadId?: string;

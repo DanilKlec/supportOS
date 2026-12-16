@@ -21,7 +21,8 @@ const quoteHead = /^— (.+?)(?: · (.+?))? \((чат|письмо)\):$/;
 const hidden = new Set(["Идентификатор запроса SupportOS"]);
 
 export function parseSourceNote(body: string): SourceNote | null {
-	if (!marker.test(body)) return null;
+	// Messages added to an existing ticket start right with the player's messages.
+	if (!marker.test(body) && !/^Обращение игрока:\n— /.test(body)) return null;
 	const lines = body.replaceAll("\r", "").split("\n");
 	const note: SourceNote = {
 		fields: [],

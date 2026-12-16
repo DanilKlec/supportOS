@@ -41,9 +41,19 @@ export function mailCandidates(
 		.map((message) => ({
 			from: senderName(message.from),
 			at: message.date > 0 ? new Date(message.date).toISOString() : null,
-			text: ownMailText(message).slice(0, 4000),
+			text: (
+				ownMailText(message) ||
+				(message.attachments?.length
+					? `📎 ${message.attachments.map((file) => file.name).join(", ")}`
+					: "")
+			).slice(0, 4000),
 			incoming: !ours || !message.from.toLowerCase().includes(ours),
+			files: (message.attachments ?? []).map((file) => ({
+				name: file.name,
+				messageId: message.id,
+				fileId: file.id,
+			})),
 		}))
-		.filter((item) => item.text)
+		.filter((item) => item.text || item.files.length)
 		.slice(-limit);
 }

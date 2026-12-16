@@ -678,6 +678,16 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	useEffect(() => {
 		const chatId = destination && "chatId" in destination ? destination.chatId : ticketChatId;
 		if (!Number.isSafeInteger(chatId) || chatId <= 0) return;
+		// A ready answer (e.g. the result of a solved ticket) goes into an empty reply.
+		const draft = destination && "chatId" in destination ? destination.draft : undefined;
+		if (draft)
+			setDrafts((current) => {
+				const existing = current.get(chatId);
+				if (existing?.reply.text.trim()) return current;
+				const next = new Map(current);
+				next.set(chatId, { ...(existing ?? emptyOperatorDraft), mode: "reply", reply: { text: draft, files: [] } });
+				return next;
+			});
 		openAlertChat(chatId);
 		void navigate({ to: "/inbox", replace: true, search: {}, state: (previous) => ({ ...previous, workspaceSearch: undefined }) });
 	}, [destination, navigate, ticketChatId]);

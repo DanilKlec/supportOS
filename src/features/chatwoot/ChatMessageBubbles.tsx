@@ -262,13 +262,17 @@ export function ticketCandidates(messages: ChatwootMessage[], limit = 30) {
 				!message.private &&
 				message.id > 0 &&
 				["0", "1", "incoming", "outgoing"].includes(type) &&
-				messagePlainText(message.content ?? "")
+				(messagePlainText(message.content ?? "") ||
+					message.attachments?.some((file) => file.data_url))
 			);
 		})
 		.slice(-limit)
 		.map((message) => {
 			const type = String(message.message_type ?? "").toLowerCase();
 			const incoming = type === "0" || type === "incoming";
+			const names = (message.attachments ?? [])
+				.map((file) => file.file_name || "file")
+				.join(", ");
 			return {
 				id: message.id,
 				from:
@@ -278,8 +282,19 @@ export function ticketCandidates(messages: ChatwootMessage[], limit = 30) {
 				at: message.created_at
 					? new Date(timestampMs(message.created_at)).toISOString()
 					: null,
-				text: messagePlainText(message.content ?? "").slice(0, 4000),
+				text: (messagePlainText(message.content ?? "") || `📎 ${names}`).slice(
+					0,
+					4000,
+				),
 				incoming,
+				files: (message.attachments ?? [])
+					.filter(
+						(file) => file.data_url && /^https?:\/\//i.test(file.data_url),
+					)
+					.map((file) => ({
+						name: file.file_name || "file",
+						url: file.data_url as string,
+					})),
 			};
 		});
 }

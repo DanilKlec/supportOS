@@ -73,6 +73,15 @@ export function articleRow(article) {
 		author: String(article.from ?? article.created_by ?? '').slice(0, 300),
 		body: plainBody(article),
 		html: false,
+		files: (Array.isArray(article.attachments) ? article.attachments : [])
+			.filter((file) => Number.isSafeInteger(file?.id))
+			.slice(0, 20)
+			.map((file) => ({
+				id: file.id,
+				name: String(file.filename ?? 'file').slice(0, 200),
+				size: Number(file.size) || 0,
+				type: String(file.preferences?.['Content-Type'] ?? file.preferences?.['Mime-Type'] ?? '').slice(0, 100),
+			})),
 		created_at: iso(article.created_at),
 	};
 }

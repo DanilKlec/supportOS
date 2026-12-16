@@ -225,6 +225,10 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				return json({ cursor: 0, events: [] });
 			if (path === "/api/zammad" && action === "player")
 				return json({ tickets: [] });
+			if (path === "/api/zammad" && action === "notices")
+				return json({ ready: true, cursor: 0, notices: [] });
+			if (path === "/api/zammad" && action === "history")
+				return json({ history: [] });
 			if (path === "/api/mail" && action === "changes")
 				return json({ push: false, at: null });
 			// Mail cases need their migration; until a test mocks them they answer "not ready".

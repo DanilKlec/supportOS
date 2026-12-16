@@ -145,6 +145,15 @@ export type HistoryEntry = {
 	changes: HistoryChange[];
 };
 
+export type ZammadNotice = {
+	id: number;
+	ticket_id: string;
+	kind: "resolved" | "mention";
+	title: string;
+	detail: string;
+	created_at: string;
+};
+
 export const zammadService = {
 	history: (id: string, signal?: AbortSignal) =>
 		request<{ history: HistoryEntry[] }>("history", { id }, undefined, signal),
@@ -186,6 +195,37 @@ export const zammadService = {
 			"article",
 			{},
 			{ id, body, internal, ...(state ? { state } : {}) },
+		),
+	/** A file of a ticket message, for a preview or a download. */
+	file: async (
+		ticketId: string,
+		articleId: string,
+		fileId: number,
+		signal?: AbortSignal,
+	) => {
+		const response = await authenticatedFetch(
+			`/api/zammad?${new URLSearchParams({ action: "attachment", id: ticketId, article: articleId, file: String(fileId) })}`,
+			{ signal },
+		);
+		if (!response.ok) {
+			const result = await response.json().catch(() => ({}));
+			throw new Error(result.error ?? t("Файл не загрузился."));
+		}
+		return response.blob();
+	},
+	/** Closes the ticket with a result for the player; whoever created it is told. */
+	resolve: (id: string, summary: string) =>
+		request<{ ticket: ZammadTicket }>("resolve", {}, { id, summary }),
+	notices: (since: number | null, signal?: AbortSignal) =>
+		request<{
+			ready: boolean;
+			cursor: number;
+			notices: ZammadNotice[];
+		}>(
+			"notices",
+			since == null ? {} : { since: String(since) },
+			undefined,
+			signal,
 		),
 	create: (input: {
 		title: string;

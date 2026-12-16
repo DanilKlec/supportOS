@@ -16,8 +16,11 @@ export function WriteToPlayer({
 	preferredBox,
 	threadId,
 	playerText,
+	text,
 	onClose,
 }: {
+	/** The answer to start from, e.g. the team's result. */
+	text?: string;
 	email?: string | null;
 	subject?: string;
 	preferredBox?: string;
@@ -78,6 +81,7 @@ export function WriteToPlayer({
 				...emptyMailDraft,
 				to: email ?? "",
 				subject: subject ?? "",
+				...(text ? { text } : {}),
 				...(threadId && box.id === preferredBox ? { threadId } : {}),
 			}}
 			playerText={playerText}

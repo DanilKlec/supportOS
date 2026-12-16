@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { validAddress } from '../mail/google.js';
 import { db } from '../supabase-rest.js';
 import { loadSettings, zammad, zammadError } from './client.js';
+import { loadSourceFiles } from './source-files.js';
 import { syncTicket } from './sync.js';
 
 const priorities = { low: 1, normal: 2, high: 3, urgent: 3 };
@@ -91,6 +92,10 @@ export async function createSourceTicket(env, draft) {
 	].filter(Boolean).join('\n');
 
 	const reservation = draft.requestId ? await reserveRequest(env, draft) : null;
+	const files = reservation?.result || !source.files?.length
+		? { attachments: [], missing: [] }
+		: await loadSourceFiles(env, draft.sourceKind, source);
+	const noteBody = files.missing.length ? `${body}\nНе удалось приложить файлы: ${files.missing.join(', ')}` : body;
 	const withUrl = (result) => ({ ...result, url: `${cfg.baseUrl}/#ticket/zoom/${result.id}` });
 	if (reservation?.result) return withUrl(reservation.result);
 	let ticket;
@@ -105,7 +110,10 @@ export async function createSourceTicket(env, draft) {
 				priority_id: priorities[draft.priority],
 				tags: `supportos-type-${draft.type.id}, supportos-source-${draft.sourceKind}`,
 				...(ownerId ? { owner_id: ownerId } : {}),
-				article: { subject: draft.title, body, type: 'note', internal: true, content_type: 'text/plain' },
+				article: {
+					subject: draft.title, body: noteBody, type: 'note', internal: true, content_type: 'text/plain',
+					...(files.attachments.length ? { attachments: files.attachments } : {}),
+				},
 			},
 		});
 	} catch (error) {

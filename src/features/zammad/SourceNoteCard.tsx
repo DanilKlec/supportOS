@@ -1,4 +1,5 @@
 import { ExternalLink, Mail, MessageCircle } from "lucide-react";
+import type { ReactNode } from "react";
 import { t, tv } from "@/shared/i18n";
 import { TranslatedBlock } from "@/shared/translation/content-translation";
 import type { SourceNote } from "./source-note";
@@ -47,16 +48,21 @@ export function SourceNoteCard({
 	note,
 	author,
 	when,
+	children,
 }: {
 	note: SourceNote;
 	author: string;
 	when: string;
+	/** The files that came with the player's messages. */
+	children?: ReactNode;
 }) {
 	const link = ownLink(note.sourceUrl);
+	// Without fields it is more messages from the player, added to the ticket later.
+	const label = note.fields.length ? t("Запрос") : t("Новые сообщения игрока");
 	return (
-		<article className="zammad-request" aria-label={t("Запрос")}>
+		<article className="zammad-request" aria-label={label}>
 			<header className="zammad-request-head">
-				<strong>{t("Запрос")}</strong>
+				<strong>{label}</strong>
 				<span className="ticket-muted">
 					{author} · {when}
 				</span>
@@ -77,12 +83,16 @@ export function SourceNoteCard({
 					))}
 				</dl>
 			)}
-			{note.quotes.length > 0 && (
+			{note.quotes.length > 0 && note.fields.length > 0 && (
 				<section className="zammad-request-section">
 					<h5>{t("Обращение игрока")}</h5>
 					<PlayerQuotes note={note} />
 				</section>
 			)}
+			{note.quotes.length > 0 && !note.fields.length && (
+				<PlayerQuotes note={note} />
+			)}
+			{children}
 			{note.details && (
 				<section className="zammad-request-section">
 					<h5>{t("Подробности")}</h5>

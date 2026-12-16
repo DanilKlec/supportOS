@@ -1,6 +1,6 @@
 export type WorkspaceSearchDestination =
 	| { archiveEmail: string }
-	| { chatId: number }
+	| { chatId: number; draft?: string }
 	| { mailboxId: string; threadId?: string; subject?: string }
 	| { mailCase: { boxId: string; threadId: string } }
 	| { ticketId: string };

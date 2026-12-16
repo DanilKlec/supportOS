@@ -148,12 +148,11 @@ test("zammad ticket: macros search and clean history", async ({
 		.getByRole("button", { name: "Бездеп: на рассмотрение Shift" })
 		.click();
 	await expect.poll(() => applied).toEqual(["1"]);
-	await zoom.getByRole("tab", { name: "История" }).click();
-	await expect(zoom.getByText("макрос «Спорт чек»")).toBeVisible();
-	await expect(zoom.getByText("Команда: KYC → Sport")).toBeVisible();
-	await expect(
-		zoom.getByText("Ответственный: Анна Котова → не задано"),
-	).toBeVisible();
+	// Changes sit in the conversation, between the messages.
+	const change = zoom.getByText("макрос «Спорт чек»", { exact: false });
+	await expect(change).toBeVisible();
+	await expect(change).toContainText("Команда: KYC → Sport");
+	await expect(change).toContainText("Ответственный: Анна Котова → не задано");
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: info.outputPath(`02-history-${name}.png`) });
 });

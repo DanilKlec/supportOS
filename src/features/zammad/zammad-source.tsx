@@ -60,6 +60,8 @@ export type ZammadSource = {
 		state?: string,
 	) => Promise<void>;
 	create: (input: NewTicketInput) => Promise<string>;
+	/** Closes the ticket with the result for the player. */
+	resolve: (id: string, summary: string) => Promise<void>;
 	/** Runs a Zammad macro; only a connected Zammad has macros. */
 	applyMacro?: (id: string, macro: string) => Promise<void>;
 	reset?: () => void;
@@ -135,6 +137,13 @@ function useMockSource(): ZammadSource {
 		},
 		addArticle: async (id, body, internal, state) =>
 			addMockArticle(id, body, internal, state),
+		resolve: async (id, summary) =>
+			addMockArticle(
+				id,
+				summary ? `Итог для игрока:\n${summary}` : t("Тикет решён"),
+				true,
+				"closed",
+			),
 		create: async (input) => createZammadTicket(input).id,
 		reset: resetZammad,
 		busy: false,
@@ -280,6 +289,14 @@ function useLiveSource(
 		addArticle: async (id, body, internal, state) => {
 			try {
 				await article.mutateAsync({ id, body, internal, state });
+			} catch (error) {
+				failed(error);
+				throw error;
+			}
+		},
+		resolve: async (id, summary) => {
+			try {
+				replace((await zammadService.resolve(id, summary)).ticket);
 			} catch (error) {
 				failed(error);
 				throw error;

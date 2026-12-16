@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { zammadService } from "@/services/zammad.service";
 import {
 	AlarmClock,
 	Clock,
@@ -15,12 +17,14 @@ import {
 	Settings2,
 	Tag,
 	Ticket,
+	Hand,
 	UserRound,
 	Users,
 } from "lucide-react";
 import {
 	type CSSProperties,
 	type DragEvent,
+	type ReactNode,
 	lazy,
 	Suspense,
 	useEffect,
@@ -30,6 +34,7 @@ import {
 import { Button, EmptyState, Field } from "@/components/ui";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
+import { useToast } from "@/shared/hooks/useToast";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import {
 	TranslatedBlock,
@@ -38,6 +43,20 @@ import {
 } from "@/shared/translation/content-translation";
 import { MailBulkBar } from "./MailBulkBar";
 import { SourceNoteCard } from "./SourceNoteCard";
+import {
+	ArticleFiles,
+	MentionTextarea,
+	markSeen,
+	nextTicket,
+	PlayerPanel,
+	ResolvedBanner,
+	TicketActions,
+	ticketSummary,
+	useSeen,
+	useWorkTabs,
+	WorkTabs,
+	hasNews,
+} from "./TicketWork";
 import { parseSourceNote } from "./source-note";
 import {
 	isMailTicketId,
@@ -52,7 +71,8 @@ import {
 	isHandoffTag,
 	MacroPicker,
 	QuickRequests,
-	TicketHistory,
+	describe,
+	viaNames,
 } from "./TicketExtras";
 import {
 	type Overview,
@@ -239,6 +259,7 @@ function TicketCard({
 	now: number;
 	onOpen: () => void;
 }) {
+	const news = hasNews(ticket, useSeen());
 	const groupLabel = useGroupLabel();
 	const Channel = channelIcon(ticket.channel);
 	const { mail, related = [], team } = ticket as Partial<MailTicket>;
@@ -284,6 +305,14 @@ function TicketCard({
 				</span>
 			</span>
 			<span className="zammad-card-title">
+				{news && (
+					<span
+						className="zammad-news"
+						title={t("Есть новое с прошлого просмотра")}
+					>
+						<span className="sr-only">{t("Новое")}</span>
+					</span>
+				)}
 				<TranslatedText text={ticket.title} />
 			</span>
 			<span className="zammad-card-customer">
@@ -393,6 +422,7 @@ function Table({
 	selected?: Set<string>;
 	onSelect?: (ids: string[], picked: boolean) => void;
 }) {
+	const seenMap = useSeen();
 	const groupLabel = useGroupLabel();
 	const stateOf = useStateOf();
 	const letters = tickets.filter(
@@ -483,6 +513,14 @@ function Table({
 											onOpen(ticket.id);
 										}}
 									>
+										{hasNews(ticket, seenMap) && (
+											<span
+												className="zammad-news"
+												title={t("Есть новое с прошлого просмотра")}
+											>
+												<span className="sr-only">{t("Новое")}</span>
+											</span>
+										)}
 										<TranslatedText text={ticket.title} />
 									</button>
 								</td>
@@ -530,10 +568,22 @@ function TicketZoom({
 	ticket,
 	now,
 	onClose,
+	onOpen,
+	onResolved,
+	letters = [],
+	tabs,
 }: {
 	ticket: ZammadTicket;
 	now: number;
 	onClose: () => void;
+	/** Opens another ticket or letter of the player. */
+	onOpen?: (id: string) => void;
+	/** The ticket was solved: go on to the next one. */
+	onResolved?: () => void;
+	/** The player's letters, to open from the side panel. */
+	letters?: { id: string; title: string; number?: string }[];
+	/** Tickets in work, to switch between them without closing. */
+	tabs?: ReactNode;
 }) {
 	const source = useZammad();
 	const navigate = useNavigate();
@@ -548,8 +598,8 @@ function TicketZoom({
 	const [next, setNext] = useState<ZammadState | "">("");
 	const [tag, setTag] = useState("");
 	const [sending, setSending] = useState(false);
-	const [view, setView] = useState<"thread" | "history">("thread");
 	const [writing, setWriting] = useState(false);
+	const [answer, setAnswer] = useState("");
 	const letter = mailSource(ticket);
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
@@ -557,6 +607,96 @@ function TicketZoom({
 	const shownTitle = useContentTranslation(ticket.title).text;
 	const stateOf = useStateOf();
 	const state = stateOf(ticket.state);
+	// What is new since the agent last opened the ticket, kept as it was on opening.
+	const seenMap = useSeen();
+	const [seenAt] = useState(() => seenMap[ticket.id] ?? null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: every new message is seen while the ticket is open
+	useEffect(
+		() => markSeen(ticket.id),
+		[ticket.id, ticket.updatedAt, ticket.articles.length],
+	);
+	const firstNew = seenAt
+		? ticket.articles.find(
+				(article) =>
+					Date.parse(article.at) > Date.parse(seenAt) &&
+					article.from !== source.me,
+			)?.id
+		: undefined;
+	const requestNote = useMemo(() => {
+		for (const article of ticket.articles) {
+			const parsed = article.internal ? parseSourceNote(article.body) : null;
+			if (parsed?.fields.length) return parsed;
+		}
+		return null;
+	}, [ticket.articles]);
+	// Changes (team, owner, status) sit in the conversation between the messages.
+	const history = useQuery({
+		queryKey: ["zammad", "history", ticket.id],
+		queryFn: ({ signal }) =>
+			zammadService.history(ticket.id, signal).then((result) => result.history),
+		enabled: source.live,
+		refetchInterval: 30_000,
+	});
+	const timeline = useMemo(
+		() =>
+			[
+				...ticket.articles.map((article) => ({
+					at: article.at,
+					article,
+					event: undefined,
+				})),
+				...(history.data ?? [])
+					.filter((entry) =>
+						entry.changes.some((change) => change.field !== "created"),
+					)
+					.map((entry) => ({ at: entry.at, article: undefined, event: entry })),
+			].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
+		[ticket.articles, history.data],
+	);
+	const summary = ticketSummary(ticket);
+	const closed = isClosed(ticket);
+	const chatId =
+		ticket.source?.kind === "chat"
+			? Number(
+					new URL(
+						ticket.source.path,
+						"https://supportos.invalid",
+					).searchParams.get("chatId"),
+				)
+			: null;
+	const answerPlayer = () => {
+		const text = summary ?? "";
+		if (chatId) {
+			void navigate({
+				to: "/inbox",
+				state: (previous) => ({
+					...previous,
+					workspaceSearch: { chatId, ...(text ? { draft: text } : {}) },
+				}),
+			});
+			return;
+		}
+		setAnswer(text);
+		setWriting(true);
+	};
+	const send = async () => {
+		if (!body.trim() || sending) return;
+		setSending(true);
+		try {
+			await source.addArticle(
+				ticket.id,
+				body.trim(),
+				internal,
+				next || undefined,
+			);
+			setBody("");
+			setNext("");
+		} catch {
+			// The error toast already says what went wrong; the text stays.
+		} finally {
+			setSending(false);
+		}
+	};
 	return (
 		<BaseModal
 			title={`#${ticket.number} · ${shownTitle}`}
@@ -565,6 +705,7 @@ function TicketZoom({
 			onClose={onClose}
 			className="zammad-zoom"
 		>
+			{tabs}
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
 					<div
@@ -601,108 +742,119 @@ function TicketZoom({
 						</span>
 						<Sla ticket={ticket} now={now} compact />
 					</div>
-					{source.live && (
-						<div
-							className="zammad-view-tabs"
-							role="tablist"
-							aria-label={t("Вид тикета")}
-						>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={view === "thread"}
-								onClick={() => setView("thread")}
-							>
-								{t("Переписка")}
-							</button>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={view === "history"}
-								onClick={() => setView("history")}
-							>
-								{t("История")}
-							</button>
-						</div>
+					<TicketActions
+						ticket={ticket}
+						me={source.me}
+						groups={source.groups}
+						groupLabel={groupLabel}
+						onUpdate={update}
+						onResolve={async (result) => {
+							await source.resolve(ticket.id, result);
+							onResolved?.();
+						}}
+					/>
+					{closed && (summary !== null || ticket.source) && (
+						<ResolvedBanner
+							summary={summary ?? ""}
+							answerLabel={
+								chatId ? t("Ответить игроку в чате") : t("Ответить игроку")
+							}
+							onAnswer={answerPlayer}
+						/>
 					)}
-					{view === "history" ? (
-						<TicketHistory ticketId={ticket.id} groupLabel={groupLabel} />
-					) : (
-						<ol className="zammad-articles">
-							{ticket.articles.map((article) => {
-								// Messages are internal by default, so only other channels are named.
-								const external = article.type !== "note" && !article.internal;
-								const Channel = channelIcon(article.type);
-								const note = article.internal
-									? parseSourceNote(article.body)
-									: null;
-								if (note)
-									return (
-										<li key={article.id} data-kind="request">
-											<SourceNoteCard
-												note={note}
-												author={article.from}
-												when={ago(article.at, now)}
-											/>
-										</li>
-									);
+					<ol className="zammad-articles">
+						{timeline.map(({ article, event, at }) => {
+							if (event)
 								return (
 									<li
-										key={article.id}
-										data-sender={article.sender}
-										data-internal={article.internal}
+										key={`event-${at}-${event.changes.map((change) => change.field).join()}`}
+										data-kind="event"
 									>
-										<Avatar name={article.from} />
-										<div className="zammad-bubble">
-											<span className="zammad-bubble-head">
-												<strong>{article.from}</strong>
-												{external && (
-													<>
-														<Channel size={12} aria-hidden="true" />
-														{channelName(article.type)}
-														<span className="ticket-muted">·</span>
-													</>
-												)}
-												<span className="ticket-muted">
-													{ago(article.at, now)}
-												</span>
-											</span>
-											<span className="zammad-bubble-body">
-												<TranslatedBlock text={article.body}>
-													{article.internal ? (
-														<InternalNote body={article.body} />
-													) : (
-														article.body
-													)}
-												</TranslatedBlock>
-											</span>
-										</div>
+										<span>
+											<strong>{event.actor ?? t("Система")}</strong>{" "}
+											{event.via &&
+												`${t(viaNames[event.via.kind])} «${event.via.name}» · `}
+											{event.changes
+												.filter((change) => change.field !== "created")
+												.map((change) => describe(change, groupLabel))
+												.join("; ")}
+										</span>
+										<time dateTime={at}>{ago(at, now)}</time>
 									</li>
 								);
-							})}
-						</ol>
-					)}
+							if (!article) return null;
+							// Messages are internal by default, so only other channels are named.
+							const external = article.type !== "note" && !article.internal;
+							const Channel = channelIcon(article.type);
+							const note = article.internal
+								? parseSourceNote(article.body)
+								: null;
+							if (note)
+								return (
+									<li key={article.id} data-kind="request">
+										<SourceNoteCard
+											note={note}
+											author={article.from}
+											when={ago(article.at, now)}
+										>
+											<ArticleFiles
+												ticketId={ticket.id}
+												articleId={article.id}
+												files={article.files}
+											/>
+										</SourceNoteCard>
+									</li>
+								);
+							return (
+								<li
+									key={article.id}
+									data-sender={article.sender}
+									data-internal={article.internal}
+									data-new={article.id === firstNew || undefined}
+									data-new-label={
+										article.id === firstNew ? t("Новое") : undefined
+									}
+								>
+									<Avatar name={article.from} />
+									<div className="zammad-bubble">
+										<span className="zammad-bubble-head">
+											<strong>{article.from}</strong>
+											{external && (
+												<>
+													<Channel size={12} aria-hidden="true" />
+													{channelName(article.type)}
+													<span className="ticket-muted">·</span>
+												</>
+											)}
+											<span className="ticket-muted">
+												{ago(article.at, now)}
+											</span>
+										</span>
+										<span className="zammad-bubble-body">
+											<TranslatedBlock text={article.body}>
+												{article.internal ? (
+													<InternalNote body={article.body} />
+												) : (
+													article.body
+												)}
+											</TranslatedBlock>
+										</span>
+										<ArticleFiles
+											ticketId={ticket.id}
+											articleId={article.id}
+											files={article.files}
+										/>
+									</div>
+								</li>
+							);
+						})}
+					</ol>
 					<form
 						className="zammad-composer"
 						data-internal={internal}
-						onSubmit={async (event) => {
+						onSubmit={(event) => {
 							event.preventDefault();
-							if (!body.trim() || sending) return;
-							setSending(true);
-							try {
-								await source.addArticle(
-									ticket.id,
-									body.trim(),
-									internal,
-									next || undefined,
-								);
-								setBody("");
-								setNext("");
-							} catch {
-								// The error toast already says what went wrong; the text stays.
-							} finally {
-								setSending(false);
-							}
+							void send();
 						}}
 					>
 						<div className="zammad-composer-tabs">
@@ -710,7 +862,10 @@ function TicketZoom({
 							<button
 								type="button"
 								className="zammad-composer-source"
-								onClick={() => setWriting(true)}
+								onClick={() => {
+									setAnswer("");
+									setWriting(true);
+								}}
 							>
 								<Mail size={13} aria-hidden="true" /> {t("Написать игроку")}
 							</button>
@@ -727,13 +882,13 @@ function TicketZoom({
 								</button>
 							)}
 						</div>
-						<textarea
-							className="ui-input ticket-textarea"
-							rows={3}
+						<MentionTextarea
 							aria-label={t("Текст сообщения")}
-							placeholder={t("Сообщение команде")}
+							placeholder={t("Сообщение команде · @ — упомянуть коллегу")}
 							value={body}
-							onChange={(event) => setBody(event.target.value)}
+							onChange={setBody}
+							people={source.agents.filter((name) => name !== source.me)}
+							onSubmit={() => void send()}
 						/>
 						<div className="zammad-composer-foot">
 							<select
@@ -871,16 +1026,33 @@ function TicketZoom({
 							/>
 						</section>
 					)}
-					<section className="zammad-side-card" aria-label={t("Клиент")}>
-						<h4>{t("Клиент")}</h4>
-						<p className="zammad-customer">
-							<Avatar name={ticket.customer.name} />
-							<span>
-								<strong>{ticket.customer.name}</strong>
-								<span className="ticket-muted">{ticket.customer.email}</span>
-							</span>
-						</p>
-					</section>
+					{source.live ? (
+						<PlayerPanel
+							ticket={ticket}
+							note={requestNote}
+							letters={letters}
+							onOpen={(id) => onOpen?.(id)}
+						>
+							<p className="zammad-customer">
+								<Avatar name={ticket.customer.name} />
+								<span>
+									<strong>{ticket.customer.name}</strong>
+									<span className="ticket-muted">{ticket.customer.email}</span>
+								</span>
+							</p>
+						</PlayerPanel>
+					) : (
+						<section className="zammad-side-card" aria-label={t("Клиент")}>
+							<h4>{t("Клиент")}</h4>
+							<p className="zammad-customer">
+								<Avatar name={ticket.customer.name} />
+								<span>
+									<strong>{ticket.customer.name}</strong>
+									<span className="ticket-muted">{ticket.customer.email}</span>
+								</span>
+							</p>
+						</section>
+					)}
 					{!source.live && (
 						<section
 							className="zammad-side-card zammad-player"
@@ -925,10 +1097,13 @@ function TicketZoom({
 						subject={letter?.subject ?? ticket.title}
 						preferredBox={letter?.boxId}
 						threadId={letter?.threadId}
+						text={answer}
 						playerText={
+							requestNote?.quotes.at(-1)?.text ??
 							ticket.articles.findLast(
 								(article) => article.sender === "customer",
-							)?.body ?? ticket.title
+							)?.body ??
+							ticket.title
 						}
 						onClose={() => setWriting(false)}
 					/>
@@ -1152,6 +1327,7 @@ function ZammadScreen() {
 	const groupLabel = useGroupLabel();
 	const zammadTickets = source.tickets;
 	const now = useNow();
+	const seenMap = useSeen();
 	const [overview, setOverview] = useState("open");
 	const [view, setView] = useState<View>(
 		() =>
@@ -1164,6 +1340,8 @@ function ZammadScreen() {
 	const [automating, setAutomating] = useState(false);
 	const [picked, setPicked] = useState<Set<string>>(() => new Set());
 	const [creating, setCreating] = useState(false);
+	const work = useWorkTabs();
+	const { showToast } = useToast();
 	const navigate = useNavigate();
 	const destination = useRouterState({
 		select: (state) => state.location.state.workspaceSearch,
@@ -1247,6 +1425,84 @@ function ZammadScreen() {
 	const zoom = useZammadTicket(
 		open && !isMailTicketId(open) ? open : undefined,
 	);
+	// Whatever the agent opens stays in work as a tab until it is solved or put away.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only a newly opened ticket is added
+	useEffect(() => {
+		if (open) work.add(open);
+	}, [open]);
+	const queued = nextTicket(zammadTickets, source.me, source.groupAgents);
+	const queueSize = zammadTickets.filter(
+		(ticket) => !ticket.owner && !isClosed(ticket),
+	).length;
+	const takeNext = () => {
+		const ticket = nextTicket(zammadTickets, source.me, source.groupAgents);
+		if (!ticket) {
+			showToast(t("Свободных тикетов нет"));
+			return;
+		}
+		if (source.me)
+			source.update(ticket.id, {
+				owner: source.me,
+				...(ticket.state === "new" ? { state: "open" } : {}),
+			});
+		setOpen(ticket.id);
+	};
+	const resolved = (id: string) => {
+		const after = work.after(id);
+		work.remove(id);
+		if (after) {
+			setOpen(after);
+			return;
+		}
+		setOpen(undefined);
+		const waiting =
+			queueSize -
+			(zammadTickets.find((item) => item.id === id && !item.owner) ? 1 : 0);
+		showToast(
+			t("Тикет решён"),
+			waiting > 0
+				? { action: { label: t("Взять следующий"), onClick: takeNext } }
+				: undefined,
+		);
+	};
+	const workTabs = (
+		<WorkTabs
+			tabs={work.tabs}
+			tickets={tickets}
+			active={open}
+			onOpen={setOpen}
+			unread={(ticket) => hasNews(ticket, seenMap) && ticket.id !== open}
+			onClose={(id) => {
+				const after = work.after(id);
+				work.remove(id);
+				if (id === open) setOpen(after);
+			}}
+		/>
+	);
+	const playerLetters = (email: string) =>
+		email
+			? mail.tickets
+					.filter(
+						(item) => item.customer.email.toLowerCase() === email.toLowerCase(),
+					)
+					.map((item) => ({
+						id: item.id,
+						title: item.title,
+						number: item.number,
+					}))
+			: [];
+	// Alt+N takes the next free ticket from anywhere on the page.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: takeNext reads the latest tickets
+	useEffect(() => {
+		const listener = (event: globalThis.KeyboardEvent) => {
+			if (event.altKey && event.code === "KeyN") {
+				event.preventDefault();
+				takeNext();
+			}
+		};
+		window.addEventListener("keydown", listener);
+		return () => window.removeEventListener("keydown", listener);
+	}, [zammadTickets, source.me]);
 
 	return (
 		<div className="zammad-page">
@@ -1330,12 +1586,25 @@ function ZammadScreen() {
 				</div>
 				<Button
 					size="small"
-					variant="primary"
+					variant="secondary"
 					onClick={() => setCreating(true)}
 				>
 					<Plus size={14} aria-hidden="true" /> {t("Новый тикет")}
 				</Button>
+				<Button
+					size="small"
+					variant="primary"
+					disabled={!queued}
+					title={t("Взять самый срочный свободный тикет (Alt+N)")}
+					onClick={takeNext}
+				>
+					<Hand size={14} aria-hidden="true" /> {t("Взять следующий")}
+					{queueSize > 0 && (
+						<span className="zammad-queue-count">{queueSize}</span>
+					)}
+				</Button>
 			</header>
+			{workTabs}
 			<div className="zammad-body">
 				<nav className="zammad-overviews" aria-label={t("Обзоры Zammad")}>
 					<p className="zammad-overviews-title">{t("Обзоры")}</p>
@@ -1463,8 +1732,13 @@ function ZammadScreen() {
 			)}
 			{zoom && (
 				<TicketZoom
+					key={zoom.id}
 					ticket={zoom}
 					now={now}
+					tabs={work.tabs.length > 1 ? workTabs : undefined}
+					onOpen={setOpen}
+					onResolved={() => resolved(zoom.id)}
+					letters={playerLetters(zoom.customer.email)}
 					onClose={() => setOpen(undefined)}
 				/>
 			)}

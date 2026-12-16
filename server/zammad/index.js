@@ -5,13 +5,14 @@ import { allRows, config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
 import { userTeamIds } from '../teams/store.js';
 import { validAddress } from '../mail/google.js';
-import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError } from './client.js';
+import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError, zammadFile } from './client.js';
 import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket, tidyName } from './sync.js';
 import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
 import { cleanHistory, creditMacros, handoffTag, macroNote, macrosFor } from './history.js';
+import { addNotices, listNotices, mentionedUsers, ticketCreator } from './notices.js';
 
-const postActions = new Set(['update', 'article', 'macro', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
+const postActions = new Set(['update', 'article', 'resolve', 'macro', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
 const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect', 'admin']);
 const ticketColumns = 'id,number,title,state,state_type,article_count,priority_id,group_id,owner_id,customer_id,customer_name,customer_email,channel,tags,created_at,updated_at,escalation_at,pending_time,first_response_at,close_at';
 /** Catch-up sync runs at most this often when someone opens tickets. */
@@ -76,6 +77,17 @@ function text(value, max, label) {
 	return value.trim();
 }
 
+/** A ticket's messages; before the files column exists they come without files. */
+async function ticketArticles(env, id) {
+	const columns = 'id,sender,kind,internal,created_by_id,author,body,created_at';
+	try {
+		return await db(env, `supportos_zammad_articles?select=${columns},files&ticket_id=eq.${id}&order=created_at`);
+	} catch (error) {
+		if (!['42703', 'PGRST204'].includes(error?.storageCode)) throw error;
+		return db(env, `supportos_zammad_articles?select=${columns}&ticket_id=eq.${id}&order=created_at`);
+	}
+}
+
 async function people(env) {
 	const [users, groups] = await Promise.all([
 		db(env, 'supportos_zammad_users?select=id,name,email,agent,active,user_id'),
@@ -137,6 +149,7 @@ export function ticketView(row, dir, articles) {
 			internal: article.internal,
 			body: article.body,
 			at: article.created_at,
+			...(Array.isArray(article.files) && article.files.length ? { files: article.files } : {}),
 		})),
 	};
 }
@@ -462,6 +475,27 @@ export default async function handler(req, res) {
 		}
 		if (!cfg.connected) throw zammadError('Zammad не подключён. Подключите его в админке.', 409, 'not-connected');
 
+		if (action === 'attachment') {
+			const id = checkedId(url.searchParams.get('id'));
+			const articleId = checkedId(url.searchParams.get('article'));
+			const fileId = checkedId(url.searchParams.get('file'));
+			const dir = await people(env);
+			const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,customer_email&id=eq.${id}`);
+			if (!row || !allowed(await scope(env, user, dir), row)) throw zammadError('Тикет не найден.', 404);
+			const [article] = await db(env, `supportos_zammad_articles?select=files&id=eq.${articleId}&ticket_id=eq.${id}`);
+			const file = (article?.files ?? []).find((item) => String(item.id) === String(fileId));
+			if (!file) throw zammadError('Файл не найден.', 404);
+			const bytes = await zammadFile(cfg, `ticket_attachment/${id}/${articleId}/${fileId}`);
+			res.statusCode = 200;
+			res.setHeader('Content-Type', /^[\w.+-]+\/[\w.+-]+$/.test(file.type ?? '') ? file.type : 'application/octet-stream');
+			res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name || 'file')}`);
+			return res.end(bytes);
+		}
+		if (action === 'notices') {
+			const raw = url.searchParams.get('since');
+			const since = raw && /^\d{1,15}$/.test(raw) ? Number(raw) : null;
+			return send(200, await listNotices(env, user.id, since));
+		}
 		if (action === 'player') {
 			const email = url.searchParams.get('email')?.trim().toLowerCase() ?? '';
 			if (!validAddress(email)) return send(200, { tickets: [] });
@@ -500,7 +534,7 @@ export default async function handler(req, res) {
 			const dir = await people(env);
 			const [row] = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`);
 			if (!row || !allowed(await scope(env, user, dir), row)) throw zammadError('Тикет не найден.', 404);
-			const articles = await db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`);
+			const articles = await ticketArticles(env, id);
 			return send(200, { ticket: ticketView(row, dir, articles) });
 		}
 		if (action === 'macros' && !url.searchParams.get('id')) {
@@ -545,11 +579,11 @@ export default async function handler(req, res) {
 			const [fresh, [stored], articles] = await Promise.all([
 				people(env),
 				db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`),
-				db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`),
+				ticketArticles(env, id),
 			]);
 			return send(200, { ticket: ticketView(stored, fresh, articles) });
 		}
-		if (action === 'update' || action === 'article') {
+		if (action === 'update' || action === 'article' || action === 'resolve') {
 			const id = checkedId(body.id);
 			const [dir, [row], zdir, behalf] = await Promise.all([
 				people(env),
@@ -564,6 +598,14 @@ export default async function handler(req, res) {
 				if (!state) throw zammadError('Такого статуса нет в Zammad.');
 				change.state_id = state.id;
 				if (state.type.startsWith('pending')) change.pending_time = body.pendingUntil || new Date(Date.now() + 86_400_000).toISOString();
+			}
+			// Solved: the ticket closes, and the result for the player is left as a note.
+			const summary = action === 'resolve' && typeof body.summary === 'string' && body.summary.trim() ? text(body.summary, 2000, 'Итог') : '';
+			if (action === 'resolve') {
+				const closed = [...zdir.states.values()].find((item) => item.type === 'closed');
+				if (!closed) throw zammadError('В Zammad нет закрытого статуса.');
+				change.state_id = closed.id;
+				if (summary) change.article = { body: `Итог для игрока:\n${summary}`, type: 'note', internal: true, content_type: 'text/plain' };
 			}
 			if (body.priority !== undefined) change.priority_id = Number(body.priority);
 			// SupportOS has already checked access to the ticket. A person may move it to a team
@@ -611,8 +653,23 @@ export default async function handler(req, res) {
 			const [fresh, [stored], articles] = await Promise.all([
 				people(env),
 				db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`),
-				db(env, `supportos_zammad_articles?select=id,sender,kind,internal,created_by_id,author,body,created_at&ticket_id=eq.${id}&order=created_at`),
+				ticketArticles(env, id),
 			]);
+			const number = `#${row.number}`;
+			const actor = authorName(user) ?? 'Коллега';
+			if (action === 'article')
+				await addNotices(env, mentionedUsers(change.article.body, dir, user.id).map((userId) => ({
+					user_id: userId, ticket_id: id, kind: 'mention',
+					title: `${actor} упомянул(а) вас в тикете ${number}`, detail: change.article.body.slice(0, 300),
+				})));
+			if (action === 'resolve') {
+				const creator = await ticketCreator(env, id).catch(() => null);
+				if (creator && creator !== user.id)
+					await addNotices(env, [{
+						user_id: creator, ticket_id: id, kind: 'resolved',
+						title: `Тикет ${number} решён: можно ответить игроку`, detail: summary || (row.title ?? ''),
+					}]);
+			}
 			return send(200, { ticket: ticketView(stored, fresh, articles) });
 		}
 		if (action === 'create') {

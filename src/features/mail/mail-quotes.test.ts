@@ -17,7 +17,14 @@ it("keeps only what the sender wrote, without the quoted thread", () => {
 
 it("offers the thread's letters, marking ours as outgoing", () => {
 	const letter = (from: string, text: string, date: number) =>
-		({ from, text, html: "", date }) as MailMessage;
+		({
+			id: "m",
+			from,
+			text,
+			html: "",
+			date,
+			attachments: [],
+		}) as unknown as MailMessage;
 	expect(
 		mailCandidates(
 			[
@@ -36,7 +43,14 @@ it("offers the thread's letters, marking ours as outgoing", () => {
 			at: "2026-12-16T00:00:00.000Z",
 			text: "Не пришёл вывод",
 			incoming: true,
+			files: [],
 		},
-		{ from: "Support", at: null, text: "Проверяем", incoming: false },
+		{
+			from: "Support",
+			at: null,
+			text: "Проверяем",
+			incoming: false,
+			files: [],
+		},
 	]);
 });

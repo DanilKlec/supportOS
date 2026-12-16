@@ -647,3 +647,72 @@ button.ticket-source:hover {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
+
+/* New ticket: the player's open tickets come first */
+.ticket-duplicates {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	padding: 0.65rem 0.8rem;
+	border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+	border-radius: 0.75rem;
+	background: color-mix(in srgb, var(--color-warning) 9%, transparent);
+	font-size: 0.82rem;
+}
+.ticket-duplicates ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+.ticket-duplicates li {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+.ticket-duplicates li > span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ticket-hint {
+	color: var(--color-muted);
+	font-size: max(11px, 0.72rem);
+}
+.ticket-player-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.5rem 0.7rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.7rem;
+	font-size: 0.84rem;
+}
+.ticket-player-line strong {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.ticket-player-line button {
+	color: var(--color-accent);
+	font-weight: 600;
+}
+.ticket-quote-files {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin-top: 0.15rem;
+}
+.ticket-quote-files > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	padding: 0.05rem 0.4rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 999px;
+	color: var(--color-muted);
+	font-size: max(11px, 0.7rem);
+}

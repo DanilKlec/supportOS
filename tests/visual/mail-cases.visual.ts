@@ -144,7 +144,7 @@ const zammadTicket = {
 const zammadTicketFull = {
 	...zammadTicket,
 	priority: 3,
-	owner: "Анна Котова",
+	owner: null,
 	escalationAt: at(14),
 	articles: [
 		{
@@ -181,14 +181,26 @@ const zammadTicketFull = {
 			type: "note",
 			internal: true,
 			at: at(7),
-			body: "Взял, проверю паспорт в течение часа.",
+			body: "@Анна Котова паспорт читается плохо, проверю выписку.",
+			files: [
+				{ id: 9, name: "passport.jpg", size: 120_000, type: "text/plain" },
+			],
 		},
 	],
 };
+const zammadHistory = [
+	{
+		at: at(6.5),
+		actor: "Олег",
+		via: null,
+		changes: [{ field: "group", from: "Support", to: "VIP" }],
+	},
+];
 
 /** The APIs behind the tickets page with players' letters. */
 async function mockApis(context: BrowserContext, page: Page) {
 	const sent: unknown[] = [];
+	const resolved: { id: string; summary: string }[] = [];
 	let tagged: unknown;
 	let statsAgent: string | null = null;
 	await page.route("**/api/accounts?action=me", (route) =>
@@ -221,7 +233,7 @@ async function mockApis(context: BrowserContext, page: Page) {
 					me: "Анна Котова",
 					groups: ["Support", "VIP"],
 					groupLabels: {},
-					agents: ["Анна Котова"],
+					agents: ["Анна Котова", "Олег"],
 					groupAgents: {},
 					states: [
 						{ name: "new", type: "new" },
@@ -235,8 +247,51 @@ async function mockApis(context: BrowserContext, page: Page) {
 			return route.fulfill({
 				json: { tickets: [zammadTicket], lastSyncAt: null },
 			});
+		const current = () =>
+			resolved.length
+				? {
+						...zammadTicketFull,
+						state: "closed",
+						stateType: "closed",
+						articles: [
+							...zammadTicketFull.articles,
+							{
+								id: "3",
+								from: "Анна Котова",
+								sender: "agent",
+								type: "note",
+								internal: true,
+								at: at(11),
+								body: `Итог для игрока:\n${resolved[0].summary}`,
+							},
+						],
+					}
+				: zammadTicketFull;
 		if (action === "ticket")
-			return route.fulfill({ json: { ticket: zammadTicketFull } });
+			return route.fulfill({ json: { ticket: current() } });
+		if (action === "history")
+			return route.fulfill({ json: { history: zammadHistory } });
+		if (action === "player")
+			return route.fulfill({
+				json: {
+					tickets: [
+						{
+							id: "36034",
+							number: "36034",
+							title: "Документы на верификацию",
+							state: "open",
+						},
+					],
+				},
+			});
+		if (action === "notices")
+			return route.fulfill({ json: { ready: true, cursor: 0, notices: [] } });
+		if (action === "attachment")
+			return route.fulfill({ body: "file", contentType: "text/plain" });
+		if (action === "resolve") {
+			resolved.push(route.request().postDataJSON());
+			return route.fulfill({ json: { ticket: current() } });
+		}
 		if (action === "macros") return route.fulfill({ json: { macros: [] } });
 		if (action === "stats")
 			return route.fulfill({
@@ -420,7 +475,12 @@ async function mockApis(context: BrowserContext, page: Page) {
 				return route.fallback();
 		}
 	});
-	return { sent, tagged: () => tagged, statsAgent: () => statsAgent };
+	return {
+		sent,
+		resolved,
+		tagged: () => tagged,
+		statsAgent: () => statsAgent,
+	};
 }
 
 test("players' letters are tickets: on the board, opened as a ticket, answered by mail, counted in the statistics", async ({
@@ -609,7 +669,7 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 		}))
 			localStorage.setItem(key, value);
 	});
-	await mockApis(context, page);
+	const api = await mockApis(context, page);
 	await page.route("**/api/tickets?**", (route) => {
 		const action = new URL(route.request().url()).searchParams.get("action");
 		if (action === "meta")
@@ -644,8 +704,45 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	await expect(
 		zoom.getByLabel("Коротко о тикете").getByText("Высокий"),
 	).toBeVisible();
+	// Changes sit between the messages, the player's other tickets beside them.
+	await expect(zoom.getByText("Команда: Support → VIP")).toBeVisible();
+	await expect(zoom.getByRole("button", { name: "Взять себе" })).toBeVisible();
+	await expect(
+		zoom.getByRole("button", { name: /passport\.jpg/ }),
+	).toBeVisible();
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "6-tiket.png") });
+
+	// @ offers colleagues.
+	await zoom.getByLabel("Текст сообщения").fill("@Ол");
+	await expect(zoom.getByRole("button", { name: "@Олег" })).toBeVisible();
+	await zoom.getByRole("button", { name: "@Олег" }).click();
+	await expect(zoom.getByLabel("Текст сообщения")).toHaveValue("@Олег ");
+	await zoom.getByLabel("Текст сообщения").fill("");
+
+	// Solved: the result for the player, and on to the next one.
+	await zoom.getByRole("button", { name: "Решено" }).click();
+	await zoom
+		.getByPlaceholder("Что сделали и что сказать игроку")
+		.fill("Документы проверены, аккаунт подтверждён. Вывод разблокирован.");
+	await page.waitForTimeout(200);
+	await page.screenshot({ path: shot(info, "6b-resheno.png") });
+	await zoom.getByRole("button", { name: "Закрыть тикет" }).click();
+	await expect.poll(() => api.resolved.length).toBe(1);
+	await expect(zoom).toBeHidden();
+	await page
+		.getByRole("navigation", { name: "Обзоры Zammad" })
+		.getByRole("button", { name: /Все тикеты/ })
+		.click();
+	await page
+		.getByRole("button", { name: /Документы на верификацию/ })
+		.first()
+		.click();
+	await expect(page.getByRole("region", { name: "Тикет решён" })).toContainText(
+		"Вывод разблокирован",
+	);
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "6c-itog.png") });
 	await page.keyboard.press("Escape");
 
 	await page
@@ -658,6 +755,19 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	const picker = page.getByRole("group", { name: /Сообщения игрока в тикете/ });
 	await expect(picker.getByRole("checkbox")).toBeChecked();
 	await expect(picker).toContainText("Вывел 200 € три дня назад");
+	// The type follows the player's words, the player's open ticket is offered first.
+	await expect(page.getByText("Подобран по тексту игрока")).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Добавить в #36034" }),
+	).toBeVisible();
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "7-novyj-tiket.png") });
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Escape");
+	// Opened tickets and letters stay in work as tabs.
+	await expect(
+		page.getByRole("tablist", { name: "В работе" }).getByRole("tab"),
+	).toHaveCount(2);
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "8-v-rabote.png") });
 });

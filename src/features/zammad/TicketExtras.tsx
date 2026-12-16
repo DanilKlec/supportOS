@@ -99,7 +99,7 @@ const fieldNames: Record<string, string> = {
 	customer: "Клиент",
 };
 
-function describe(
+export function describe(
 	change: HistoryChange,
 	groupLabel: (group: string) => string,
 ): string {
@@ -121,7 +121,7 @@ function describe(
 		: `${name}: ${value(change.to)}`;
 }
 
-const viaNames = {
+export const viaNames = {
 	macro: "макрос",
 	trigger: "правило",
 	filter: "фильтр почты",
