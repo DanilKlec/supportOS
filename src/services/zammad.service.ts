@@ -216,6 +216,15 @@ export const zammadService = {
 	/** Closes the ticket with a result for the player; whoever created it is told. */
 	resolve: (id: string, summary: string) =>
 		request<{ ticket: ZammadTicket }>("resolve", {}, { id, summary }),
+	/** The mailbox, its project and the thread of the letter the ticket was made from. */
+	replyBox: (id: string, project: string | null, signal?: AbortSignal) =>
+		request<{
+			mailboxId: string | null;
+			departmentId: string | null;
+			threadId: string | null;
+			project: ReplyProject | null;
+			teams?: string[];
+		}>("reply-box", { id, ...(project ? { project } : {}) }, undefined, signal),
 	notices: (since: number | null, signal?: AbortSignal) =>
 		request<{
 			ready: boolean;
@@ -291,4 +300,11 @@ export const zammadService = {
 			undefined,
 			signal,
 		),
+};
+
+/** A project from the project directory with its team addresses. */
+export type ReplyProject = {
+	name: string;
+	slug: string;
+	emails: { type: string; email: string }[];
 };

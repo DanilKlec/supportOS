@@ -3,6 +3,7 @@ import { requireUser } from '../_auth.js';
 import { readBytes } from '../chatwoot/_body.js';
 import { allRows, config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
+import { BONUS_PROJECT_ALIASES } from '../../shared/bonus-project-aliases.js';
 import { userTeamIds } from '../teams/store.js';
 import { validAddress } from '../mail/google.js';
 import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError, zammadFile } from './client.js';
@@ -102,8 +103,10 @@ async function people(env) {
  * The customer is answered there, from the support mailbox or chat, not by Zammad.
  */
 export function ticketSource(articles) {
-	const first = (articles ?? [])[0];
-	const link = /Источник в SupportOS: (\S+)/.exec(String(first?.body ?? ''))?.[1];
+	// The request note is normally the first message; a later one counts too.
+	const link = (articles ?? [])
+		.map((article) => /Источник в SupportOS: (\S+)/.exec(String(article?.body ?? ''))?.[1])
+		.find(Boolean);
 	if (!link) return null;
 	try {
 		const url = new URL(link);
@@ -172,6 +175,55 @@ function scopeFilter(seen) {
 	if (seen.handed?.length) parts.push(`tags.ov.${encodeURIComponent(`{${seen.handed.map((tag) => `"${tag.replace(/["\\]/g, '')}"`).join(',')}}`)}`);
 	return `&or=(${parts.length ? parts.join(',') : 'id.eq.0'})`;
 }
+
+/** The mailbox and thread a ticket was made from, when the person may see the ticket. */
+async function visibleTicket(env, user, ticketId) {
+	if (!/^[1-9]\d{0,17}$/.test(String(ticketId ?? ''))) return false;
+	const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${ticketId}`);
+	return Boolean(row && allowed(await scope(env, user, await people(env)), row));
+}
+
+export async function ticketMailbox(env, user, ticketId) {
+	if (!await visibleTicket(env, user, ticketId)) return null;
+	return await mailSource(env, ticketId);
+}
+
+async function mailSource(env, ticketId) {
+	const articles = await db(env, `supportos_zammad_articles?select=body&ticket_id=eq.${ticketId}&order=created_at.asc&limit=5`);
+	const source = ticketSource(articles);
+	if (source?.kind !== 'mail') return null;
+	const params = new URL(source.path, 'https://supportos.invalid').searchParams;
+	const mailboxId = params.get('mailboxId');
+	const threadId = params.get('threadId');
+	if (!/^[0-9a-f-]{36}$/i.test(mailboxId ?? '') || !/^[a-z0-9_-]{1,1600}$/i.test(threadId ?? '')) return null;
+	return { mailboxId, threadId };
+}
+
+/** The project from the project directory: by the address the letter came to, else by the ticket's project name or code. */
+async function replyProject(env, address, name) {
+	const [projects, emails] = await Promise.all([
+		db(env, 'supportos_projects?select=id,name,slug').catch(() => []),
+		db(env, 'supportos_project_emails?select=project_id,type,email').catch(() => []),
+	]);
+	const found = findProject(projects ?? [], emails ?? [], address, name);
+	if (!found) return null;
+	return {
+		name: found.name, slug: found.slug ?? '',
+		emails: (emails ?? []).filter((row) => row.project_id === found.id).map(({ type, email }) => ({ type, email: String(email).toLowerCase() })),
+	};
+}
+
+export function findProject(projects, emails, address, name) {
+	const mail = String(address ?? '').trim().toLowerCase();
+	const byAddress = mail && emails.find((row) => String(row.email).trim().toLowerCase() === mail);
+	if (byAddress) return projects.find((row) => row.id === byAddress.project_id) ?? null;
+	const key = squash(name);
+	if (!key) return null;
+	const names = new Set([key, ...(BONUS_PROJECT_ALIASES[String(name).trim().toUpperCase()] ?? []).map(squash)]);
+	return projects.find((row) => names.has(squash(row.name)) || names.has(squash(row.slug))) ?? null;
+}
+
+const squash = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function allowed(seen, row) {
 	return seen.all || seen.groups.includes(row.group_id) || seen.mine.includes(row.owner_id) ||
@@ -490,6 +542,28 @@ export default async function handler(req, res) {
 			res.setHeader('Content-Type', /^[\w.+-]+\/[\w.+-]+$/.test(file.type ?? '') ? file.type : 'application/octet-stream');
 			res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name || 'file')}`);
 			return res.end(bytes);
+		}
+		if (action === 'reply-box') {
+			const id = url.searchParams.get('id');
+			if (!await visibleTicket(env, user, id)) throw zammadError('Тикет не найден.', 404);
+			const grant = await mailSource(env, id);
+			const [mailbox] = grant
+				? await db(env, `supportos_mailboxes?select=id,department_id,address&id=eq.${grant.mailboxId}&limit=1`) ?? []
+				: [];
+			// Which project the letter came to: another team answers from its own mailbox of that project.
+			const [project, teamIds] = await Promise.all([
+				replyProject(env, mailbox?.address, url.searchParams.get('project')?.slice(0, 80)),
+				userTeamIds(env, user.id).catch(() => []),
+			]);
+			// Several mailboxes of the project: the agent's own team's address goes first.
+			const teams = teamIds.length
+				? await db(env, `supportos_teams?select=id,name&id=in.(${teamIds.join(',')})`).catch(() => [])
+				: [];
+			return send(200, {
+				mailboxId: mailbox?.id ?? null, departmentId: mailbox?.department_id ?? null,
+				threadId: mailbox ? grant.threadId : null, project,
+				teams: [...new Set((teams ?? []).flatMap(({ id, name }) => [id, name].map((value) => String(value).trim().toLowerCase())))],
+			});
 		}
 		if (action === 'notices') {
 			const raw = url.searchParams.get('since');
