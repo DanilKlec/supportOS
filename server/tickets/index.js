@@ -169,17 +169,37 @@ function playerInput(raw) {
 	return player;
 }
 
+/** The player's own messages attached to the ticket, so the team reads them without opening the chat or letter. */
+export function quotesInput(raw) {
+	if (raw == null) return [];
+	if (!Array.isArray(raw) || raw.length > 10) throw fail('Приложите до 10 сообщений.');
+	return raw.map((item) => {
+		const quote = item && typeof item === 'object' ? item : {};
+		const at = typeof quote.at === 'string' && !Number.isNaN(Date.parse(quote.at)) ? new Date(quote.at).toISOString() : null;
+		const body = text(quote.text ?? '', 4000, 'Сообщение', true).replaceAll('\r', '');
+		return { from: text(quote.from ?? '', 200, 'Автор сообщения') || 'Игрок', at, text: body };
+	});
+}
+
 function sourceInput(kind, raw) {
 	const input = raw && typeof raw === 'object' ? raw : {};
 	if (kind === 'chat') {
 		const conversationId = Number(input.conversationId);
 		if (!Number.isSafeInteger(conversationId) || conversationId <= 0) throw fail('Не удалось определить чат.');
-		return { conversationId, ...(typeof input.url === 'string' && input.url.startsWith('/') && input.url.length <= 300 ? { url: input.url } : {}) };
+		const quotes = quotesInput(input.quotes);
+		return {
+			conversationId, ...(typeof input.url === 'string' && input.url.startsWith('/') && input.url.length <= 300 ? { url: input.url } : {}),
+			...(quotes.length ? { quotes } : {}),
+		};
 	}
 	if (kind === 'mail') {
 		if (!uuid.test(input.mailboxId ?? '') || !/^[a-z0-9_-]{1,1600}$/i.test(input.threadId ?? ''))
 			throw fail('Не удалось определить письмо.');
-		return { mailboxId: input.mailboxId, threadId: input.threadId, subject: text(input.subject ?? '', 300, 'Тема'), address: text(input.address ?? '', 254, 'Ящик') };
+		const quotes = quotesInput(input.quotes);
+		return {
+			mailboxId: input.mailboxId, threadId: input.threadId, subject: text(input.subject ?? '', 300, 'Тема'), address: text(input.address ?? '', 254, 'Ящик'),
+			...(quotes.length ? { quotes } : {}),
+		};
 	}
 	return {};
 }

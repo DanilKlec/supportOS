@@ -1,8 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { Ticket as TicketIcon, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CreateTicketDialog } from "@/features/tickets/CreateTicketDialog";
 import {
+	type MailMessage,
 	type MailPlayerCard,
 	type MailThreadState,
 	type MailThreadStateChange,
@@ -11,6 +16,7 @@ import {
 } from "@/services/mail.service";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
+import { mailCandidates } from "./mail-quotes";
 
 export const mailStatusLabels: Record<MailThreadStatus, string> = {
 	open: t("Открыто"),
@@ -71,6 +77,26 @@ export function MailThreadOwner({
 			mailPlayerKey(box, threadId, player.email),
 		)?.contact?.login;
 		return login ? { ...player, login } : player;
+	};
+	// The letters already shown in the thread, oldest first, to attach to a ticket.
+	const threadLetters = () => {
+		const pages =
+			client.getQueryData<InfiniteData<{ messages: MailMessage[] }>>([
+				"mail",
+				"thread",
+				box,
+				threadId,
+			])?.pages ?? [];
+		return [
+			...new Map(
+				pages
+					.slice()
+					.reverse()
+					.flatMap(({ messages }) =>
+						messages.map((message) => [message.id, message] as const),
+					),
+			).values(),
+		];
 	};
 	const initialStatus = initial?.status;
 	const initialAssignee = initial?.assignee?.id;
@@ -159,6 +185,7 @@ export function MailThreadOwner({
 					}}
 					player={ticketPlayer(ticket.from)}
 					title={ticket.subject.slice(0, 200)}
+					candidates={mailCandidates(threadLetters(), ticket.address)}
 					onClose={() => setTicketOpen(false)}
 				/>
 			)}

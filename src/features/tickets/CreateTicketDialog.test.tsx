@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ticketsService } from "@/services/tickets.service";
 import { CreateTicketDialog } from "./CreateTicketDialog";
@@ -9,7 +15,10 @@ vi.mock("@/shared/hooks/useToast", () => ({
 	useToast: () => ({ showToast: vi.fn() }),
 }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 it("suggests the team from the type, lets the agent pick another team and one person on it", async () => {
 	vi.spyOn(ticketsService, "meta").mockResolvedValue({
@@ -72,5 +81,57 @@ it("suggests the team from the type, lets the agent pick another team and one pe
 		type: "account_closure",
 		team: "finance",
 		assignee: "f1",
+	});
+});
+
+it("attaches the player's last message by default and the ones the agent picks", async () => {
+	vi.spyOn(ticketsService, "meta").mockResolvedValue({
+		types: [],
+		macros: [],
+		catalogStored: true,
+		myTeams: [],
+		admin: false,
+		waiting: 0,
+		overdue: 0,
+		teams: [],
+	});
+	vi.spyOn(ticketsService, "team").mockResolvedValue({ members: [] });
+	const create = vi.spyOn(ticketsService, "create").mockResolvedValue({
+		ticket: { id: "t", number: 6 } as never,
+	});
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<CreateTicketDialog
+				sourceKind="chat"
+				source={{ conversationId: 7 }}
+				player={{ login: "P1" }}
+				candidates={[
+					{ from: "Иван", at: null, text: "Первое", incoming: true },
+					{ from: "Анна", at: null, text: "Ответ", incoming: false },
+					{ from: "Иван", at: null, text: "Последнее", incoming: true },
+				]}
+				onClose={() => {}}
+			/>
+		</QueryClientProvider>,
+	);
+	const boxes = (await screen.findAllByRole("checkbox")) as HTMLInputElement[];
+	expect(boxes.map((box) => box.checked)).toEqual([false, false, true]);
+	fireEvent.click(boxes[0]);
+	fireEvent.change(screen.getByLabelText("Суть запроса"), {
+		target: { value: "Вывод" },
+	});
+	fireEvent.change(screen.getByLabelText("Причина"), {
+		target: { value: "Другое" },
+	});
+	fireEvent.submit(
+		screen.getByLabelText("Суть запроса").closest("form") as HTMLFormElement,
+	);
+	await waitFor(() => expect(create).toHaveBeenCalled());
+	expect(create.mock.calls[0][0].source).toEqual({
+		conversationId: 7,
+		quotes: [
+			{ from: "Иван", at: null, text: "Первое" },
+			{ from: "Иван", at: null, text: "Последнее" },
+		],
 	});
 });

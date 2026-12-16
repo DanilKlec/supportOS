@@ -4,6 +4,7 @@ import { Button, Field } from "@/components/ui";
 import {
 	type CreatedTicket,
 	type TicketPlayer,
+	type TicketQuote,
 	type TicketSource,
 	type TicketSourceKind,
 	ticketsService,
@@ -12,12 +13,9 @@ import { zammadService } from "@/services/zammad.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import type { TicketPriority } from "../../../shared/ticket-types.js";
-import {
-	ticketPriorities,
-	ticketTypes,
-} from "../../../shared/ticket-types.js";
+import { ticketPriorities, ticketTypes } from "../../../shared/ticket-types.js";
 import "./tickets.css";
-import { t, tv } from "@/shared/i18n";
+import { localeTag, t, tv } from "@/shared/i18n";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 
 const input = "ui-input w-full";
@@ -32,11 +30,103 @@ export function ticketNote(ticket: CreatedTicket, typeName: string) {
 	].join("\n");
 }
 
+export type TicketCandidate = TicketQuote & {
+	/** The player wrote it; our own replies are offered too, unpicked. */
+	incoming: boolean;
+};
+
+/** The player's last message is attached unless the agent picks others. */
+export function defaultPicked(candidates: TicketCandidate[]) {
+	const last = candidates.findLastIndex((item) => item.incoming);
+	return last >= 0 ? [last] : [];
+}
+
+const maxQuotes = 10;
+
+function attachQuotes(
+	source: TicketSource,
+	candidates: TicketCandidate[],
+	picked: Set<number>,
+): TicketSource {
+	const quotes = candidates
+		.filter((_, index) => picked.has(index))
+		.slice(-maxQuotes)
+		.map(({ from, at, text }) => ({ from, at, text: text.slice(0, 4000) }));
+	return quotes.length ? { ...source, quotes } : source;
+}
+
+const quoteTime = (at: string | null) =>
+	at
+		? new Date(at).toLocaleString(localeTag(), {
+				day: "2-digit",
+				month: "2-digit",
+				hour: "2-digit",
+				minute: "2-digit",
+			})
+		: "";
+
+function QuotePicker({
+	candidates,
+	picked,
+	onChange,
+}: {
+	candidates: TicketCandidate[];
+	picked: Set<number>;
+	onChange: (next: Set<number>) => void;
+}) {
+	return (
+		<fieldset className="ticket-quote-picker">
+			<legend>
+				{t("Сообщения игрока в тикете")}
+				<span className="ticket-muted">
+					{t("{count} из {total} · команда увидит их полностью", {
+						count: picked.size,
+						total: candidates.length,
+					})}
+				</span>
+			</legend>
+			<ul>
+				{candidates.map((item, index) => (
+					<li
+						// biome-ignore lint/suspicious/noArrayIndexKey: candidates keep their order while the dialog is open
+						key={index}
+						data-incoming={item.incoming}
+						data-picked={picked.has(index)}
+					>
+						<label>
+							<input
+								type="checkbox"
+								checked={picked.has(index)}
+								disabled={!picked.has(index) && picked.size >= maxQuotes}
+								onChange={(event) => {
+									const next = new Set(picked);
+									if (event.target.checked) next.add(index);
+									else next.delete(index);
+									onChange(next);
+								}}
+							/>
+							<span>
+								<span className="ticket-quote-head">
+									<strong>{item.from}</strong>
+									<span className="ticket-muted">{quoteTime(item.at)}</span>
+								</span>
+								<span className="ticket-quote-text">{item.text}</span>
+							</span>
+						</label>
+					</li>
+				))}
+			</ul>
+		</fieldset>
+	);
+}
+
 export function CreateTicketDialog({
 	sourceKind,
 	source,
 	player: initialPlayer,
 	title: initialTitle = "",
+	candidates: offered = [],
+	picked: initialPicked,
 	onClose,
 	onCreated,
 }: {
@@ -44,6 +134,10 @@ export function CreateTicketDialog({
 	source: TicketSource;
 	player: TicketPlayer;
 	title?: string;
+	/** Messages from the chat or letter that can be attached to the ticket. */
+	candidates?: TicketCandidate[];
+	/** Indexes in candidates attached from the start. */
+	picked?: number[];
 	onClose: () => void;
 	onCreated?: (ticket: CreatedTicket, typeName: string) => Promise<void> | void;
 }) {
@@ -64,6 +158,11 @@ export function CreateTicketDialog({
 		types.find(({ id }) => id === typeId) ?? types[0] ?? ticketTypes[0];
 	const [title, setTitle] = useState(initialTitle);
 	const [details, setDetails] = useState("");
+	// New messages may arrive while the dialog is open; the list stays as it was offered.
+	const [candidates] = useState(offered);
+	const [picked, setPicked] = useState<Set<number>>(
+		() => new Set(initialPicked ?? defaultPicked(candidates)),
+	);
 	const [priority, setPriority] = useState<TicketPriority | "">("");
 	const [fields, setFields] = useState<Record<string, string>>({});
 	const [player, setPlayer] = useState<TicketPlayer>(initialPlayer);
@@ -98,7 +197,7 @@ export function CreateTicketDialog({
 				fields,
 				player,
 				sourceKind,
-				source,
+				source: attachQuotes(source, candidates, picked),
 			});
 			try {
 				await onCreated?.(ticket, type.name);
@@ -120,7 +219,8 @@ export function CreateTicketDialog({
 				{
 					action: {
 						label: t("Открыть тикет"),
-						onClick: () => window.open(ticket.url, "_blank", "noopener,noreferrer"),
+						onClick: () =>
+							window.open(ticket.url, "_blank", "noopener,noreferrer"),
 					},
 				},
 			);
@@ -216,7 +316,8 @@ export function CreateTicketDialog({
 				</div>
 				{openTickets.length > 0 && (
 					<p className="ticket-warning" role="status">
-						{t("Открытых тикетов:")} {openTickets.map((ticket) => `#${ticket.number}`).join(", ")}
+						{t("Открытых тикетов:")}{" "}
+						{openTickets.map((ticket) => `#${ticket.number}`).join(", ")}
 						{t(
 							". Если это тот же запрос, допишите комментарий в нём на странице «Тикеты».",
 						)}
@@ -295,6 +396,13 @@ export function CreateTicketDialog({
 						}
 					/>
 				</Field>
+				{candidates.length > 0 && (
+					<QuotePicker
+						candidates={candidates}
+						picked={picked}
+						onChange={setPicked}
+					/>
+				)}
 				<Field label={t("Подробности для команды")}>
 					<textarea
 						className={`${input} ticket-textarea`}

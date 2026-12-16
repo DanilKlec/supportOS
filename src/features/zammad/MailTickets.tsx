@@ -19,6 +19,7 @@ import {
 	replyDraft,
 } from "@/features/mail/MailThread";
 import { mailPlayer } from "@/features/mail/MailThreadOwner";
+import { mailCandidates } from "@/features/mail/mail-quotes";
 import {
 	fillMailTemplate,
 	mailRecipientContext,
@@ -399,6 +400,7 @@ export function MailTicketZoom({
 	});
 	const [draft, setDraft] = useState<MailDraft>();
 	const [last, setLast] = useState<MailMessage>();
+	const [threadLetters, setThreadLetters] = useState<MailMessage[]>([]);
 	const [making, setMaking] = useState(makeTicket);
 	const created = useRef(false);
 	const [managing, setManaging] = useState(false);
@@ -603,6 +605,7 @@ export function MailTicketZoom({
 										setThreadId(letter.threadId);
 										setStatus(undefined);
 										setLast(undefined);
+										setThreadLetters([]);
 									}}
 								>
 									#{letter.number} ·{" "}
@@ -622,6 +625,7 @@ export function MailTicketZoom({
 						threadId={threadId}
 						onCompose={setDraft}
 						onLoaded={(messages) => {
+							setThreadLetters(messages);
 							const lastIn =
 								[...messages]
 									.reverse()
@@ -896,6 +900,7 @@ export function MailTicketZoom({
 					}}
 					player={mailPlayer(from)}
 					title={subject.slice(0, 200)}
+					candidates={mailCandidates(threadLetters, address)}
 					onClose={() => {
 						setMaking(false);
 						if (created.current) onClose();

@@ -215,4 +215,18 @@ export const mailCases: Record<string, string> = {
 	"Мои ожидающие": "My pending",
 	Эскалированные: "Escalated",
 	"Все открытые": "All open",
+	"Создать тикет с этим сообщением": "Create a ticket with this message",
+	"В тикет": "To ticket",
+	"Сообщения игрока в тикете": "Player's messages in the ticket",
+	"{count} из {total} · команда увидит их полностью":
+		"{count} of {total} · the team sees them in full",
+	"Обращение игрока": "Player's request",
+	письмо: "email",
+	чат: "chat",
+	Запрос: "Request",
+	"Коротко о тикете": "Ticket at a glance",
+	"создан {when}": "created {when}",
+	"Создал в SupportOS": "Created in SupportOS by",
+	"Автор сообщения": "Message author",
+	"Приложите до 10 сообщений.": "Attach up to 10 messages.",
 };

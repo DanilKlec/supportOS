@@ -140,6 +140,51 @@ const zammadTicket = {
 	pendingUntil: null,
 	articles: [],
 };
+/** Made in SupportOS from a letter, with the player's messages attached. */
+const zammadTicketFull = {
+	...zammadTicket,
+	priority: 3,
+	owner: "Анна Котова",
+	escalationAt: at(14),
+	articles: [
+		{
+			id: "1",
+			from: "Анна Котова",
+			sender: "agent",
+			type: "note",
+			internal: true,
+			at: at(6),
+			body: [
+				"Тип: Верификация",
+				"Имя клиента: Иван Игрок",
+				"Логин: player77",
+				"Проект: Casino EU",
+				"Язык: ru",
+				"Создал в SupportOS: Анна Котова",
+				"Идентификатор запроса SupportOS: 7c1d6a4e-0000-4000-8000-000000000001",
+				"Тема письма: Документы на верификацию",
+				"Источник в SupportOS: http://127.0.0.1:4173/mail?mailboxId=1&threadId=t7",
+				"Обращение игрока:",
+				"— Иван Игрок · 15.01.2026, 05:40 UTC (письмо):",
+				"> Здравствуйте! Отправил паспорт и выписку ещё в понедельник,",
+				"> а аккаунт до сих пор не подтверждён. Вывод заблокирован.",
+				"— Иван Игрок · 15.01.2026, 05:52 UTC (письмо):",
+				"> Прикладываю фото ещё раз, проверьте, пожалуйста.",
+				"Подробности:",
+				"Документы во вложении письма, нужна проверка KYC до вечера.",
+			].join("\n"),
+		},
+		{
+			id: "2",
+			from: "Олег",
+			sender: "agent",
+			type: "note",
+			internal: true,
+			at: at(7),
+			body: "Взял, проверю паспорт в течение часа.",
+		},
+	],
+};
 
 /** The APIs behind the tickets page with players' letters. */
 async function mockApis(context: BrowserContext, page: Page) {
@@ -190,6 +235,9 @@ async function mockApis(context: BrowserContext, page: Page) {
 			return route.fulfill({
 				json: { tickets: [zammadTicket], lastSyncAt: null },
 			});
+		if (action === "ticket")
+			return route.fulfill({ json: { ticket: zammadTicketFull } });
+		if (action === "macros") return route.fulfill({ json: { macros: [] } });
 		if (action === "stats")
 			return route.fulfill({
 				json: {
@@ -548,4 +596,68 @@ test("an agent who chose English reads players' Russian letters in English", asy
 	await zoom.getByRole("button", { name: "Show original" }).first().click();
 	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
 	expect(asked).toContain("Не пришёл вывод на карту");
+});
+
+test("a ticket shows the player's own messages, and a new ticket lets the agent pick them", async ({
+	context,
+	page,
+}, info) => {
+	await context.addInitScript(() => {
+		for (const [key, value] of Object.entries({
+			"supportos-theme-mode": "dark",
+			"supportos-palette:v2": "glass",
+		}))
+			localStorage.setItem(key, value);
+	});
+	await mockApis(context, page);
+	await page.route("**/api/tickets?**", (route) => {
+		const action = new URL(route.request().url()).searchParams.get("action");
+		if (action === "meta")
+			return route.fulfill({
+				json: {
+					types: [],
+					macros: [],
+					catalogStored: true,
+					myTeams: [],
+					admin: false,
+					waiting: 0,
+					overdue: 0,
+					teams: [{ id: "kyc", name: "KYC" }],
+				},
+			});
+		if (action === "team") return route.fulfill({ json: { members: [] } });
+		return route.fulfill({ json: {} });
+	});
+	await page.goto("/tickets");
+	await page
+		.getByRole("button", { name: /Документы на верификацию/ })
+		.first()
+		.click();
+	const zoom = page.getByRole("dialog", { name: /#36034/ });
+	const request = zoom.getByRole("article", { name: "Запрос" });
+	await expect(
+		request.getByText("Отправил паспорт и выписку", { exact: false }),
+	).toBeVisible();
+	await expect(request.getByText("player77")).toBeVisible();
+	// The request id is bookkeeping and stays hidden.
+	await expect(zoom.getByText("7c1d6a4e", { exact: false })).toHaveCount(0);
+	await expect(
+		zoom.getByLabel("Коротко о тикете").getByText("Высокий"),
+	).toBeVisible();
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "6-tiket.png") });
+	await page.keyboard.press("Escape");
+
+	await page
+		.getByRole("button", { name: /Не пришёл вывод на карту/ })
+		.first()
+		.click();
+	const letter = page.getByRole("dialog", { name: /Письмо #12/ });
+	await expect(letter.getByText("Вывел 200 € три дня назад")).toBeVisible();
+	await letter.getByRole("button", { name: "Сделать полным тикетом" }).click();
+	const picker = page.getByRole("group", { name: /Сообщения игрока в тикете/ });
+	await expect(picker.getByRole("checkbox")).toBeChecked();
+	await expect(picker).toContainText("Вывел 200 € три дня назад");
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "7-novyj-tiket.png") });
 });

@@ -85,7 +85,7 @@ import { ChatClockProvider, WaitingTime } from "./ChatClock";
 import { CoachingComposer, type CoachingRecipient, CoachingThreadTabs, ObservationHeader } from "./ChatCoaching";
 import { ChatContactEditor } from "./ChatContactEditor";
 import { ChatContactsWorkspace } from "./ChatContactsWorkspace";
-import { CoachingBubble, MessageBubble } from "./ChatMessageBubbles";
+import { CoachingBubble, MessageBubble, ticketCandidates } from "./ChatMessageBubbles";
 import { ChatOperationsPage } from "./ChatOperationsPage";
 import { ChatSettingsWorkspace } from "./ChatSettingsWorkspace";
 import { TeamWorkspace } from "./ChatTeamWorkspace";
@@ -1322,6 +1322,8 @@ function ConversationPane({
 	const [contextTab, setContextTab] = useState<"player" | "actions" | null>("player");
 	const [transferOpen, setTransferOpen] = useState(false);
 	const [ticketOpen, setTicketOpen] = useState(false);
+	// The message a ticket is started from; otherwise the player's last one is attached.
+	const [ticketMessage, setTicketMessage] = useState<number>();
 	const [dismissedIdentityChat, setDismissedIdentityChat] = useState<number>();
 	const [tagPickerRequest, setTagPickerRequest] = useState(0);
 	const [contextOverlay, setContextOverlay] = useState(true);
@@ -1945,16 +1947,22 @@ function ConversationPane({
 			{checkIdentity && selected && !transferOpen && !pauseVipPrompt && needsVipChoice && dismissedIdentityChat !== id && (
 				<VipIdentityDialog key={id} conversationId={id} profiles={vipOptions} primaryProfile={vipProfiles.data?.primaryProfile} previous={chatIdentity.data?.previous} onEditProfiles={onEditVipProfiles} onClose={() => setDismissedIdentityChat(id)} />
 			)}
-			{visible && ticketOpen && id != null && <CreateTicketDialog
+			{visible && ticketOpen && id != null && (() => {
+				const candidates = ticketCandidates(messages);
+				const from = candidates.findIndex((item) => item.id === ticketMessage);
+				return <CreateTicketDialog
 				sourceKind="chat"
 				source={{ conversationId: id }}
+				candidates={candidates}
+				picked={from >= 0 ? [from] : undefined}
 				player={{ login: playerLogin, email: currentContact?.email || undefined, name: currentContact?.name || undefined, project }}
-				onClose={() => setTicketOpen(false)}
+				onClose={() => { setTicketOpen(false); setTicketMessage(undefined); }}
 				onCreated={canWrite ? async (ticket, typeName) => {
 					await chatwootService.sendMessage(id, ticketNote(ticket, typeName), true);
 					void client.invalidateQueries({ queryKey: ["chatwoot", "conversation", id] });
 				} : undefined}
-			/>}
+			/>;
+			})()}
 			{visible && transferOpen && <ChatTransferDialog conversationId={id} onClose={() => setTransferOpen(false)} onTransferred={() => {
 				setTransferOpen(false);
 				for (const [key, cached] of client.getQueriesData({ queryKey: ["chatwoot", "conversations"] })) {
@@ -2142,7 +2150,7 @@ function ConversationPane({
 								const previousDay = previous?.time > 0 ? chatDay.format(previous.time) : "";
 								return <Fragment key={entry.key}>
 									{day && day !== previousDay && <div className="chat-day-divider"><span>{day}</span></div>}
-									{"note" in entry ? <CoachingBubble note={entry.note} /> : <MessageBubble message={entry.message} />}
+									{"note" in entry ? <CoachingBubble note={entry.note} /> : <MessageBubble message={entry.message} onTicket={() => { setTicketMessage(entry.message.id); setTicketOpen(true); }} />}
 								</Fragment>;
 							})}
 						</div>

@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	AlarmClock,
+	Clock,
 	Columns3,
 	Globe,
 	List,
@@ -15,8 +16,10 @@ import {
 	Tag,
 	Ticket,
 	UserRound,
+	Users,
 } from "lucide-react";
 import {
+	type CSSProperties,
 	type DragEvent,
 	lazy,
 	Suspense,
@@ -34,6 +37,8 @@ import {
 	useContentTranslation,
 } from "@/shared/translation/content-translation";
 import { MailBulkBar } from "./MailBulkBar";
+import { SourceNoteCard } from "./SourceNoteCard";
+import { parseSourceNote } from "./source-note";
 import {
 	isMailTicketId,
 	type MailTicket,
@@ -550,6 +555,8 @@ function TicketZoom({
 		source.update(ticket.id, change);
 	const visibleTags = ticket.tags.filter((name) => !isHandoffTag(name));
 	const shownTitle = useContentTranslation(ticket.title).text;
+	const stateOf = useStateOf();
+	const state = stateOf(ticket.state);
 	return (
 		<BaseModal
 			title={`#${ticket.number} · ${shownTitle}`}
@@ -560,6 +567,40 @@ function TicketZoom({
 		>
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
+					<div
+						className="zammad-summary"
+						role="group"
+						aria-label={t("Коротко о тикете")}
+					>
+						<span
+							className="zammad-summary-chip zammad-summary-state"
+							style={{ "--zammad-state": state.color } as CSSProperties}
+						>
+							<i aria-hidden="true" />
+							{tv(state.name)}
+						</span>
+						{ticket.priority !== 2 && (
+							<span
+								className="zammad-summary-chip"
+								data-priority={ticket.priority}
+							>
+								{tv(zammadPriorities[ticket.priority])}
+							</span>
+						)}
+						<span className="zammad-summary-chip">
+							<Users size={12} aria-hidden="true" />
+							{groupLabel(ticket.group)}
+						</span>
+						<span className="zammad-summary-chip" data-empty={!ticket.owner}>
+							<UserRound size={12} aria-hidden="true" />
+							{ticket.owner ?? t("Не назначен")}
+						</span>
+						<span className="zammad-summary-chip" title={ticket.createdAt}>
+							<Clock size={12} aria-hidden="true" />
+							{t("создан {when}", { when: ago(ticket.createdAt, now) })}
+						</span>
+						<Sla ticket={ticket} now={now} compact />
+					</div>
 					{source.live && (
 						<div
 							className="zammad-view-tabs"
@@ -592,6 +633,19 @@ function TicketZoom({
 								// Messages are internal by default, so only other channels are named.
 								const external = article.type !== "note" && !article.internal;
 								const Channel = channelIcon(article.type);
+								const note = article.internal
+									? parseSourceNote(article.body)
+									: null;
+								if (note)
+									return (
+										<li key={article.id} data-kind="request">
+											<SourceNoteCard
+												note={note}
+												author={article.from}
+												when={ago(article.at, now)}
+											/>
+										</li>
+									);
 								return (
 									<li
 										key={article.id}

@@ -165,3 +165,23 @@ test('a lost Zammad response does not issue a second creation request', async ()
 	expect(await create(request)).toMatchObject({ status: 409, body: { code: 'unconfirmed-create' } });
 	expect(fetch.mock.calls.filter(([url, options]) => url.startsWith('https://tickets.invalid/api/v1/tickets?') && options.method === 'POST')).toHaveLength(1);
 });
+
+test('quotes the player messages line by line in the first note', async () => {
+	const { quoteBlock } = await import('./source-tickets.js');
+	const { quotesInput } = await import('../tickets/index.js');
+	const quotes = quotesInput([
+		{ from: 'Иван', at: '2026-12-16T07:12:00Z', text: 'Не пришёл вывод\r\nуже 3 дня' },
+		{ text: 'Помогите' },
+	]);
+	expect(quoteBlock(quotes, 'chat')).toBe([
+		'Обращение игрока:',
+		'— Иван · 16.12.2026, 07:12 UTC (чат):',
+		'> Не пришёл вывод',
+		'> уже 3 дня',
+		'— Игрок (чат):',
+		'> Помогите',
+	].join('\n'));
+	expect(quoteBlock([], 'mail')).toBe('');
+	expect(() => quotesInput(Array.from({ length: 11 }, () => ({ text: 'x' })))).toThrow('Приложите до 10 сообщений.');
+	expect(() => quotesInput([{ from: 'Иван', text: '  ' }])).toThrow();
+});

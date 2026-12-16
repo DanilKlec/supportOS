@@ -32,6 +32,23 @@ async function reserveRequest(env, draft) {
 	}
 }
 
+const quoteTime = new Intl.DateTimeFormat('ru-RU', {
+	day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+});
+
+/**
+ * The player's messages in the ticket's first note, quoted line by line so
+ * Zammad shows them as they are and SupportOS can show them as cards.
+ */
+export function quoteBlock(quotes, kind) {
+	if (!Array.isArray(quotes) || !quotes.length) return '';
+	const where = kind === 'mail' ? 'письмо' : 'чат';
+	return ['Обращение игрока:', ...quotes.flatMap((quote) => [
+		`— ${quote.from}${quote.at ? ` · ${quoteTime.format(new Date(quote.at))} UTC` : ''} (${where}):`,
+		...quote.text.split('\n').map((line) => `> ${line}`),
+	])].join('\n');
+}
+
 /** Create an escalation in the Zammad group linked to the receiving team. */
 export async function createSourceTicket(env, draft) {
 	const cfg = await loadSettings(env);
@@ -69,6 +86,7 @@ export async function createSourceTicket(env, draft) {
 		source.subject && `Тема письма: ${source.subject}`,
 		sourceUrl && `Источник в SupportOS: ${sourceUrl}`,
 		...draft.type.fields.filter((field) => draft.fields[field.id]).map((field) => `${field.label}: ${draft.fields[field.id]}`),
+		quoteBlock(source.quotes, draft.sourceKind),
 		draft.details && `Подробности:\n${draft.details}`,
 	].filter(Boolean).join('\n');
 

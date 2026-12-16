@@ -571,3 +571,79 @@ button.ticket-source:hover {
 		box-shadow: 1px 0 0 var(--color-border);
 	}
 }
+
+/* Player's messages attached to a new ticket */
+.ticket-quote-picker {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.ticket-quote-picker legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.4rem;
+	margin-bottom: 0.35rem;
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+.ticket-quote-picker legend .ticket-muted {
+	font-size: max(11px, 0.72rem);
+	font-weight: 500;
+}
+.ticket-quote-picker ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	max-height: 15rem;
+	overflow-y: auto;
+	padding-right: 0.15rem;
+}
+.ticket-quote-picker li label {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.55rem;
+	padding: 0.5rem 0.65rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.7rem;
+	background: var(--g-fill-1, var(--color-surface));
+	cursor: pointer;
+}
+.ticket-quote-picker li[data-incoming="false"] label {
+	margin-left: 1.5rem;
+	background: transparent;
+}
+.ticket-quote-picker li[data-picked="true"] label {
+	border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+	background: color-mix(
+		in srgb,
+		var(--color-accent) 10%,
+		var(--g-fill-1, var(--color-surface))
+	);
+}
+.ticket-quote-picker input {
+	flex: none;
+	margin-top: 0.2rem;
+}
+.ticket-quote-picker label > span {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+.ticket-quote-head {
+	display: flex;
+	gap: 0.4rem;
+	font-size: max(11px, 0.72rem);
+}
+.ticket-quote-text {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	font-size: 0.82rem;
+	line-height: 1.4;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
