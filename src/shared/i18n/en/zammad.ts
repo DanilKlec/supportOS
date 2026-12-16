@@ -133,4 +133,38 @@ export const zammad: Record<string, string> = {
 		"Background updates are running with errors · {when}. See the Vercel function log for details.",
 	"Фоновое обновление остановилось · {when}. Экраны обновляются сами, медленнее.":
 		"Background updates stopped · {when}. Screens refresh on their own, more slowly.",
+	"Бэк-офис":
+		"Back office",
+	"Бэк-офис не подключён: показаны примерные данные. Подключение описано в docs/backoffice.md.":
+		"The back office is not connected: sample figures are shown. See docs/backoffice.md to connect it.",
+	"Демо":
+		"Demo",
+	"Не удалось получить данные игрока.":
+		"Could not load the player's data.",
+	"Игрок не найден в бэк-офисе.":
+		"Player not found in the back office.",
+	"Бонусный":
+		"Bonus",
+	"Вывод ждёт":
+		"Withdrawal waiting",
+	"до {when}":
+		"until {when}",
+	"Отыграно {done} из {total}":
+		"Wagered {done} of {total}",
+	"Последние платежи":
+		"Recent payments",
+	"Верифицирован":
+		"Verified",
+	"На проверке":
+		"Under review",
+	"Отклонён":
+		"Rejected",
+	"Не начат":
+		"Not started",
+	"В обработке":
+		"Processing",
+	"Успешно":
+		"Successful",
+	"Бонусная активность на проверке":
+		"Bonus activity under review",
 };

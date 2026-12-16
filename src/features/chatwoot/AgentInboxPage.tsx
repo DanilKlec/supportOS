@@ -110,6 +110,7 @@ import { VipIdentityDialog, vipChatIdentityKey, vipProfilesKey } from "./VipIden
 import "./inbox-workspace.css";
 import { localeTag, t } from "@/shared/i18n";
 import { ErrorToast } from "@/shared/errors/error-toasts";
+import { BackofficeCard } from "@/features/players/BackofficeCard";
 
 type Scope = "mine" | "queue" | "history" | "active";
 type WorkspaceSection = "inbox" | "activity" | "team" | "archive" | "contacts" | "supervisor" | "settings";
@@ -2399,6 +2400,7 @@ function ConversationPane({
 					</div>
 					<div className="space-y-3 text-xs">
 						{canWrite && id != null && contact.data && <ChatContactEditor key={contact.data.id} contact={contact.data} conversationId={id} />}
+						<BackofficeCard email={currentContact?.email} login={playerLogin} project={project} />
 						<Info label={t("Логин игрока")} value={playerLogin} />
 						<Info label={t("Общая сумма депозитов")} value={totalDeposit} />
 						<Info label={t("Теги депозитов")} value={playerDepositTags.join(" · ")} />

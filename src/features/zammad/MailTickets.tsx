@@ -63,6 +63,7 @@ import { useZammad } from "./zammad-source";
 import "../mail/mail.css";
 import "../mail-cases/mail-cases.css";
 import { useLiveInterval } from "@/features/live/work-live";
+import { BackofficeCard } from "@/features/players/BackofficeCard";
 
 /** A player's letter shown among the tickets: it opens as a ticket and is answered by mail. */
 export type MailTicket = ZammadTicket & {
@@ -831,6 +832,7 @@ export function MailTicketZoom({
 						{from && (
 							<MailPlayerCard box={boxId} threadId={threadId} from={from} />
 						)}
+						<BackofficeCard email={current?.player.email} />
 						{others.length > 0 && (
 							<div className="mail-ticket-history">
 								<span className="ticket-muted">{t("Раньше писал")}</span>

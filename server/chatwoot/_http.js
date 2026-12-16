@@ -9,6 +9,7 @@ import tickets from '../tickets/index.js';
 import teams from '../teams/index.js';
 import zammad, { handleWebhook as zammadWebhook } from '../zammad/index.js';
 import workTick from '../work/tick.js';
+import players from '../players/index.js';
 import { watchSlow } from '../work/timing.js';
 
 export default async function chatwootHttp(req, res) {
@@ -28,7 +29,8 @@ export default async function chatwootHttp(req, res) {
 		: url.pathname === '/api/mail' || surface === 'mail' ? mail
 		: url.pathname === '/api/tickets' || surface === 'tickets' ? tickets
 		: url.pathname === '/api/teams' || surface === 'teams' ? teams
-		: url.pathname === '/api/zammad' || surface === 'zammad' ? zammad : proxy;
+		: url.pathname === '/api/zammad' || surface === 'zammad' ? zammad
+		: url.pathname === '/api/players' || surface === 'players' ? players : proxy;
 	if (proxyHandler === proxy && (url.pathname === '/api/chatwoot/webhook' || url.searchParams.get('action') === 'webhook')) {
 		return webhook(req, res);
 	}

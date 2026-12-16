@@ -1,0 +1,148 @@
+.bo-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	padding: 0.7rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.7rem;
+	background: var(--color-surface);
+	font-size: 0.8rem;
+}
+.bo-card header {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+}
+.bo-card h4 {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+.bo-demo {
+	padding: 0.05rem 0.4rem;
+	border: 1px dashed var(--color-warning);
+	border-radius: 999px;
+	color: var(--color-warning);
+	font-size: 0.7rem;
+	font-weight: 650;
+}
+.bo-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	margin-left: auto;
+	color: var(--color-muted);
+	font-size: 0.74rem;
+	font-weight: 600;
+}
+.bo-link:hover {
+	color: var(--color-foreground);
+}
+.bo-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+}
+.bo-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.1rem 0.45rem;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 600;
+}
+.bo-chip[data-kyc="verified"] {
+	border-color: color-mix(in srgb, var(--color-success) 55%, transparent);
+	color: var(--color-success);
+}
+.bo-chip[data-kyc="pending"],
+.bo-chip[data-kyc="not_started"],
+.bo-chip[data-flag] {
+	border-color: color-mix(in srgb, var(--color-warning) 55%, transparent);
+	color: var(--color-warning);
+}
+.bo-chip[data-kyc="rejected"] {
+	border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+	color: var(--color-danger);
+}
+.bo-card .bo-figures {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.4rem;
+}
+.bo-card .bo-figures > div {
+	display: block;
+	padding: 0.4rem 0.5rem;
+	border-radius: 0.5rem;
+	background: var(--color-surface-elevated);
+}
+.bo-figures > div[data-alert] dd {
+	color: var(--color-warning);
+}
+.bo-figures dt {
+	color: var(--color-muted);
+	font-size: 0.7rem;
+}
+.bo-figures dd {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+.bo-bonus {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+.bo-bonus > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.1rem 0.5rem;
+}
+.bo-bonus progress {
+	width: 100%;
+	height: 0.35rem;
+	accent-color: var(--color-success);
+}
+.bo-payments button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--color-muted);
+	font-size: 0.74rem;
+	font-weight: 600;
+}
+.bo-payments button[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.bo-payments ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin-top: 0.35rem;
+}
+.bo-payments li {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	grid-template-areas: "icon amount when" ". meta meta";
+	align-items: center;
+	column-gap: 0.4rem;
+	font-variant-numeric: tabular-nums;
+}
+.bo-payments li > svg {
+	grid-area: icon;
+}
+.bo-payments li > .bo-amount {
+	grid-area: amount;
+	font-weight: 650;
+}
+.bo-payments li > .bo-meta {
+	grid-area: meta;
+}
+.bo-payments li > .bo-when {
+	grid-area: when;
+}

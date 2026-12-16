@@ -14,6 +14,7 @@
     { "source": "/api/mail/push", "destination": "/api/chatwoot?surface=mail-push" },
     { "source": "/api/mail/rate", "destination": "/api/chatwoot?surface=mail-rate" },
     { "source": "/api/work/tick", "destination": "/api/chatwoot?surface=work-tick" },
+    { "source": "/api/players", "destination": "/api/chatwoot?surface=players" },
     { "source": "/api/tickets", "destination": "/api/chatwoot?surface=tickets" },
     { "source": "/api/teams", "destination": "/api/chatwoot?surface=teams" },
     { "source": "/api/zammad/webhook", "destination": "/api/chatwoot?surface=zammad&action=webhook" },

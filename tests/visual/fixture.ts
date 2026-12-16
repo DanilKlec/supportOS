@@ -246,6 +246,13 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 		});
 		await context.routeWebSocket("**/*", (socket) => {
 			const url = new URL(socket.url());
+			// The live-update listener (Supabase Realtime) only listens; with no
+			// server here it stays offline and the screens poll as before.
+			if (
+				url.origin === "wss://supportos-visual.invalid" &&
+				url.pathname === "/realtime/v1/websocket"
+			)
+				return socket.close();
 			network.blocked.push(`WEBSOCKET ${url.origin}${url.pathname}`);
 			socket.close();
 		});
