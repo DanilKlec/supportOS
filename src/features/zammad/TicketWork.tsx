@@ -112,9 +112,14 @@ export function WorkTabs({
 							) : (
 								<TicketIcon size={12} aria-hidden="true" />
 							)}
-							<span>
-								{ticket?.number ? `#${ticket.number} · ` : ""}
-								{label}
+							<span className="zammad-work-text">
+								{ticket?.number && (
+									<small>
+										{id.startsWith("mail:") ? t("Письмо") : t("Тикет")} #
+										{ticket.number}
+									</small>
+								)}
+								<span>{label}</span>
 							</span>
 						</button>
 						<button
