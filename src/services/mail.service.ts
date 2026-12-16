@@ -157,14 +157,29 @@ export type MailDraft = {
 	rate?: boolean;
 };
 
+/**
+ * Mailboxes opened through a ticket made from one of their letters: the agent answers
+ * the player from there without access to the whole mailbox.
+ */
+const ticketGrants = new Map<string, string>();
+
+/** Sends this mailbox's requests on behalf of the ticket until the returned function is called. */
+export function openMailboxThroughTicket(boxId: string, ticketId: string) {
+	ticketGrants.set(boxId, ticketId);
+	return () => {
+		if (ticketGrants.get(boxId) === ticketId) ticketGrants.delete(boxId);
+	};
+}
+
 async function request<T>(
 	action: string,
 	query: Record<string, string> = {},
 	body?: unknown,
 	signal?: AbortSignal,
 ): Promise<T> {
+	const ticket = query.box ? ticketGrants.get(query.box) : undefined;
 	const response = await authenticatedFetch(
-		`/api/mail?${new URLSearchParams({ action, ...query })}`,
+		`/api/mail?${new URLSearchParams({ action, ...query, ...(ticket ? { ticket } : {}) })}`,
 		body === undefined
 			? {
 					signal: signal

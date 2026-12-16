@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
-import { mailService } from "@/services/mail.service";
+import { mailService, openMailboxThroughTicket } from "@/services/mail.service";
+import { zammadService } from "@/services/zammad.service";
 import { useActionToast } from "@/shared/hooks/useActionToast";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
@@ -17,8 +18,11 @@ export function WriteToPlayer({
 	threadId,
 	playerText,
 	text,
+	ticketId,
 	onClose,
 }: {
+	/** The ticket the answer belongs to: its letter's mailbox is used even without access to it. */
+	ticketId?: string;
 	/** The answer to start from, e.g. the team's result. */
 	text?: string;
 	email?: string | null;
@@ -39,10 +43,33 @@ export function WriteToPlayer({
 	});
 	const mailboxes = boxes.data ?? [];
 	const [chosen, setChosen] = useState<string>();
+	// The answer goes from the mailbox the player wrote to, nobody has to pick it.
+	const own = preferredBox
+		? mailboxes.find(({ id }) => id === preferredBox)
+		: undefined;
+	const throughTicket = useQuery({
+		queryKey: ["mail-cases", "reply-box", ticketId],
+		queryFn: ({ signal }) => zammadService.replyBox(ticketId ?? "", signal),
+		enabled: Boolean(ticketId && preferredBox && boxes.isSuccess && !own),
+		retry: false,
+		staleTime: 60_000,
+	});
+	const ticketBox = throughTicket.data
+		? { ...throughTicket.data.mailbox, provider: "gmail" as const }
+		: undefined;
+	const ticketBoxId = ticketBox?.id;
+	// Set before the composer mounts too: it asks for templates right away.
+	if (ticketBoxId && ticketId) openMailboxThroughTicket(ticketBoxId, ticketId);
+	useEffect(() => {
+		if (!ticketBoxId || !ticketId) return;
+		return openMailboxThroughTicket(ticketBoxId, ticketId);
+	}, [ticketBoxId, ticketId]);
 	const box =
-		mailboxes.find(({ id }) => id === (chosen ?? preferredBox)) ??
-		(mailboxes.length === 1 ? mailboxes[0] : undefined);
-	if (boxes.isPending) return null;
+		own ??
+		ticketBox ??
+		mailboxes.find(({ id }) => id === chosen) ??
+		(!preferredBox && mailboxes.length === 1 ? mailboxes[0] : undefined);
+	if (boxes.isPending || throughTicket.isFetching) return null;
 	if (!box)
 		return (
 			<BaseModal title={t("Написать игроку")} onClose={onClose} size="sm">
@@ -83,6 +110,9 @@ export function WriteToPlayer({
 				subject: subject ?? "",
 				...(text ? { text } : {}),
 				...(threadId && box.id === preferredBox ? { threadId } : {}),
+				...(threadId && box === ticketBox
+					? { threadId: throughTicket.data?.threadId ?? threadId }
+					: {}),
 			}}
 			playerText={playerText}
 			onClose={onClose}

@@ -1140,6 +1140,7 @@ function TicketZoom({
 						subject={letter?.subject ?? ticket.title}
 						preferredBox={letter?.boxId}
 						threadId={letter?.threadId}
+						ticketId={ticket.id}
 						text={answer}
 						playerText={
 							requestNote?.quotes.at(-1)?.text ??

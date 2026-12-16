@@ -94,10 +94,12 @@ async function accessMailboxes(env, actor, admin, withToken = false) {
 	return db(env, `supportos_mailboxes?select=${select}&id=in.(${ids.join(',')})&order=address`);
 }
 
-async function accessMailbox(env, actor, admin, mailboxId) {
+/** @param {(mailboxId: string) => Promise<boolean>} [viaTicket] */
+async function accessMailbox(env, actor, admin, mailboxId, viaTicket = async (_mailboxId) => false) {
 	if (!uuid.test(mailboxId ?? '')) throw mailError('Выберите почтовый ящик.');
 	if (!admin) {
-		if (!await hasMailboxAccess(env, mailboxId, actor)) throw mailError('К этому ящику нет доступа.', 403);
+		if (!await hasMailboxAccess(env, mailboxId, actor) && !await viaTicket(mailboxId))
+			throw mailError('К этому ящику нет доступа.', 403);
 	}
 	const [mailbox] = await db(env, `supportos_mailboxes?select=${privateMailboxFields}&id=eq.${mailboxId}&limit=1`);
 	if (!mailbox) throw mailError('Почтовый ящик не найден.', 404);
@@ -534,6 +536,8 @@ const groupActions = new Set(['group-save', 'group-delete', 'group-member']);
 const accessActions = new Set(['grant', 'revoke', 'box-group', 'exclude']);
 const folderManagement = new Set(['create-label', 'edit-label', 'delete-label', 'set-label-color', 'department-save', 'department-delete', 'save-folder-order']);
 const templateActions = new Set(['templates', 'save-template', 'delete-template']);
+/** What a ticket made from a letter allows in that letter's mailbox. */
+const ticketMailActions = new Set(['send', 'save-draft', 'templates']);
 const postActions = new Set(['case-rule-save', 'case-rule-delete', 'case-settings-save', 'case-quick-save', 'case-quick-delete', 'case-drafting', 'case-tag-save', 'case-tag-delete', 'case-tags', 'save-settings', 'save-folder-order', 'department-save', 'department-delete', 'oauth-start', 'oauth-finish', 'set-mailbox-icon', 'grant', 'revoke', 'box-group', 'exclude', 'group-save', 'group-delete', 'group-member', 'health-check', 'create-label', 'edit-label', 'delete-label', 'set-label-color', 'change-thread', 'save-draft', 'send', 'delete-draft', 'save-template', 'delete-template', 'import-template-html', 'thread-state']);
 
 const mailFolderIds = new Set(['INBOX', 'UNREAD', 'STARRED', 'SENT', 'DRAFT', 'ALL', 'IMPORTANT', 'SNOOZED', 'SPAM', 'TRASH']);
@@ -715,7 +719,16 @@ export default async function handler(req, res) {
 			}
 			return send(200, { rows: rows.slice(0, 600), failed });
 		}
-		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'));
+		const box = await accessMailbox(env, user.id, admin, url.searchParams.get('box'), async (mailboxId) => {
+			// A ticket made from a letter lets whoever may see it answer the player from that letter's mailbox:
+			// the answer goes into the player's own thread, the rest of the mailbox stays closed.
+			const ticket = url.searchParams.get('ticket');
+			if (!ticket || !ticketMailActions.has(action)) return false;
+			const { ticketMailbox } = await import('../zammad/index.js');
+			const grant = await ticketMailbox(env, user, ticket);
+			if (grant?.mailboxId !== mailboxId) return false;
+			return action === 'templates' || body.threadId === grant.threadId;
+		});
 		currentBox = box;
 		if (action === 'import-template-html') return send(200, importTemplateHtml(body.html));
 		if (templateActions.has(action)) return send(200, await mailTemplates(env, box.id, user.id, action, url.searchParams, body));

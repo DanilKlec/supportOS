@@ -222,6 +222,8 @@ describe('ticket source', () => {
 	it('finds the SupportOS letter or chat a ticket came from', () => {
 		expect(ticketSource(note('Тип: Верификация\nИсточник в SupportOS: https://support-os-psi.vercel.app/mail?mailboxId=cb8d&threadId=1a2\nПодробности'))).toEqual({ kind: 'mail', path: '/mail?mailboxId=cb8d&threadId=1a2' });
 		expect(ticketSource(note('Источник в SupportOS: https://app.example/inbox?chatId=42'))).toEqual({ kind: 'chat', path: '/inbox?chatId=42' });
+		// The request note may follow another message.
+		expect(ticketSource([{ body: 'Здравствуйте' }, { body: 'Источник в SupportOS: https://app.example/mail?mailboxId=cb8d&threadId=1a2' }])).toEqual({ kind: 'mail', path: '/mail?mailboxId=cb8d&threadId=1a2' });
 	});
 	it('ignores tickets without a source and foreign links', () => {
 		expect(ticketSource(note('Клиент пишет по почте'))).toBeNull();

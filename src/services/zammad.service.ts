@@ -216,6 +216,12 @@ export const zammadService = {
 	/** Closes the ticket with a result for the player; whoever created it is told. */
 	resolve: (id: string, summary: string) =>
 		request<{ ticket: ZammadTicket }>("resolve", {}, { id, summary }),
+	/** The mailbox and thread of the letter the ticket was made from. */
+	replyBox: (id: string, signal?: AbortSignal) =>
+		request<{
+			mailbox: { id: string; address: string };
+			threadId: string;
+		}>("reply-box", { id }, undefined, signal),
 	notices: (since: number | null, signal?: AbortSignal) =>
 		request<{
 			ready: boolean;

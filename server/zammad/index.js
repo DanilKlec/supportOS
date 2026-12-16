@@ -102,8 +102,10 @@ async function people(env) {
  * The customer is answered there, from the support mailbox or chat, not by Zammad.
  */
 export function ticketSource(articles) {
-	const first = (articles ?? [])[0];
-	const link = /Источник в SupportOS: (\S+)/.exec(String(first?.body ?? ''))?.[1];
+	// The request note is normally the first message; a later one counts too.
+	const link = (articles ?? [])
+		.map((article) => /Источник в SupportOS: (\S+)/.exec(String(article?.body ?? ''))?.[1])
+		.find(Boolean);
 	if (!link) return null;
 	try {
 		const url = new URL(link);
@@ -171,6 +173,24 @@ function scopeFilter(seen) {
 	if (seen.mine.length) parts.push(`owner_id.in.(${seen.mine.join(',')})`);
 	if (seen.handed?.length) parts.push(`tags.ov.${encodeURIComponent(`{${seen.handed.map((tag) => `"${tag.replace(/["\\]/g, '')}"`).join(',')}}`)}`);
 	return `&or=(${parts.length ? parts.join(',') : 'id.eq.0'})`;
+}
+
+/**
+ * The mailbox and thread a ticket was made from, when the person may see the ticket.
+ * The answer to the player goes from that mailbox, even for an agent without access to it.
+ */
+export async function ticketMailbox(env, user, ticketId) {
+	if (!/^[1-9]\d{0,17}$/.test(String(ticketId ?? ''))) return null;
+	const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${ticketId}`);
+	if (!row || !allowed(await scope(env, user, await people(env)), row)) return null;
+	const articles = await db(env, `supportos_zammad_articles?select=body&ticket_id=eq.${ticketId}&order=created_at.asc&limit=5`);
+	const source = ticketSource(articles);
+	if (source?.kind !== 'mail') return null;
+	const params = new URL(source.path, 'https://supportos.invalid').searchParams;
+	const mailboxId = params.get('mailboxId');
+	const threadId = params.get('threadId');
+	if (!/^[0-9a-f-]{36}$/i.test(mailboxId ?? '') || !/^[a-z0-9_-]{1,1600}$/i.test(threadId ?? '')) return null;
+	return { mailboxId, threadId };
 }
 
 function allowed(seen, row) {
@@ -490,6 +510,13 @@ export default async function handler(req, res) {
 			res.setHeader('Content-Type', /^[\w.+-]+\/[\w.+-]+$/.test(file.type ?? '') ? file.type : 'application/octet-stream');
 			res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name || 'file')}`);
 			return res.end(bytes);
+		}
+		if (action === 'reply-box') {
+			const grant = await ticketMailbox(env, user, url.searchParams.get('id'));
+			if (!grant) throw zammadError('Тикет создан не из письма.', 404);
+			const [mailbox] = await db(env, `supportos_mailboxes?select=id,address&id=eq.${grant.mailboxId}&limit=1`);
+			if (!mailbox) throw zammadError('Почтовый ящик этого письма не найден.', 404);
+			return send(200, { mailbox, threadId: grant.threadId });
 		}
 		if (action === 'notices') {
 			const raw = url.searchParams.get('since');
