@@ -3,6 +3,25 @@ import type { ReactNode } from "react";
 import { t, tv } from "@/shared/i18n";
 import { TranslatedBlock } from "@/shared/translation/content-translation";
 import type { SourceNote } from "./source-note";
+import {
+	fullTime,
+	languageName,
+	parseNoteTime,
+	shortTime,
+} from "./ticket-format";
+
+/** The note's time in the agent's own time zone, the exact one on hover. */
+function NoteTime({ at }: { at: string }) {
+	const date = parseNoteTime(at);
+	if (!date) return <>{at}</>;
+	return (
+		<time dateTime={date.toISOString()} title={fullTime(date)}>
+			{shortTime(date)}
+		</time>
+	);
+}
+
+const languageFields = new Set(["Язык", "Язык игрока"]);
 
 /** Only links back into this SupportOS (a chat or a letter) are opened from a ticket. */
 function ownLink(href: string | null) {
@@ -30,7 +49,12 @@ export function PlayerQuotes({ note }: { note: SourceNote }) {
 							</strong>
 							<span className="ticket-muted">
 								{quote.where === "письмо" ? t("письмо") : t("чат")}
-								{quote.at && ` · ${quote.at}`}
+								{quote.at && (
+									<>
+										{" · "}
+										<NoteTime at={quote.at} />
+									</>
+								)}
 							</span>
 						</span>
 						<span className="zammad-quote-body">
@@ -78,7 +102,9 @@ export function SourceNoteCard({
 					{note.fields.map(([label, value]) => (
 						<div key={label}>
 							<dt>{tv(label)}</dt>
-							<dd>{tv(value)}</dd>
+							<dd>
+								{languageFields.has(label) ? languageName(value) : tv(value)}
+							</dd>
 						</div>
 					))}
 				</dl>

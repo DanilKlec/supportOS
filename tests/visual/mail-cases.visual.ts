@@ -701,9 +701,11 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	await expect(request.getByText("player77")).toBeVisible();
 	// The request id is bookkeeping and stays hidden.
 	await expect(zoom.getByText("7c1d6a4e", { exact: false })).toHaveCount(0);
+	// The ticket's fields are edited in the summary, not repeated beside it.
 	await expect(
-		zoom.getByLabel("Коротко о тикете").getByText("Высокий"),
-	).toBeVisible();
+		zoom.getByLabel("Коротко о тикете").getByLabel("Приоритет"),
+	).toHaveValue("3");
+	await expect(zoom.getByText("сегодня, 05:40")).toBeVisible();
 	// Changes sit between the messages, the player's other tickets beside them.
 	await expect(zoom.getByText("Команда: Support → VIP")).toBeVisible();
 	await expect(zoom.getByRole("button", { name: "Взять себе" })).toBeVisible();

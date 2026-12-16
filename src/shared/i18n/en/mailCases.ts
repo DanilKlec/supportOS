@@ -272,4 +272,7 @@ export const mailCases: Record<string, string> = {
 	"Файл не загрузился.": "The file did not load.",
 	"Приложите до 5 файлов.": "Attach up to 5 files.",
 	"Не удалось приложить файлы": "Could not attach files",
+	"сегодня, {time}": "today, {time}",
+	"вчера, {time}": "yesterday, {time}",
+	"Передать в команду": "Hand over to a team",
 };

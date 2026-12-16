@@ -219,9 +219,12 @@ export function TicketActions({
 	groupLabel,
 	onUpdate,
 	onResolve,
+	children,
 }: {
 	ticket: ZammadTicket;
 	me: string | null;
+	/** Further actions, such as writing to the player, at the end of the row. */
+	children?: ReactNode;
 	groups: string[];
 	groupLabel: (group: string) => string;
 	onUpdate: (change: {
@@ -236,6 +239,8 @@ export function TicketActions({
 	const [busy, setBusy] = useState(false);
 	const closed = ticketClosed(ticket);
 	const mine = Boolean(me) && ticket.owner === me;
+	// One main button: take the ticket while nobody has it, then solve it.
+	const canTake = !mine && Boolean(me) && !closed;
 	const resolve = async () => {
 		setBusy(true);
 		try {
@@ -254,7 +259,7 @@ export function TicketActions({
 			role="toolbar"
 			aria-label={t("Действия с тикетом")}
 		>
-			{!mine && me && !closed && (
+			{canTake && (
 				<button
 					type="button"
 					className="zammad-action"
@@ -280,7 +285,14 @@ export function TicketActions({
 						<ArrowRightLeft size={14} aria-hidden="true" /> {t("Передать в…")}
 					</button>
 					{menu === "move" && (
-						<div className="zammad-action-menu" role="menu">
+						<div
+							className="zammad-action-menu"
+							role="menu"
+							aria-label={t("Передать в команду")}
+						>
+							<span className="zammad-action-menu-title" aria-hidden="true">
+								{t("Передать в команду")}
+							</span>
 							{groups
 								.filter((group) => group !== ticket.group)
 								.map((group) => (
@@ -324,6 +336,7 @@ export function TicketActions({
 						type="button"
 						className="zammad-action"
 						data-tone="done"
+						data-primary={!canTake || undefined}
 						aria-expanded={menu === "resolve"}
 						onClick={() => setMenu(menu === "resolve" ? null : "resolve")}
 					>
@@ -377,6 +390,7 @@ export function TicketActions({
 					)}
 				</span>
 			)}
+			{children}
 		</div>
 	);
 }
@@ -443,12 +457,12 @@ export function PlayerPanel({
 	const tickets = (others.data?.tickets ?? []).filter(
 		(item) => item.id !== ticket.id,
 	);
-	const field = (label: string) =>
-		note?.fields.find(([name]) => name === label)?.[1];
+	// What the request card above already says is not repeated here.
+	const inNote = (label: string) =>
+		Boolean(note?.fields.some(([name]) => name === label));
 	const facts = [
-		[t("Логин"), field("Логин") ?? ticket.player?.login],
-		[t("Проект"), field("Проект") ?? ticket.player?.project],
-		[t("Язык"), field("Язык")],
+		[t("Логин"), inNote("Логин") ? undefined : ticket.player?.login],
+		[t("Проект"), inNote("Проект") ? undefined : ticket.player?.project],
 	].filter((item): item is [string, string] => Boolean(item[1]));
 	return (
 		<section

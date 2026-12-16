@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { zammadService } from "@/services/zammad.service";
 import {
 	AlarmClock,
+	ChevronDown,
 	Clock,
 	Columns3,
 	Globe,
+	Hand,
 	List,
 	Mail,
 	MessageCircle,
@@ -17,24 +18,25 @@ import {
 	Settings2,
 	Tag,
 	Ticket,
-	Hand,
 	UserRound,
 	Users,
 } from "lucide-react";
 import {
 	type CSSProperties,
 	type DragEvent,
-	type ReactNode,
 	lazy,
+	type ReactNode,
 	Suspense,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { Button, EmptyState, Field } from "@/components/ui";
+import { zammadService } from "@/services/zammad.service";
+import { useToast } from "@/shared/hooks/useToast";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
-import { useToast } from "@/shared/hooks/useToast";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import {
 	TranslatedBlock,
@@ -42,9 +44,27 @@ import {
 	useContentTranslation,
 } from "@/shared/translation/content-translation";
 import { MailBulkBar } from "./MailBulkBar";
+import {
+	isMailTicketId,
+	type MailTicket,
+	MailTicketZoom,
+	mailCaseLabels,
+	mailTicketId,
+	useMailTickets,
+	useMoveMailTicket,
+} from "./MailTickets";
 import { SourceNoteCard } from "./SourceNoteCard";
+import { parseSourceNote } from "./source-note";
+import {
+	describe,
+	isHandoffTag,
+	MacroPicker,
+	QuickRequests,
+	viaNames,
+} from "./TicketExtras";
 import {
 	ArticleFiles,
+	hasNews,
 	MentionTextarea,
 	markSeen,
 	nextTicket,
@@ -55,25 +75,8 @@ import {
 	useSeen,
 	useWorkTabs,
 	WorkTabs,
-	hasNews,
 } from "./TicketWork";
-import { parseSourceNote } from "./source-note";
-import {
-	isMailTicketId,
-	type MailTicket,
-	MailTicketZoom,
-	mailCaseLabels,
-	mailTicketId,
-	useMailTickets,
-	useMoveMailTicket,
-} from "./MailTickets";
-import {
-	isHandoffTag,
-	MacroPicker,
-	QuickRequests,
-	describe,
-	viaNames,
-} from "./TicketExtras";
+import { fullTime } from "./ticket-format";
 import {
 	type Overview,
 	overviews,
@@ -194,6 +197,47 @@ function short(ms: number) {
 	const hours = Math.round(minutes / 60);
 	if (hours < 24) return t("{count} ч", { count: hours });
 	return t("{count} д", { count: Math.round(hours / 24) });
+}
+
+/** A summary chip that is also the field's editor. */
+function ChipSelect({
+	label,
+	icon,
+	value,
+	onChange,
+	children,
+	className = "",
+	style,
+	...data
+}: {
+	label: string;
+	icon?: ReactNode;
+	value: string;
+	onChange: (value: string) => void;
+	children: ReactNode;
+	className?: string;
+	style?: CSSProperties;
+	"data-priority"?: number;
+	"data-empty"?: boolean;
+}) {
+	return (
+		<span
+			className={`zammad-summary-chip zammad-chip-select ${className}`}
+			style={style}
+			{...data}
+		>
+			{icon}
+			<select
+				aria-label={label}
+				title={label}
+				value={value}
+				onChange={(event) => onChange(event.target.value)}
+			>
+				{children}
+			</select>
+			<ChevronDown size={12} aria-hidden="true" />
+		</span>
+	);
 }
 
 function Sla({
@@ -622,6 +666,32 @@ function TicketZoom({
 					article.from !== source.me,
 			)?.id
 		: undefined;
+	// A long conversation opens on what is new, or on the latest message.
+	const articlesRef = useRef<HTMLOListElement>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only when another ticket opens
+	useEffect(() => {
+		// The drawer and its messages settle over the first moments, so it tries a few times.
+		let done = false;
+		const attempt = () => {
+			const list = articlesRef.current;
+			const scroller = list?.closest(".modal-body");
+			if (done || !list || !scroller) return;
+			if (scroller.scrollTop > 0) {
+				done = true;
+				return;
+			}
+			if (scroller.scrollHeight <= scroller.clientHeight) return;
+			const target =
+				list.querySelector<HTMLElement>("[data-new]") ??
+				list.querySelector<HTMLElement>(":scope > li:last-child");
+			target?.scrollIntoView({ block: "center" });
+			done = true;
+		};
+		const timers = [0, 150, 400].map((delay) => setTimeout(attempt, delay));
+		return () => {
+			for (const timer of timers) clearTimeout(timer);
+		};
+	}, [ticket.id]);
 	const requestNote = useMemo(() => {
 		for (const article of ticket.articles) {
 			const parsed = article.internal ? parseSourceNote(article.body) : null;
@@ -713,30 +783,57 @@ function TicketZoom({
 						role="group"
 						aria-label={t("Коротко о тикете")}
 					>
-						<span
-							className="zammad-summary-chip zammad-summary-state"
+						{/* The ticket's fields are edited right here, so nothing repeats in the side panel. */}
+						<ChipSelect
+							label={t("Статус")}
+							className="zammad-summary-state"
 							style={{ "--zammad-state": state.color } as CSSProperties}
+							icon={<i aria-hidden="true" />}
+							value={ticket.state}
+							onChange={(value) => update({ state: value })}
 						>
-							<i aria-hidden="true" />
-							{tv(state.name)}
-						</span>
-						{ticket.priority !== 2 && (
-							<span
-								className="zammad-summary-chip"
-								data-priority={ticket.priority}
-							>
-								{tv(zammadPriorities[ticket.priority])}
-							</span>
-						)}
+							{source.states.map((item) => (
+								<option key={item.id} value={item.id}>
+									{tv(item.name)}
+								</option>
+							))}
+						</ChipSelect>
+						<ChipSelect
+							label={t("Приоритет")}
+							data-priority={ticket.priority}
+							value={String(ticket.priority)}
+							onChange={(value) => update({ priority: Number(value) })}
+						>
+							{Object.entries(zammadPriorities).map(([id, name]) => (
+								<option key={id} value={id}>
+									{tv(name)}
+								</option>
+							))}
+						</ChipSelect>
 						<span className="zammad-summary-chip">
 							<Users size={12} aria-hidden="true" />
 							{groupLabel(ticket.group)}
 						</span>
-						<span className="zammad-summary-chip" data-empty={!ticket.owner}>
-							<UserRound size={12} aria-hidden="true" />
-							{ticket.owner ?? t("Не назначен")}
-						</span>
-						<span className="zammad-summary-chip" title={ticket.createdAt}>
+						<ChipSelect
+							label={t("Владелец")}
+							data-empty={!ticket.owner}
+							icon={<UserRound size={12} aria-hidden="true" />}
+							value={ticket.owner ?? ""}
+							onChange={(value) => update({ owner: value || null })}
+						>
+							<option value="">{t("Не назначен")}</option>
+							{owners(
+								source.groupAgents?.[ticket.group] ?? source.agents,
+								ticket.owner,
+							).map((agent) => (
+								<option key={agent}>{agent}</option>
+							))}
+						</ChipSelect>
+						<span
+							className="zammad-summary-chip"
+							data-quiet="true"
+							title={fullTime(ticket.createdAt)}
+						>
 							<Clock size={12} aria-hidden="true" />
 							{t("создан {when}", { when: ago(ticket.createdAt, now) })}
 						</span>
@@ -752,7 +849,32 @@ function TicketZoom({
 							await source.resolve(ticket.id, result);
 							onResolved?.();
 						}}
-					/>
+					>
+						{/* The player is answered by letter straight from the ticket, from one of our mailboxes. */}
+						<button
+							type="button"
+							className="zammad-action"
+							onClick={() => {
+								setAnswer("");
+								setWriting(true);
+							}}
+						>
+							<Mail size={14} aria-hidden="true" /> {t("Написать игроку")}
+						</button>
+						{answerElsewhere && ticket.source?.kind === "chat" && (
+							<button
+								type="button"
+								className="zammad-action"
+								onClick={() => {
+									if (ticket.source)
+										void navigate({ href: ticket.source.path });
+								}}
+							>
+								<MessageCircle size={14} aria-hidden="true" />{" "}
+								{t("Ответить клиенту в чате")}
+							</button>
+						)}
+					</TicketActions>
 					{closed && (summary !== null || ticket.source) && (
 						<ResolvedBanner
 							summary={summary ?? ""}
@@ -762,7 +884,7 @@ function TicketZoom({
 							onAnswer={answerPlayer}
 						/>
 					)}
-					<ol className="zammad-articles">
+					<ol className="zammad-articles" ref={articlesRef}>
 						{timeline.map(({ article, event, at }) => {
 							if (event)
 								return (
@@ -779,7 +901,9 @@ function TicketZoom({
 												.map((change) => describe(change, groupLabel))
 												.join("; ")}
 										</span>
-										<time dateTime={at}>{ago(at, now)}</time>
+										<time dateTime={at} title={fullTime(at)}>
+											{ago(at, now)}
+										</time>
 									</li>
 								);
 							if (!article) return null;
@@ -826,9 +950,13 @@ function TicketZoom({
 													<span className="ticket-muted">·</span>
 												</>
 											)}
-											<span className="ticket-muted">
+											<time
+												className="ticket-muted"
+												dateTime={article.at}
+												title={fullTime(article.at)}
+											>
 												{ago(article.at, now)}
-											</span>
+											</time>
 										</span>
 										<span className="zammad-bubble-body">
 											<TranslatedBlock text={article.body}>
@@ -857,31 +985,6 @@ function TicketZoom({
 							void send();
 						}}
 					>
-						<div className="zammad-composer-tabs">
-							{/* The player is answered by letter straight from the ticket, from one of our mailboxes. */}
-							<button
-								type="button"
-								className="zammad-composer-source"
-								onClick={() => {
-									setAnswer("");
-									setWriting(true);
-								}}
-							>
-								<Mail size={13} aria-hidden="true" /> {t("Написать игроку")}
-							</button>
-							{answerElsewhere && ticket.source?.kind === "chat" && (
-								<button
-									type="button"
-									className="zammad-composer-source"
-									onClick={() => {
-										if (ticket.source)
-											void navigate({ href: ticket.source.path });
-									}}
-								>
-									{t("Ответить клиенту в чате")}
-								</button>
-							)}
-						</div>
 						<MentionTextarea
 							aria-label={t("Текст сообщения")}
 							placeholder={t("Сообщение команде · @ — упомянуть коллегу")}
@@ -918,66 +1021,8 @@ function TicketZoom({
 					</form>
 				</div>
 				<aside className="zammad-side">
-					<section className="zammad-side-card" aria-label={t("Тикет")}>
-						<Field label={t("Статус")}>
-							<select
-								className="ui-input w-full"
-								value={ticket.state}
-								onChange={(event) => update({ state: event.target.value })}
-							>
-								{source.states.map((state) => (
-									<option key={state.id} value={state.id}>
-										{tv(state.name)}
-									</option>
-								))}
-							</select>
-						</Field>
-						<Field label={t("Приоритет")}>
-							<select
-								className="ui-input w-full"
-								value={ticket.priority}
-								onChange={(event) =>
-									update({ priority: Number(event.target.value) })
-								}
-							>
-								{Object.entries(zammadPriorities).map(([id, name]) => (
-									<option key={id} value={id}>
-										{tv(name)}
-									</option>
-								))}
-							</select>
-						</Field>
-						<Field label={t("Группа")}>
-							<select
-								className="ui-input w-full"
-								value={ticket.group}
-								onChange={(event) => update({ group: event.target.value })}
-							>
-								{source.groups.map((group) => (
-									<option key={group} value={group}>
-										{groupLabel(group)}
-									</option>
-								))}
-							</select>
-						</Field>
-						<Field label={t("Владелец")}>
-							<select
-								className="ui-input w-full"
-								value={ticket.owner ?? ""}
-								onChange={(event) =>
-									update({ owner: event.target.value || null })
-								}
-							>
-								<option value="">{t("Не назначен")}</option>
-								{owners(
-									source.groupAgents?.[ticket.group] ?? source.agents,
-									ticket.owner,
-								).map((agent) => (
-									<option key={agent}>{agent}</option>
-								))}
-							</select>
-						</Field>
-						<Sla ticket={ticket} now={now} />
+					<section className="zammad-side-card" aria-label={t("Теги")}>
+						<h4>{t("Теги")}</h4>
 						<div className="zammad-tags">
 							{visibleTags.map((name) => (
 								<button
@@ -1015,16 +1060,13 @@ function TicketZoom({
 						</div>
 					</section>
 					{source.live && source.applyMacro && (
-						<section className="zammad-side-card" aria-label={t("Макросы")}>
-							<h4>{t("Макросы")}</h4>
-							<MacroPicker
-								ticketId={ticket.id}
-								group={ticket.group}
-								onApply={(macro) =>
-									source.applyMacro?.(ticket.id, macro) ?? Promise.resolve()
-								}
-							/>
-						</section>
+						<MacroPicker
+							ticketId={ticket.id}
+							group={ticket.group}
+							onApply={(macro) =>
+								source.applyMacro?.(ticket.id, macro) ?? Promise.resolve()
+							}
+						/>
 					)}
 					{source.live ? (
 						<PlayerPanel
