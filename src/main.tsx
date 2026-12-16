@@ -27,14 +27,21 @@ void initI18n()
 
 // Real page speed of the team's browsers (Vercel Speed Insights): load time and how fast
 // clicks respond, per section. Addresses go without search and hash, and person ids are
-// folded, so no player or colleague data leaves the browser.
-if (import.meta.env.PROD)
+// folded, so no player or colleague data leaves the browser. Only on Vercel: a local
+// production build has no /_vercel/speed-insights script.
+if (
+	import.meta.env.PROD &&
+	!["localhost", "127.0.0.1"].includes(window.location.hostname)
+)
 	void import("@vercel/speed-insights").then(({ injectSpeedInsights }) =>
 		injectSpeedInsights({
 			framework: "vite",
 			beforeSend: (event) => {
 				const address = new URL(event.url);
-				const path = address.pathname.replace(/^\/people\/[^/]+/, "/people/[id]");
+				const path = address.pathname.replace(
+					/^\/people\/[^/]+/,
+					"/people/[id]",
+				);
 				return { ...event, url: address.origin + path, route: path };
 			},
 		}),
