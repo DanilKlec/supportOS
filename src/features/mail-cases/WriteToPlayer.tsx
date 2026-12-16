@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
-import { mailService, openMailboxThroughTicket } from "@/services/mail.service";
+import { type Mailbox, mailService } from "@/services/mail.service";
 import { zammadService } from "@/services/zammad.service";
 import { useActionToast } from "@/shared/hooks/useActionToast";
 import { t } from "@/shared/i18n";
@@ -19,10 +19,13 @@ export function WriteToPlayer({
 	playerText,
 	text,
 	ticketId,
+	project,
 	onClose,
 }: {
-	/** The ticket the answer belongs to: its letter's mailbox is used even without access to it. */
+	/** The ticket the answer belongs to: tells which project its letter came to. */
 	ticketId?: string;
+	/** The player's project, from the ticket's request. */
+	project?: string | null;
 	/** The answer to start from, e.g. the team's result. */
 	text?: string;
 	email?: string | null;
@@ -37,39 +40,36 @@ export function WriteToPlayer({
 	const userId = useAuthStore((state) => state.session?.user.id);
 	const notify = useActionToast();
 	const boxes = useQuery({
-		queryKey: ["mail-cases", "mailboxes"],
-		queryFn: async ({ signal }) => (await mailService.list(signal)).mailboxes,
+		queryKey: ["mail-cases", "mailboxes-with-projects"],
+		queryFn: ({ signal }) => mailService.list(signal),
 		staleTime: 60_000,
 	});
-	const mailboxes = boxes.data ?? [];
+	const mailboxes = boxes.data?.mailboxes ?? [];
 	const [chosen, setChosen] = useState<string>();
 	// The answer goes from the mailbox the player wrote to, nobody has to pick it.
 	const own = preferredBox
 		? mailboxes.find(({ id }) => id === preferredBox)
 		: undefined;
-	const throughTicket = useQuery({
+	// Another team answers from its own mailbox of the same project.
+	const source = useQuery({
 		queryKey: ["mail-cases", "reply-box", ticketId],
 		queryFn: ({ signal }) => zammadService.replyBox(ticketId ?? "", signal),
 		enabled: Boolean(ticketId && preferredBox && boxes.isSuccess && !own),
 		retry: false,
 		staleTime: 60_000,
 	});
-	const ticketBox = throughTicket.data
-		? { ...throughTicket.data.mailbox, provider: "gmail" as const }
-		: undefined;
-	const ticketBoxId = ticketBox?.id;
-	// Set before the composer mounts too: it asks for templates right away.
-	if (ticketBoxId && ticketId) openMailboxThroughTicket(ticketBoxId, ticketId);
-	useEffect(() => {
-		if (!ticketBoxId || !ticketId) return;
-		return openMailboxThroughTicket(ticketBoxId, ticketId);
-	}, [ticketBoxId, ticketId]);
+	const sameProject = projectMailbox(
+		mailboxes,
+		boxes.data?.departments ?? [],
+		source.data?.departmentId ?? null,
+		project,
+	);
 	const box =
-		own ??
-		ticketBox ??
 		mailboxes.find(({ id }) => id === chosen) ??
+		own ??
+		sameProject ??
 		(!preferredBox && mailboxes.length === 1 ? mailboxes[0] : undefined);
-	if (boxes.isPending || throughTicket.isFetching) return null;
+	if (boxes.isPending || source.isFetching) return null;
 	if (!box)
 		return (
 			<BaseModal title={t("Написать игроку")} onClose={onClose} size="sm">
@@ -89,11 +89,18 @@ export function WriteToPlayer({
 							<option value="" disabled>
 								{t("Выберите ящик")}
 							</option>
-							{mailboxes.map((item) => (
-								<option key={item.id} value={item.id}>
-									{item.address}
-								</option>
-							))}
+							{mailboxes.map((item) => {
+								const department = boxes.data?.departments?.find(
+									({ id }) => id === item.department_id,
+								);
+								return (
+									<option key={item.id} value={item.id}>
+										{department
+											? `${item.address} · ${department.name}`
+											: item.address}
+									</option>
+								);
+							})}
 						</select>
 					)}
 				</div>
@@ -110,9 +117,6 @@ export function WriteToPlayer({
 				subject: subject ?? "",
 				...(text ? { text } : {}),
 				...(threadId && box.id === preferredBox ? { threadId } : {}),
-				...(threadId && box === ticketBox
-					? { threadId: throughTicket.data?.threadId ?? threadId }
-					: {}),
 			}}
 			playerText={playerText}
 			onClose={onClose}
@@ -121,5 +125,34 @@ export function WriteToPlayer({
 				onClose();
 			}}
 		/>
+	);
+}
+
+/**
+ * The person's own mailbox for the project the letter came to: the mailbox's project
+ * (department) first, then the project named in the ticket. Only a single match counts.
+ */
+export function projectMailbox(
+	mailboxes: Mailbox[],
+	departments: { id: string; name: string }[],
+	departmentId: string | null,
+	project?: string | null,
+): Mailbox | undefined {
+	const only = (list: Mailbox[]) => (list.length === 1 ? list[0] : undefined);
+	if (departmentId) {
+		const match = only(
+			mailboxes.filter((item) => item.department_id === departmentId),
+		);
+		if (match) return match;
+	}
+	const name = project?.trim().toLowerCase();
+	if (!name) return undefined;
+	const named = departments
+		.filter((item) => item.name.trim().toLowerCase() === name)
+		.map((item) => item.id);
+	return only(
+		mailboxes.filter(
+			(item) => item.department_id && named.includes(item.department_id),
+		),
 	);
 }

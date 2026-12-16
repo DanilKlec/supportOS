@@ -175,10 +175,7 @@ function scopeFilter(seen) {
 	return `&or=(${parts.length ? parts.join(',') : 'id.eq.0'})`;
 }
 
-/**
- * The mailbox and thread a ticket was made from, when the person may see the ticket.
- * The answer to the player goes from that mailbox, even for an agent without access to it.
- */
+/** The mailbox and thread a ticket was made from, when the person may see the ticket. */
 export async function ticketMailbox(env, user, ticketId) {
 	if (!/^[1-9]\d{0,17}$/.test(String(ticketId ?? ''))) return null;
 	const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${ticketId}`);
@@ -514,9 +511,10 @@ export default async function handler(req, res) {
 		if (action === 'reply-box') {
 			const grant = await ticketMailbox(env, user, url.searchParams.get('id'));
 			if (!grant) throw zammadError('Тикет создан не из письма.', 404);
-			const [mailbox] = await db(env, `supportos_mailboxes?select=id,address&id=eq.${grant.mailboxId}&limit=1`);
+			// Which project the letter came to: another team answers from its own mailbox of that project.
+			const [mailbox] = await db(env, `supportos_mailboxes?select=id,department_id&id=eq.${grant.mailboxId}&limit=1`);
 			if (!mailbox) throw zammadError('Почтовый ящик этого письма не найден.', 404);
-			return send(200, { mailbox, threadId: grant.threadId });
+			return send(200, { mailboxId: mailbox.id, departmentId: mailbox.department_id ?? null, threadId: grant.threadId });
 		}
 		if (action === 'notices') {
 			const raw = url.searchParams.get('since');

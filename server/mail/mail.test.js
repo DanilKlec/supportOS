@@ -16,10 +16,6 @@ vi.mock('../_auth.js', async () => {
 		return identity;
 	} };
 });
-const ticketGrants = vi.hoisted(() => new Map());
-vi.mock('../zammad/index.js', () => ({
-	ticketMailbox: async (_env, _user, ticketId) => ticketGrants.get(ticketId) ?? null,
-}));
 const address = 'queue@gmail.example';
 const mailboxId = '40000000-0000-4000-8000-000000000001';
 const userId = '40000000-0000-4000-8000-000000000002';
@@ -321,27 +317,6 @@ test('mailbox health checks read Gmail and distinguish a temporary failure from 
 	expect(result.status).toBe(200);
 	expect(result.body.mailboxes.map(({ auth_status }) => auth_status)).toEqual(['ok', 'unknown', 'reconnect']);
 	expect(inboxReads.sort()).toEqual(['temporary', 'working']);
-});
-
-test('a ticket made from a letter lets its agent answer in that thread only', async () => {
-	for (const [key, value] of Object.entries(testEnv)) vi.stubEnv(key, value);
-	identities.actor = { id: userId, access: { status: 'active', permissions: ['work'] } };
-	ticketGrants.set('61005', { mailboxId, threadId: 'thread-1' });
-	vi.stubGlobal('fetch', vi.fn(async (url) => {
-		const parsed = new URL(url);
-		if (parsed.hostname !== 'database.invalid') throw new Error('Gmail is not reached in this test');
-		const select = parsed.searchParams.get('select');
-		if (select === 'user_id' || select === 'mailbox_id') return Response.json([]);
-		return Response.json([{ id: mailboxId, address }]);
-	}));
-	// Without the ticket, or with a ticket of another mailbox, the mailbox stays closed.
-	expect((await call('POST', 'send', `&box=${mailboxId}`, { threadId: 'thread-1' })).status).toBe(403);
-	expect((await call('POST', 'send', `&box=${mailboxId}&ticket=1`, { threadId: 'thread-1' })).status).toBe(403);
-	// The ticket opens only the player's thread and only for answering.
-	expect((await call('POST', 'send', `&box=${mailboxId}&ticket=61005`, { threadId: 'thread-2' })).status).toBe(403);
-	expect((await call('GET', 'folder', `&box=${mailboxId}&ticket=61005`)).status).toBe(403);
-	expect((await call('POST', 'send', `&box=${mailboxId}&ticket=61005`, { threadId: 'thread-1' })).status).not.toBe(403);
-	ticketGrants.clear();
 });
 
 test('mailbox membership is checked before mail is read or sent and support cannot grant access', async () => {
