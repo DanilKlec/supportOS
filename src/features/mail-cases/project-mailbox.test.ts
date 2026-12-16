@@ -1,37 +1,42 @@
 import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/services/mail.service";
-import { projectMailbox } from "./WriteToPlayer";
+import { projectMailboxes } from "./WriteToPlayer";
 
-const box = (id: string, department_id: string | null): Mailbox => ({
-	id,
-	address: `${id}@example.invalid`,
+const box = (address: string): Mailbox => ({
+	id: address,
+	address,
 	provider: "gmail",
-	department_id,
+	department_id: null,
 });
-const departments = [
-	{ id: "d1", name: "Casino EU" },
-	{ id: "d2", name: "Sport" },
+const mine = [
+	box("hexabet.vip@gmail.com"),
+	box("betflare.vip@gmail.com"),
+	box("vip@7o.casino"),
 ];
+const ids = (list: Mailbox[]) => list.map(({ id }) => id);
 
-describe("projectMailbox", () => {
-	it("takes the team's mailbox of the project the letter came to", () => {
-		const mine = [box("vip-eu", "d1"), box("vip-sport", "d2")];
-		expect(projectMailbox(mine, departments, "d1")?.id).toBe("vip-eu");
+describe("projectMailboxes", () => {
+	it("finds the mailbox listed for the project in the project directory", () => {
+		const project = {
+			name: "7oasis",
+			slug: "7oasis",
+			emails: [{ type: "VIP", email: "vip@7o.casino" }],
+		};
+		expect(ids(projectMailboxes(mine, project))).toEqual(["vip@7o.casino"]);
 	});
 
-	it("falls back to the project named in the ticket", () => {
-		const mine = [box("vip-eu", "d1"), box("vip-sport", "d2")];
-		expect(projectMailbox(mine, departments, null, "casino eu")?.id).toBe(
-			"vip-eu",
-		);
+	it("finds the mailbox whose address carries the project name", () => {
+		const project = { name: "Betflare", slug: "betflare", emails: [] };
+		expect(ids(projectMailboxes(mine, project))).toEqual([
+			"betflare.vip@gmail.com",
+		]);
+		expect(ids(projectMailboxes(mine, null, "HexaBet"))).toEqual([
+			"hexabet.vip@gmail.com",
+		]);
 	});
 
-	it("leaves the choice to the agent when nothing or several fit", () => {
-		expect(
-			projectMailbox([box("a", null)], departments, "d1", "Casino EU"),
-		).toBe(undefined);
-		expect(
-			projectMailbox([box("a", "d1"), box("b", "d1")], departments, "d1"),
-		).toBe(undefined);
+	it("finds nothing without a project", () => {
+		expect(projectMailboxes(mine, null, "")).toEqual([]);
+		expect(projectMailboxes(mine, null, "Megarich")).toEqual([]);
 	});
 });

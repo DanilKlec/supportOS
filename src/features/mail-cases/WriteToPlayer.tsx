@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
 import { type Mailbox, mailService } from "@/services/mail.service";
-import { zammadService } from "@/services/zammad.service";
+import { type ReplyProject, zammadService } from "@/services/zammad.service";
 import { useActionToast } from "@/shared/hooks/useActionToast";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
@@ -52,23 +52,37 @@ export function WriteToPlayer({
 		: undefined;
 	// Another team answers from its own mailbox of the same project.
 	const source = useQuery({
-		queryKey: ["mail-cases", "reply-box", ticketId],
-		queryFn: ({ signal }) => zammadService.replyBox(ticketId ?? "", signal),
-		enabled: Boolean(ticketId && preferredBox && boxes.isSuccess && !own),
+		queryKey: ["mail-cases", "reply-box", ticketId, project ?? ""],
+		queryFn: ({ signal }) =>
+			zammadService.replyBox(ticketId ?? "", project ?? null, signal),
+		enabled: Boolean(ticketId && boxes.isSuccess && !own),
 		retry: false,
 		staleTime: 60_000,
 	});
-	const sameProject = projectMailbox(
+	const projectName = source.data?.project?.name ?? project?.trim() ?? "";
+	const matches = projectMailboxes(
 		mailboxes,
-		boxes.data?.departments ?? [],
-		source.data?.departmentId ?? null,
+		source.data?.project ?? null,
 		project,
 	);
 	const box =
 		mailboxes.find(({ id }) => id === chosen) ??
 		own ??
-		sameProject ??
-		(!preferredBox && mailboxes.length === 1 ? mailboxes[0] : undefined);
+		(matches.length === 1 ? matches[0] : undefined) ??
+		(!preferredBox && !projectName && mailboxes.length === 1
+			? mailboxes[0]
+			: undefined);
+	const others = mailboxes.filter((item) => !matches.includes(item));
+	const option = (item: Mailbox) => {
+		const department = boxes.data?.departments?.find(
+			({ id }) => id === item.department_id,
+		);
+		return (
+			<option key={item.id} value={item.id}>
+				{department ? `${item.address} · ${department.name}` : item.address}
+			</option>
+		);
+	};
 	if (boxes.isPending || source.isFetching) return null;
 	if (!box)
 		return (
@@ -89,18 +103,22 @@ export function WriteToPlayer({
 							<option value="" disabled>
 								{t("Выберите ящик")}
 							</option>
-							{mailboxes.map((item) => {
-								const department = boxes.data?.departments?.find(
-									({ id }) => id === item.department_id,
-								);
-								return (
-									<option key={item.id} value={item.id}>
-										{department
-											? `${item.address} · ${department.name}`
-											: item.address}
-									</option>
-								);
-							})}
+							{matches.length > 0 ? (
+								<>
+									<optgroup
+										label={t("Ящики проекта {value}", { value: projectName })}
+									>
+										{matches.map(option)}
+									</optgroup>
+									{others.length > 0 && (
+										<optgroup label={t("Другие ящики")}>
+											{others.map(option)}
+										</optgroup>
+									)}
+								</>
+							) : (
+								mailboxes.map(option)
+							)}
 						</select>
 					)}
 				</div>
@@ -128,31 +146,33 @@ export function WriteToPlayer({
 	);
 }
 
+const squash = (value?: string | null) =>
+	(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
 /**
- * The person's own mailbox for the project the letter came to: the mailbox's project
- * (department) first, then the project named in the ticket. Only a single match counts.
+ * The person's mailboxes of the ticket's project: an address listed for the project
+ * in the project directory, or an address that carries the project's name.
  */
-export function projectMailbox(
+export function projectMailboxes(
 	mailboxes: Mailbox[],
-	departments: { id: string; name: string }[],
-	departmentId: string | null,
-	project?: string | null,
-): Mailbox | undefined {
-	const only = (list: Mailbox[]) => (list.length === 1 ? list[0] : undefined);
-	if (departmentId) {
-		const match = only(
-			mailboxes.filter((item) => item.department_id === departmentId),
-		);
-		if (match) return match;
-	}
-	const name = project?.trim().toLowerCase();
-	if (!name) return undefined;
-	const named = departments
-		.filter((item) => item.name.trim().toLowerCase() === name)
-		.map((item) => item.id);
-	return only(
-		mailboxes.filter(
-			(item) => item.department_id && named.includes(item.department_id),
-		),
+	project: ReplyProject | null,
+	name?: string | null,
+): Mailbox[] {
+	const listed = new Set(
+		project?.emails.map(({ email }) => email.trim().toLowerCase()) ?? [],
 	);
+	const keys = [
+		...new Set(
+			(project ? [project.name, project.slug] : [name])
+				.map(squash)
+				.filter((key) => key.length >= 3),
+		),
+	];
+	if (!listed.size && !keys.length) return [];
+	return mailboxes.filter((item) => {
+		const address = item.address.trim().toLowerCase();
+		if (listed.has(address)) return true;
+		const local = squash(address);
+		return keys.some((key) => local.includes(key));
+	});
 }

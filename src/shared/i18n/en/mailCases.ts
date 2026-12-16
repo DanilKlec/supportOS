@@ -275,4 +275,6 @@ export const mailCases: Record<string, string> = {
 	"сегодня, {time}": "today, {time}",
 	"вчера, {time}": "yesterday, {time}",
 	"Передать в команду": "Hand over to a team",
+	"Ящики проекта {value}": "{value} mailboxes",
+	"Другие ящики": "Other mailboxes",
 };

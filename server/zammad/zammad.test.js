@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { checkedBaseUrl, openSecret, sealSecret, validSignature } from './client.js';
-import { asAgent, headerText, signed, ticketSource } from './index.js';
+import { asAgent, headerText, signed, ticketSource, findProject } from './index.js';
 import { breachedSla, median, productivity } from './stats.js';
 import { articleRow, ticketRow } from './sync.js';
 
@@ -230,5 +230,16 @@ describe('ticket source', () => {
 		expect(ticketSource(note('Источник в SupportOS: https://evil.example/admin'))).toBeNull();
 		expect(ticketSource(note('Источник в SupportOS: not-a-link'))).toBeNull();
 		expect(ticketSource([])).toBeNull();
+	});
+});
+
+describe('reply project', () => {
+	const projects = [{ id: 1, name: 'Hexabet', slug: 'hexabet' }, { id: 2, name: '7oasis', slug: '7oasis' }];
+	const emails = [{ project_id: 2, type: 'VIP', email: 'VIP@7o.casino' }];
+	it('takes the project the letter came to, then the project named in the ticket', () => {
+		expect(findProject(projects, emails, 'vip@7o.casino', 'Hexabet')?.name).toBe('7oasis');
+		expect(findProject(projects, emails, 'other@gmail.com', 'hexa bet')?.name).toBe('Hexabet');
+		expect(findProject(projects, emails, null, 'HX')?.name).toBe('Hexabet');
+		expect(findProject(projects, emails, null, '')).toBeNull();
 	});
 });

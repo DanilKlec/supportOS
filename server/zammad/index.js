@@ -3,6 +3,7 @@ import { requireUser } from '../_auth.js';
 import { readBytes } from '../chatwoot/_body.js';
 import { allRows, config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
+import { BONUS_PROJECT_ALIASES } from '../../shared/bonus-project-aliases.js';
 import { userTeamIds } from '../teams/store.js';
 import { validAddress } from '../mail/google.js';
 import { checkedBaseUrl, loadSettings, saveSettings, sealSecret, upsert, validSignature, zammad, zammadError, zammadFile } from './client.js';
@@ -176,10 +177,18 @@ function scopeFilter(seen) {
 }
 
 /** The mailbox and thread a ticket was made from, when the person may see the ticket. */
-export async function ticketMailbox(env, user, ticketId) {
-	if (!/^[1-9]\d{0,17}$/.test(String(ticketId ?? ''))) return null;
+async function visibleTicket(env, user, ticketId) {
+	if (!/^[1-9]\d{0,17}$/.test(String(ticketId ?? ''))) return false;
 	const [row] = await db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${ticketId}`);
-	if (!row || !allowed(await scope(env, user, await people(env)), row)) return null;
+	return Boolean(row && allowed(await scope(env, user, await people(env)), row));
+}
+
+export async function ticketMailbox(env, user, ticketId) {
+	if (!await visibleTicket(env, user, ticketId)) return null;
+	return await mailSource(env, ticketId);
+}
+
+async function mailSource(env, ticketId) {
 	const articles = await db(env, `supportos_zammad_articles?select=body&ticket_id=eq.${ticketId}&order=created_at.asc&limit=5`);
 	const source = ticketSource(articles);
 	if (source?.kind !== 'mail') return null;
@@ -189,6 +198,32 @@ export async function ticketMailbox(env, user, ticketId) {
 	if (!/^[0-9a-f-]{36}$/i.test(mailboxId ?? '') || !/^[a-z0-9_-]{1,1600}$/i.test(threadId ?? '')) return null;
 	return { mailboxId, threadId };
 }
+
+/** The project from the project directory: by the address the letter came to, else by the ticket's project name or code. */
+async function replyProject(env, address, name) {
+	const [projects, emails] = await Promise.all([
+		db(env, 'supportos_projects?select=id,name,slug').catch(() => []),
+		db(env, 'supportos_project_emails?select=project_id,type,email').catch(() => []),
+	]);
+	const found = findProject(projects ?? [], emails ?? [], address, name);
+	if (!found) return null;
+	return {
+		name: found.name, slug: found.slug ?? '',
+		emails: (emails ?? []).filter((row) => row.project_id === found.id).map(({ type, email }) => ({ type, email: String(email).toLowerCase() })),
+	};
+}
+
+export function findProject(projects, emails, address, name) {
+	const mail = String(address ?? '').trim().toLowerCase();
+	const byAddress = mail && emails.find((row) => String(row.email).trim().toLowerCase() === mail);
+	if (byAddress) return projects.find((row) => row.id === byAddress.project_id) ?? null;
+	const key = squash(name);
+	if (!key) return null;
+	const names = new Set([key, ...(BONUS_PROJECT_ALIASES[String(name).trim().toUpperCase()] ?? []).map(squash)]);
+	return projects.find((row) => names.has(squash(row.name)) || names.has(squash(row.slug))) ?? null;
+}
+
+const squash = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function allowed(seen, row) {
 	return seen.all || seen.groups.includes(row.group_id) || seen.mine.includes(row.owner_id) ||
@@ -509,12 +544,18 @@ export default async function handler(req, res) {
 			return res.end(bytes);
 		}
 		if (action === 'reply-box') {
-			const grant = await ticketMailbox(env, user, url.searchParams.get('id'));
-			if (!grant) throw zammadError('Тикет создан не из письма.', 404);
+			const id = url.searchParams.get('id');
+			if (!await visibleTicket(env, user, id)) throw zammadError('Тикет не найден.', 404);
+			const grant = await mailSource(env, id);
+			const [mailbox] = grant
+				? await db(env, `supportos_mailboxes?select=id,department_id,address&id=eq.${grant.mailboxId}&limit=1`) ?? []
+				: [];
 			// Which project the letter came to: another team answers from its own mailbox of that project.
-			const [mailbox] = await db(env, `supportos_mailboxes?select=id,department_id&id=eq.${grant.mailboxId}&limit=1`);
-			if (!mailbox) throw zammadError('Почтовый ящик этого письма не найден.', 404);
-			return send(200, { mailboxId: mailbox.id, departmentId: mailbox.department_id ?? null, threadId: grant.threadId });
+			const project = await replyProject(env, mailbox?.address, url.searchParams.get('project')?.slice(0, 80));
+			return send(200, {
+				mailboxId: mailbox?.id ?? null, departmentId: mailbox?.department_id ?? null,
+				threadId: mailbox ? grant.threadId : null, project,
+			});
 		}
 		if (action === 'notices') {
 			const raw = url.searchParams.get('since');
