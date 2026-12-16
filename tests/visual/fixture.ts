@@ -29,7 +29,11 @@ const deploymentCsp = (
 type VisualAuth = "admin" | "support" | "anonymous" | "invalid";
 type Network = { reads: Set<string>; blocked: string[] };
 
-export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seedAppearance: boolean }>({
+export const test = base.extend<{
+	network: Network;
+	visualAuth: VisualAuth;
+	seedAppearance: boolean;
+}>({
 	visualAuth: ["admin", { option: true }],
 	seedAppearance: [true, { option: true }],
 	network: async ({ context, baseURL, visualAuth, seedAppearance }, use) => {
@@ -61,7 +65,11 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				}))
 					localStorage.setItem(key, value);
 			},
-			{ session: visualAuth === "anonymous" ? null : authSession, origin, seedAppearance },
+			{
+				session: visualAuth === "anonymous" ? null : authSession,
+				origin,
+				seedAppearance,
+			},
 		);
 
 		await context.route("**/*", async (route) => {
@@ -97,11 +105,14 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 					: json(authUser);
 			}
 			if (
-				url.origin === origin && path === "/api/chatwoot" &&
-				action === "presence-heartbeat" && request.method() === "POST"
+				url.origin === origin &&
+				path === "/api/chatwoot" &&
+				action === "presence-heartbeat" &&
+				request.method() === "POST"
 			) {
 				return request.headers().authorization === `Bearer ${accessToken}` &&
-					visualAuth !== "anonymous" && visualAuth !== "invalid"
+					visualAuth !== "anonymous" &&
+					visualAuth !== "invalid"
 					? json({ ok: true })
 					: block();
 			}
@@ -114,11 +125,22 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 				return block();
 			network.reads.add(`${path}${action ? `?action=${action}` : ""}`);
 			if (path === "/api/notifications") return json({ notices: [] });
+			// Shift hand-overs and statuses: as before the migration, the panel stays hidden.
+			if (path === "/api/work")
+				return json({ ready: false, me: null, people: [], handovers: [] });
 			// Zammad is not connected here: the tickets section shows the built-in tickets.
-			if (path === "/api/zammad" && action === "meta") return json({ connected: false });
+			if (path === "/api/zammad" && action === "meta")
+				return json({ connected: false });
 			if (path === "/api/tickets" && action === "meta")
-				return json({ types: [], teams: [], myTeams: [], admin: false, waiting: 0 });
-			if (path === "/api/tickets" && action === "list") return json({ tickets: [] });
+				return json({
+					types: [],
+					teams: [],
+					myTeams: [],
+					admin: false,
+					waiting: 0,
+				});
+			if (path === "/api/tickets" && action === "list")
+				return json({ tickets: [] });
 			if (path === "/api/chatwoot" && action === "health")
 				return json({ configured: false });
 			if (path === "/api/chatwoot" && action === "vip-reply-profiles")
@@ -166,7 +188,10 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 			if (path === "/api/binds") {
 				switch (action) {
 					case "workspace":
-						return json({ ...knowledge, branches: { choices: {}, incoming: [], outgoing: [] } });
+						return json({
+							...knowledge,
+							branches: { choices: {}, incoming: [], outgoing: [] },
+						});
 					case "quality-signals":
 						return json({ feedback: [], gaps: [] });
 					case "knowledge":
@@ -232,7 +257,12 @@ export const test = base.extend<{ network: Network; visualAuth: VisualAuth; seed
 			if (path === "/api/mail" && action === "changes")
 				return json({ push: false, at: null });
 			// Mail cases need their migration; until a test mocks them they answer "not ready".
-			if (path === "/api/mail" && ["cases", "case-poll", "case-tag-list", "case-stats"].includes(action ?? ""))
+			if (
+				path === "/api/mail" &&
+				["cases", "case-poll", "case-tag-list", "case-stats"].includes(
+					action ?? "",
+				)
+			)
 				return json({ ready: false, error: "Обращения из писем не включены." });
 			if (path === "/api/mail" && action === "player")
 				return json({ chats: true, contact: null });

@@ -120,3 +120,186 @@
 	align-items: center;
 	gap: 0.5rem;
 }
+.work-header-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+.work-dot {
+	width: 0.55rem;
+	height: 0.55rem;
+	flex: none;
+	border-radius: 999px;
+	background: var(--color-muted);
+}
+[data-status="online"] > .work-dot {
+	background: var(--color-success, #16a34a);
+}
+[data-status="break"] > .work-dot {
+	background: var(--color-warning);
+}
+[data-status="training"] > .work-dot {
+	background: var(--color-accent);
+}
+.work-status-picker {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding-left: 0.6rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.6rem;
+	background: var(--color-surface);
+}
+.work-status-picker select.ui-input {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	min-height: 2.25rem;
+}
+.work-away {
+	padding: 0.6rem 0.8rem;
+	border: 1px solid var(--color-warning);
+	border-radius: 0.7rem;
+	background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+	font-size: 0.85rem;
+}
+.work-handovers {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.work-handover {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.8rem 0.9rem;
+	border: 1px solid var(--color-accent);
+	border-radius: 0.8rem;
+	background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+}
+.work-handover header {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.9rem;
+}
+.work-handover-note {
+	white-space: pre-wrap;
+	font-size: 0.88rem;
+}
+.work-handover ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+.work-handover li button {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+	border-radius: 0.5rem;
+	text-align: left;
+	font-size: 0.85rem;
+}
+.work-handover li button:hover:not(:disabled) {
+	background: var(--color-surface-elevated);
+}
+.work-tag {
+	padding: 0.05rem 0.45rem;
+	border-radius: 999px;
+	background: var(--color-surface-elevated);
+	font-size: 0.72rem;
+}
+.work-tag[data-ours] {
+	background: color-mix(in srgb, var(--color-warning) 20%, transparent);
+}
+.work-handover-actions {
+	display: flex;
+	justify-content: flex-end;
+}
+.work-team {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.work-team h2 {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+.work-team ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.work-team li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.65rem;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	background: var(--color-surface);
+	font-size: 0.8rem;
+}
+.work-handover-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	width: 100%;
+	max-width: 34rem;
+	max-height: calc(100dvh - 2rem);
+	overflow: auto;
+	padding: 1.1rem;
+	border: 1px solid var(--color-border);
+	border-radius: 0.9rem;
+	background: var(--color-surface);
+	box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+}
+.work-handover-dialog h2 {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 1rem;
+	font-weight: 700;
+}
+.work-handover-dialog fieldset {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+.work-handover-dialog legend {
+	margin-bottom: 0.35rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+.work-handover-pick {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	max-height: 14rem;
+	overflow: auto;
+}
+.work-handover-pick label,
+.work-handover-release {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	font-size: 0.85rem;
+}
+.work-handover-pick label .ticket-muted {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.work-handover-hint {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.8rem;
+}

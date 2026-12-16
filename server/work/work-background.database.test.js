@@ -104,3 +104,26 @@ it('lets only active people listen to the work signals, and each person only to 
 	expect(await visible(active, `supportos:user:${active}`)).toBe(1);
 	expect(await visible(active, `supportos:user:${blocked}`)).toBe(0);
 });
+
+it('marks a hand-over read once per person and signals the shift', async () => {
+	await pg.exec('truncate realtime.sent');
+	const [{ id }] = (await pg.query("insert into supportos_shift_handovers(author_id, team_ids, note) values ($1, '{support}', 'n') returning id", [active])).rows;
+	await pg.query('select public.supportos_shift_handover_read($1, $2)', [id, blocked]);
+	await pg.query('select public.supportos_shift_handover_read($1, $2)', [id, blocked]);
+	const [row] = (await pg.query('select read_by from supportos_shift_handovers where id = $1', [id])).rows;
+	expect(row.read_by).toEqual([blocked]);
+	expect((await sent()).every((item) => item.payload.kind === 'shift')).toBe(true);
+	await expect(pg.query("insert into supportos_shift_handovers(author_id, items) values ($1, '{}'::jsonb)", [active])).rejects.toThrow();
+});
+
+it('keeps the time a status started while only the note changes', async () => {
+	await pg.query("select public.supportos_work_status_set($1, 'break', 'lunch')", [active]);
+	const [first] = (await pg.query('select since from supportos_work_status where user_id = $1', [active])).rows;
+	await pg.query("select public.supportos_work_status_set($1, 'break', 'coffee')", [active]);
+	const [second] = (await pg.query('select status, note, since from supportos_work_status where user_id = $1', [active])).rows;
+	expect(second).toMatchObject({ status: 'break', note: 'coffee' });
+	expect(second.since).toEqual(first.since);
+	await expect(pg.query("select public.supportos_work_status_set($1, 'sleeping', '')", [active])).rejects.toThrow();
+	const grants = (await pg.query("select has_table_privilege('authenticated','public.supportos_work_status','select') a")).rows[0];
+	expect(grants.a).toBe(false);
+});

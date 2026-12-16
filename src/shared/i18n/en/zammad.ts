@@ -133,62 +133,65 @@ export const zammad: Record<string, string> = {
 		"Background updates are running with errors · {when}. See the Vercel function log for details.",
 	"Фоновое обновление остановилось · {when}. Экраны обновляются сами, медленнее.":
 		"Background updates stopped · {when}. Screens refresh on their own, more slowly.",
-	"Бэк-офис":
-		"Back office",
+	"Бэк-офис": "Back office",
 	"Бэк-офис не подключён: показаны примерные данные. Подключение описано в docs/backoffice.md.":
 		"The back office is not connected: sample figures are shown. See docs/backoffice.md to connect it.",
-	"Демо":
-		"Demo",
-	"Не удалось получить данные игрока.":
-		"Could not load the player's data.",
-	"Игрок не найден в бэк-офисе.":
-		"Player not found in the back office.",
-	"Бонусный":
-		"Bonus",
-	"Вывод ждёт":
-		"Withdrawal waiting",
-	"до {when}":
-		"until {when}",
-	"Отыграно {done} из {total}":
-		"Wagered {done} of {total}",
-	"Последние платежи":
-		"Recent payments",
-	"Верифицирован":
-		"Verified",
-	"На проверке":
-		"Under review",
-	"Отклонён":
-		"Rejected",
-	"Не начат":
-		"Not started",
-	"В обработке":
-		"Processing",
-	"Успешно":
-		"Successful",
-	"Бонусная активность на проверке":
-		"Bonus activity under review",
-	"Моя работа":
-		"My work",
-	"{n} мин":
-		"{n} min",
-	"{n} ч":
-		"{n} h",
-	"{n} дн":
-		"{n} d",
+	Демо: "Demo",
+	"Не удалось получить данные игрока.": "Could not load the player's data.",
+	"Игрок не найден в бэк-офисе.": "Player not found in the back office.",
+	Бонусный: "Bonus",
+	"Вывод ждёт": "Withdrawal waiting",
+	"до {when}": "until {when}",
+	"Отыграно {done} из {total}": "Wagered {done} of {total}",
+	"Последние платежи": "Recent payments",
+	Верифицирован: "Verified",
+	"На проверке": "Under review",
+	Отклонён: "Rejected",
+	"Не начат": "Not started",
+	"В обработке": "Processing",
+	Успешно: "Successful",
+	"Бонусная активность на проверке": "Bonus activity under review",
+	"Моя работа": "My work",
+	"{n} мин": "{n} min",
+	"{n} ч": "{n} h",
+	"{n} дн": "{n} d",
 	"Чаты, письма и тикеты в одном списке: сначала то, где ход за нами и ждут дольше.":
 		"Chats, letters and tickets in one list: what waits on us, longest wait first.",
-	"Взять следующий · {count}":
-		"Take next · {count}",
-	"Свободных нет":
-		"Nothing free",
-	"Сводка":
-		"Summary",
-	"Сейчас на вас ничего не висит.":
-		"Nothing is waiting on you right now.",
-	"Свободные в очереди":
-		"Free in the queue",
-	"Очередь пуста.":
-		"The queue is empty.",
-	"Ход за нами":
-		"Our move",
+	"Взять следующий · {count}": "Take next · {count}",
+	"Свободных нет": "Nothing free",
+	Сводка: "Summary",
+	"Сейчас на вас ничего не висит.": "Nothing is waiting on you right now.",
+	"Свободные в очереди": "Free in the queue",
+	"Очередь пуста.": "The queue is empty.",
+	"Ход за нами": "Our move",
+	"Мой статус": "My status",
+	"Команда сейчас": "Team right now",
+	"{n} на линии": "{n} on the line",
+	"с {time}": "since {time}",
+	"Передача смены": "Shift hand-over",
+	"{name} передаёт смену": "{name} is handing over the shift",
+	"в очереди": "in the queue",
+	Принял: "Got it",
+	"Сдать смену": "End shift",
+	"Заметка для следующей смены": "Note for the next shift",
+	"Что важно знать: обещания игрокам, что проверить, что ждёт ответа других команд.":
+		"What matters: promises to players, what to check, what waits on other teams.",
+	"Открытые дела": "Open items",
+	"На вас ничего не висит.": "Nothing is assigned to you.",
+	"Вернуть мои тикеты и письма в очередь команды":
+		"Return my tickets and letters to the team's queue",
+	"Статус сменится на «Не на смене», новые чаты и письма к вам приходить не будут.":
+		"Your status changes to “Off shift”, and new chats and letters stop coming to you.",
+	"Сдаём…": "Ending shift…",
+	"Вы не на линии: новые чаты и письма к вам не приходят. Верните статус «На линии», когда начнёте работать.":
+		"You're not on the line: new chats and letters don't come to you. Set “On the line” when you start working.",
+	"Не удалось выполнить действие. Попробуйте ещё раз.":
+		"Couldn't complete the action. Try again.",
+	"На линии": "On the line",
+	Перерыв: "Break",
+	Обучение: "Training",
+	"Не на смене": "Off shift",
+	"Напишите заметку для следующей смены.": "Write a note for the next shift.",
+	"Передача смены не найдена.": "Hand-over not found.",
+	"Выберите статус.": "Choose a status.",
 };

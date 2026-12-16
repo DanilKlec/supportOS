@@ -5,7 +5,7 @@ export type WorkRealtimeStatus =
 	| "CHANNEL_ERROR"
 	| "TIMED_OUT"
 	| "CLOSED";
-export type WorkChange = "mail" | "tickets";
+export type WorkChange = "mail" | "tickets" | "shift";
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = (
@@ -39,7 +39,8 @@ export function subscribeToWorkEvents(
 		.channel("supportos:work", { config: { private: true } })
 		.on("broadcast", { event: "work_changed" }, (message) => {
 			const kind = (message.payload as { kind?: string } | undefined)?.kind;
-			if (kind === "mail" || kind === "tickets") handlers.onChange(kind);
+			if (kind === "mail" || kind === "tickets" || kind === "shift")
+				handlers.onChange(kind);
 		});
 	const personal = client
 		.channel(`supportos:user:${userId}`, { config: { private: true } })

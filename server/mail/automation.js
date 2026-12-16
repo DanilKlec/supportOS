@@ -1,6 +1,7 @@
 import { db } from '../supabase-rest.js';
 import { mailError } from './google.js';
 import { allDay, normalizeHours } from '../../shared/working-hours.js';
+import { awayPeople } from '../work/status.js';
 
 // Automation of players' letters: rules tag a new letter and hand it to a
 // team, the letter goes to the least busy person who can answer it, a letter
@@ -123,6 +124,9 @@ async function assignee(env, mailbox, team) {
 	if (!people.length) return null;
 	const active = new Set((await db(env, `supportos_users?select=id&status=eq.active&id=in.(${people.slice(0, 200).join(',')})`) ?? []).map((row) => row.id));
 	people = people.filter((id) => active.has(id));
+	// Nobody on a break, in training or off shift gets new letters; if all are away, nobody does.
+	const away = await awayPeople(env, people);
+	people = people.filter((id) => !away.has(id));
 	if (!people.length) return null;
 	const open = await db(env, `supportos_mail_threads?select=assignee_id&status=in.(open,pending)&assignee_id=in.(${people.join(',')})&limit=10000`) ?? [];
 	const load = new Map();

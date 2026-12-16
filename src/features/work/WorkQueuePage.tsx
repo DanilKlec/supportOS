@@ -5,6 +5,7 @@ import {
 	Hand,
 	Inbox,
 	ListTodo,
+	LogOut,
 	Mail,
 	MessagesSquare,
 	Ticket as TicketIcon,
@@ -33,6 +34,13 @@ import {
 	type WorkItem,
 	type WorkKind,
 } from "./work-queue";
+import {
+	HandoverBanner,
+	HandoverDialog,
+	StatusPicker,
+	TeamStrip,
+	useShift,
+} from "./ShiftPanel";
 import "./work.css";
 
 const kindIcon: Record<WorkKind, ReactNode> = {
@@ -80,6 +88,8 @@ export function WorkQueuePage() {
 	const now = useNow();
 	const every = useLiveInterval(30_000);
 	const mailEvery = useLiveInterval(30_000, "mail");
+	const shift = useShift();
+	const [handing, setHanding] = useState(false);
 
 	const chats = useQuery({
 		queryKey: assignedChatsKey,
@@ -137,7 +147,7 @@ export function WorkQueuePage() {
 		mail: mine.filter((item) => item.kind === "mail").length,
 	};
 
-	const open = (item: WorkItem) => {
+	const open = (item: Pick<WorkItem, "chatId" | "ticketId" | "mail">) => {
 		if (item.chatId)
 			void navigate({
 				to: "/inbox",
@@ -220,19 +230,40 @@ export function WorkQueuePage() {
 						)}
 					</p>
 				</div>
-				<Button
-					variant="primary"
-					disabled={!next || take.isPending}
-					onClick={takeNext}
-					title={t("Alt+N")}
-				>
-					<Hand size={15} aria-hidden="true" />
-					{next
-						? t("Взять следующий · {count}", { count: free.length })
-						: t("Свободных нет")}
-				</Button>
+				<div className="work-header-actions">
+					{shift.ready && (
+						<>
+							<StatusPicker value={shift.me} canChats={canChats} />
+							<Button onClick={() => setHanding(true)}>
+								<LogOut size={15} aria-hidden="true" />
+								{t("Сдать смену")}
+							</Button>
+						</>
+					)}
+					<Button
+						variant="primary"
+						disabled={!next || take.isPending}
+						onClick={takeNext}
+						title={t("Alt+N")}
+					>
+						<Hand size={15} aria-hidden="true" />
+						{next
+							? t("Взять следующий · {count}", { count: free.length })
+							: t("Свободных нет")}
+					</Button>
+				</div>
 			</header>
-			<div className="work-counts" aria-label={t("Сводка")}>
+			{shift.ready && (
+				<HandoverBanner handovers={shift.handovers} onOpen={open} />
+			)}
+			{shift.ready && shift.me !== "online" && (
+				<p className="work-away" role="status">
+					{t(
+						"Вы не на линии: новые чаты и письма к вам не приходят. Верните статус «На линии», когда начнёте работать.",
+					)}
+				</p>
+			)}
+			<div className="work-counts" role="group" aria-label={t("Сводка")}>
 				{canChats && (
 					<span>
 						{kindIcon.chat} {t("Чаты")} <strong>{counts.chat}</strong>
@@ -271,6 +302,14 @@ export function WorkQueuePage() {
 				onTake={(item) => take.mutate(item)}
 				taking={take.isPending}
 			/>
+			{shift.ready && <TeamStrip people={shift.people} />}
+			{handing && (
+				<HandoverDialog
+					items={mine}
+					canChats={canChats}
+					onClose={() => setHanding(false)}
+				/>
+			)}
 		</div>
 	);
 }

@@ -135,3 +135,66 @@ select cron.schedule('supportos-work-tick', '* * * * *', $$
 $$);
 -- To stop: select cron.unschedule('supportos-work-tick');
 -- The screens then go back to syncing on their own within 2.5 minutes.
+
+-- 4. Shift hand-over: a note and the open items the person leaves for the next shift.
+create table if not exists public.supportos_shift_handovers (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.supportos_users(id) on delete cascade,
+  team_ids text[] not null default '{}',
+  note text not null default '' check (length(note) <= 4000),
+  items jsonb not null default '[]'::jsonb check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) <= 100),
+  read_by uuid[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+create index if not exists supportos_shift_handovers_created on public.supportos_shift_handovers (created_at desc);
+create index if not exists supportos_shift_handovers_teams on public.supportos_shift_handovers using gin (team_ids);
+create index if not exists supportos_shift_handovers_author on public.supportos_shift_handovers (author_id);
+alter table public.supportos_shift_handovers enable row level security;
+revoke all on public.supportos_shift_handovers from public, anon, authenticated;
+grant select, insert on public.supportos_shift_handovers to service_role;
+
+create or replace function public.supportos_shift_handover_read(p_id uuid, p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+  update public.supportos_shift_handovers
+  set read_by = array_append(read_by, p_user)
+  where id = p_id and not (p_user = any(read_by));
+$$;
+revoke all on function public.supportos_shift_handover_read(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.supportos_shift_handover_read(uuid, uuid) to service_role;
+
+-- 5. Where each person is: on the line, break, training or off shift.
+-- Automatic assignment of letters skips people who are not on the line.
+create table if not exists public.supportos_work_status (
+  user_id uuid primary key references public.supportos_users(id) on delete cascade,
+  status text not null default 'online' check (status in ('online', 'break', 'training', 'offline')),
+  note text not null default '' check (length(note) <= 120),
+  since timestamptz not null default now()
+);
+alter table public.supportos_work_status enable row level security;
+revoke all on public.supportos_work_status from public, anon, authenticated;
+grant select on public.supportos_work_status to service_role;
+
+create or replace function public.supportos_work_status_set(p_user uuid, p_status text, p_note text)
+returns void language sql security definer set search_path = '' as $$
+  insert into public.supportos_work_status (user_id, status, note, since)
+  values (p_user, p_status, left(coalesce(p_note, ''), 120), now())
+  on conflict (user_id) do update
+    set note = excluded.note,
+        since = case when public.supportos_work_status.status = excluded.status
+                     then public.supportos_work_status.since else excluded.since end,
+        status = excluded.status;
+$$;
+revoke all on function public.supportos_work_status_set(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.supportos_work_status_set(uuid, text, text) to service_role;
+
+-- Screens of the team refresh hand-overs and statuses at once.
+do $$
+begin
+  drop trigger if exists supportos_work_broadcast on public.supportos_shift_handovers;
+  create trigger supportos_work_broadcast after insert or update on public.supportos_shift_handovers
+    for each statement execute function private.broadcast_supportos_work_change('shift');
+  drop trigger if exists supportos_work_broadcast on public.supportos_work_status;
+  create trigger supportos_work_broadcast after insert or update on public.supportos_work_status
+    for each statement execute function private.broadcast_supportos_work_change('shift');
+end;
+$$;

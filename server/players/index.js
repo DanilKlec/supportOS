@@ -13,7 +13,7 @@ export default async function players(req, res) {
 	try {
 		if (req.method !== 'GET') return send(405, { error: 'Метод не поддерживается.' });
 		const user = await requireUser(req, { permission: null });
-		if (!['tickets.use', 'chats.use', 'mail.use'].some((permission) => can(user.access, permission)))
+		if (!/** @type {const} */ (['tickets.use', 'chats.use', 'mail.use']).some((permission) => can(user.access, permission)))
 			return send(403, { error: 'Нет доступа к данным игроков.' });
 		const url = new URL(req.url ?? '/', 'http://localhost');
 		const query = {

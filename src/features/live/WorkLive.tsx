@@ -6,6 +6,7 @@ import { WarmSections } from "./WarmSections";
 import { useWorkLive } from "./work-live";
 
 const MAIL_KEYS = [["mail-cases"]];
+const SHIFT_KEYS = [["work"]];
 const TICKET_KEYS = [
 	["zammad", "list"],
 	["zammad", "ticket"],
@@ -42,6 +43,7 @@ export function WorkLive({ userId }: { userId: string }) {
 		const unsubscribe = subscribeToWorkEvents(accessToken, userId, {
 			onChange: (kind) =>
 				later(kind, () => {
+					if (kind === "shift") return refresh(SHIFT_KEYS);
 					refresh(kind === "mail" ? MAIL_KEYS : TICKET_KEYS);
 					signal(kind);
 				}),
@@ -51,7 +53,7 @@ export function WorkLive({ userId }: { userId: string }) {
 				setConnected(live);
 				// Catch up on what changed while the connection was down.
 				if (live) {
-					refresh([...MAIL_KEYS, ...TICKET_KEYS]);
+					refresh([...MAIL_KEYS, ...TICKET_KEYS, ...SHIFT_KEYS]);
 					signal("notice");
 				}
 			},
