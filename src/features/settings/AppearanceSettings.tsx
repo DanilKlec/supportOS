@@ -20,6 +20,13 @@ import type {
 } from "@/entities/workspace";
 import { useToast } from "@/shared/hooks/useToast";
 import {
+	changeLocale,
+	getLocale,
+	LOCALES,
+	type Locale,
+	t,
+} from "@/shared/i18n";
+import {
 	ACCENT_COLORS,
 	type AppearanceSettings as AppearancePreferences,
 	CUSTOM_PALETTE_FIELDS,
@@ -32,19 +39,13 @@ import {
 	saveAppearanceSettings,
 	type ThemeMode,
 } from "@/shared/lib/appearance";
+import { useContentTranslationStore } from "@/shared/translation/content-translation";
 import {
 	type LanguageCode,
 	useKnowledgeStore,
 	useWorkspaceStore,
 } from "@/store";
 import { useSettingsAppearance } from "./SettingsLayout";
-import {
-	changeLocale,
-	getLocale,
-	LOCALES,
-	type Locale,
-	t,
-} from "@/shared/i18n";
 
 const languageLabels: Record<string, string> = {
 	ru: t("Русский"),
@@ -126,10 +127,7 @@ const contentWidthOptions: Array<{
 
 type WorkspaceToggleKey = keyof Pick<
 	WorkspaceLayoutSettings,
-	| "showTopbar"
-	| "showSidebar"
-	| "showTabs"
-	| "showSidebarFavorites"
+	"showTopbar" | "showSidebar" | "showTabs" | "showSidebarFavorites"
 >;
 
 const workspaceToggleOptions: Array<{
@@ -169,6 +167,10 @@ export function AppearanceSettings() {
 	const { appearance, setAppearance } = useSettingsAppearance();
 	const language = useKnowledgeStore((state) => state.language);
 	const setLanguage = useKnowledgeStore((state) => state.setLanguage);
+	const translateContent = useContentTranslationStore((state) => state.enabled);
+	const setTranslateContent = useContentTranslationStore(
+		(state) => state.setEnabled,
+	);
 	const workspaceLayout = useWorkspaceStore((state) => state.layout);
 	const setWorkspaceLayout = useWorkspaceStore((state) => state.setLayout);
 	const resetWorkspaceLayout = useWorkspaceStore((state) => state.resetLayout);
@@ -225,7 +227,8 @@ export function AppearanceSettings() {
 
 					<div className="ui-actions items-center flex  gap-2">
 						<div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted">
-							{t("Текущая тема:")} {resolvedTheme === "dark" ? t("Тёмная") : t("Светлая")}
+							{t("Текущая тема:")}{" "}
+							{resolvedTheme === "dark" ? t("Тёмная") : t("Светлая")}
 						</div>
 						<button
 							type="button"
@@ -420,6 +423,26 @@ export function AppearanceSettings() {
 								)}
 							</span>
 						</label>
+						{getLocale() === "en" && (
+							<label className="flex items-start gap-2 text-sm">
+								<input
+									type="checkbox"
+									className="mt-1"
+									checked={translateContent}
+									onChange={(event) =>
+										setTranslateContent(event.target.checked)
+									}
+								/>
+								<span>
+									{t("Переводить тикеты и письма на английский")}
+									<span className="block text-xs text-muted">
+										{t(
+											"Темы, переписка и заметки на русском показываются в переводе. Оригинал открывается кнопкой «Показать оригинал».",
+										)}
+									</span>
+								</span>
+							</label>
+						)}
 						<label className="ui-field ">
 							<span className="text-sm font-medium">
 								{t("Язык рабочего пространства")}
@@ -441,7 +464,9 @@ export function AppearanceSettings() {
 						</label>
 
 						<div className="space-y-2">
-							<div className="text-sm font-medium">{t("Плотность интерфейса")}</div>
+							<div className="text-sm font-medium">
+								{t("Плотность интерфейса")}
+							</div>
 							<div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
 								<button
 									type="button"
@@ -542,7 +567,9 @@ export function AppearanceSettings() {
 							{t("Макет рабочего пространства")}
 						</div>
 						<p className="mt-1 text-sm text-muted">
-							{t("Выберите видимые панели и объём места для дерева и просмотрщика биндов.")}
+							{t(
+								"Выберите видимые панели и объём места для дерева и просмотрщика биндов.",
+							)}
 						</p>
 					</div>
 

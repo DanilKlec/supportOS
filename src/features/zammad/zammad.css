@@ -592,6 +592,10 @@
 	.zammad-overviews .zammad-reset {
 		display: none;
 	}
+	.zammad-overviews .zammad-automation {
+		display: inline-flex;
+		margin-top: 0;
+	}
 	.zammad-overviews button {
 		flex: none;
 	}

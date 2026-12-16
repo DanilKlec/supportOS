@@ -115,9 +115,10 @@ function figures({ tickets, articles, events, from, to, now, keyOfTicket, keyOfA
 /**
  * Productivity for [from, to) and the period of the same length before it.
  * users: Zammad people (id, name, email, user_id); groups: id, name, team_id;
- * teams: id, name. `team` limits every figure to that team's tickets.
+ * teams: id, name. `team` limits every figure to that team's tickets;
+ * `agent` (a Zammad person id) turns the totals, days and hours into that person's own.
  */
-export function productivity({ tickets: allTickets, articles: allArticles, events: allEvents, users, groups, teams, team = null, from, to, now = Date.now(), tz = 'UTC' }) {
+export function productivity({ tickets: allTickets, articles: allArticles, events: allEvents, users, groups, teams, team = null, agent = null, from, to, now = Date.now(), tz = 'UTC' }) {
 	const span = to - from;
 	const people = new Map(users.map((user) => [user.id, user]));
 	const groupTeam = new Map(groups.map((group) => [group.id, group.team_id ?? null]));
@@ -168,23 +169,32 @@ export function productivity({ tickets: allTickets, articles: allArticles, event
 		return days.get(date);
 	};
 	for (let at = from; at < to; at += 86_400_000) day(zoned(at).date);
+	const own = (article) => agent == null || article.created_by_id === agent;
+	const owned = (ticket) => agent == null || ticket.owner_id === agent;
 	for (const article of articles) {
-		if (article.sender !== 'Agent' || article.internal || !inRange(article.created_at, from, to)) continue;
+		if (article.sender !== 'Agent' || article.internal || !own(article) || !inRange(article.created_at, from, to)) continue;
 		const part = zoned(article.created_at);
 		heatmap[part.day][part.hour] += 1;
 		day(part.date).replies += 1;
 	}
 	for (const ticket of tickets) {
+		if (!owned(ticket)) continue;
 		if (inRange(ticket.created_at, from, to)) day(zoned(ticket.created_at).date).created += 1;
 		if (inRange(ticket.close_at, from, to) && CLOSED_TYPES.has(ticket.state_type)) day(zoned(ticket.close_at).date).closed += 1;
 	}
-	const totals = totalNow.get('all') ?? emptyFigures();
-	const unassignedOpen = to >= now ? tickets.filter((ticket) => !ticket.owner_id && !CLOSED_TYPES.has(ticket.state_type)).length : 0;
+	const totals = (agent == null ? totalNow.get('all') : agentsNow.get(agent)) ?? emptyFigures();
+	const unassignedOpen = to >= now && agent == null ? tickets.filter((ticket) => !ticket.owner_id && !CLOSED_TYPES.has(ticket.state_type)).length : 0;
+	// Everyone who can be picked, whatever the period: the filter lists the whole team.
+	const agentList = users.filter((person) => person.agent && person.active !== false)
+		.map((person) => ({ id: person.id, name: person.name || person.email || `#${person.id}`, userId: person.user_id ?? null }))
+		.sort((a, b) => a.name.localeCompare(b.name));
 	return {
 		from: new Date(from).toISOString(),
 		to: new Date(to).toISOString(),
 		totals: { ...totals, unassignedOpen },
-		before: totalBefore.get('all') ?? emptyFigures(),
+		before: (agent == null ? totalBefore.get('all') : agentsBefore.get(agent)) ?? emptyFigures(),
+		agent,
+		agentList,
 		agents,
 		teams: teamRows,
 		team,

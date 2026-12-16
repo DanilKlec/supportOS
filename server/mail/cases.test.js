@@ -15,7 +15,7 @@ test('a letter from a player is incoming, ours and spam are told apart', () => {
 	expect(senderOf('"Иван Петров" <Ivan@Example.test>')).toEqual({ email: 'ivan@example.test', name: 'Иван Петров' });
 	expect(caseItem(message('m1', ['INBOX', 'UNREAD'], 'Иван <ivan@example.test>'), 'support@example.test')).toEqual({
 		id: 'm1', threadId: 't1', direction: 'in', at: '2025-12-15T12:00:00.000Z',
-		subject: 'Вывод средств', email: 'ivan@example.test', name: 'Иван', snippet: 'Где мой "вывод"?',
+		subject: 'Вывод средств', email: 'ivan@example.test', name: 'Иван', snippet: 'Где мой "вывод"?', to: 'support@example.test',
 	});
 	expect(caseItem(message('m2', ['SENT'], 'support@example.test'), 'support@example.test')).toMatchObject({ direction: 'out' });
 	// A letter the team sent from another client still counts as our answer.
@@ -33,6 +33,9 @@ test('queue filters become PostgREST conditions', () => {
 	});
 	expect(Object.fromEntries(caseQuery([box], new URLSearchParams({ q: '#42' }), 'me').query).or).toContain('case_number.eq.42');
 	expect(() => caseQuery([box], new URLSearchParams({ status: 'deleted' }), 'me')).toThrow('Неизвестный фильтр');
+	const active = caseQuery([box], new URLSearchParams({ status: 'active', size: '200' }), 'me');
+	expect(Object.fromEntries(active.query)).toMatchObject({ status: 'in.(open,pending)', limit: '201' });
+	expect(() => caseQuery([box], new URLSearchParams({ size: '500' }), 'me')).toThrow('размер страницы');
 });
 
 function backend({ cursor, history, ingest = [] }) {
@@ -128,5 +131,28 @@ test('analytics: first response, days, tags, mailboxes and agents', () => {
 	expect(result.days.map(({ day, received }) => `${day}:${received}`)).toEqual(['2026-12-13:0', '2026-12-14:2', '2026-12-15:1']);
 	expect(result.tags).toEqual([{ id: 'tag1', name: 'Вывод', color: 1, cases: 2, open: 1 }]);
 	expect(result.mailboxes).toEqual([{ id: box, address: 'support@example.test', received: 3, answered: 2, firstResponse: 30 }]);
-	expect(result.agents).toEqual([{ id: 'u1', name: 'Аня', replies: 2, closed: 1, firstReplies: 2 }]);
+	expect(result.agents).toEqual([{ id: 'u1', name: 'Аня', replies: 2, closed: 1, firstReplies: 2, slaBreached: 0, rated: { good: 0, bad: 0 } }]);
+});
+
+test('analytics: late first answers in working time, by person and team, and players\' ratings', () => {
+	const result = summarizeCases({
+		from: '2026-12-13T00:00:00.000Z', to: '2026-12-15T12:00:00.000Z', tags: [],
+		mailboxes: new Map([[box, { address: 'support@example.test' }]]), people: new Map([['u1', 'Аня'], ['u2', 'Олег']]),
+		teams: new Map([['kyc', 'KYC']]),
+		sla: { minutes: 30, hours: { days: [1, 2, 3, 4, 5], from: 9, to: 18, timeZone: 'UTC' } },
+		ratings: { good: 3, bad: 1, byAgent: new Map([['u2', { good: 3, bad: 1 }]]) },
+		cases: [
+			// Saturday night, answered Monday 09:10: 10 working minutes, on time.
+			{ mailbox_id: box, status: 'open', tag_ids: [], first_inbound_at: '2026-12-12T23:00:00Z', first_reply_at: '2026-12-14T09:10:00Z', first_reply_by: 'u1' },
+			// Monday 10:00, answered 11:00: late.
+			{ mailbox_id: box, status: 'open', tag_ids: [], team_id: 'kyc', first_inbound_at: '2026-12-14T10:00:00Z', first_reply_at: '2026-12-14T11:00:00Z', first_reply_by: 'u1' },
+			// Tuesday 11:50, not answered at 12:00: still within the target.
+			{ mailbox_id: box, status: 'open', tag_ids: [], first_inbound_at: '2026-12-15T11:50:00Z', first_reply_at: null },
+		],
+		replies: [], closed: [], backlog: [],
+	});
+	expect(result.sla).toEqual({ minutes: 30, met: 1, breached: 1, teams: [{ id: 'kyc', name: 'KYC', met: 0, breached: 1 }] });
+	expect(result.ratings).toEqual({ good: 3, bad: 1 });
+	expect(result.agents.find((row) => row.id === 'u1')).toMatchObject({ slaBreached: 1 });
+	expect(result.agents.find((row) => row.id === 'u2')).toMatchObject({ name: 'Олег', rated: { good: 3, bad: 1 } });
 });

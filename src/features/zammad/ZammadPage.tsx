@@ -11,6 +11,7 @@ import {
 	RotateCcw,
 	Search,
 	Send,
+	Settings2,
 	Tag,
 	Ticket,
 	UserRound,
@@ -28,12 +29,28 @@ import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import {
+	TranslatedBlock,
+	TranslatedText,
+	useContentTranslation,
+} from "@/shared/translation/content-translation";
+import { MailBulkBar } from "./MailBulkBar";
+import {
+	isMailTicketId,
+	type MailTicket,
+	MailTicketZoom,
+	mailCaseLabels,
+	mailTicketId,
+	useMailTickets,
+	useMoveMailTicket,
+} from "./MailTickets";
+import {
 	isHandoffTag,
 	MacroPicker,
 	QuickRequests,
 	TicketHistory,
 } from "./TicketExtras";
 import {
+	type Overview,
 	overviews,
 	type ZammadChannel,
 	type ZammadPriority,
@@ -49,8 +66,13 @@ import {
 import "../tickets/tickets.css";
 import "./zammad.css";
 
+const MailAutomation = lazy(() =>
+	import("./MailAutomation").then((module) => ({
+		default: module.MailAutomation,
+	})),
+);
 const WriteToPlayer = lazy(() =>
-	import("@/features/mail-cases/MailCasesPage").then((module) => ({
+	import("@/features/mail-cases/WriteToPlayer").then((module) => ({
 		default: module.WriteToPlayer,
 	})),
 );
@@ -214,12 +236,15 @@ function TicketCard({
 }) {
 	const groupLabel = useGroupLabel();
 	const Channel = channelIcon(ticket.channel);
+	const { mail, related = [], team } = ticket as Partial<MailTicket>;
 	return (
 		<button
 			type="button"
 			className="zammad-card"
 			draggable
 			data-priority={ticket.priority}
+			data-kind={mail ? "mail" : undefined}
+			data-new={mail?.status === "new" || undefined}
 			onDragStart={(event) => {
 				event.dataTransfer.setData("text/zammad-ticket", ticket.id);
 				event.dataTransfer.effectAllowed = "move";
@@ -227,11 +252,35 @@ function TicketCard({
 			onClick={onOpen}
 		>
 			<span className="zammad-card-top">
-				<span className="zammad-number">#{ticket.number}</span>
-				<Channel size={13} aria-label={channelName(ticket.channel)} />
-				<span className="zammad-group">{groupLabel(ticket.group)}</span>
+				{mail ? (
+					<span className="zammad-mail-mark">
+						<Mail size={12} aria-hidden="true" />
+						{mail.status === "new" ? mailCaseLabels.new : t("Письмо")} #
+						{ticket.number}
+						{related.length > 0 && (
+							<span
+								className="zammad-mail-more"
+								title={t("Ещё писем от игрока: {count}", {
+									count: related.length,
+								})}
+							>
+								+{related.length}
+							</span>
+						)}
+					</span>
+				) : (
+					<>
+						<span className="zammad-number">#{ticket.number}</span>
+						<Channel size={13} aria-label={channelName(ticket.channel)} />
+					</>
+				)}
+				<span className="zammad-group" title={mail?.address}>
+					{mail ? (team ?? mail.address) : groupLabel(ticket.group)}
+				</span>
 			</span>
-			<span className="zammad-card-title">{ticket.title}</span>
+			<span className="zammad-card-title">
+				<TranslatedText text={ticket.title} />
+			</span>
 			<span className="zammad-card-customer">
 				{ticket.customer.name}
 				{ticket.priority === 3 && (
@@ -258,19 +307,26 @@ function Board({
 	tickets,
 	now,
 	onOpen,
+	onMakeTicket,
 }: {
 	tickets: ZammadTicket[];
 	now: number;
 	onOpen: (id: string) => void;
+	/** A letter dropped on the full tickets' column becomes one. */
+	onMakeTicket?: (id: string) => void;
 }) {
 	const source = useZammad();
+	const moveMail = useMoveMailTicket();
 	const [over, setOver] = useState<ZammadState>();
 	const drop = (state: ZammadState) => (event: DragEvent) => {
 		event.preventDefault();
 		setOver(undefined);
 		const id = event.dataTransfer.getData("text/zammad-ticket");
 		const ticket = tickets.find((item) => item.id === id);
-		if (id && ticket?.state !== state) source.update(id, { state });
+		const mail = (ticket as Partial<MailTicket> | undefined)?.mail;
+		if (mail) {
+			if (!moveMail(mail, state) && ticket) onMakeTicket?.(ticket.id);
+		} else if (id && ticket?.state !== state) source.update(id, { state });
 	};
 	return (
 		<div className="zammad-board">
@@ -322,18 +378,45 @@ function Table({
 	tickets,
 	now,
 	onOpen,
+	selected,
+	onSelect,
 }: {
 	tickets: ZammadTicket[];
 	now: number;
 	onOpen: (id: string) => void;
+	/** Letters picked for a bulk action; checkboxes show only when given. */
+	selected?: Set<string>;
+	onSelect?: (ids: string[], picked: boolean) => void;
 }) {
 	const groupLabel = useGroupLabel();
 	const stateOf = useStateOf();
+	const letters = tickets.filter(
+		(ticket) => (ticket as Partial<MailTicket>).mail,
+	);
+	const all =
+		letters.length > 0 && letters.every((ticket) => selected?.has(ticket.id));
 	return (
 		<div className="zammad-table-wrap">
 			<table className="zammad-table">
 				<thead>
 					<tr>
+						{onSelect && (
+							<th className="zammad-pick">
+								{letters.length > 0 && (
+									<input
+										type="checkbox"
+										aria-label={t("Выбрать все письма")}
+										checked={all}
+										onChange={() =>
+											onSelect(
+												letters.map((ticket) => ticket.id),
+												!all,
+											)
+										}
+									/>
+								)}
+							</th>
+						)}
 						<th>#</th>
 						<th>{t("Тема")}</th>
 						<th>{t("Клиент")}</th>
@@ -347,13 +430,45 @@ function Table({
 				<tbody>
 					{tickets.map((ticket) => {
 						const state = stateOf(ticket.state);
+						const { mail, team } = ticket as Partial<MailTicket>;
 						return (
 							<tr
 								key={ticket.id}
 								data-priority={ticket.priority}
-								onClick={() => onOpen(ticket.id)}
+								data-kind={mail ? "mail" : undefined}
+								onClick={(event) => {
+									// Ticking a letter for a bulk action does not open it.
+									if ((event.target as HTMLElement).closest(".zammad-pick"))
+										return;
+									onOpen(ticket.id);
+								}}
 							>
-								<td className="zammad-number">{ticket.number}</td>
+								{onSelect && (
+									<td className="zammad-pick">
+										{mail && (
+											<input
+												type="checkbox"
+												aria-label={t("Выбрать письмо #{number}", {
+													number: ticket.number,
+												})}
+												checked={selected?.has(ticket.id) ?? false}
+												onChange={(event) =>
+													onSelect([ticket.id], event.target.checked)
+												}
+											/>
+										)}
+									</td>
+								)}
+								<td className="zammad-number">
+									{mail && (
+										<Mail
+											size={12}
+											className="zammad-mail-icon"
+											aria-label={t("Письмо")}
+										/>
+									)}
+									{ticket.number}
+								</td>
 								<td>
 									<button
 										type="button"
@@ -363,11 +478,13 @@ function Table({
 											onOpen(ticket.id);
 										}}
 									>
-										{ticket.title}
+										<TranslatedText text={ticket.title} />
 									</button>
 								</td>
 								<td>{ticket.customer.name}</td>
-								<td>{groupLabel(ticket.group)}</td>
+								<td>
+									{mail ? (team ?? mail.address) : groupLabel(ticket.group)}
+								</td>
 								<td>
 									<span
 										className="zammad-state"
@@ -376,7 +493,9 @@ function Table({
 										}
 									>
 										<span className="zammad-dot" aria-hidden="true" />
-										{tv(state.name)}
+										{mail?.status === "new"
+											? mailCaseLabels.new
+											: tv(state.name)}
 									</span>
 								</td>
 								<td>
@@ -430,9 +549,10 @@ function TicketZoom({
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
 	const visibleTags = ticket.tags.filter((name) => !isHandoffTag(name));
+	const shownTitle = useContentTranslation(ticket.title).text;
 	return (
 		<BaseModal
-			title={`#${ticket.number} · ${ticket.title}`}
+			title={`#${ticket.number} · ${shownTitle}`}
 			size="xl"
 			placement="right"
 			onClose={onClose}
@@ -494,11 +614,13 @@ function TicketZoom({
 												</span>
 											</span>
 											<span className="zammad-bubble-body">
-												{article.internal ? (
-													<InternalNote body={article.body} />
-												) : (
-													article.body
-												)}
+												<TranslatedBlock text={article.body}>
+													{article.internal ? (
+														<InternalNote body={article.body} />
+													) : (
+														article.body
+													)}
+												</TranslatedBlock>
 											</span>
 										</div>
 									</li>
@@ -749,6 +871,11 @@ function TicketZoom({
 						subject={letter?.subject ?? ticket.title}
 						preferredBox={letter?.boxId}
 						threadId={letter?.threadId}
+						playerText={
+							ticket.articles.findLast(
+								(article) => article.sender === "customer",
+							)?.body ?? ticket.title
+						}
 						onClose={() => setWriting(false)}
 					/>
 				</Suspense>
@@ -906,6 +1033,15 @@ function NewTicket({ onClose }: { onClose: (id?: string) => void }) {
 
 type View = "board" | "list";
 
+/** Players' letters still waiting for the team. */
+const mailOverview: Overview = {
+	id: "mail",
+	name: "Письма игроков",
+	match: (ticket) =>
+		Boolean((ticket as Partial<MailTicket>).mail) &&
+		!closedTypes.has(ticket.stateType ?? ticket.state),
+};
+
 /**
  * The tickets section: Zammad tickets once Zammad is connected, otherwise
  * the built-in tickets, so nothing breaks before the connection exists.
@@ -960,7 +1096,7 @@ function InternalNote({ body }: { body: string }) {
 function ZammadScreen() {
 	const source = useZammad();
 	const groupLabel = useGroupLabel();
-	const tickets = source.tickets;
+	const zammadTickets = source.tickets;
 	const now = useNow();
 	const [overview, setOverview] = useState("open");
 	const [view, setView] = useState<View>(
@@ -970,12 +1106,42 @@ function ZammadScreen() {
 	const [query, setQuery] = useState("");
 	const [group, setGroup] = useState("");
 	const [open, setOpen] = useState<string>();
+	const [making, setMaking] = useState(false);
+	const [automating, setAutomating] = useState(false);
+	const [picked, setPicked] = useState<Set<string>>(() => new Set());
 	const [creating, setCreating] = useState(false);
 	const navigate = useNavigate();
 	const destination = useRouterState({
 		select: (state) => state.location.state.workspaceSearch,
 	});
 	useEffect(() => localStorage.setItem("supportos-zammad-view", view), [view]);
+	// Players' letters are tickets too: they sit on the same board and list.
+	const mail = useMailTickets({
+		all: overview === "all",
+		query,
+		states: source.states,
+		me: source.me,
+	});
+	const tickets = useMemo(
+		() =>
+			mail.tickets.length ? [...zammadTickets, ...mail.tickets] : zammadTickets,
+		[zammadTickets, mail.tickets],
+	);
+	const shownOverviews = useMemo(
+		() => (mail.enabled ? [mailOverview, ...overviews] : overviews),
+		[mail.enabled],
+	);
+	useEffect(() => {
+		if (!destination || !("mailCase" in destination)) return;
+		setOpen(
+			mailTicketId(destination.mailCase.boxId, destination.mailCase.threadId),
+		);
+		void navigate({
+			to: "/tickets",
+			replace: true,
+			state: (previous) => ({ ...previous, workspaceSearch: undefined }),
+		});
+	}, [destination, navigate]);
 	useEffect(() => {
 		if (
 			!destination ||
@@ -992,31 +1158,41 @@ function ZammadScreen() {
 	}, [destination, navigate]);
 
 	const current =
-		overviews.find((item) => item.id === overview) ?? overviews[0];
+		shownOverviews.find((item) => item.id === overview) ??
+		overviews.find((item) => item.id === "open") ??
+		overviews[0];
 	const shown = useMemo(() => {
 		const needle = query.trim().toLowerCase();
-		return tickets
-			.filter((ticket) => current.match(ticket, now, source.me))
-			.filter((ticket) => !group || ticket.group === group)
-			.filter(
-				(ticket) =>
-					!needle ||
-					[
-						ticket.number,
-						ticket.title,
-						ticket.customer.name,
-						ticket.customer.email,
-						ticket.player?.login ?? "",
-						...ticket.tags,
-					].some((value) => value.toLowerCase().includes(needle)),
-			)
-			.sort(
-				(a, b) =>
-					b.priority - a.priority ||
-					Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
-			);
+		return (
+			tickets
+				.filter((ticket) => current.match(ticket, now, source.me))
+				// A letter belongs to a mailbox, not to a team's group.
+				.filter((ticket) => !group || ticket.group === group)
+				.filter(
+					(ticket) =>
+						!needle ||
+						[
+							ticket.number,
+							ticket.title,
+							ticket.customer.name,
+							ticket.customer.email,
+							ticket.player?.login ?? "",
+							...ticket.tags,
+						].some((value) => value.toLowerCase().includes(needle)),
+				)
+				.sort(
+					(a, b) =>
+						b.priority - a.priority ||
+						Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+				)
+		);
 	}, [tickets, current, group, query, now, source.me]);
-	const zoom = useZammadTicket(open);
+	const openMail = mail.tickets.find((item) => item.id === open) as
+		| MailTicket
+		| undefined;
+	const zoom = useZammadTicket(
+		open && !isMailTicketId(open) ? open : undefined,
+	);
 
 	return (
 		<div className="zammad-page">
@@ -1109,7 +1285,7 @@ function ZammadScreen() {
 			<div className="zammad-body">
 				<nav className="zammad-overviews" aria-label={t("Обзоры Zammad")}>
 					<p className="zammad-overviews-title">{t("Обзоры")}</p>
-					{overviews.map((item) => {
+					{shownOverviews.map((item) => {
 						const count = tickets.filter((ticket) =>
 							item.match(ticket, now, source.me),
 						).length;
@@ -1126,6 +1302,16 @@ function ZammadScreen() {
 							</button>
 						);
 					})}
+					{mail.enabled && (
+						<button
+							type="button"
+							className="zammad-reset zammad-automation"
+							onClick={() => setAutomating(true)}
+						>
+							<Settings2 size={12} aria-hidden="true" />{" "}
+							{t("Автоматизация писем")}
+						</button>
+					)}
 					{source.reset && (
 						<button
 							type="button"
@@ -1141,7 +1327,15 @@ function ZammadScreen() {
 					{source.loading ? (
 						<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
 					) : view === "board" ? (
-						<Board tickets={shown} now={now} onOpen={setOpen} />
+						<Board
+							tickets={shown}
+							now={now}
+							onOpen={setOpen}
+							onMakeTicket={(id) => {
+								setMaking(true);
+								setOpen(id);
+							}}
+						/>
 					) : shown.length === 0 ? (
 						<EmptyState
 							icon={<Search size={22} aria-hidden="true" />}
@@ -1151,10 +1345,68 @@ function ZammadScreen() {
 							)}
 						/>
 					) : (
-						<Table tickets={shown} now={now} onOpen={setOpen} />
+						<>
+							{mail.enabled && (
+								<MailBulkBar
+									selected={shown.filter(
+										(ticket): ticket is MailTicket =>
+											picked.has(ticket.id) &&
+											Boolean((ticket as Partial<MailTicket>).mail),
+									)}
+									onClear={() => setPicked(new Set())}
+								/>
+							)}
+							<Table
+								tickets={shown}
+								now={now}
+								onOpen={setOpen}
+								selected={picked}
+								onSelect={
+									mail.enabled
+										? (ids, on) =>
+												setPicked((current) => {
+													const next = new Set(current);
+													for (const id of ids)
+														on ? next.add(id) : next.delete(id);
+													return next;
+												})
+										: undefined
+								}
+							/>
+						</>
 					)}
 				</main>
 			</div>
+			{open && isMailTicketId(open) && (
+				<MailTicketZoom
+					key={open}
+					id={open}
+					makeTicket={making}
+					item={openMail?.mail}
+					related={openMail?.related}
+					owner={openMail?.owner}
+					team={openMail?.team}
+					quickReplies={mail.quickReplies}
+					onOpen={(id) => {
+						setMaking(false);
+						setOpen(id);
+					}}
+					onStep={(delta) => {
+						const index = shown.findIndex((ticket) => ticket.id === open);
+						const next = shown[index + delta];
+						if (next) setOpen(next.id);
+					}}
+					onClose={() => {
+						setOpen(undefined);
+						setMaking(false);
+					}}
+				/>
+			)}
+			{automating && (
+				<Suspense fallback={null}>
+					<MailAutomation onClose={() => setAutomating(false)} />
+				</Suspense>
+			)}
 			{zoom && (
 				<TicketZoom
 					ticket={zoom}

@@ -123,6 +123,19 @@ describe('productivity', () => {
 		expect(result.agents.map((agent) => agent.id)).toEqual([3, 4]);
 	});
 
+	it('shows one agent their own totals, days and hours', () => {
+		const maria = productivity({
+			tickets, articles, events: [],
+			users: [{ id: 3, name: 'Мария', email: 'm@x', agent: true, user_id: 'u3' }, { id: 4, name: 'Айдар', email: 'a@x', agent: true }],
+			groups: [{ id: 10, team_id: 'support' }, { id: 20, team_id: null }],
+			teams: [], agent: 3, from: day, to: day + 86_400_000, now: day + 10 * 3_600_000, tz: 'UTC',
+		});
+		expect(maria.totals).toMatchObject({ closed: 1, replies: 1, firstResponses: 1, frtMedianMin: 30, unassignedOpen: 0 });
+		expect(maria.before.closed).toBe(1);
+		expect(maria.daily).toEqual([{ date: '2026-12-01', created: 1, closed: 1, replies: 1 }]);
+		expect(maria.agentList).toEqual([{ id: 4, name: 'Айдар', userId: null }, { id: 3, name: 'Мария', userId: 'u3' }]);
+	});
+
 	it('drops placeholder parts of a name', async () => {
 		const { tidyName } = await import('./sync.js');
 		expect(tidyName('clet.d -')).toBe('clet.d');
