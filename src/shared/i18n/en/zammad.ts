@@ -194,4 +194,43 @@ export const zammad: Record<string, string> = {
 	"Напишите заметку для следующей смены.": "Write a note for the next shift.",
 	"Передача смены не найдена.": "Hand-over not found.",
 	"Выберите статус.": "Choose a status.",
+	"ИИ не подключён: добавьте ключ в настройках сервера.":
+		"AI isn't connected: add a key in the server settings.",
+	"Качество ответов (ИИ)": "Answer quality (AI)",
+	"Проверить несколько последних закрытых диалогов сейчас":
+		"Review a few of the latest closed conversations now",
+	"Проверить сейчас": "Review now",
+	"Проверяем…": "Reviewing…",
+	"ИИ читает закрытые письма и чаты и сверяет ответы сотрудника с чек-листом. Ниже {score} баллов или нарушение важного пункта — диалог попадает сюда на проверку.":
+		"AI reads closed letters and chats and checks the agent's answers against the checklist. Below {score} points or a breach of a key point, the conversation lands here for review.",
+	"ИИ не подключён. Добавьте ключ Gemini или OpenAI в настройках сервера, и закрытые диалоги начнут проверяться сами.":
+		"AI isn't connected. Add a Gemini or OpenAI key in the server settings, and closed conversations will be reviewed automatically.",
+	"средний балл · {n} диалогов": "average score · {n} conversations",
+	Балл: "Score",
+	Диалогов: "Conversations",
+	"На проверку": "To review",
+	"Чаще всего": "Most often",
+	"За этот период проверенных диалогов нет.":
+		"No reviewed conversations in this period.",
+	"Нечего проверять: ИИ не нашёл спорных ответов.":
+		"Nothing to review: AI found no doubtful answers.",
+	"Вы согласились с ИИ": "You agreed with AI",
+	"Вы не согласились с ИИ: не считается сотруднику":
+		"You disagreed with AI: it doesn't count against the agent",
+	Согласен: "Agree",
+	"Не согласен": "Disagree",
+	"Приветствие и обращение к игроку": "Greeting and addressing the player",
+	"Ответ по существу вопроса": "Answers the actual question",
+	"Решение или понятный следующий шаг": "A solution or a clear next step",
+	"Вежливый, спокойный тон": "Polite, calm tone",
+	"Грамотно и на языке игрока": "Correct, in the player's language",
+	"Без обещаний, которые не зависят от поддержки":
+		"No promises outside support's control",
+	"Без лишних личных данных (пароли, номера карт)":
+		"No needless personal data (passwords, card numbers)",
+	"Нет доступа к проверке качества.": "No access to quality review.",
+	"Только для руководителей.": "Managers only.",
+	"Проверка не найдена.": "Review not found.",
+	"Выберите «Согласен» или «Не согласен».": "Choose “Agree” or “Disagree”.",
+	"Сотрудник не найден.": "Teammate not found.",
 };

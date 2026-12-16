@@ -10,7 +10,14 @@ import {
 	MessagesSquare,
 	Ticket as TicketIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+	lazy,
+	type ReactNode,
+	Suspense,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { Button, EmptyState } from "@/components/ui";
 import {
 	assignedChats,
@@ -42,6 +49,12 @@ import {
 	useShift,
 } from "./ShiftPanel";
 import "./work.css";
+
+const QualityReviews = lazy(() =>
+	import("@/features/quality/QualityReviews").then((module) => ({
+		default: module.QualityReviews,
+	})),
+);
 
 const kindIcon: Record<WorkKind, ReactNode> = {
 	chat: <MessagesSquare size={15} aria-hidden="true" />,
@@ -303,6 +316,11 @@ export function WorkQueuePage() {
 				taking={take.isPending}
 			/>
 			{shift.ready && <TeamStrip people={shift.people} />}
+			{userId && (
+				<Suspense fallback={null}>
+					<QualityReviews days={7} agent={userId} own />
+				</Suspense>
+			)}
 			{handing && (
 				<HandoverDialog
 					items={mine}

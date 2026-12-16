@@ -198,3 +198,62 @@ begin
     for each statement execute function private.broadcast_supportos_work_change('shift');
 end;
 $$;
+
+-- 6. AI quality review of closed letters and chats. One review per conversation;
+-- a manager agrees or disagrees with it.
+create table if not exists public.supportos_quality_reviews (
+  source_key text primary key check (length(source_key) <= 300 and source_key ~ '^(mail|chat):[A-Za-z0-9:_-]+$'),
+  source text not null check (source in ('mail', 'chat')),
+  agent_id uuid references public.supportos_users(id) on delete set null,
+  title text not null default '' check (length(title) <= 200),
+  player text not null default '' check (length(player) <= 200),
+  closed_at timestamptz not null,
+  skipped boolean not null default false,
+  score smallint check (score between 0 and 100),
+  flagged boolean not null default false,
+  criteria jsonb not null default '{}'::jsonb check (jsonb_typeof(criteria) = 'object'),
+  summary text not null default '' check (length(summary) <= 600),
+  topic text not null default '' check (length(topic) <= 80),
+  model text not null default '' check (length(model) <= 120),
+  verdict text check (verdict in ('agree', 'disagree')),
+  verdict_note text not null default '' check (length(verdict_note) <= 500),
+  verdict_by uuid references public.supportos_users(id) on delete set null,
+  verdict_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists supportos_quality_reviews_closed on public.supportos_quality_reviews (closed_at desc);
+create index if not exists supportos_quality_reviews_agent on public.supportos_quality_reviews (agent_id, closed_at desc);
+create index if not exists supportos_quality_reviews_created on public.supportos_quality_reviews (created_at);
+create index if not exists supportos_quality_reviews_verdict_by on public.supportos_quality_reviews (verdict_by);
+alter table public.supportos_quality_reviews enable row level security;
+revoke all on public.supportos_quality_reviews from public, anon, authenticated;
+grant select on public.supportos_quality_reviews to service_role;
+
+-- Two runs at once review the same conversation only once: the first one stays.
+create or replace function public.supportos_quality_review_save(p_review jsonb)
+returns void language sql security definer set search_path = '' as $$
+  insert into public.supportos_quality_reviews
+    (source_key, source, agent_id, title, player, closed_at, skipped, score, flagged, criteria, summary, topic, model)
+  values (
+    p_review->>'source_key', p_review->>'source', nullif(p_review->>'agent_id', '')::uuid,
+    left(coalesce(p_review->>'title', ''), 200), left(coalesce(p_review->>'player', ''), 200),
+    (p_review->>'closed_at')::timestamptz, coalesce((p_review->>'skipped')::boolean, false),
+    (p_review->>'score')::smallint, coalesce((p_review->>'flagged')::boolean, false),
+    coalesce(p_review->'criteria', '{}'::jsonb), left(coalesce(p_review->>'summary', ''), 600),
+    left(coalesce(p_review->>'topic', ''), 80), left(coalesce(p_review->>'model', ''), 120))
+  on conflict (source_key) do nothing;
+$$;
+revoke all on function public.supportos_quality_review_save(jsonb) from public, anon, authenticated;
+grant execute on function public.supportos_quality_review_save(jsonb) to service_role;
+
+create or replace function public.supportos_quality_verdict(p_key text, p_verdict text, p_note text, p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+  update public.supportos_quality_reviews
+  set verdict = p_verdict,
+      verdict_note = case when p_verdict is null then '' else left(coalesce(p_note, ''), 500) end,
+      verdict_by = case when p_verdict is null then null else p_user end,
+      verdict_at = case when p_verdict is null then null else now() end
+  where source_key = p_key;
+$$;
+revoke all on function public.supportos_quality_verdict(text, text, text, uuid) from public, anon, authenticated;
+grant execute on function public.supportos_quality_verdict(text, text, text, uuid) to service_role;

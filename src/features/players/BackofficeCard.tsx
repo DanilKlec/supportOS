@@ -186,8 +186,10 @@ export function BackofficeCard({
 							</button>
 							{open && (
 								<ul>
-									{player.payments.map((payment, index) => (
-										<li key={`${payment.at}-${index}`}>
+									{player.payments.map((payment) => (
+										<li
+											key={`${payment.kind}-${payment.at}-${payment.amount}-${payment.method}-${payment.status}`}
+										>
 											{payment.kind === "deposit" ? (
 												<ArrowDownLeft size={13} aria-label={t("Депозит")} />
 											) : (

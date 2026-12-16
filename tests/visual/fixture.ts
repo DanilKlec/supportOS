@@ -128,6 +128,9 @@ export const test = base.extend<{
 			// Shift hand-overs and statuses: as before the migration, the panel stays hidden.
 			if (path === "/api/work")
 				return json({ ready: false, me: null, people: [], handovers: [] });
+			// AI quality review: as before the migration, the section stays hidden.
+			if (path === "/api/quality")
+				return json({ ready: false, reviews: [], agents: [] });
 			// Zammad is not connected here: the tickets section shows the built-in tickets.
 			if (path === "/api/zammad" && action === "meta")
 				return json({ connected: false });

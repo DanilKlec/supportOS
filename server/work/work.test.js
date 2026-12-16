@@ -56,20 +56,20 @@ describe('work tick', () => {
 
 	it('syncs mail and Zammad together and records the run', async () => {
 		const mark = vi.fn(async () => {});
-		const handler = createTickHandler({ env: {}, allowed: async () => true, mail: async () => ({ mailboxes: 2 }), zammad: async () => ({ zammad: 'synced' }), mark });
+		const handler = createTickHandler({ env: {}, allowed: async () => true, mail: async () => ({ mailboxes: 2 }), zammad: async () => ({ zammad: 'synced' }), quality: async () => ({ reviewed: 1 }), mark });
 		const res = await call(handler);
 		expect(res.statusCode).toBe(200);
-		expect(res.body).toMatchObject({ ok: true, mail: { mailboxes: 2 }, zammad: { zammad: 'synced' }, failed: [] });
+		expect(res.body).toMatchObject({ ok: true, mail: { mailboxes: 2 }, zammad: { zammad: 'synced' }, quality: { reviewed: 1 }, failed: [] });
 		expect(mark).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps going when one side fails, and does not count a run that failed everywhere', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const mark = vi.fn(async () => {});
-		const half = createTickHandler({ env: {}, allowed: async () => true, mail: async () => { throw new Error('gmail'); }, zammad: async () => ({ zammad: 'fresh' }), mark });
-		expect((await call(half)).body).toMatchObject({ ok: false, failed: ['mail'], zammad: { zammad: 'fresh' } });
+		const half = createTickHandler({ env: {}, allowed: async () => true, mail: async () => { throw new Error('gmail'); }, zammad: async () => ({ zammad: 'fresh' }), quality: async () => { throw new Error('ai'); }, mark });
+		expect((await call(half)).body).toMatchObject({ ok: false, failed: ['mail', 'quality'], zammad: { zammad: 'fresh' } });
 		expect(mark).toHaveBeenCalledTimes(1);
-		const none = createTickHandler({ env: {}, allowed: async () => true, mail: async () => { throw new Error('a'); }, zammad: async () => { throw new Error('b'); }, mark });
+		const none = createTickHandler({ env: {}, allowed: async () => true, mail: async () => { throw new Error('a'); }, zammad: async () => { throw new Error('b'); }, quality: async () => null, mark });
 		await call(none);
 		expect(mark).toHaveBeenCalledTimes(1);
 		error.mockRestore();

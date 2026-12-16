@@ -19,6 +19,11 @@ import {
 import { localeTag, t, tv } from "@/shared/i18n";
 import { ago } from "./ZammadPage";
 
+const QualityReviews = lazy(() =>
+	import("@/features/quality/QualityReviews").then((module) => ({
+		default: module.QualityReviews,
+	})),
+);
 const MailCaseStats = lazy(() =>
 	import("@/features/mail-cases/MailCaseStats").then((module) => ({
 		default: module.MailCaseStats,
@@ -675,6 +680,14 @@ export function ProductivityPage() {
 			{!team && (!agent || picked?.userId) && (
 				<Suspense fallback={null}>
 					<MailCaseStats
+						days={periodDays[period]}
+						agent={picked?.userId ?? undefined}
+					/>
+				</Suspense>
+			)}
+			{!team && (!agent || picked?.userId) && (
+				<Suspense fallback={null}>
+					<QualityReviews
 						days={periodDays[period]}
 						agent={picked?.userId ?? undefined}
 					/>

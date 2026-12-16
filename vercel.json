@@ -16,6 +16,7 @@
     { "source": "/api/work/tick", "destination": "/api/chatwoot?surface=work-tick" },
     { "source": "/api/players", "destination": "/api/chatwoot?surface=players" },
     { "source": "/api/work", "destination": "/api/chatwoot?surface=work" },
+    { "source": "/api/quality", "destination": "/api/chatwoot?surface=quality" },
     { "source": "/api/tickets", "destination": "/api/chatwoot?surface=tickets" },
     { "source": "/api/teams", "destination": "/api/chatwoot?surface=teams" },
     { "source": "/api/zammad/webhook", "destination": "/api/chatwoot?surface=zammad&action=webhook" },

@@ -127,3 +127,18 @@ it('keeps the time a status started while only the note changes', async () => {
 	const grants = (await pg.query("select has_table_privilege('authenticated','public.supportos_work_status','select') a")).rows[0];
 	expect(grants.a).toBe(false);
 });
+
+it('saves a quality review once and records the manager verdict', async () => {
+	const review = { source_key: 'chat:42', source: 'chat', agent_id: active, title: 't', player: 'p', closed_at: '2026-12-16T10:00:00Z', score: 57, flagged: true, criteria: { tone: { verdict: 'fail', note: 'x' } }, summary: 's', topic: 'вывод', model: 'gemini:x' };
+	await pg.query('select public.supportos_quality_review_save($1)', [review]);
+	await pg.query('select public.supportos_quality_review_save($1)', [{ ...review, score: 100 }]);
+	const [row] = (await pg.query("select score, flagged, criteria from supportos_quality_reviews where source_key = 'chat:42'")).rows;
+	expect(row).toEqual({ score: 57, flagged: true, criteria: { tone: { verdict: 'fail', note: 'x' } } });
+	await pg.query("select public.supportos_quality_verdict('chat:42', 'disagree', 'тон нормальный', $1)", [blocked]);
+	const [judged] = (await pg.query("select verdict, verdict_note, verdict_by from supportos_quality_reviews where source_key = 'chat:42'")).rows;
+	expect(judged).toEqual({ verdict: 'disagree', verdict_note: 'тон нормальный', verdict_by: blocked });
+	await pg.query("select public.supportos_quality_verdict('chat:42', null, 'x', $1)", [blocked]);
+	const [cleared] = (await pg.query("select verdict, verdict_note, verdict_by from supportos_quality_reviews where source_key = 'chat:42'")).rows;
+	expect(cleared).toEqual({ verdict: null, verdict_note: '', verdict_by: null });
+	await expect(pg.query('select public.supportos_quality_review_save($1)', [{ ...review, source_key: 'evil key' }])).rejects.toThrow();
+});
