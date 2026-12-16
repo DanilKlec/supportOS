@@ -64,6 +64,7 @@ export function WriteToPlayer({
 		mailboxes,
 		source.data?.project ?? null,
 		project,
+		source.data?.teams,
 	);
 	const box =
 		mailboxes.find(({ id }) => id === chosen) ??
@@ -157,6 +158,7 @@ export function projectMailboxes(
 	mailboxes: Mailbox[],
 	project: ReplyProject | null,
 	name?: string | null,
+	teams: string[] = [],
 ): Mailbox[] {
 	const listed = new Set(
 		project?.emails.map(({ email }) => email.trim().toLowerCase()) ?? [],
@@ -169,10 +171,28 @@ export function projectMailboxes(
 		),
 	];
 	if (!listed.size && !keys.length) return [];
-	return mailboxes.filter((item) => {
+	const found = mailboxes.filter((item) => {
 		const address = item.address.trim().toLowerCase();
 		if (listed.has(address)) return true;
 		const local = squash(address);
 		return keys.some((key) => local.includes(key));
 	});
+	if (found.length < 2) return found;
+	// Same project, several teams: the agent's own team's mailbox, e.g. vip@ for VIP.
+	const own = new Set(teams.map(squash).filter(Boolean));
+	const typeOf = new Map(
+		project?.emails.map(({ email, type }) => [
+			email.trim().toLowerCase(),
+			squash(type),
+		]) ?? [],
+	);
+	const mine = found.filter((item) => {
+		const address = item.address.trim().toLowerCase();
+		const type = typeOf.get(address);
+		return (
+			(type && own.has(type)) ||
+			[...own].some((team) => squash(address.split("@")[0]).includes(team))
+		);
+	});
+	return mine.length ? mine : found;
 }

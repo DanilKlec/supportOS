@@ -223,6 +223,7 @@ export const zammadService = {
 			departmentId: string | null;
 			threadId: string | null;
 			project: ReplyProject | null;
+			teams?: string[];
 		}>("reply-box", { id, ...(project ? { project } : {}) }, undefined, signal),
 	notices: (since: number | null, signal?: AbortSignal) =>
 		request<{

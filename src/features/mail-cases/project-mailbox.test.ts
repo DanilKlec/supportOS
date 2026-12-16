@@ -35,6 +35,28 @@ describe("projectMailboxes", () => {
 		]);
 	});
 
+	it("takes the agent's own team's mailbox when the project has several", () => {
+		const both = [box("vip@betflare.io"), box("support@betflare.io")];
+		const project = {
+			name: "betflare",
+			slug: "betflare",
+			emails: [
+				{ type: "Support", email: "support@betflare.io" },
+				{ type: "VIP", email: "vip@betflare.io" },
+			],
+		};
+		expect(ids(projectMailboxes(both, project, null, ["vip"]))).toEqual([
+			"vip@betflare.io",
+		]);
+		expect(ids(projectMailboxes(both, project, null, []))).toEqual([
+			"vip@betflare.io",
+			"support@betflare.io",
+		]);
+		expect(ids(projectMailboxes([both[1]], project, null, ["vip"]))).toEqual([
+			"support@betflare.io",
+		]);
+	});
+
 	it("finds nothing without a project", () => {
 		expect(projectMailboxes(mine, null, "")).toEqual([]);
 		expect(projectMailboxes(mine, null, "Megarich")).toEqual([]);

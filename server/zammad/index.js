@@ -551,10 +551,18 @@ export default async function handler(req, res) {
 				? await db(env, `supportos_mailboxes?select=id,department_id,address&id=eq.${grant.mailboxId}&limit=1`) ?? []
 				: [];
 			// Which project the letter came to: another team answers from its own mailbox of that project.
-			const project = await replyProject(env, mailbox?.address, url.searchParams.get('project')?.slice(0, 80));
+			const [project, teamIds] = await Promise.all([
+				replyProject(env, mailbox?.address, url.searchParams.get('project')?.slice(0, 80)),
+				userTeamIds(env, user.id).catch(() => []),
+			]);
+			// Several mailboxes of the project: the agent's own team's address goes first.
+			const teams = teamIds.length
+				? await db(env, `supportos_teams?select=id,name&id=in.(${teamIds.join(',')})`).catch(() => [])
+				: [];
 			return send(200, {
 				mailboxId: mailbox?.id ?? null, departmentId: mailbox?.department_id ?? null,
 				threadId: mailbox ? grant.threadId : null, project,
+				teams: [...new Set((teams ?? []).flatMap(({ id, name }) => [id, name].map((value) => String(value).trim().toLowerCase())))],
 			});
 		}
 		if (action === 'notices') {
