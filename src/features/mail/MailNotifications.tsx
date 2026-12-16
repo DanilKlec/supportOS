@@ -10,6 +10,7 @@ import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { useMailNotificationPreference } from "./useMailNotificationPreference";
 import { useMailPushRefresh } from "./useMailPushRefresh";
+import { liveInterval, useWorkLive } from "@/features/live/work-live";
 
 export function MailNotifications() {
 	const userId = useAuthStore((state) => state.session?.user.id);
@@ -40,16 +41,21 @@ function MailNotificationsSession({ userId }: { userId: string }) {
 	// the team never has to watch the mailboxes. Before the migration the
 	// server says it is not ready, and the counters below take over.
 	const since = useRef(new Date().toISOString());
+	// Relax only when the server syncs the mailboxes itself: otherwise this poll is what syncs them.
+	const live = useWorkLive((state) => state.connected && state.mailBackground);
+	const liveMs = liveInterval(live, 15_000);
 	const cases = useQuery({
 		queryKey: ["mail-cases", "poll", userId],
 		queryFn: async ({ signal }) => {
 			const result = await mailCasesService.poll(since.current, signal);
 			if (result.ready !== false && result.at) since.current = result.at;
+			useWorkLive.getState().setMailBackground(result.background === true);
 			return result;
 		},
 		enabled: started && hasMail,
-		refetchInterval: 15_000,
-		refetchIntervalInBackground: true,
+		// Live updates bring new letters at once; the poll is then only a safety net.
+		refetchInterval: liveMs,
+		refetchIntervalInBackground: !live,
 		retry: false,
 	});
 	const casesReady = cases.data !== undefined && cases.data.ready !== false;

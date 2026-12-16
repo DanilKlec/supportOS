@@ -29,6 +29,7 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/router-plugin": "^1.170.1",
     "@vercel/functions": "4.0.0",
+    "@vercel/speed-insights": "^2.1.1",
     "esbuild": "0.28.2",
     "html-to-text": "10.0.1",
     "lucide-react": "^1.89.0",

@@ -125,4 +125,12 @@ export const zammad: Record<string, string> = {
 		"The ticket goes straight to the {team} team.",
 	"После создания тикета сработает макрос «{name}».":
 		"The macro “{name}” runs once the ticket is created.",
+	"Фоновое обновление не запущено: выполните миграцию 20261217090000_work_background.sql. Пока экраны обновляются сами, медленнее.":
+		"Background updates are not running: run migration 20261217090000_work_background.sql. Until then screens refresh on their own, more slowly.",
+	"Фоновое обновление почты и тикетов работает · {when}":
+		"Background updates for mail and tickets are running · {when}",
+	"Фоновое обновление работает с ошибками · {when}. Подробности в журнале функций Vercel.":
+		"Background updates are running with errors · {when}. See the Vercel function log for details.",
+	"Фоновое обновление остановилось · {when}. Экраны обновляются сами, медленнее.":
+		"Background updates stopped · {when}. Screens refresh on their own, more slowly.",
 };

@@ -12,6 +12,7 @@ import { directory, isClosedType, syncChanged, syncDirectory, syncTicket, tidyNa
 import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
 import { cleanHistory, creditMacros, handoffTag, macroNote, macrosFor } from './history.js';
 import { addNotices, listNotices, mentionedUsers, ticketCreator } from './notices.js';
+import { backgroundFresh } from '../work/background.js';
 
 const postActions = new Set(['update', 'article', 'resolve', 'macro', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
 const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect', 'admin']);
@@ -235,6 +236,8 @@ async function freshen(env, cfg, wait = false) {
 	if (!cfg.connected || cfg.row?.sync_enabled === false) return;
 	const last = cfg.row?.last_sync_at ? Date.parse(cfg.row.last_sync_at) : 0;
 	if (Date.now() - last < SYNC_EVERY_MS && !wait) return;
+	// The minute timer syncs in the background: opening tickets never waits on Zammad.
+	if (!wait && await backgroundFresh(env)) return;
 	if (!syncing.has(cfg.baseUrl)) {
 		syncing.set(cfg.baseUrl, syncTeamsQuietly(env, cfg).then(() => syncChanged(env, cfg)).catch(async (error) => {
 			console.warn('zammad sync failed', error?.status ?? '', error?.message ?? error);
@@ -247,10 +250,28 @@ async function freshen(env, cfg, wait = false) {
 	await Promise.race([job, new Promise((resolve) => setTimeout(resolve, wait ? 60_000 : 4_000))]);
 }
 
+/** The minute timer's catch-up sync, so no screen waits on Zammad. */
+export async function backgroundZammadSync(env) {
+	const cfg = await loadSettings(env);
+	if (!cfg.connected) return { zammad: 'off' };
+	if (cfg.row?.sync_enabled === false) return { zammad: 'paused' };
+	const last = cfg.row?.last_sync_at ? Date.parse(cfg.row.last_sync_at) : 0;
+	// The webhook keeps single tickets fresh; the timer only catches up what it missed.
+	if (Date.now() - last < 50_000) return { zammad: 'fresh' };
+	// A long first sync goes on in this instance; the next run picks up after it.
+	const done = await Promise.race([freshen(env, cfg, true).then(() => true), new Promise((resolve) => setTimeout(resolve, 45_000, false))]);
+	return { zammad: done ? 'synced' : 'syncing' };
+}
+
 async function connection(env, cfg) {
-	const deliveries = (await db(env, 'supportos_zammad_deliveries?select=id,trigger_name,ticket_id,ok,note,received_at&order=received_at.desc&limit=20').catch(() => []))
-		.map((row) => ({ ...row, trigger_name: headerText(row.trigger_name) }));
+	const [deliveryRows, runs] = await Promise.all([
+		db(env, 'supportos_zammad_deliveries?select=id,trigger_name,ticket_id,ok,note,received_at&order=received_at.desc&limit=20').catch(() => []),
+		db(env, 'supportos_background_runs?select=ran_at,ok&name=eq.work-tick&limit=1').catch(() => null),
+	]);
+	const deliveries = (deliveryRows ?? []).map((row) => ({ ...row, trigger_name: headerText(row.trigger_name) }));
+	const run = runs?.[0];
 	return {
+		background: run ? { ranAt: run.ran_at, ok: run.ok } : null,
 		connected: cfg.connected,
 		baseUrl: cfg.baseUrl ?? '',
 		hasToken: Boolean(cfg.token),

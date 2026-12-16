@@ -24,3 +24,18 @@ void initI18n()
 			</ApplicationBoundary>,
 		);
 	});
+
+// Real page speed of the team's browsers (Vercel Speed Insights): load time and how fast
+// clicks respond, per section. Addresses go without search and hash, and person ids are
+// folded, so no player or colleague data leaves the browser.
+if (import.meta.env.PROD)
+	void import("@vercel/speed-insights").then(({ injectSpeedInsights }) =>
+		injectSpeedInsights({
+			framework: "vite",
+			beforeSend: (event) => {
+				const address = new URL(event.url);
+				const path = address.pathname.replace(/^\/people\/[^/]+/, "/people/[id]");
+				return { ...event, url: address.origin + path, route: path };
+			},
+		}),
+	);

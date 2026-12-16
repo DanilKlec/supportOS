@@ -7,8 +7,16 @@ import {
 import { ticketsService } from "@/services/tickets.service";
 import { type ZammadNotice, zammadService } from "@/services/zammad.service";
 import { t, tv } from "@/shared/i18n";
+import { liveInterval, useWorkLive } from "@/features/live/work-live";
 
 const interval = 60_000;
+/** While live updates are on, the timer is only a safety net. */
+const nextPoll = () => liveInterval(useWorkLive.getState().connected, interval);
+function onLive(kind: "notice" | "tickets", run: () => void) {
+	return useWorkLive.subscribe((state, previous) => {
+		if (state[kind] !== previous[kind]) run();
+	});
+}
 const storageKey = (userId: string) => `supportos:ticket-feed:v1:${userId}`;
 
 function savedCursor(userId: string) {
@@ -56,7 +64,10 @@ function useZammadNotices(userId: string) {
 		let stopped = false;
 		let timer = 0;
 		let controller: AbortController | undefined;
+		let busy = false;
+		let again = false;
 		const poll = async () => {
+			busy = true;
 			controller = new AbortController();
 			try {
 				const result = await zammadService.notices(cursor, controller.signal);
@@ -86,11 +97,24 @@ function useZammadNotices(userId: string) {
 			} catch {
 				/* Zammad may be off; the next poll retries. */
 			}
-			if (!stopped) timer = window.setTimeout(poll, interval);
+			busy = false;
+			if (!stopped) timer = window.setTimeout(poll, again ? 0 : nextPoll());
+			again = false;
 		};
 		timer = window.setTimeout(poll, 6_000);
+		// A live signal ("a notice for you") polls at once instead of waiting for the timer.
+		const unsubscribe = onLive("notice", () => {
+			// A poll in flight finishes first, then the next one runs at once.
+			if (busy) {
+				again = true;
+				return;
+			}
+			window.clearTimeout(timer);
+			timer = window.setTimeout(poll, 0);
+		});
 		return () => {
 			stopped = true;
+			unsubscribe();
 			window.clearTimeout(timer);
 			controller?.abort();
 		};
@@ -107,7 +131,10 @@ export function TicketNotifications({ userId }: { userId: string }) {
 		let stopped = false;
 		let timer = 0;
 		let controller: AbortController | undefined;
+		let busy = false;
+		let again = false;
 		const poll = async () => {
+			busy = true;
 			controller = new AbortController();
 			try {
 				const result = await ticketsService.feed(cursor, controller.signal);
@@ -137,11 +164,23 @@ export function TicketNotifications({ userId }: { userId: string }) {
 			} catch {
 				/* The next poll retries; a failed feed never blocks the workspace. */
 			}
-			if (!stopped) timer = window.setTimeout(poll, interval);
+			busy = false;
+			if (!stopped) timer = window.setTimeout(poll, again ? 0 : nextPoll());
+			again = false;
 		};
 		timer = window.setTimeout(poll, 4_000);
+		const unsubscribe = onLive("tickets", () => {
+			// A poll in flight finishes first, then the next one runs at once.
+			if (busy) {
+				again = true;
+				return;
+			}
+			window.clearTimeout(timer);
+			timer = window.setTimeout(poll, 0);
+		});
 		return () => {
 			stopped = true;
+			unsubscribe();
 			window.clearTimeout(timer);
 			controller?.abort();
 		};

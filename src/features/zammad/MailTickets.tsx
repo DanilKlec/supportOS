@@ -62,6 +62,7 @@ import type { ZammadState, ZammadTicket } from "./zammad-mock";
 import { useZammad } from "./zammad-source";
 import "../mail/mail.css";
 import "../mail-cases/mail-cases.css";
+import { useLiveInterval } from "@/features/live/work-live";
 
 /** A player's letter shown among the tickets: it opens as a ticket and is answered by mail. */
 export type MailTicket = ZammadTicket & {
@@ -207,13 +208,14 @@ export function useMailTickets({
 	const enabled = allowed && Boolean(boxes.data?.length);
 	const status = all ? "all" : "active";
 	const q = query.trim();
+	const listEvery = useLiveInterval(15_000, "mail");
 	const list = useQuery({
 		queryKey: ["mail-cases", "tickets", status, q],
 		queryFn: ({ signal }) =>
 			mailCasesService.list({ status, q, size: 200 }, signal),
 		enabled,
 		placeholderData: (previous) => previous,
-		refetchInterval: 15_000,
+		refetchInterval: listEvery,
 		retry: false,
 	});
 	const tags = useQuery({

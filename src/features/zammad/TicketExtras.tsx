@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { type HistoryChange, zammadService } from "@/services/zammad.service";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { stateLabel } from "./zammad-source";
+import { useLiveInterval } from "@/features/live/work-live";
 
 /** Tags SupportOS adds to remember which team handed a ticket over. */
 export const isHandoffTag = (tag: string) => tag.startsWith("из-");
@@ -143,11 +144,12 @@ export function TicketHistory({
 	ticketId: string;
 	groupLabel: (group: string) => string;
 }) {
+	const historyEvery = useLiveInterval(30_000);
 	const history = useQuery({
 		queryKey: ["zammad", "history", ticketId],
 		queryFn: ({ signal }) =>
 			zammadService.history(ticketId, signal).then((result) => result.history),
-		refetchInterval: 30_000,
+		refetchInterval: historyEvery,
 	});
 	const format = useMemo(
 		() =>

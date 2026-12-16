@@ -94,6 +94,7 @@ import {
 } from "./zammad-source";
 import "../tickets/tickets.css";
 import "./zammad.css";
+import { useLiveInterval } from "@/features/live/work-live";
 
 const MailAutomation = lazy(() =>
 	import("./MailAutomation").then((module) => ({
@@ -701,12 +702,13 @@ function TicketZoom({
 		return null;
 	}, [ticket.articles]);
 	// Changes (team, owner, status) sit in the conversation between the messages.
+	const historyEvery = useLiveInterval(30_000);
 	const history = useQuery({
 		queryKey: ["zammad", "history", ticket.id],
 		queryFn: ({ signal }) =>
 			zammadService.history(ticket.id, signal).then((result) => result.history),
 		enabled: source.live,
-		refetchInterval: 30_000,
+		refetchInterval: historyEvery,
 	});
 	const timeline = useMemo(
 		() =>
