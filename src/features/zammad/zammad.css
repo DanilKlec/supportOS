@@ -1021,7 +1021,12 @@
 	scrollbar-width: thin;
 }
 .zammad-zoom .zammad-work-tabs {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	flex: none;
 	padding-inline: 1rem;
+	background: var(--color-surface);
 }
 .zammad-work-label {
 	flex: none;

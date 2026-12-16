@@ -78,6 +78,7 @@ import {
 } from "./TicketWork";
 import { fullTime } from "./ticket-format";
 import {
+	closedLately,
 	type Overview,
 	overviews,
 	type ZammadChannel,
@@ -1439,7 +1440,13 @@ function ZammadScreen() {
 		const needle = query.trim().toLowerCase();
 		return (
 			tickets
-				.filter((ticket) => current.match(ticket, now, source.me))
+				// On the board a just-solved ticket stays in the last column for a day.
+				.filter(
+					(ticket) =>
+						current.match(ticket, now, source.me) ||
+						(view === "board" &&
+							closedLately(current, ticket, now, source.me)),
+				)
 				// A letter belongs to a mailbox, not to a team's group.
 				.filter((ticket) => !group || ticket.group === group)
 				.filter(
@@ -1460,7 +1467,7 @@ function ZammadScreen() {
 						Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
 				)
 		);
-	}, [tickets, current, group, query, now, source.me]);
+	}, [tickets, current, group, query, now, source.me, view]);
 	const openMail = mail.tickets.find((item) => item.id === open) as
 		| MailTicket
 		| undefined;

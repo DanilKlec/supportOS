@@ -103,10 +103,29 @@ export type Overview = {
 	id: string;
 	name: string;
 	match: (ticket: ZammadTicket, now: number, me: string | null) => boolean;
+	/** Closed tickets this overview still shows in the board's last column for a day. */
+	recentlyClosed?: (ticket: ZammadTicket, me: string | null) => boolean;
 };
 const closedTypes = new Set(["closed", "merged", "removed"]);
 const typeOf = (ticket: ZammadTicket) => ticket.stateType ?? ticket.state;
 const active = (ticket: ZammadTicket) => !closedTypes.has(typeOf(ticket));
+
+/** How long a solved ticket stays in sight in the board's last column. */
+export const RECENTLY_CLOSED_MS = 24 * 60 * 60 * 1000;
+
+/** A solved ticket the overview keeps showing for a while after it was closed. */
+export function closedLately(
+	overview: Overview,
+	ticket: ZammadTicket,
+	now: number,
+	me: string | null,
+) {
+	return (
+		!active(ticket) &&
+		Boolean(overview.recentlyClosed?.(ticket, me)) &&
+		now - Date.parse(ticket.updatedAt) <= RECENTLY_CLOSED_MS
+	);
+}
 export const overviews: Overview[] = [
 	{
 		id: "mine",
@@ -115,6 +134,7 @@ export const overviews: Overview[] = [
 			Boolean(me) &&
 			ticket.owner === me &&
 			(typeOf(ticket) === "new" || typeOf(ticket) === "open"),
+		recentlyClosed: (ticket, me) => Boolean(me) && ticket.owner === me,
 	},
 	{
 		id: "unassigned",
@@ -137,7 +157,12 @@ export const overviews: Overview[] = [
 			ticket.escalationAt !== null &&
 			Date.parse(ticket.escalationAt) <= now,
 	},
-	{ id: "open", name: "Все открытые", match: active },
+	{
+		id: "open",
+		name: "Все открытые",
+		match: active,
+		recentlyClosed: () => true,
+	},
 	{ id: "all", name: "Все тикеты", match: () => true },
 ];
 
