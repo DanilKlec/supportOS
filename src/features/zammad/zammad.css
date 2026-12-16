@@ -1014,14 +1014,19 @@
 .zammad-work-tabs {
 	display: flex;
 	align-items: center;
-	gap: 0.35rem;
+	gap: 0.5rem;
 	overflow-x: auto;
-	padding: 0.45rem 1rem;
+	padding: 0.55rem 1rem;
 	border-bottom: 1px solid var(--g-line, var(--color-border));
 	scrollbar-width: thin;
 }
 .zammad-zoom .zammad-work-tabs {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	flex: none;
 	padding-inline: 1rem;
+	background: var(--color-surface);
 }
 .zammad-work-label {
 	flex: none;
@@ -1036,11 +1041,12 @@
 	display: inline-flex;
 	flex: none;
 	align-items: center;
-	max-width: 15rem;
+	min-width: 11rem;
+	max-width: 19rem;
 	border: 1px solid var(--g-line, var(--color-border));
-	border-radius: 999px;
+	border-radius: 0.7rem;
 	background: var(--g-fill-1, var(--color-surface));
-	font-size: max(11px, 0.76rem);
+	font-size: max(12px, 0.8rem);
 }
 .zammad-work-tab[data-active="true"] {
 	border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
@@ -1062,13 +1068,26 @@
 }
 .zammad-work-tab > button:first-child {
 	display: inline-flex;
+	flex: 1;
 	align-items: center;
-	gap: 0.3rem;
+	gap: 0.5rem;
 	min-width: 0;
-	padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+	padding: 0.4rem 0.3rem 0.4rem 0.7rem;
 	font-weight: 600;
+	text-align: left;
 }
-.zammad-work-tab > button:first-child > span {
+.zammad-work-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.25;
+}
+.zammad-work-text > small {
+	color: var(--color-muted);
+	font-size: max(11px, 0.7rem);
+	font-weight: 500;
+}
+.zammad-work-text > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1178,6 +1197,11 @@
 		transparent
 	);
 	color: var(--color-success, #34d399);
+}
+.zammad-action[data-tone="done"][data-primary="true"] {
+	border-color: transparent;
+	background: var(--color-success, #34d399);
+	color: #04281a;
 }
 .zammad-action-menu {
 	position: absolute;

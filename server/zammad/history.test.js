@@ -40,6 +40,14 @@ describe('cleanHistory', () => {
 		const entries = cleanHistory([{ object: 'Ticket', type: 'added', attribute: 'tag', value_to: handoffTag('KYC'), created_by_id: 1, created_at: '2026-12-14T10:00:00Z' }]);
 		expect(entries).toEqual([]);
 	});
+
+	it('hides the tags SupportOS puts on the tickets it creates', () => {
+		const entries = cleanHistory([
+			{ object: 'Ticket', type: 'added', attribute: 'tag', value_to: 'supportos-type-account_closure', created_by_id: 1, created_at: '2026-12-14T10:00:00Z' },
+			{ object: 'Ticket', type: 'added', attribute: 'tag', value_to: 'supportos-source-mail', created_by_id: 1, created_at: '2026-12-14T10:00:00Z' },
+		]);
+		expect(entries).toEqual([]);
+	});
 });
 
 describe('handoffTag', () => {

@@ -732,6 +732,12 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	await zoom.getByRole("button", { name: "Закрыть тикет" }).click();
 	await expect.poll(() => api.resolved.length).toBe(1);
 	await expect(zoom).toBeHidden();
+	// A ticket solved just now stays in sight in the board's last column.
+	await expect(
+		page
+			.getByRole("region", { name: "Закрыт" })
+			.getByText("Документы на верификацию"),
+	).toBeVisible();
 	await page
 		.getByRole("navigation", { name: "Обзоры Zammad" })
 		.getByRole("button", { name: /Все тикеты/ })
