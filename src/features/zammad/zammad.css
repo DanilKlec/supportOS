@@ -1179,6 +1179,11 @@
 	);
 	color: var(--color-success, #34d399);
 }
+.zammad-action[data-tone="done"][data-primary="true"] {
+	border-color: transparent;
+	background: var(--color-success, #34d399);
+	color: #04281a;
+}
 .zammad-action-menu {
 	position: absolute;
 	z-index: 30;

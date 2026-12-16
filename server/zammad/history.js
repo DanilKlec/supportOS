@@ -12,6 +12,9 @@ export function handoffTag(groupName) {
 
 export const isHandoffTag = (tag) => String(tag).startsWith(HANDOFF_PREFIX);
 
+/** Tags SupportOS keeps for itself: the hand-over marks and the type and source of a ticket. */
+export const isServiceTag = (tag) => isHandoffTag(tag) || String(tag).startsWith('supportos-');
+
 const SOURCES = { Macro: 'macro', Trigger: 'trigger', PostmasterFilter: 'filter', Job: 'scheduler' };
 
 /**
@@ -28,7 +31,7 @@ export function cleanHistory(entries, { userName = (_userId) => null, systemIds 
 		let change;
 		if (entry.type === 'created') change = { field: 'created' };
 		else if (entry.attribute === 'tag' && (entry.type === 'added' || entry.type === 'removed')) {
-			if (isHandoffTag(entry.value_to)) continue;
+			if (isServiceTag(entry.value_to)) continue;
 			change = { field: 'tag', [entry.type === 'added' ? 'to' : 'from']: entry.value_to ?? '' };
 		} else if (FIELDS.has(entry.attribute) && (entry.type === 'updated' || entry.type === 'set')) {
 			const from = entry.value_from === '-' ? '' : (entry.value_from ?? '');

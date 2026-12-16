@@ -8,6 +8,10 @@ import { stateLabel } from "./zammad-source";
 /** Tags SupportOS adds to remember which team handed a ticket over. */
 export const isHandoffTag = (tag: string) => tag.startsWith("из-");
 
+/** Tags SupportOS keeps for itself (hand-overs, the ticket's type and source): never shown. */
+export const isServiceTag = (tag: string) =>
+	isHandoffTag(tag) || tag.startsWith("supportos-");
+
 /** The ticket's macros with a search box: there can be dozens of them. */
 export function MacroPicker({
 	ticketId,

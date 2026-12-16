@@ -57,7 +57,7 @@ import { SourceNoteCard } from "./SourceNoteCard";
 import { parseSourceNote } from "./source-note";
 import {
 	describe,
-	isHandoffTag,
+	isServiceTag,
 	MacroPicker,
 	QuickRequests,
 	viaNames,
@@ -647,7 +647,7 @@ function TicketZoom({
 	const letter = mailSource(ticket);
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
-	const visibleTags = ticket.tags.filter((name) => !isHandoffTag(name));
+	const visibleTags = ticket.tags.filter((name) => !isServiceTag(name));
 	const shownTitle = useContentTranslation(ticket.title).text;
 	const stateOf = useStateOf();
 	const state = stateOf(ticket.state);
