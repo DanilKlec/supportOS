@@ -4,7 +4,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
 import {
 	Button,
 	confirmAction,
@@ -19,6 +19,7 @@ import {
 	rollbackBonusEntry,
 } from "@/services/bonus-catalog.service";
 import { localeTag, t } from "@/shared/i18n";
+import { useLiveSearch } from "@/shared/useLiveSearch";
 import { BonusDialog } from "./BonusDialog";
 
 function actionLabel(action: BonusHistoryEntry["action"]) {
@@ -60,8 +61,7 @@ export function BonusHistoryList({
 	canWrite?: boolean;
 }) {
 	const client = useQueryClient();
-	const [draft, setDraft] = useState("");
-	const [search, setSearch] = useState("");
+	const { draft, setDraft, search, flush } = useLiveSearch();
 	const history = useInfiniteQuery({
 		queryKey: ["bonus-catalog", "history", bonus ?? "", search],
 		queryFn: ({ pageParam, signal }) =>
@@ -71,6 +71,7 @@ export function BonusHistoryList({
 			const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
 			return loaded < last.total ? loaded : undefined;
 		},
+		placeholderData: (previous) => previous,
 	});
 	const rollback = useMutation({
 		mutationFn: (entry: number) => rollbackBonusEntry(entry),
@@ -85,24 +86,21 @@ export function BonusHistoryList({
 	});
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		setSearch(draft.trim());
+		flush();
 	};
 	return (
 		<>
 			{!bonus && (
-				<form onSubmit={submit} className="mb-4 flex gap-2">
+				<form onSubmit={submit} className="mb-4">
 					<Input
 						type="search"
 						aria-label={t("Поиск по журналу")}
 						placeholder={t("Кто, бонус, проект…")}
-						className="min-w-0 flex-1"
+						className="w-full"
 						maxLength={120}
 						value={draft}
 						onChange={(event) => setDraft(event.target.value)}
 					/>
-					<Button type="submit" variant="secondary">
-						{t("Найти")}
-					</Button>
 				</form>
 			)}
 			{history.isPending ? (

@@ -230,7 +230,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.3rem;
-	padding-inline: 0.6rem 0.16rem;
+	padding-inline: 0.6rem 0.35rem;
 	border: 1px solid var(--mail-line);
 	border-radius: 0.68rem;
 	color: var(--color-muted);

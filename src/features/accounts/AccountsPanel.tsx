@@ -3,6 +3,7 @@ import "./accounts-registry.css";
 import { useEffect, useState } from "react";
 import { Button, Panel, Tabs } from "@/components/ui";
 import { t } from "@/shared/i18n";
+import { useLiveSearch } from "@/shared/useLiveSearch";
 import { BaseModal } from "@/shared/modals/BaseModal";
 import { useAuthStore } from "@/store/auth.store";
 import {
@@ -53,8 +54,13 @@ export function AccountsPanel({
 	const [users, setUsers] = useState<User[]>([]);
 	const [total, setTotal] = useState(0);
 	const [page, setPage] = useState(1);
-	const [search, setSearch] = useState("");
-	const [query, setQuery] = useState("");
+	const {
+		draft: search,
+		setDraft: setSearch,
+		search: query,
+		set: applySearch,
+		flush: flushSearch,
+	} = useLiveSearch({ onApply: () => setPage(1) });
 	const [revision, setRevision] = useState(0);
 	const [audit, setAudit] = useState<Audit[]>([]);
 	const [moreAudit, setMoreAudit] = useState(false);
@@ -213,7 +219,10 @@ export function AccountsPanel({
 					{t("Обновить")}
 				</Button>
 			)}
-			{busy && <LoadingState message={t("Загрузка…")} />}
+			{/* While typing in the user search the table keeps its rows and only marks itself busy. */}
+			{busy && !(tab === "users" && users.length > 0) && (
+				<LoadingState message={t("Загрузка…")} />
+			)}
 			<ErrorToast message={error && !create ? error : undefined} />
 
 			{tab === "overview" && usersAllowed && (
@@ -241,11 +250,7 @@ export function AccountsPanel({
 					roleFilter={roleFilter}
 					roleName={roleName}
 					onSearchChange={setSearch}
-					onSearch={() => {
-						setQuery(search);
-						setPage(1);
-						refresh();
-					}}
+					onSearch={flushSearch}
 					onStatusFilterChange={(value) => {
 						setStatusFilter(value);
 						setPage(1);
@@ -255,8 +260,7 @@ export function AccountsPanel({
 						setPage(1);
 					}}
 					onReset={() => {
-						setSearch("");
-						setQuery("");
+						applySearch("");
 						setStatusFilter("");
 						setRoleFilter("");
 						setPage(1);

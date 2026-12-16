@@ -189,7 +189,7 @@ it("sends project, type, status, direction and search to the catalog and can cle
 	fireEvent.change(screen.getByRole("searchbox", { name: "Поиск бонусов" }), {
 		target: { value: " проверка " },
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Найти бонусы" }));
+	// No button press: the catalog searches by itself after a short pause.
 	await screen.findByText("По этим фильтрам ничего не найдено");
 	const sent = params(request.mock.calls.length - 1);
 	expect([...sent.entries()]).toEqual([

@@ -10,7 +10,6 @@ import {
 	Pencil,
 	Plus,
 	RefreshCw,
-	Search,
 	Sparkles,
 	Trash2,
 } from "lucide-react";
@@ -44,6 +43,7 @@ import {
 import type { BonusToolsData } from "@/services/bonus-tools.service";
 import { showActionToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
+import { useLiveSearch } from "@/shared/useLiveSearch";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
 import { BonusAdminTab } from "./BonusAdminTab";
@@ -451,15 +451,20 @@ export function BonusCatalogPage() {
 			value ? "cards" : "list",
 		);
 	};
-	const [draft, setDraft] = useState("");
-	const [search, setSearch] = useState("");
+	const [page, setPage] = useState(0);
+	const {
+		draft,
+		setDraft,
+		search,
+		set: setSearch,
+		flush,
+	} = useLiveSearch({ onApply: () => setPage(0) });
 	const [project, setProject] = useState("");
 	const [type, setType] = useState("");
 	const [status, setStatus] = useState<BonusCatalogView>("");
 	const [direction, setDirection] = useState<BonusDirection>("");
 	const [section, setSection] = useState<BonusSection>("");
 	const [sort, setSort] = useState<"" | "oldest">("");
-	const [page, setPage] = useState(0);
 	const [limit, setLimit] = useState<number>(pageSizes[0]);
 	const [form, setForm] = useState<BonusFormMode | null>(null);
 	const [parsing, setParsing] = useState(false);
@@ -527,11 +532,9 @@ export function BonusCatalogPage() {
 		};
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		setPage(0);
-		setSearch(draft.trim());
+		flush();
 	};
 	const clearFilters = () => {
-		setDraft("");
 		setSearch("");
 		setProject("");
 		setType("");
@@ -652,7 +655,6 @@ export function BonusCatalogPage() {
 							<BonusAdminTab
 								onOpenBonus={(issue) => {
 									setProject(issue.project);
-									setDraft(issue.name);
 									setSearch(issue.name);
 									setStatus("");
 									setPage(0);
@@ -739,24 +741,15 @@ export function BonusCatalogPage() {
 											<label htmlFor="bonus-catalog-search">
 												{t("Поиск бонусов")}
 											</label>
-											<div className="flex min-w-0 gap-2">
-												<Input
-													id="bonus-catalog-search"
-													type="search"
-													maxLength={120}
-													className="min-w-0 flex-1"
-													placeholder={t("Название или условия")}
-													value={draft}
-													onChange={(event) => setDraft(event.target.value)}
-												/>
-												<Button
-													type="submit"
-													variant="secondary"
-													aria-label={t("Найти бонусы")}
-												>
-													<Search size={16} aria-hidden="true" />
-												</Button>
-											</div>
+											<Input
+												id="bonus-catalog-search"
+												type="search"
+												maxLength={120}
+												className="min-w-0"
+												placeholder={t("Название или условия")}
+												value={draft}
+												onChange={(event) => setDraft(event.target.value)}
+											/>
 										</div>
 										<label className={label}>
 											<span>{t("Проект")}</span>
