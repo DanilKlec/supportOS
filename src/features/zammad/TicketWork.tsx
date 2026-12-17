@@ -80,6 +80,7 @@ export function WorkTabs({
 	onClose,
 	unread,
 	keepPlace = false,
+	hasDraft,
 }: {
 	/** Show the strip even when empty, so the board under it never moves. */
 	keepPlace?: boolean;
@@ -89,10 +90,11 @@ export function WorkTabs({
 	onOpen: (id: string) => void;
 	onClose: (id: string) => void;
 	unread: (ticket: ZammadTicket) => boolean;
+	hasDraft?: (id: string) => boolean;
 }) {
 	if (!tabs.length && !keepPlace) return null;
 	return (
-		<div className="zammad-work-tabs" role="tablist" aria-label={t("В работе")}>
+		<nav className="zammad-work-tabs" aria-label={t("В работе")}>
 			<span className="zammad-work-label">{t("В работе")}</span>
 			{!tabs.length && (
 				// The same height as a ticket tab: the strip keeps its size.
@@ -115,8 +117,8 @@ export function WorkTabs({
 					>
 						<button
 							type="button"
-							role="tab"
-							aria-selected={id === active}
+							className="zammad-work-open"
+							aria-current={id === active ? "page" : undefined}
 							title={label}
 							onClick={() => onOpen(id)}
 						>
@@ -133,6 +135,9 @@ export function WorkTabs({
 									</small>
 								)}
 								<span>{label}</span>
+								{hasDraft?.(id) && (
+									<small className="ticket-draft-mark">{t("Черновик")}</small>
+								)}
 							</span>
 						</button>
 						<button
@@ -146,7 +151,7 @@ export function WorkTabs({
 					</span>
 				);
 			})}
-		</div>
+		</nav>
 	);
 }
 
@@ -330,14 +335,14 @@ export function TicketActions({
 					)}
 				</span>
 			)}
-			{!closed && ticket.state !== "pending reminder" && (
+			{!closed && (ticket.stateType ?? ticket.state) !== "pending reminder" && (
 				<button
 					type="button"
 					className="zammad-action"
 					onClick={() => onUpdate({ state: "pending reminder" })}
 					title={t("Напомнит через сутки")}
 				>
-					<Hourglass size={14} aria-hidden="true" /> {t("Ждём игрока")}
+					<Hourglass size={14} aria-hidden="true" /> {t("Отложить на сутки")}
 				</button>
 			)}
 			{closed ? (
@@ -555,6 +560,7 @@ export function MentionTextarea({
 	people: string[];
 	onSubmit: () => void;
 	"aria-label": string;
+	"aria-describedby"?: string;
 	placeholder: string;
 }) {
 	const field = useRef<HTMLTextAreaElement>(null);

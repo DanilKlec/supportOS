@@ -48,6 +48,12 @@ test("zammad preview: board, list, ticket and new ticket", async ({
 	await page.goto("/zammad");
 	const main = page.getByRole("main", { name: "Все открытые" });
 	await expect(main.getByText("#31057")).toBeVisible();
+	await expect(
+		main.getByRole("region", { name: "До напоминания" }),
+	).toBeVisible();
+	await expect(
+		main.getByRole("region", { name: "До автозакрытия" }),
+	).toBeVisible();
 	await page.screenshot({ path: info.outputPath(`01-board-${name}.png`) });
 	await page.getByRole("tab", { name: "Список" }).click();
 	await expect(page.locator(".zammad-table")).toBeVisible();
@@ -60,10 +66,18 @@ test("zammad preview: board, list, ticket and new ticket", async ({
 	await page.screenshot({ path: info.outputPath(`03-ticket-${name}.png`) });
 	// Tickets are an internal chat: no "internal note" labels or tabs.
 	await expect(zoom.getByText(/внутренняя заметка/i)).toHaveCount(0);
+	await expect(
+		zoom.getByText("Внутреннее сообщение. Игрок его не увидит."),
+	).toBeVisible();
+	await expect(
+		zoom.getByRole("button", { name: "Написать игроку", exact: true }),
+	).toBeVisible();
 	await zoom
 		.getByLabel("Текст сообщения")
 		.fill("Шлюз подтвердил возврат, деньги вернутся на баланс сегодня.");
-	await zoom.getByRole("button", { name: "Отправить" }).click();
+	await zoom
+		.getByRole("button", { name: "Отправить команде", exact: true })
+		.click();
 	await expect(
 		zoom.getByText("Шлюз подтвердил возврат", { exact: false }),
 	).toBeVisible();

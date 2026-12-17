@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { caseItem, caseQuery, refreshCases, senderOf, summarizeCases, syncMailboxCases } from './cases.js';
+import { caseItem, caseQuery, casesSyncIsIncomplete, refreshCases, senderOf, summarizeCases, syncMailboxCases } from './cases.js';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -38,8 +38,9 @@ test('queue filters become PostgREST conditions', () => {
 	expect(() => caseQuery([box], new URLSearchParams({ size: '500' }), 'me')).toThrow('размер страницы');
 });
 
-function backend({ cursor, history, ingest = [] }) {
+function backend({ cursor, history, ingest = [], listThreads, readThread, syncedAt }) {
 	const calls = [];
+	calls.pages = [];
 	vi.stubGlobal('fetch', vi.fn(async (url, options = {}) => {
 		const target = new URL(url);
 		calls.push(`${options.method ?? 'GET'} ${target.pathname.replace(/^\/(rest\/v1|gmail\/v1\/users\/me)\//, '')}`);
@@ -51,7 +52,13 @@ function backend({ cursor, history, ingest = [] }) {
 		if (target.pathname.endsWith('supportos_mail_case_messages')) return Response.json([{ gmail_message_id: 'seen' }]);
 		if (target.pathname.endsWith('/history')) return history();
 		if (target.pathname.endsWith('/profile')) return Response.json({ historyId: '900' });
-		if (target.pathname.endsWith('/threads')) return Response.json({ threads: [{ id: 't9' }] });
+		if (target.pathname.endsWith('/threads')) {
+			calls.pages.push(Object.fromEntries(target.searchParams));
+			return listThreads ? listThreads(target.searchParams.get('pageToken')) : Response.json({ threads: [{ id: 't9' }] });
+		}
+		if (target.pathname.endsWith('supportos_mailboxes') && target.searchParams.get('select') === 'cases_synced_at')
+			return Response.json([{ cases_synced_at: syncedAt ?? null }]);
+		if (target.pathname.includes('/threads/') && readThread) return readThread(target.pathname.split('/').at(-1));
 		if (target.pathname.endsWith('/threads/t9')) return Response.json({ messages: [message('b1', ['INBOX'], 'p@example.test', { threadId: 't9' }), message('b2', ['SENT'], 'support@example.test', { threadId: 't9' })] });
 		const id = target.pathname.split('/').at(-1);
 		return Response.json(message(id, ['INBOX'], 'Игрок <p@example.test>', { threadId: 't2' }));
@@ -89,10 +96,70 @@ test('a mailbox without a cursor, or with a lost history, starts from the letter
 	expect(calls.payload.new_cursor).toBe('900');
 });
 
+test('expired history recovers all 41 inbox threads without repeating a row across pages', async () => {
+	const threads = Array.from({ length: 41 }, (_, index) => ({ id: `t${index + 1}` }));
+	const rangeStart = new Date(Date.now() - 10 * 86_400_000);
+	const calls = backend({
+		cursor: '1',
+		history: () => new Response('{}', { status: 404 }),
+		syncedAt: rangeStart.toISOString(),
+		listThreads: (page) => Response.json(page
+			? { threads: [threads[39], threads[40]] }
+			: { threads: threads.slice(0, 40), nextPageToken: 'second/+?' }),
+		readThread: (id) => Response.json({ messages: [message(`m_${id}`, ['INBOX'], 'qa@example.test', { threadId: id })] }),
+	});
+	await syncMailboxCases(env, {}, mailbox(), { tokenFor: token });
+	expect(calls.pages).toHaveLength(2);
+	expect(calls.pages[0]).toMatchObject({
+		labelIds: 'INBOX', fields: 'nextPageToken,threads(id)',
+		q: `after:${Math.floor((+rangeStart - 86_400_000) / 1000)}`,
+	});
+	expect(calls.pages[1].pageToken).toBe('second/+?');
+	expect(calls.payload.new_cursor).toBe('900');
+	expect(calls.payload.items).toHaveLength(41);
+	expect(calls.payload.items.at(-1)).toMatchObject({ id: 'm_t41', threadId: 't41' });
+	expect(calls.filter((call) => call === 'GET threads/t40')).toHaveLength(1);
+	expect(calls.indexOf('GET profile')).toBeLessThan(calls.indexOf('GET threads'));
+});
+
+test.each(['failed', 'repeated'])('an incomplete recovery (%s page) never commits a new cursor', async (problem) => {
+	const calls = backend({
+		cursor: '1',
+		history: () => new Response('{}', { status: 404 }),
+		listThreads: (page) => page && problem === 'failed'
+			? new Response('{}', { status: 500 })
+			: Response.json({ threads: [{ id: 't9' }], nextPageToken: 'second' }),
+	});
+	const target = { ...mailbox(), cases_history_id: '1' };
+	await expect(syncMailboxCases(env, {}, target, { tokenFor: token })).rejects.toThrow();
+	expect(target.cases_history_id).toBe('1');
+	expect(calls.payload).toBeUndefined();
+	expect(calls).toContain('PATCH supportos_mailboxes');
+});
+
 test('a failed sync gives the turn back', async () => {
 	const calls = backend({ cursor: '500', history: () => new Response('{}', { status: 500 }) });
 	await expect(syncMailboxCases(env, {}, mailbox(), { tokenFor: token })).rejects.toThrow();
 	expect(calls).toContain('PATCH supportos_mailboxes');
+});
+
+test('sync status distinguishes a known empty inbox from incomplete mailbox data', () => {
+	const now = Date.parse('2026-12-15T12:30:00Z');
+	const fresh = { cases_history_id: '42', history_id: '42', cases_synced_at: '2026-12-15T12:29:00Z' };
+	expect(casesSyncIsIncomplete(fresh, now)).toBe(false);
+	expect(casesSyncIsIncomplete({ ...fresh, history_id: null }, now)).toBe(false);
+	for (const change of [
+		{ auth_status: 'reconnect' }, { cases_history_id: null }, { history_id: '43' },
+		{ cases_synced_at: 'invalid' }, { cases_synced_at: '2026-12-15T12:14:59Z' }, { cases_sync_incomplete: true },
+	]) expect(casesSyncIsIncomplete({ ...fresh, ...change }, now)).toBe(true);
+});
+
+test('a successful sync reports the checkpoint immediately to this request', async () => {
+	backend({ cursor: '500', history: () => Response.json({ historyId: '520' }) });
+	const target = { ...mailbox(), history_id: '520', cases_sync_incomplete: true };
+	await syncMailboxCases(env, {}, target, { tokenFor: token });
+	expect(target).toMatchObject({ cases_history_id: '520', cases_sync_incomplete: false });
+	expect(casesSyncIsIncomplete(target)).toBe(false);
 });
 
 test('only mailboxes whose Gmail moved are synced, and a failure does not stop the others', async () => {
@@ -109,6 +176,7 @@ test('only mailboxes whose Gmail moved are synced, and a failure does not stop t
 		sync: async (_env, _cfg, box) => { synced.push(box.id); if (box.id === 'b') throw new Error('Gmail down'); },
 	});
 	expect(synced.sort()).toEqual(['b', 'c']);
+	expect(boxes[1].cases_sync_incomplete).toBe(true);
 });
 
 test('analytics: first response, days, tags, mailboxes and agents', () => {

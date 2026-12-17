@@ -20,7 +20,7 @@ export function SpaceFrame({ children }: { children: ReactNode }) {
 	const { pathname: rawPath, hash } = useRouterState({
 		select: (s) => s.location,
 	});
-	const pathname = rawPath.replace(/\/+$/, "") || "/";
+	const pathname = rawPath.startsWith("/tickets/") ? "/tickets" : rawPath.replace(/\/+$/, "") || "/";
 	const access = useAuthStore((s) => s.session?.user.access);
 	const space = spaceFor(pathname);
 	if (

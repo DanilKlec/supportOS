@@ -134,7 +134,9 @@ test("zammad ticket: macros search and clean history", async ({
 		.getByRole("button", { name: /Документы на верификацию/ })
 		.first()
 		.click();
-	const zoom = page.getByRole("dialog", { name: /#36034/ });
+	const zoom = page.getByRole("region", { name: /#36034/ });
+	if (name === "mobile")
+		await zoom.getByRole("button", { name: "Игрок и детали" }).click();
 	const picker = zoom.getByRole("region", { name: "Макросы" });
 	await expect(picker.getByText("Передать в Risk")).toBeVisible();
 	// The hand-over tag is bookkeeping, the agent does not see it.

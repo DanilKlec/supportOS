@@ -13,8 +13,9 @@ import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
 import { cleanHistory, creditMacros, handoffTag, macroNote, macrosFor } from './history.js';
 import { addNotices, listNotices, mentionedUsers, ticketCreator } from './notices.js';
 import { backgroundFresh } from '../work/background.js';
+import { queueAssignment, queueConflict, withQueueClaim } from './queue-claim.js';
 
-const postActions = new Set(['update', 'article', 'resolve', 'macro', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
+const postActions = new Set(['take', 'update', 'article', 'resolve', 'macro', 'create', 'settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect']);
 const adminActions = new Set(['settings', 'check', 'sync', 'group-team', 'group-add', 'group-delete', 'teams-sync', 'disconnect', 'admin']);
 const ticketColumns = 'id,number,title,state,state_type,article_count,priority_id,group_id,owner_id,customer_id,customer_name,customer_email,channel,tags,created_at,updated_at,escalation_at,pending_time,first_response_at,close_at';
 /** Catch-up sync runs at most this often when someone opens tickets. */
@@ -677,6 +678,41 @@ export default async function handler(req, res) {
 				ticketArticles(env, id),
 			]);
 			return send(200, { ticket: ticketView(stored, fresh, articles) });
+		}
+		if (action === 'take') {
+			const id = checkedId(body.id);
+			const [dir, [row], zdir] = await Promise.all([
+				people(env),
+				db(env, `supportos_zammad_tickets?select=id,group_id,owner_id,tags&id=eq.${id}`),
+				directory(cfg),
+			]);
+			const visible = await scope(env, user, dir);
+			if (!row || !allowed(visible, row)) throw zammadError('Тикет не найден.', 404);
+			const actor = dir.users.find((person) => person.user_id === user.id && person.agent && person.active);
+			if (!actor) throw zammadError('Ваш аккаунт не связан с агентом Zammad.', 403);
+			const ticket = await withQueueClaim(env, id, async () => {
+				const path = `tickets/${id}?expand=true`;
+				const live = await zammad(cfg, path);
+				if (!allowed(visible, { ...row, group_id: live.group_id, owner_id: live.owner_id })) throw zammadError('Тикет не найден.', 404);
+				const group = zdir.groups.find((item) => item.id === live.group_id);
+				const change = queueAssignment(live, zdir.states, actor.id, group?.userIds);
+				const updated = await asAgent(cfg, path, { method: 'PUT', body: change }, actor.email);
+				if (Number(updated?.owner_id) !== Number(actor.id)) throw queueConflict();
+				// The remote write has succeeded. A mirror refresh failure must not invite a second claim.
+				try {
+					await syncTicket(env, cfg, id, { ticket: updated });
+					const [stored] = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&id=eq.${id}`);
+					if (stored) return ticketView(stored, dir);
+				} catch (error) {
+					console.warn('Zammad queue mirror refresh failed', error?.storageCode ?? error?.status ?? 'unknown');
+				}
+				// The client invalidates its mirror; the next detail request will refresh articles.
+				return ticketView({ ...row, ...updated, number: updated.number, owner_id: actor.id,
+					state: zdir.states.get(updated.state_id)?.name ?? updated.state,
+					state_type: zdir.states.get(updated.state_id)?.type,
+				}, dir);
+			});
+			return send(200, { ticket });
 		}
 		if (action === 'update' || action === 'article' || action === 'resolve') {
 			const id = checkedId(body.id);

@@ -198,8 +198,13 @@ const zammadHistory = [
 ];
 
 /** The APIs behind the tickets page with players' letters. */
-async function mockApis(context: BrowserContext, page: Page) {
+async function mockApis(
+	context: BrowserContext,
+	page: Page,
+	failSendOnce = false,
+) {
 	const sent: unknown[] = [];
+	const stateChanges: unknown[] = [];
 	const resolved: { id: string; summary: string }[] = [];
 	let tagged: unknown;
 	let statsAgent: string | null = null;
@@ -470,13 +475,22 @@ async function mockApis(context: BrowserContext, page: Page) {
 				});
 			case "send":
 				sent.push(route.request().postDataJSON());
+				if (failSendOnce && sent.length === 1)
+					return route.fulfill({
+						status: 503,
+						json: { error: "Тестовый сбой отправки" },
+					});
 				return route.fulfill({ json: { id: "sent1", threadId: "t12" } });
+			case "thread-state":
+				stateChanges.push(route.request().postDataJSON());
+				return route.fulfill({ json: { state: { status: "pending" } } });
 			default:
 				return route.fallback();
 		}
 	});
 	return {
 		sent,
+		stateChanges,
 		resolved,
 		tagged: () => tagged,
 		statsAgent: () => statsAgent,
@@ -535,7 +549,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	await page.getByRole("tab", { name: "Доска" }).click();
 
 	await card.first().click();
-	const zoom = page.getByRole("dialog", { name: /Письмо #12/ });
+	const zoom = page.getByRole("region", { name: /Письмо #12/ });
 	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
 	await expect(
 		zoom
@@ -543,6 +557,8 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 			.or(zoom.getByLabel("Подходящие шаблоны"))
 			.getByRole("button", { name: "Вывод в обработке" }),
 	).toBeVisible();
+	if (isMobile)
+		await zoom.getByRole("button", { name: "Игрок и детали" }).click();
 	await expect(zoom.getByText("Раньше писал")).toBeVisible();
 	await expect(zoom.getByText("Сейчас отвечает: Олег")).toBeVisible();
 	await expect(
@@ -644,7 +660,7 @@ test("a letter shows as the player wrote it and is translated on request", async
 	await page.screenshot({ path: shot(info, "en-1-board.png") });
 
 	await card.first().click();
-	const zoom = page.getByRole("dialog", {
+	const zoom = page.getByRole("region", {
 		name: /Withdrawal to card not received/,
 	});
 	// The letter opens as the player wrote it; nothing is translated yet.
@@ -709,7 +725,7 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 		.getByRole("button", { name: /Документы на верификацию/ })
 		.first()
 		.click();
-	const zoom = page.getByRole("dialog", { name: /#36034/ });
+	const zoom = page.getByRole("region", { name: /#36034/ });
 	const request = zoom.getByRole("article", { name: "Запрос" });
 	await expect(
 		request.getByText("Отправил паспорт и выписку", { exact: false }),
@@ -767,14 +783,16 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	);
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "6c-itog.png") });
-	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Назад к очереди" }).click();
 
 	await page
 		.getByRole("button", { name: /Не пришёл вывод на карту/ })
 		.first()
 		.click();
-	const letter = page.getByRole("dialog", { name: /Письмо #12/ });
+	const letter = page.getByRole("region", { name: /Письмо #12/ });
 	await expect(letter.getByText("Вывел 200 € три дня назад")).toBeVisible();
+	if (info.project.name === "mobile")
+		await letter.getByRole("button", { name: "Игрок и детали" }).click();
 	await letter.getByRole("button", { name: "Сделать полным тикетом" }).click();
 	const picker = page.getByRole("group", { name: /Сообщения игрока в тикете/ });
 	await expect(picker.getByRole("checkbox")).toBeChecked();
@@ -790,8 +808,56 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	await page.keyboard.press("Escape");
 	// Opened tickets and letters stay in work as tabs.
 	await expect(
-		page.getByRole("tablist", { name: "В работе" }).getByRole("tab"),
+		page
+			.getByRole("navigation", { name: "В работе" })
+			.locator(".zammad-work-open"),
 	).toHaveCount(2);
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "8-v-rabote.png") });
+});
+
+test("mail reply is restored between work tabs and a failed send does not move or change status", async ({
+	context,
+	page,
+}) => {
+	const api = await mockApis(context, page, true);
+	await page.goto("/tickets");
+	await page
+		.getByRole("button", { name: /Документы на верификацию/ })
+		.first()
+		.click();
+	await page.getByRole("button", { name: "Назад к очереди" }).click();
+	await page
+		.getByRole("main", { name: "Все открытые" })
+		.getByRole("button", { name: /Не пришёл вывод на карту/ })
+		.first()
+		.click();
+	await page.getByRole("button", { name: "Ответить игроку" }).click();
+	const body = page.getByRole("textbox", { name: "Сообщение", exact: true });
+	await body.fill("Тест: проверяем перевод.");
+	await page
+		.locator(".zammad-work-open")
+		.filter({ hasText: /Документы на верификацию/ })
+		.click();
+	await page
+		.locator(".zammad-work-open")
+		.filter({ hasText: /Не пришёл вывод на карту/ })
+		.click();
+	await expect(body).toHaveValue("Тест: проверяем перевод.");
+	await page
+		.getByRole("combobox", { name: "После ответа" })
+		.selectOption("send-wait");
+	const send = page.getByRole("button", { name: "Отправить", exact: true });
+	await send.click();
+	await expect(
+		page.getByText("Тестовый сбой отправки", { exact: true }).first(),
+	).toBeVisible();
+	await expect(page).toHaveURL(/tickets\/mail/);
+	await expect(body).toHaveValue("Тест: проверяем перевод.");
+	expect(api.stateChanges).toHaveLength(0);
+	await send.click();
+	await expect
+		.poll(() => api.stateChanges)
+		.toMatchObject([{ id: "t12", status: "pending" }]);
+	await expect(body).toHaveCount(0);
 });

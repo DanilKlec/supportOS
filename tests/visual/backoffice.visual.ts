@@ -122,6 +122,8 @@ test("back office card beside a ticket", async ({ context, page }, info) => {
 		.getByRole("button", { name: /Где мой вывод/ })
 		.first()
 		.click();
+	if (info.project.name === "mobile")
+		await page.getByRole("button", { name: "Игрок и детали" }).click();
 	const card = page.getByRole("region", { name: "Бэк-офис" });
 	await expect(card).toBeVisible();
 	await expect(card.getByText("KYC: На проверке")).toBeVisible();
