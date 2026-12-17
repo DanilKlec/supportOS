@@ -1,6 +1,7 @@
 /** Zammad integration preview. */
 export const zammad: Record<string, string> = {
 	Ещё: "More",
+	"Тикет закрыт": "Ticket closed",
 	"Заметка команды": "Team note",
 	"Скопировать ссылку": "Copy link",
 	"Ссылка скопирована": "Link copied",
