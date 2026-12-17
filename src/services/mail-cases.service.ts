@@ -32,6 +32,7 @@ export type MailCase = {
 export type MailTag = { id: string; name: string; color: number };
 
 export type MailCaseList = {
+	sync?: { incomplete: boolean };
 	ready?: false;
 	error?: string;
 	cases: MailCase[];

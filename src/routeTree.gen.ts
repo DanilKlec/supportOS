@@ -41,6 +41,7 @@ import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsAiRouteImport } from './routes/settings/ai'
 import { Route as SettingsTranslatorRouteImport } from './routes/settings/translator'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
+import { Route as TicketsTicketIdRouteImport } from './routes/tickets.$ticketId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -202,6 +203,11 @@ const SettingsUsersRoute = SettingsUsersRouteImport.update({
   path: '/settings/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TicketsTicketIdRoute = TicketsTicketIdRouteImport.update({
+  id: '/$ticketId',
+  path: '/$ticketId',
+  getParentRoute: () => TicketsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -224,7 +230,7 @@ export interface FileRoutesByFullPath {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/tickets': typeof TicketsRoute
+  '/tickets': typeof TicketsRouteWithChildren
   '/translator': typeof TranslatorRoute
   '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
@@ -235,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/settings/ai': typeof SettingsAiRoute
   '/settings/translator': typeof SettingsTranslatorRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -258,7 +265,7 @@ export interface FileRoutesByTo {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/tickets': typeof TicketsRoute
+  '/tickets': typeof TicketsRouteWithChildren
   '/translator': typeof TranslatorRoute
   '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
@@ -269,6 +276,7 @@ export interface FileRoutesByTo {
   '/settings/ai': typeof SettingsAiRoute
   '/settings/translator': typeof SettingsTranslatorRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/settings': typeof SettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -293,7 +301,7 @@ export interface FileRoutesById {
   '/qc': typeof QcRoute
   '/recent': typeof RecentRoute
   '/shared-binds': typeof SharedBindsRoute
-  '/tickets': typeof TicketsRoute
+  '/tickets': typeof TicketsRouteWithChildren
   '/translator': typeof TranslatorRoute
   '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
@@ -304,6 +312,7 @@ export interface FileRoutesById {
   '/settings/ai': typeof SettingsAiRoute
   '/settings/translator': typeof SettingsTranslatorRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/settings/ai'
     | '/settings/translator'
     | '/settings/users'
+    | '/tickets/$ticketId'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/settings/ai'
     | '/settings/translator'
     | '/settings/users'
+    | '/tickets/$ticketId'
     | '/settings'
   id:
     | '__root__'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/settings/ai'
     | '/settings/translator'
     | '/settings/users'
+    | '/tickets/$ticketId'
     | '/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -432,7 +444,7 @@ export interface RootRouteChildren {
   QcRoute: typeof QcRoute
   RecentRoute: typeof RecentRoute
   SharedBindsRoute: typeof SharedBindsRoute
-  TicketsRoute: typeof TicketsRoute
+  TicketsRoute: typeof TicketsRouteWithChildren
   TranslatorRoute: typeof TranslatorRoute
   ZammadRoute: typeof ZammadRoute
   AiAssistantRoute: typeof AiAssistantRoute
@@ -672,8 +684,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tickets/$ticketId': {
+      id: '/tickets/$ticketId'
+      path: '/$ticketId'
+      fullPath: '/tickets/$ticketId'
+      preLoaderRoute: typeof TicketsTicketIdRouteImport
+      parentRoute: typeof TicketsRoute
+    }
   }
 }
+
+interface TicketsRouteChildren {
+  TicketsTicketIdRoute: typeof TicketsTicketIdRoute
+}
+
+const TicketsRouteChildren: TicketsRouteChildren = {
+  TicketsTicketIdRoute: TicketsTicketIdRoute,
+}
+
+const TicketsRouteWithChildren =
+  TicketsRoute._addFileChildren(TicketsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -696,7 +726,7 @@ const rootRouteChildren: RootRouteChildren = {
   QcRoute: QcRoute,
   RecentRoute: RecentRoute,
   SharedBindsRoute: SharedBindsRoute,
-  TicketsRoute: TicketsRoute,
+  TicketsRoute: TicketsRouteWithChildren,
   TranslatorRoute: TranslatorRoute,
   ZammadRoute: ZammadRoute,
   AiAssistantRoute: AiAssistantRoute,

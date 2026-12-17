@@ -15,6 +15,7 @@ import {
 import {
 	type FormEvent,
 	useDeferredValue,
+	useEffect,
 	useId,
 	useRef,
 	useState,
@@ -80,23 +81,70 @@ function readRecentRecipients(key: string | undefined): string[] {
 	}
 }
 
+export type MailComposerAction =
+	| "send"
+	| "send-close"
+	| "send-wait"
+	| "send-next"
+	| "save"
+	| "delete";
+
+type MailDispatch = Extract<MailComposerAction, `send${string}`>;
+
+export type MailWorkingCopy = {
+	fields: MailDraft;
+	files: { id: string; file: File }[];
+	dispatch?: MailDispatch;
+};
+
 export function MailComposer({
 	box,
 	userId,
 	draft,
+	inline,
+	workingCopy,
+	onWorkingCopy,
+	canTakeNext,
+	draftBusy,
+	beforeSend,
+	afterSend,
 	onDone,
+	onActionDone,
 	onClose,
 	playerText,
 }: {
 	box: Mailbox;
 	userId?: string;
 	draft: MailDraft;
-	onDone: (message: string) => void;
+	inline?: boolean;
+	workingCopy?: MailWorkingCopy;
+	onWorkingCopy?: (copy: MailWorkingCopy) => void;
+	canTakeNext?: boolean;
+	draftBusy?: boolean;
+	beforeSend?: () => boolean;
+	afterSend?: () => void;
+	onDone?: (message: string) => void;
+	onActionDone?: (
+		message: string,
+		action: MailComposerAction,
+	) => void | Promise<void>;
 	onClose: () => void;
 	/** What the player wrote, to offer translating the reply into their language. */
 	playerText?: string;
 }) {
-	const [fields, setFields] = useState(draft);
+	const [fields, setFields] = useState(workingCopy?.fields ?? draft);
+	const [dispatch, setDispatch] = useState<MailDispatch>(
+		workingCopy?.dispatch ?? "send",
+	);
+	const dispatchLabel = t(
+		dispatch === "send-wait"
+			? "Отправить и ждать игрока"
+			: dispatch === "send-close"
+				? "Отправить и закрыть"
+				: dispatch === "send-next" && canTakeNext
+					? "Отправить и взять следующий"
+					: "Отправить",
+	);
 	const playerLanguage = playerText?.trim()
 		? translatorService.detectLanguage(playerText)
 		: undefined;
@@ -116,7 +164,12 @@ export function MailComposer({
 		onError: (failure) =>
 			setError(t("Не удалось перевести: {error}", { error: failure.message })),
 	});
-	const [files, setFiles] = useState<{ id: string; file: File }[]>([]);
+	const [files, setFiles] = useState<MailWorkingCopy["files"]>(
+		workingCopy?.files ?? [],
+	);
+	useEffect(() => {
+		onWorkingCopy?.({ fields, files, dispatch });
+	}, [fields, files, dispatch, onWorkingCopy]);
 	const [copies, setCopies] = useState(Boolean(draft.cc || draft.bcc));
 	const [error, setError] = useState("");
 	const [confirmClose, setConfirmClose] = useState(false);
@@ -149,7 +202,7 @@ export function MailComposer({
 	const toInput = useRef<HTMLInputElement>(null);
 	const mutation = useMutation({
 		meta: { actionFeedback: "error" },
-		mutationFn: async (action: "send" | "save" | "delete") => {
+		mutationFn: async (action: MailComposerAction) => {
 			if (action === "delete" && fields.draftId) {
 				await mailService.deleteDraft(box.id, fields.draftId);
 				return t("Черновик удалён");
@@ -160,7 +213,7 @@ export function MailComposer({
 					files.map(({ file }) => encodeFile(file)),
 				),
 			};
-			if (action === "send") {
+			if (action.startsWith("send")) {
 				const result = await mailService.send(box.id, payload);
 				return result.staffSenderMissing
 					? t("Письмо отправлено. Имя сотрудника не сохранилось.")
@@ -169,8 +222,8 @@ export function MailComposer({
 			await mailService.save(box.id, payload);
 			return t("Черновик сохранён");
 		},
-		onSuccess: (notice, action) => {
-			if (action === "send" && recentKey) {
+		onSuccess: async (notice, action) => {
+			if (action.startsWith("send") && recentKey) {
 				const recipients = new Map<string, string>();
 				for (const email of [
 					...recipientAddresses(fields.to),
@@ -188,9 +241,13 @@ export function MailComposer({
 					// A browser storage failure must not affect an already sent message.
 				}
 			}
-			onDone(notice);
+			if (onActionDone) await onActionDone(notice, action);
+			else onDone?.(notice);
 		},
 		onError: (issue) => setError(issue.message),
+		onSettled: (_value, _error, action) => {
+			if (action.startsWith("send")) afterSend?.();
+		},
 	});
 	const change = (
 		key: "to" | "cc" | "bcc" | "subject" | "text" | "html",
@@ -203,7 +260,10 @@ export function MailComposer({
 	};
 	const send = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (!mutation.isPending) mutation.mutate("send");
+		if (!mutation.isPending && !draftBusy && (!beforeSend || beforeSend()))
+			mutation.mutate(
+				dispatch === "send-next" && !canTakeNext ? "send" : dispatch,
+			);
 	};
 	const insertTemplate = (
 		source: Pick<MailTemplate, "subject" | "body" | "html">,
@@ -259,7 +319,7 @@ export function MailComposer({
 				? t("Переслать письмо")
 				: t("Новое письмо");
 	return (
-		<div className="mail-overlay">
+		<div className={inline ? "ticket-mail-inline" : "mail-overlay"}>
 			<section
 				aria-label={
 					draft.threadId ? t("Ответ на письмо") : t("Редактор письма")
@@ -644,13 +704,43 @@ export function MailComposer({
 								</div>
 							) : null}
 							<footer className="mail-compose-actions">
+								{inline && draft.threadId && (
+									<select
+										className="ui-input ticket-after-send"
+										aria-label={t("После ответа")}
+										value={
+											dispatch === "send-next" && !canTakeNext
+												? "send"
+												: dispatch
+										}
+										disabled={draftBusy || mutation.isPending}
+										onChange={(event) => {
+											const value = event.target.value;
+											setDispatch(
+												value === "send-next" ||
+													value === "send-wait" ||
+													value === "send-close"
+													? value
+													: "send",
+											);
+										}}
+									>
+										<option value="send">{t("Остаться в тикете")}</option>
+										<option value="send-wait">{t("Ждать игрока")}</option>
+										<option value="send-close">{t("Закрыть тикет")}</option>
+										{canTakeNext && (
+											<option value="send-next">{t("Взять следующий")}</option>
+										)}
+									</select>
+								)}
 								<button
 									type="submit"
 									title={t("Отправить (Ctrl+Enter)")}
+									disabled={draftBusy || mutation.isPending}
 									className="mail-button"
 									data-primary="true"
 								>
-									<Send size={14} /> {t("Отправить")}
+									<Send size={14} /> {dispatchLabel}
 								</button>
 								<button
 									type="button"

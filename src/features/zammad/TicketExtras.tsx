@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type HistoryChange, zammadService } from "@/services/zammad.service";
+import { useAuthStore } from "@/store/auth.store";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { stateLabel } from "./zammad-source";
 import { useLiveInterval } from "@/features/live/work-live";
@@ -14,30 +15,74 @@ export const isServiceTag = (tag: string) =>
 	isHandoffTag(tag) || tag.startsWith("supportos-");
 
 /** The ticket's macros with a search box: there can be dozens of them. */
+const macroLimit = 3;
+function recentMacros(key: string | undefined): string[] {
+	if (!key) return [];
+	try {
+		const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+		return Array.isArray(list)
+			? list.filter((id): id is string => typeof id === "string").slice(0, 12)
+			: [];
+	} catch {
+		return [];
+	}
+}
+
 export function MacroPicker({
 	ticketId,
 	group,
 	onApply,
+	compact = false,
 }: {
 	ticketId: string;
 	group: string;
 	onApply: (macro: string) => Promise<void>;
+	compact?: boolean;
 }) {
+	const actor = useAuthStore((state) => state.session?.user.id);
+	const key = actor ? `supportos:zammad:recent-macro-ids:${actor}` : undefined;
+	const [recent, setRecent] = useState(() => recentMacros(key));
 	const [query, setQuery] = useState("");
+	const [expanded, setExpanded] = useState(false);
 	const [running, setRunning] = useState<string | null>(null);
 	const macros = useQuery({
-		// The group decides which macros fit, so a moved ticket asks again.
 		queryKey: ["zammad", "macros", ticketId, group],
 		queryFn: ({ signal }) =>
 			zammadService.macros(ticketId, signal).then((result) => result.macros),
 		staleTime: 60_000,
 	});
 	const list = macros.data ?? [];
-	const needle = query.trim().toLowerCase();
-	const shown = needle
-		? list.filter((macro) => macro.name.toLowerCase().includes(needle))
+	const needle = query.trim().toLocaleLowerCase();
+	const matches = needle
+		? list.filter(({ name }) => name.toLocaleLowerCase().includes(needle))
 		: list;
-	// A team without macros gets no empty card in the side panel.
+	const priority = new Map(recent.map((id, index) => [id, index]));
+	const ranked =
+		compact && !needle
+			? [...matches].sort(
+					(a, b) =>
+						(priority.get(a.id) ?? Infinity) - (priority.get(b.id) ?? Infinity),
+				)
+			: matches;
+	const capped = compact && list.length > macroLimit && !needle;
+	const shown = capped && !expanded ? ranked.slice(0, macroLimit) : ranked;
+	const apply = (id: string) => {
+		if (running !== null) return;
+		setRunning(id);
+		void onApply(id)
+			.then(() => {
+				setQuery("");
+				const next = [id, ...recent.filter((item) => item !== id)].slice(0, 12);
+				setRecent(next);
+				try {
+					if (key) localStorage.setItem(key, JSON.stringify(next));
+				} catch {
+					/* preference is optional */
+				}
+			})
+			.catch(() => {})
+			.finally(() => setRunning(null));
+	};
 	if (macros.isPending || (macros.isSuccess && !list.length)) return null;
 	return (
 		<section className="zammad-side-card" aria-label={t("Макросы")}>
@@ -46,7 +91,7 @@ export function MacroPicker({
 				<p className="ticket-muted">{t("Макросы сейчас не загрузились.")}</p>
 			) : (
 				<div className="zammad-macros">
-					{list.length > 5 && (
+					{list.length > (compact ? macroLimit : 5) && (
 						<label className="zammad-macro-search">
 							<Search size={13} aria-hidden="true" />
 							<input
@@ -56,13 +101,14 @@ export function MacroPicker({
 								value={query}
 								onChange={(event) => setQuery(event.target.value)}
 								onKeyDown={(event) => {
-									if (event.key === "Enter" && shown.length === 1 && !running) {
+									if (
+										event.key === "Enter" &&
+										needle &&
+										shown.length === 1 &&
+										!running
+									) {
 										event.preventDefault();
-										setRunning(shown[0].id);
-										void onApply(shown[0].id)
-											.then(() => setQuery(""))
-											.catch(() => {})
-											.finally(() => setRunning(null));
+										apply(shown[0].id);
 									}
 								}}
 							/>
@@ -74,13 +120,7 @@ export function MacroPicker({
 								<button
 									type="button"
 									disabled={running !== null}
-									onClick={() => {
-										setRunning(macro.id);
-										void onApply(macro.id)
-											.then(() => setQuery(""))
-											.catch(() => {})
-											.finally(() => setRunning(null));
-									}}
+									onClick={() => apply(macro.id)}
 								>
 									<Zap size={12} aria-hidden="true" />
 									{running === macro.id ? t("Применяем…") : macro.name}
@@ -91,6 +131,18 @@ export function MacroPicker({
 							<li className="ticket-muted">{t("Не найдено")}</li>
 						)}
 					</ul>
+					{capped && (
+						<button
+							className="zammad-show-macros"
+							type="button"
+							aria-expanded={expanded}
+							onClick={() => setExpanded(!expanded)}
+						>
+							{expanded
+								? t("Свернуть список")
+								: t("Все макросы ({count})", { count: list.length })}
+						</button>
+					)}
 				</div>
 			)}
 		</section>

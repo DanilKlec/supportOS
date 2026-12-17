@@ -190,6 +190,7 @@ export const zammadService = {
 		),
 	ticket: (id: string, signal?: AbortSignal) =>
 		request<{ ticket: ZammadTicket }>("ticket", { id }, undefined, signal),
+	take: (id: string) => request<{ ticket: ZammadTicket }>("take", {}, { id }),
 	update: (id: string, change: TicketChange) =>
 		request<{ ticket: ZammadTicket }>("update", {}, { id, ...change }),
 	article: (id: string, body: string, internal: boolean, state?: string) =>

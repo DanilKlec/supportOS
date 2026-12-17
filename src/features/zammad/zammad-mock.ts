@@ -205,7 +205,7 @@ function seed(): ZammadTicket[] {
 				login: "ivan77",
 				project: "Тестовый проект",
 				segment: "Регулярный",
-				balance: "4 120 ₽",
+				balance: "46 EUR",
 				ticket: "T-212",
 			},
 			articles: [
@@ -213,7 +213,7 @@ function seed(): ZammadTicket[] {
 					"Иван Петров",
 					"customer",
 					"email",
-					"Здравствуйте! 4 дня назад заказал вывод 15 000 ₽ на карту, деньги списались с баланса, но платёж до сих пор «в обработке». Что происходит?",
+					"Здравствуйте! 4 дня назад заказал вывод 165 EUR на карту, деньги списались с баланса, но платёж до сих пор «в обработке». Что происходит?",
 					3 * 24 * 60,
 				),
 				article(
@@ -251,7 +251,7 @@ function seed(): ZammadTicket[] {
 				login: "olga_s",
 				project: "Тестовый проект",
 				segment: "Новый",
-				balance: "0 ₽",
+				balance: "0 EUR",
 			},
 			articles: [
 				article(
@@ -286,14 +286,14 @@ function seed(): ZammadTicket[] {
 				login: "vorontsov",
 				project: "Тестовый проект",
 				segment: "VIP · Gold",
-				balance: "1 240 000 ₽",
+				balance: "1 240 000 EUR",
 			},
 			articles: [
 				article(
 					"Алексей Воронцов",
 					"customer",
 					"telegram",
-					"Добрый день, прошу поднять дневной лимит вывода до 3 млн.",
+					"Добрый день, прошу поднять дневной лимит вывода до 30 000 EUR.",
 					5 * 60,
 				),
 				article(
@@ -324,7 +324,7 @@ function seed(): ZammadTicket[] {
 				login: "dasha_k",
 				project: "Тестовый проект",
 				segment: "Регулярный",
-				balance: "780 ₽",
+				balance: "780 EUR",
 			},
 			articles: [
 				article(
@@ -445,7 +445,7 @@ function seed(): ZammadTicket[] {
 					"Тимур Ахмедов",
 					"customer",
 					"email",
-					"С карты списали 5 000 ₽ два раза, на балансе только одно пополнение. Выписку прикладываю.",
+					"С карты списали 5 000 EUR два раза, на балансе только одно пополнение. Выписку прикладываю.",
 					7,
 				),
 			],

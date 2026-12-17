@@ -1,4 +1,27 @@
-import { localeTag, t } from "@/shared/i18n";
+import { localeTag, t, tv } from "@/shared/i18n";
+
+/** Friendly labels for the built-in states; keep custom team wording. */
+export function ticketStateLabel(state: { id: string; name: string }) {
+	if (state.id === "pending reminder") return t("До напоминания");
+	if (state.id === "pending close") return t("До автозакрытия");
+	return tv(state.name);
+}
+
+/** A scheduled Zammad action, not an inference about who owes a reply. */
+export function ticketWaiting(ticket: {
+	state: string;
+	stateType?: string;
+	pendingUntil: string | null;
+}) {
+	const state = ticket.stateType ?? ticket.state;
+	if (state !== "pending reminder" && state !== "pending close") return null;
+	const timestamp = ticket.pendingUntil ? Date.parse(ticket.pendingUntil) : NaN;
+	return {
+		kind:
+			state === "pending close" ? ("close" as const) : ("reminder" as const),
+		due: Number.isFinite(timestamp) ? new Date(timestamp) : null,
+	};
+}
 
 const dayKey = (date: Date) =>
 	`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;

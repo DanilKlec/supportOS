@@ -129,7 +129,7 @@ function MessageCard({
 		Array.from(senderName || senderAddress)[0]?.toLocaleUpperCase() ?? "·";
 	const reply = (all = false) => onCompose(replyDraft(message, address, all));
 	return (
-		<article className="mail-message">
+		<article className="mail-message" data-article={message.id}>
 			<header className="mail-message-meta">
 				<span className="mail-message-avatar" aria-hidden="true">
 					{initial}
@@ -303,12 +303,14 @@ export function MailMessages({
 	box,
 	address,
 	threadId,
+	workspace = false,
 	onCompose,
 	onLoaded,
 }: {
 	box: string;
 	address: string;
 	threadId: string;
+	workspace?: boolean;
 	onCompose: (draft: MailDraft) => void;
 	/** The letters as they load, e.g. to answer the last one from elsewhere. */
 	onLoaded?: (messages: MailMessage[]) => void;
@@ -319,7 +321,7 @@ export function MailMessages({
 			mailService.thread(box, threadId, pageParam, signal),
 		initialPageParam: "",
 		getNextPageParam: (value) => value.before ?? undefined,
-		gcTime: 0,
+		gcTime: workspace ? 5 * 60_000 : 0,
 	});
 	const messages = [
 		...new Map(

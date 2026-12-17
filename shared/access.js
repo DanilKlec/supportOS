@@ -33,7 +33,7 @@ export function routePermission(path, hash='') {
  hash=hash.replace(/^#/,'');if(path==='/qc'||path==='/admin'&&hash.startsWith('mailboxes?'))hash=hash.split('?')[0];
  if(path==='/inbox')return 'chats.use';
  if(path==='/mail')return 'mail.use';
- if(path==='/tickets'||path==='/zammad')return 'tickets.use';
+ if(path==='/tickets'||path.startsWith('/tickets/')||path==='/zammad')return 'tickets.use';
  if(path==='/qc')return qcPermissions[hash||'overview']??'knowledge.write';
  if(path==='/admin')return adminPermissions[hash] ?? (hash==='qc'?'knowledge.write':['integrations','system'].includes(hash)?'technical':'work');
  if(path==='/settings'&&hash.startsWith('integrations'))return 'technical';

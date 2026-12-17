@@ -16,6 +16,17 @@ describe("letters on the tickets board", () => {
 		expect(mailState("closed", states)).toBe("closed");
 	});
 
+	it("puts mail into custom columns by their live Zammad types", () => {
+		const custom = [
+			{ id: "Свежая заявка", type: "new" },
+			{ id: "Ждём", type: "pending reminder" },
+			{ id: "Готово", type: "closed" },
+		];
+		expect(mailState("open", custom)).toBe("Свежая заявка");
+		expect(mailState("pending", custom)).toBe("Ждём");
+		expect(mailState("closed", custom)).toBe("Готово");
+	});
+
 	it("turns a drop on open into a full ticket instead of a status", () => {
 		expect(mailStatusFor("new")).toBe("open");
 		expect(mailStatusFor("pending close")).toBe("pending");

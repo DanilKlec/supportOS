@@ -20,7 +20,12 @@ import {
 } from "./zammad-mock";
 import { useLiveInterval } from "@/features/live/work-live";
 
-export type ZammadColumn = { id: string; name: string; color: string };
+export type ZammadColumn = {
+	id: string;
+	name: string;
+	color: string;
+	type?: string;
+};
 
 export type NewTicketInput = {
 	title: string;
@@ -54,6 +59,7 @@ export type ZammadSource = {
 	me: string | null;
 	states: ZammadColumn[];
 	update: (id: string, change: TicketChange & { tags?: string[] }) => void;
+	take: (id: string, owner: string, openState?: string) => Promise<void>;
 	addArticle: (
 		id: string,
 		body: string,
@@ -84,6 +90,7 @@ function column(id: string, type = id) {
 	return {
 		id,
 		name: knownStates[id]?.name ?? id,
+		type,
 		color: knownStates[id]?.color ?? knownStates[type]?.color ?? "#94a3b8",
 	};
 }
@@ -135,6 +142,12 @@ function useMockSource(): ZammadSource {
 				...(priority ? { priority: priority as ZammadPriority } : {}),
 				...(change.state ? { pendingUntil: null } : {}),
 			} as Partial<ZammadTicket>);
+		},
+		take: async (id, owner, openState) => {
+			updateZammadTicket(id, {
+				owner,
+				...(openState ? { state: openState } : {}),
+			});
 		},
 		addArticle: async (id, body, internal, state) =>
 			addMockArticle(id, body, internal, state),
@@ -288,6 +301,15 @@ function useLiveSource(
 		me: meta.me,
 		states: liveColumns(meta.states, list.data?.tickets ?? []),
 		update: (id, change) => update.mutate({ id, change }),
+		take: async (id) => {
+			try {
+				const { ticket } = await zammadService.take(id);
+				replace(ticket);
+			} catch (error) {
+				failed(error);
+				throw error;
+			}
+		},
 		addArticle: async (id, body, internal, state) => {
 			try {
 				await article.mutateAsync({ id, body, internal, state });
@@ -352,7 +374,10 @@ function MockProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** The open ticket with its messages: fetched fresh from Zammad when live. */
-export function useZammadTicket(id: string | undefined) {
+export function useZammadTicket(
+	id: string | undefined,
+	{ preview = false } = {},
+) {
 	const source = useZammad();
 	const ticketEvery = useLiveInterval(20_000);
 	const query = useQuery({
@@ -360,10 +385,17 @@ export function useZammadTicket(id: string | undefined) {
 		queryFn: ({ signal }) =>
 			zammadService.ticket(id ?? "", signal).then(({ ticket }) => ticket),
 		enabled: source.live && Boolean(id),
-		refetchInterval: ticketEvery,
+		refetchInterval: preview ? false : ticketEvery,
 	});
 	const listed = source.tickets.find((ticket) => ticket.id === id);
-	return source.live ? (query.data ?? listed) : listed;
+	return {
+		ticket: source.live
+			? query.isError
+				? undefined
+				: (query.data ?? listed)
+			: listed,
+		loading: source.live && Boolean(id) && query.isPending,
+	};
 }
 
 /** Live tickets when Zammad is connected, the preview otherwise. */

@@ -9,9 +9,13 @@ import {
 	UserRound,
 	Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
-import { emptyMailDraft, MailComposer } from "@/features/mail/MailComposer";
+import {
+	emptyMailDraft,
+	MailComposer,
+	type MailWorkingCopy,
+} from "@/features/mail/MailComposer";
 import { MailPlayerCard } from "@/features/mail/MailPlayerCard";
 import {
 	MailMessages,
@@ -47,7 +51,6 @@ import { translatorService } from "@/services/translator.service";
 import { showErrorToast } from "@/shared/errors/error-toasts";
 import { useActionToast } from "@/shared/hooks/useActionToast";
 import { localeTag, t, translateMessage } from "@/shared/i18n";
-import { BaseModal } from "@/shared/modals/BaseModal";
 import {
 	TranslatedText,
 	useContentTranslation,
@@ -63,6 +66,14 @@ import { useZammad } from "./zammad-source";
 import "../mail/mail.css";
 import "../mail-cases/mail-cases.css";
 import { useLiveInterval } from "@/features/live/work-live";
+import { mailNextStep, ticketHandoff } from "./ticket-next-step";
+import { TicketDetails, TicketFrame, TicketNextStep } from "./TicketWorkspace";
+import {
+	restoreTicketPosition,
+	useTicketDraftValue,
+	useTicketPosition,
+	useTicketSendLock,
+} from "./ticket-drafts";
 import { BackofficeCard } from "@/features/players/BackofficeCard";
 
 /** A player's letter shown among the tickets: it opens as a ticket and is answered by mail. */
@@ -78,8 +89,8 @@ export const mailTicketId = (boxId: string, threadId: string) =>
 	`${prefix}${boxId}:${threadId}`;
 export const isMailTicketId = (id: string) => id.startsWith(prefix);
 function parseMailTicketId(id: string) {
-	const [boxId, threadId] = id.slice(prefix.length).split(":");
-	return boxId && threadId ? { boxId, threadId } : null;
+	const match = /^mail:([a-z0-9_-]{1,100}):([a-z0-9_-]{1,1600})$/i.exec(id);
+	return match ? { boxId: match[1], threadId: match[2] } : null;
 }
 
 export const mailCaseLabels: Record<MailCaseStatus, string> = {
@@ -96,15 +107,23 @@ export const mailCaseLabels: Record<MailCaseStatus, string> = {
  */
 export function mailState(
 	status: MailCaseStatus,
-	states: { id: string }[],
+	states: { id: string; type?: string }[],
 ): ZammadState {
-	if (status === "pending")
-		return (
-			states.find((state) => state.id.startsWith("pending"))?.id ??
-			"pending reminder"
-		);
-	if (status === "closed") return "closed";
-	return "new";
+	const type =
+		status === "pending"
+			? "pending reminder"
+			: status === "closed"
+				? "closed"
+				: "new";
+	const matches = (kind: string) =>
+		states.find((state) => state.id === kind) ??
+		states.find((state) => state.type === kind);
+	return (
+		matches(type)?.id ??
+		(type === "pending reminder" ? matches("pending close")?.id : undefined) ??
+		(type === "new" ? matches("open")?.id : undefined) ??
+		type
+	);
 }
 
 /** Where a letter goes when it is dropped on a board column; null: it becomes a full ticket. */
@@ -128,7 +147,7 @@ type Names = {
 
 export function mailTicket(
 	item: MailCase,
-	states: { id: string }[],
+	states: { id: string; type?: string }[],
 	names: Names,
 	related: MailCase[] = [],
 ): MailTicket {
@@ -193,7 +212,7 @@ export function useMailTickets({
 }: {
 	all: boolean;
 	query: string;
-	states: { id: string }[];
+	states: { id: string; type?: string }[];
 	/** The viewer's Zammad name, so their letters fall into "Мои назначенные". */
 	me?: string | null;
 }) {
@@ -210,19 +229,29 @@ export function useMailTickets({
 	const status = all ? "all" : "active";
 	const q = query.trim();
 	const listEvery = useLiveInterval(15_000, "mail");
+	const filtered = all || Boolean(q);
 	const list = useQuery({
 		queryKey: ["mail-cases", "tickets", status, q],
 		queryFn: ({ signal }) =>
 			mailCasesService.list({ status, q, size: 200 }, signal),
-		enabled,
+		enabled: enabled && filtered,
 		placeholderData: (previous) => previous,
 		refetchInterval: listEvery,
 		retry: false,
 	});
+	const queue = useQuery({
+		queryKey: ["mail-cases", "ticket-queue"],
+		queryFn: ({ signal }) =>
+			mailCasesService.list({ status: "active", size: 200 }, signal),
+		enabled,
+		refetchInterval: listEvery,
+		retry: false,
+	});
+	const shown = filtered ? list : queue;
 	const tags = useQuery({
 		queryKey: ["mail-cases", "tags"],
 		queryFn: ({ signal }) => mailCasesService.tags(signal),
-		enabled: enabled && list.data?.ready !== false,
+		enabled: enabled && shown.data?.ready !== false,
 		staleTime: 60_000,
 	});
 	const tagNames = useMemo(
@@ -230,42 +259,79 @@ export function useMailTickets({
 		[tags.data],
 	);
 	const userId = useAuthStore((state) => state.session?.user.id);
-	const tickets = useMemo(() => {
-		const cases = list.data?.ready === false ? [] : (list.data?.cases ?? []);
-		const names: Names = {
-			tags: tagNames,
-			users: list.data?.people?.users ?? {},
-			teams: list.data?.people?.teams ?? {},
-			userId,
-			me,
-			slaMinutes: list.data?.slaMinutes,
-			workingHours: list.data?.workingHours,
-		};
-		// Several letters in a row from one player to one mailbox are one ticket.
-		const groups = new Map<string, MailCase[]>();
-		for (const item of cases) {
-			const key =
-				item.status !== "closed" && item.player.email
-					? `${item.boxId}:${item.player.email}`
-					: `${item.boxId}:${item.threadId}`;
-			groups.set(key, [...(groups.get(key) ?? []), item]);
-		}
-		return [...groups.values()].map(([first, ...rest]) =>
-			mailTicket(first, states, names, rest),
-		);
-	}, [list.data, states, tagNames, userId, me]);
+	const makeTickets = useMemo(
+		() =>
+			(data: typeof shown.data, forQueue = false) => {
+				const cases = data?.ready === false ? [] : (data?.cases ?? []);
+				const names: Names = {
+					tags: tagNames,
+					users: data?.people?.users ?? {},
+					teams: data?.people?.teams ?? {},
+					userId,
+					me,
+					slaMinutes: data?.slaMinutes,
+					workingHours: data?.workingHours,
+				};
+				// Several letters in a row from one player to one mailbox are one ticket.
+				const groups = new Map<string, MailCase[]>();
+				for (const item of cases) {
+					const key =
+						item.status !== "closed" && item.player.email
+							? `${item.boxId}:${item.player.email}`
+							: `${item.boxId}:${item.threadId}`;
+					groups.set(key, [...(groups.get(key) ?? []), item]);
+				}
+				// The board groups conversations visually, but taking work assigns
+				// exactly one Gmail thread; a pending sibling cannot hide new work.
+				return [...groups.values()].flatMap((items) =>
+					(forQueue ? items : items.slice(0, 1)).map((item) =>
+						mailTicket(
+							item,
+							states,
+							names,
+							items.filter((other) => item !== other),
+						),
+					),
+				);
+			},
+		[states, tagNames, userId, me],
+	);
+	const queueData = queue.data;
+	const tickets = useMemo(
+		() => makeTickets(shown.data),
+		[makeTickets, shown.data],
+	);
+	const queueTickets = useMemo(
+		() => makeTickets(queueData, true),
+		[makeTickets, queueData],
+	);
+	const sync = shown.data?.sync;
 	return {
-		/** The first answer is in: letters are on the board, or there are none. */
+		// Keep the board steady while the first page from each enabled source arrives.
 		settled:
 			!allowed ||
-			Boolean(boxes.error) ||
-			(boxes.isSuccess && (!enabled || !list.isPending || Boolean(list.error))),
-		enabled: enabled && list.data?.ready !== false,
+			boxes.isError ||
+			(boxes.isSuccess && (!enabled || !shown.isPending)),
+		enabled: enabled && shown.data?.ready !== false,
+		canTake: Boolean(userId && queueData && queueData.ready !== false),
+		issue:
+			allowed &&
+			Boolean(
+				boxes.isError ||
+					shown.isError ||
+					(queue.isEnabled && queue.isError) ||
+					shown.data?.ready === false ||
+					sync?.incomplete ||
+					queueData?.sync?.incomplete ||
+					queueData?.next != null,
+			),
+		loading: allowed && (boxes.isPending || (enabled && shown.isPending)),
+		queueTickets,
 		tickets,
 		mailboxes: boxes.data ?? [],
 		canManage: Boolean(tags.data?.canManage),
 		quickReplies:
-			list.data?.ready === false ? [] : (list.data?.quickReplies ?? []),
+			shown.data?.ready === false ? [] : (shown.data?.quickReplies ?? []),
 	};
 }
 
@@ -342,6 +408,9 @@ const typing = (target: EventTarget | null) =>
  */
 export function MailTicketZoom({
 	id,
+	inline,
+	deadline,
+	now = Date.now(),
 	item,
 	related = [],
 	owner,
@@ -349,10 +418,14 @@ export function MailTicketZoom({
 	makeTicket = false,
 	onClose,
 	onOpen,
+	onNextAfterSend,
 	onStep,
 	quickReplies = [],
 }: {
 	id: string;
+	inline?: boolean;
+	deadline?: string | null;
+	now?: number;
 	/** Missing when the letter is not in the loaded list, e.g. opened from a notice. */
 	item?: MailCase;
 	/** Other letters in work from the same player to the same mailbox. */
@@ -364,6 +437,7 @@ export function MailTicketZoom({
 	onClose: () => void;
 	/** Opens another ticket or letter of the player. */
 	onOpen?: (id: string) => void;
+	onNextAfterSend?: () => void;
 	/** The next (1) or previous (-1) ticket on the board. */
 	onStep?: (delta: 1 | -1) => void;
 	/** Answers in one click: template, tags and status after sending. */
@@ -406,19 +480,57 @@ export function MailTicketZoom({
 		staleTime: 60_000,
 		retry: false,
 	});
-	const [draft, setDraft] = useState<MailDraft>();
+	const draftKey = inline ? id : undefined;
+	const sendLock = useTicketSendLock(draftKey);
+	const [draft, setDraft] = useTicketDraftValue<MailDraft | undefined>(
+		draftKey ? `${draftKey}|mail` : undefined,
+		undefined,
+		Boolean,
+	);
+	const draftRef = useRef(draft);
+	draftRef.current = draft;
+	const [workingCopy, setWorkingCopy] = useTicketDraftValue<
+		MailWorkingCopy | undefined
+	>(draftKey ? `${draftKey}|mail-copy` : undefined, undefined, Boolean);
+	const replyRegion = useRef<HTMLDivElement>(null);
+	const scrollToNewReply = useRef(false);
 	const [last, setLast] = useState<MailMessage>();
 	const [threadLetters, setThreadLetters] = useState<MailMessage[]>([]);
+	const viewport = useRef<HTMLDivElement>(null);
+	const didRestore = useRef(false);
+	const { get: getPosition, save: savePosition } = useTicketPosition(
+		inline ? id : undefined,
+	);
+	useLayoutEffect(() => {
+		if (
+			!inline ||
+			!viewport.current ||
+			!threadLetters.length ||
+			didRestore.current
+		)
+			return;
+		const saved = getPosition();
+		if (saved) restoreTicketPosition(viewport.current, saved);
+		didRestore.current = true;
+	}, [getPosition, inline, threadLetters]);
 	const [making, setMaking] = useState(makeTicket);
 	const created = useRef(false);
 	const [managing, setManaging] = useState(false);
 	const [status, setStatus] = useState<MailThreadStatus>();
+	const [claimedThread, setClaimedThread] = useState<string>();
 	const box = boxes.data?.find(({ id: candidate }) => candidate === boxId);
 	const change = useMutation({
-		mutationFn: (next: { status?: MailThreadStatus; assignee?: "me" }) =>
-			mailService.threadState(boxId, { id: threadId, ...next }),
-		onSuccess: ({ state }) => {
+		mutationFn: (next: {
+			status?: MailThreadStatus;
+			assignee?: "me";
+			expected?: null;
+		}) => mailService.threadState(boxId, { id: threadId, ...next }),
+		onSuccess: ({ state }, next) => {
 			setStatus(state.status);
+			if (next.assignee === "me") {
+				setClaimedThread(threadId);
+				notify(t("Обращение назначено на вас."));
+			}
 			void client.invalidateQueries({ queryKey: ["mail-cases"] });
 		},
 		onError: (error) => showErrorToast(error.message),
@@ -440,10 +552,20 @@ export function MailTicketZoom({
 	const subject = current?.subject || last?.subject || "";
 	const shownSubject = useContentTranslation(subject).text;
 	// The answer carries the rating link when ratings are on (the server decides).
-	const reply = () =>
-		last && box && setDraft({ ...replyDraft(last, address), rate: true });
+	const reply = () => {
+		if (draft || !last || !box) return;
+		scrollToNewReply.current = Boolean(inline);
+		setDraft({ ...replyDraft(last, address), rate: true });
+	};
+	useEffect(() => {
+		if (!draft || !scrollToNewReply.current) return;
+		scrollToNewReply.current = false;
+		replyRegion.current?.scrollIntoView({ block: "start" });
+	}, [draft]);
 	// What to do once the quick answer is sent: its tags and status.
-	const [afterSend, setAfterSend] = useState<MailQuickReply>();
+	const [afterSend, setAfterSend] = useTicketDraftValue<
+		MailQuickReply | undefined
+	>(draftKey ? `${draftKey}|after-send` : undefined, undefined, Boolean);
 	const writers = useDrafting(boxId, threadId, Boolean(draft));
 	const quick = quickReplies.filter((item) =>
 		templates.data?.templates.some(({ id }) => id === item.templateId),
@@ -472,7 +594,7 @@ export function MailTicketZoom({
 			return result;
 		},
 		onSuccess: (result) => {
-			if (!last || !box) return;
+			if (!last || !box || draftRef.current) return;
 			if (result.warning) showErrorToast(translateMessage(result.warning));
 			setDraft({
 				...replyDraft(last, address),
@@ -495,30 +617,34 @@ export function MailTicketZoom({
 			({ id }) => id === item.templateId,
 		);
 		if (!summary) return;
-		setAfterSend(item);
-		void applyTemplate(summary);
+		void applyTemplate(summary, item);
 	};
-	const finishQuick = async (item: MailQuickReply) => {
+	const finishQuick = async (item: MailQuickReply, skipStatus = false) => {
 		if (!current) return;
 		try {
 			if (item.tagIds.some((tag) => !current.tags.includes(tag)))
 				await mailCasesService.setTags(boxId, current.threadId, [
 					...new Set([...current.tags, ...item.tagIds]),
 				]);
-			if (item.statusAfter)
+			if (!skipStatus && item.statusAfter)
 				await mailService.threadState(boxId, {
 					id: current.threadId,
 					status: item.statusAfter,
 				});
-			if (item.statusAfter) setStatus(item.statusAfter);
+			if (!skipStatus && item.statusAfter) setStatus(item.statusAfter);
 		} catch (error) {
 			showErrorToast((error as Error).message);
 		}
 	};
-	const applyTemplate = async (summary: MailTemplateSummary) => {
-		if (!last || !box) return;
+	const applyTemplate = async (
+		summary: MailTemplateSummary,
+		quickAction?: MailQuickReply,
+	) => {
+		if (!last || !box || draftRef.current) return;
 		try {
 			const template = await mailService.template(boxId, "shared", summary.id);
+			if (draftRef.current) return;
+			setAfterSend(quickAction);
 			const base = replyDraft(last, address);
 			const filled = fillMailTemplate(template, mailRecipientContext(base.to));
 			setDraft({
@@ -581,21 +707,128 @@ export function MailTicketZoom({
 		return () => window.removeEventListener("keydown", press);
 	}, []);
 
+	const composer = draft && box && (
+		<MailComposer
+			key={`${userId ?? ""}:${box.id}`}
+			box={box}
+			userId={userId}
+			draft={draft}
+			inline={inline}
+			workingCopy={workingCopy}
+			onWorkingCopy={inline ? setWorkingCopy : undefined}
+			canTakeNext={Boolean(onNextAfterSend)}
+			draftBusy={inline && sendLock.pending}
+			beforeSend={inline ? sendLock.begin : undefined}
+			afterSend={inline ? sendLock.end : undefined}
+			playerText={last?.text || current?.snippet}
+			onClose={() => {
+				setDraft(undefined);
+				setWorkingCopy(undefined);
+				setAfterSend(undefined);
+			}}
+			onActionDone={async (message, action) => {
+				notify(message);
+				setDraft(undefined);
+				setWorkingCopy(undefined);
+				setAfterSend(undefined);
+				const explicitStatus =
+					action === "send-wait"
+						? "pending"
+						: action === "send-close"
+							? "closed"
+							: undefined;
+				if (action.startsWith("send") && afterSend)
+					await finishQuick(afterSend, Boolean(explicitStatus));
+				if (explicitStatus) {
+					try {
+						const result = await mailService.threadState(boxId, {
+							id: draft.threadId ?? threadId,
+							status: explicitStatus,
+						});
+						setStatus(result.state.status);
+					} catch {
+						showErrorToast(
+							t("Письмо отправлено, но статус изменить не удалось."),
+						);
+					}
+				}
+				void client.invalidateQueries({ queryKey: ["mail-cases"] });
+				void client.invalidateQueries({
+					queryKey: ["mail", "thread", boxId, threadId],
+				});
+				if (action === "send-next") onNextAfterSend?.();
+			}}
+		/>
+	);
+	const canClaim = Boolean(
+		userId &&
+			current &&
+			!current.assigneeId &&
+			current.threadId !== claimedThread &&
+			shown === "open",
+	);
+	const canReply = Boolean(last && box && !draft);
+	const step = current ? mailNextStep(shown, deadline, now) : null;
+	const handoff = current
+		? ticketHandoff({
+				number: current.number,
+				title: subject,
+				status: mailCaseLabels[shown],
+			})
+		: null;
 	if (!target) return null;
 	return (
-		<BaseModal
+		<TicketFrame
 			title={
 				current
 					? `${t("Письмо")} #${current.number} · ${shownSubject || t("Без темы")}`
 					: shownSubject || t("Письмо игрока")
 			}
-			size="xl"
-			placement="right"
+			inline={inline}
+			scrollRef={viewport}
+			onScroll={() => {
+				if (inline && didRestore.current && viewport.current)
+					savePosition(viewport.current);
+			}}
+			copy={
+				inline && handoff
+					? { number: current?.number, summary: handoff }
+					: undefined
+			}
 			onClose={onClose}
-			className="zammad-zoom mail-ticket-zoom"
+			variant="mail-ticket-zoom"
 		>
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
+					{inline && (
+						<div className="ticket-mail-primary">
+							<div className="ticket-mail-actions-row">
+								{canClaim && (
+									<Button
+										size="small"
+										variant="primary"
+										disabled={change.isPending}
+										onClick={() =>
+											change.mutate({ assignee: "me", expected: null })
+										}
+									>
+										{t("Взять себе")}
+									</Button>
+								)}
+								<Button
+									size="small"
+									variant={canClaim ? "secondary" : "primary"}
+									disabled={!canReply}
+									onClick={reply}
+									title="R"
+								>
+									<Reply size={14} aria-hidden="true" />
+									{t("Ответить игроку · Почта")}
+								</Button>
+							</div>
+							{step && <TicketNextStep step={step} />}
+						</div>
+					)}
 					{letters.length > 1 && (
 						<div
 							className="zammad-view-tabs mail-ticket-threads"
@@ -610,6 +843,10 @@ export function MailTicketZoom({
 									aria-selected={letter.threadId === threadId}
 									title={letter.subject}
 									onClick={() => {
+										if (inline && onOpen) {
+											onOpen(mailTicketId(boxId, letter.threadId));
+											return;
+										}
 										setThreadId(letter.threadId);
 										setStatus(undefined);
 										setLast(undefined);
@@ -628,10 +865,13 @@ export function MailTicketZoom({
 					)}
 					<MailMessages
 						key={threadId}
+						workspace={inline}
 						box={boxId}
 						address={address}
 						threadId={threadId}
-						onCompose={setDraft}
+						onCompose={(next) => {
+							if (!draftRef.current) setDraft(next);
+						}}
 						onLoaded={(messages) => {
 							setThreadLetters(messages);
 							const lastIn =
@@ -669,7 +909,7 @@ export function MailTicketZoom({
 										type="button"
 										className="mail-ticket-suggestion"
 										data-quick="true"
-										disabled={!last || !box}
+										disabled={Boolean(draft) || !last || !box}
 										title={[
 											item.tagIds.length
 												? t("Теги: {count}", { count: item.tagIds.length })
@@ -702,7 +942,7 @@ export function MailTicketZoom({
 										key={template.id}
 										type="button"
 										className="mail-ticket-suggestion"
-										disabled={!last || !box}
+										disabled={Boolean(draft) || !last || !box}
 										onClick={() => void applyTemplate(template)}
 									>
 										<TranslatedText text={template.title} />
@@ -710,19 +950,21 @@ export function MailTicketZoom({
 								))}
 							</div>
 						)}
-						<Button
-							variant="primary"
-							size="small"
-							disabled={!last || !box}
-							onClick={reply}
-							title="R"
-						>
-							<Reply size={14} aria-hidden="true" /> {t("Ответить игроку")}
-						</Button>
+						{!inline && (
+							<Button
+								variant="primary"
+								size="small"
+								disabled={Boolean(draft) || !last || !box}
+								onClick={reply}
+								title="R"
+							>
+								<Reply size={14} aria-hidden="true" /> {t("Ответить игроку")}
+							</Button>
+						)}
 						<Button
 							variant="secondary"
 							size="small"
-							disabled={!last || !box || aiDraft.isPending}
+							disabled={Boolean(draft) || !last || !box || aiDraft.isPending}
 							onClick={() => aiDraft.mutate()}
 						>
 							<Sparkles size={14} aria-hidden="true" />{" "}
@@ -731,7 +973,7 @@ export function MailTicketZoom({
 						<Button
 							variant="secondary"
 							size="small"
-							disabled={!box}
+							disabled={Boolean(draft) || !box}
 							onClick={() =>
 								setDraft({
 									...emptyMailDraft,
@@ -754,8 +996,9 @@ export function MailTicketZoom({
 							)}
 						</span>
 					</div>
+					{inline && composer && <div ref={replyRegion}>{composer}</div>}
 				</div>
-				<aside className="zammad-side">
+				<TicketDetails inline={inline}>
 					<section className="zammad-side-card" aria-label={t("Тикет")}>
 						<Field label={t("Статус")}>
 							<select
@@ -779,7 +1022,7 @@ export function MailTicketZoom({
 								<UserRound size={13} aria-hidden="true" />
 								{owner ?? t("Не назначен")}
 							</strong>
-							{current?.assigneeId !== userId && (
+							{!inline && current?.assigneeId !== userId && (
 								<button
 									type="button"
 									className="stats-person-reset"
@@ -875,31 +1118,9 @@ export function MailTicketZoom({
 							</div>
 						)}
 					</section>
-				</aside>
+				</TicketDetails>
 			</div>
-			{draft && box && (
-				<MailComposer
-					key={`${userId ?? ""}:${box.id}`}
-					box={box}
-					userId={userId}
-					draft={draft}
-					playerText={last?.text || current?.snippet}
-					onClose={() => {
-						setDraft(undefined);
-						setAfterSend(undefined);
-					}}
-					onDone={(message) => {
-						notify(message);
-						setDraft(undefined);
-						if (afterSend) void finishQuick(afterSend);
-						setAfterSend(undefined);
-						void client.invalidateQueries({ queryKey: ["mail-cases"] });
-						void client.invalidateQueries({
-							queryKey: ["mail", "thread", boxId, threadId],
-						});
-					}}
-				/>
-			)}
+			{!inline && composer}
 			{making && (
 				<CreateTicketDialog
 					sourceKind="mail"
@@ -933,7 +1154,7 @@ export function MailTicketZoom({
 					onClose={() => setManaging(false)}
 				/>
 			)}
-		</BaseModal>
+		</TicketFrame>
 	);
 }
 

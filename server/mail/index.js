@@ -12,7 +12,7 @@ import { ensureWatch, pushConfig, pushProblems } from './push.js';
 import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 import { workPool } from './work-pool.js';
-import { caseArrivals, caseCounts, caseStats, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags, overdueCases } from './cases.js';
+import { caseArrivals, caseCounts, caseStats, casesSyncIsIncomplete, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags, overdueCases } from './cases.js';
 import { autoCloseCases, deleteQuickReply, deleteRule, drafting, loadAutomation, saveQuickReply, saveRule, saveSettings } from './automation.js';
 import { createRating, ratingUrl, withRatingLink } from './rating.js';
 import { backgroundFresh } from '../work/background.js';
@@ -530,6 +530,7 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 		...page, counts, slaMinutes: settings.slaMinutes, workingHours: settings.workingHours ?? null,
 		csat: Boolean(settings.csat), quickReplies,
 		people: await caseNames(env, page.cases),
+		sync: { incomplete: rows.some((box) => casesSyncIsIncomplete(box)) },
 		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
 	};
 }

@@ -121,3 +121,37 @@ it("checks permissions before redirecting legacy pages and privileged hashes", a
 			options: { to: "/settings", hash: "" },
 		});
 });
+
+it("protects standalone ticket links with the same permission as the board", async () => {
+	const pathname = "/tickets/123";
+	const permissions = {
+		status: "active" as const,
+		roles: [],
+		version: 1,
+		display_name: "",
+	};
+	const approve = (allow: boolean) =>
+		useAuthStore.setState({
+			session: {
+				accessToken: "test",
+				authVerified: true,
+				user: {
+					id: "u",
+					email: "u@example.test",
+					role: "support",
+					access: {
+						...permissions,
+						permissions: allow ? ["tickets.use"] : ["work", "tools"],
+					},
+				},
+			},
+		});
+	approve(false);
+	await expect(
+		requireAppAuth({ location: { pathname, href: pathname } }),
+	).rejects.toMatchObject({ options: { to: "/settings" } });
+	approve(true);
+	await expect(
+		requireAppAuth({ location: { pathname, href: pathname } }),
+	).resolves.toBeUndefined();
+});
