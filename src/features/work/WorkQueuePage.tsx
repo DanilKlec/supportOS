@@ -28,11 +28,21 @@ import { useLiveInterval } from "@/features/live/work-live";
 import { chatwootService } from "@/services/chatwoot.service";
 import { mailService } from "@/services/mail.service";
 import { mailCasesService } from "@/services/mail-cases.service";
+import type { WorkStatus } from "@/services/work.service";
 import { zammadService } from "@/services/zammad.service";
 import { showErrorToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { useAuthStore } from "@/store/auth.store";
 import { can } from "../../../shared/access.js";
+import {
+	ChannelSwitches,
+	HandoverBanner,
+	HandoverDialog,
+	StartShift,
+	StatusPicker,
+	TeamStrip,
+	useShift,
+} from "./ShiftPanel";
 import {
 	byUrgency,
 	chatItems,
@@ -42,13 +52,6 @@ import {
 	type WorkItem,
 	type WorkKind,
 } from "./work-queue";
-import {
-	HandoverBanner,
-	HandoverDialog,
-	StatusPicker,
-	TeamStrip,
-	useShift,
-} from "./ShiftPanel";
 import "./work.css";
 
 const QualityReviews = lazy(() =>
@@ -322,15 +325,35 @@ export function WorkQueue({
 					)}
 				</div>
 				<div className="work-header-actions">
-					{shift.ready && (
-						<>
-							<StatusPicker value={shift.me} canChats={hasChats} />
-							<Button onClick={() => setHanding(true)}>
-								<LogOut size={15} aria-hidden="true" />
-								{t("Сдать смену")}
-							</Button>
-						</>
-					)}
+					{shift.ready &&
+						(shift.me === "offline" ? (
+							<StartShift
+								chats={shift.chats}
+								canChats={hasChats}
+								userId={userId}
+							/>
+						) : (
+							<>
+								<StatusPicker
+									value={shift.me}
+									chats={shift.chats}
+									canChats={hasChats}
+									userId={userId}
+								/>
+								<ChannelSwitches
+									online={shift.me === "online"}
+									chats={shift.chats}
+									mail={shift.mail}
+									canChats={hasChats}
+									canMail={canMail && canTickets}
+									userId={userId}
+								/>
+								<Button onClick={() => setHanding(true)}>
+									<LogOut size={15} aria-hidden="true" />
+									{t("Сдать смену")}
+								</Button>
+							</>
+						))}
 					<Button
 						variant="primary"
 						disabled={!next || take.isPending}
@@ -347,12 +370,13 @@ export function WorkQueue({
 			{shift.ready && (
 				<HandoverBanner handovers={shift.handovers} onOpen={open} />
 			)}
-			{shift.ready && shift.me !== "online" && (
-				<p className="work-away" role="status">
-					{t(
-						"Вы не на линии: новые чаты и письма к вам не приходят. Верните статус «На линии», когда начнёте работать.",
-					)}
-				</p>
+			{shift.ready && (
+				<AwayNotice
+					status={shift.me}
+					chats={hasChats && shift.chats}
+					mail={canMail && canTickets && shift.mail}
+					hasChannels={hasChats || (canMail && canTickets)}
+				/>
 			)}
 			<div className="work-counts" role="group" aria-label={t("Сводка")}>
 				{canChats && (
@@ -393,7 +417,13 @@ export function WorkQueue({
 				onTake={(item) => take.mutate(item)}
 				taking={take.isPending}
 			/>
-			{shift.ready && <TeamStrip people={shift.people} />}
+			{shift.ready && (
+				<TeamStrip
+					people={shift.people}
+					manager={shift.manager}
+					userId={userId}
+				/>
+			)}
 			{userId && (
 				<Suspense fallback={null}>
 					<QualityReviews days={7} agent={userId} own />
@@ -407,6 +437,39 @@ export function WorkQueue({
 				/>
 			)}
 		</div>
+	);
+}
+
+/** What comes to the person now, when it is not everything: off shift, away or channels off. */
+function AwayNotice({
+	status,
+	chats,
+	mail,
+	hasChannels,
+}: {
+	status: WorkStatus;
+	chats: boolean;
+	mail: boolean;
+	hasChannels: boolean;
+}) {
+	let text = "";
+	if (status === "offline")
+		text = t(
+			"Вы не на смене: новые чаты и письма к вам не приходят. Нажмите «Начать смену», когда начнёте работать. Взять тикет или письмо вручную можно и так.",
+		);
+	else if (status !== "online")
+		text = t(
+			"Вы на паузе: новые чаты и письма к вам не приходят. Верните статус «На линии», когда продолжите.",
+		);
+	else if (hasChannels && !chats && !mail)
+		text = t(
+			"Вы на линии, но «Чаты» и «Почта» выключены: новое к вам не приходит.",
+		);
+	if (!text) return null;
+	return (
+		<p className="work-away" role="status">
+			{text}
+		</p>
 	);
 }
 

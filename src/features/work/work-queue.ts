@@ -1,6 +1,6 @@
+import type { ZammadTicket } from "@/features/zammad/zammad-mock";
 import type { ChatwootConversation } from "@/services/chatwoot.service";
 import type { MailCase } from "@/services/mail-cases.service";
-import type { ZammadTicket } from "@/features/zammad/zammad-mock";
 
 export type WorkKind = "chat" | "ticket" | "mail";
 

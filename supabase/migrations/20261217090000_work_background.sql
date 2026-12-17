@@ -162,30 +162,45 @@ $$;
 revoke all on function public.supportos_shift_handover_read(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.supportos_shift_handover_read(uuid, uuid) to service_role;
 
--- 5. Where each person is: on the line, break, training or off shift.
--- Automatic assignment of letters skips people who are not on the line.
+-- 5. Where each person is and which channels they take. The status (on the line, break,
+-- training, off shift) says whether they work now; the channels say what comes to them:
+-- "mail" — letters are assigned to them automatically, "chats" — they want chats (the chat
+-- intake itself is Chatwoot's switch, set together with this one). A shift lead changes
+-- the channels of the team, for example two people on mail and five on chats.
 create table if not exists public.supportos_work_status (
   user_id uuid primary key references public.supportos_users(id) on delete cascade,
   status text not null default 'online' check (status in ('online', 'break', 'training', 'offline')),
   note text not null default '' check (length(note) <= 120),
   since timestamptz not null default now()
 );
+alter table public.supportos_work_status
+  add column if not exists chats boolean not null default true,
+  add column if not exists mail boolean not null default true,
+  add column if not exists changed_by uuid references public.supportos_users(id) on delete set null;
+create index if not exists supportos_work_status_changed_by on public.supportos_work_status (changed_by);
 alter table public.supportos_work_status enable row level security;
 revoke all on public.supportos_work_status from public, anon, authenticated;
 grant select on public.supportos_work_status to service_role;
 
-create or replace function public.supportos_work_status_set(p_user uuid, p_status text, p_note text)
+drop function if exists public.supportos_work_status_set(uuid, text, text);
+-- A null argument keeps what is there.
+create or replace function public.supportos_work_status_set(
+  p_user uuid, p_status text, p_note text, p_chats boolean, p_mail boolean, p_by uuid)
 returns void language sql security definer set search_path = '' as $$
-  insert into public.supportos_work_status (user_id, status, note, since)
-  values (p_user, p_status, left(coalesce(p_note, ''), 120), now())
+  insert into public.supportos_work_status (user_id, status, note, since, chats, mail, changed_by)
+  values (p_user, coalesce(p_status, 'online'), left(coalesce(p_note, ''), 120), now(),
+          coalesce(p_chats, true), coalesce(p_mail, true), p_by)
   on conflict (user_id) do update
-    set note = excluded.note,
-        since = case when public.supportos_work_status.status = excluded.status
-                     then public.supportos_work_status.since else excluded.since end,
-        status = excluded.status;
+    set note = case when p_note is null then public.supportos_work_status.note else excluded.note end,
+        since = case when p_status is null or public.supportos_work_status.status = p_status
+                     then public.supportos_work_status.since else now() end,
+        status = coalesce(p_status, public.supportos_work_status.status),
+        chats = coalesce(p_chats, public.supportos_work_status.chats),
+        mail = coalesce(p_mail, public.supportos_work_status.mail),
+        changed_by = p_by;
 $$;
-revoke all on function public.supportos_work_status_set(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.supportos_work_status_set(uuid, text, text) to service_role;
+revoke all on function public.supportos_work_status_set(uuid, text, text, boolean, boolean, uuid) from public, anon, authenticated;
+grant execute on function public.supportos_work_status_set(uuid, text, text, boolean, boolean, uuid) to service_role;
 
 -- Screens of the team refresh hand-overs and statuses at once.
 do $$

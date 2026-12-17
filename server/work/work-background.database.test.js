@@ -116,14 +116,18 @@ it('marks a hand-over read once per person and signals the shift', async () => {
 	await expect(pg.query("insert into supportos_shift_handovers(author_id, items) values ($1, '{}'::jsonb)", [active])).rejects.toThrow();
 });
 
-it('keeps the time a status started while only the note changes', async () => {
-	await pg.query("select public.supportos_work_status_set($1, 'break', 'lunch')", [active]);
-	const [first] = (await pg.query('select since from supportos_work_status where user_id = $1', [active])).rows;
-	await pg.query("select public.supportos_work_status_set($1, 'break', 'coffee')", [active]);
-	const [second] = (await pg.query('select status, note, since from supportos_work_status where user_id = $1', [active])).rows;
-	expect(second).toMatchObject({ status: 'break', note: 'coffee' });
+it('keeps the time a status started while only the note or channels change', async () => {
+	const set = (status, note, chats, mail, by = active) => pg.query('select public.supportos_work_status_set($1, $2, $3, $4, $5, $6)', [active, status, note, chats, mail, by]);
+	await set('break', 'lunch', null, null);
+	const [first] = (await pg.query('select since, chats, mail from supportos_work_status where user_id = $1', [active])).rows;
+	expect(first).toMatchObject({ chats: true, mail: true });
+	await set('break', 'coffee', null, null);
+	// A shift lead takes the person off mail: status and note stay.
+	await set(null, null, null, false, blocked);
+	const [second] = (await pg.query('select status, note, since, chats, mail, changed_by from supportos_work_status where user_id = $1', [active])).rows;
+	expect(second).toMatchObject({ status: 'break', note: 'coffee', chats: true, mail: false, changed_by: blocked });
 	expect(second.since).toEqual(first.since);
-	await expect(pg.query("select public.supportos_work_status_set($1, 'sleeping', '')", [active])).rejects.toThrow();
+	await expect(set('sleeping', '', null, null)).rejects.toThrow();
 	const grants = (await pg.query("select has_table_privilege('authenticated','public.supportos_work_status','select') a")).rows[0];
 	expect(grants.a).toBe(false);
 });

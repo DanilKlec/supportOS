@@ -30,12 +30,35 @@ export type PersonStatus = {
 	status: WorkStatus | null;
 	note: string;
 	since: string | null;
+	/** Wants chats when on the line. */
+	chats: boolean;
+	/** Gets letters assigned automatically when on the line. */
+	mail: boolean;
+	/** Takes chats right now: the chat switch is on and the chats screen is open. */
+	inChats: boolean;
+};
+
+export type StatusChange = {
+	status?: WorkStatus;
+	note?: string;
+	chats?: boolean;
+	mail?: boolean;
+	/** Another person: a shift lead switches their mail. */
+	user?: string;
 };
 
 export type TeamStatus = {
 	ready?: false;
-	me: { status: WorkStatus; note: string; since: string } | null;
+	me: {
+		status: WorkStatus;
+		note: string;
+		since: string;
+		chats?: boolean;
+		mail?: boolean;
+	} | null;
 	people: PersonStatus[];
+	/** May switch the mail of the team. */
+	manager?: boolean;
 };
 
 async function request<T>(
@@ -73,6 +96,6 @@ export const workService = {
 	readHandover: (id: string) => request<{ ok: true }>("handover-read", { id }),
 	status: (signal?: AbortSignal) =>
 		request<TeamStatus>("status", undefined, signal),
-	setStatus: (status: WorkStatus, note = "") =>
-		request<{ status: unknown }>("status-set", { status, note }),
+	setStatus: (change: StatusChange) =>
+		request<{ status: unknown }>("status-set", change),
 };

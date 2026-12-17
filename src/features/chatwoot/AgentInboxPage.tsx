@@ -68,6 +68,7 @@ import {
 	chatwootFileBase64,
 	chatwootService,
 } from "@/services/chatwoot.service";
+import { workService } from "@/services/work.service";
 import { preferUsedBinds, searchBinds } from "@/shared/lib/bind-search";
 import { adjacentTemplateVariable, fillChatBind } from "@/shared/lib/chat-bind-variables";
 import {
@@ -489,9 +490,15 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		staleTime: 120000,
 	});
 	const accepting = useMutation({
-		mutationFn: (value: boolean) => chatwootService.presence(value),
+		mutationFn: async (value: boolean) => {
+			const data = await chatwootService.presence(value);
+			// The chat switch here and the "Chats" channel in "My work" are one setting.
+			await workService.setStatus({ chats: value }).catch(() => undefined);
+			return data;
+		},
 		onSuccess: (data) => {
 			client.setQueryData(["chatwoot", "presence"], data);
+			void notificationClient.invalidateQueries({ queryKey: ["work"] });
 			void client.invalidateQueries({
 				queryKey: ["chatwoot", "conversations"],
 			});

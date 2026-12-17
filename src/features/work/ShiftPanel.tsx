@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, LogOut, NotebookPen, Users } from "lucide-react";
+import {
+	Check,
+	Clock,
+	LogOut,
+	Mail,
+	MessageCircle,
+	NotebookPen,
+	Play,
+	Users,
+} from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button, Field, Select, Textarea } from "@/components/ui";
 import { chatwootService } from "@/services/chatwoot.service";
@@ -8,6 +17,8 @@ import {
 	type Handover,
 	type HandoverItem,
 	type PersonStatus,
+	type StatusChange,
+	type TeamStatus,
 	type WorkStatus,
 	workService,
 } from "@/services/work.service";
@@ -52,22 +63,57 @@ export const workKeys = {
 	handovers: ["work", "handovers"] as const,
 };
 
+/** Puts the new status and channels into the cache at once, before the server answers. */
+function patchMe(
+	client: ReturnType<typeof useQueryClient>,
+	change: StatusChange,
+	userId?: string,
+) {
+	client.setQueryData<TeamStatus>(workKeys.status, (current) => {
+		if (!current) return current;
+		const { user, ...fields } = change;
+		const mine = !user || user === userId;
+		return {
+			...current,
+			me: mine
+				? {
+						status: "online",
+						note: "",
+						since: new Date().toISOString(),
+						...current.me,
+						...fields,
+					}
+				: current.me,
+			people: current.people.map((person) =>
+				person.id === (user ?? userId) ? { ...person, ...fields } : person,
+			),
+		};
+	});
+}
+
 /**
- * Changes the person's status. Off the line, chats stop coming to them too, and
- * automatic assignment of letters skips them.
+ * Changes the person's status and channels together with the chat switch: chats come
+ * only while on the line with the chat channel on. Automatic assignment of letters
+ * picks only people on the line with the mail channel on.
  */
-export function useSetStatus(canChats: boolean) {
+export function useSetShift(canChats: boolean, userId?: string) {
 	const client = useQueryClient();
 	return useMutation({
-		mutationFn: async (status: WorkStatus) => {
-			await workService.setStatus(status);
-			if (canChats)
-				await chatwootService
-					.presence(status === "online")
-					.catch(() => undefined);
-			return status;
+		mutationFn: async ({
+			change,
+			chats,
+		}: {
+			change: StatusChange;
+			/** Whether chats should come after the change; undefined leaves the switch alone. */
+			chats?: boolean;
+		}) => {
+			await workService.setStatus(change);
+			if (canChats && chats !== undefined)
+				await chatwootService.presence(chats).catch(() => undefined);
+			return change;
 		},
-		onSuccess: () => {
+		onMutate: ({ change }) => patchMe(client, change, userId),
+		onSettled: () => {
 			void client.invalidateQueries({ queryKey: ["work"] });
 			void client.invalidateQueries({ queryKey: ["chatwoot", "presence"] });
 		},
@@ -77,20 +123,30 @@ export function useSetStatus(canChats: boolean) {
 
 export function StatusPicker({
 	value,
+	chats,
 	canChats,
+	userId,
 }: {
 	value: WorkStatus;
+	chats: boolean;
 	canChats: boolean;
+	userId?: string;
 }) {
-	const set = useSetStatus(canChats);
+	const set = useSetShift(canChats, userId);
 	return (
 		<label className="work-status-picker" data-status={value}>
 			<span className="work-dot" aria-hidden="true" />
 			<span className="sr-only">{t("Мой статус")}</span>
 			<Select
-				value={set.isPending && set.variables ? set.variables : value}
+				value={value}
 				disabled={set.isPending}
-				onChange={(event) => set.mutate(event.target.value as WorkStatus)}
+				onChange={(event) => {
+					const status = event.target.value as WorkStatus;
+					set.mutate({
+						change: { status },
+						chats: status === "online" && chats,
+					});
+				}}
 			>
 				{statuses.map((status) => (
 					<option key={status} value={status}>
@@ -102,8 +158,100 @@ export function StatusPicker({
 	);
 }
 
-/** Who of the team is on the line, on a break, in training or off shift. */
-export function TeamStrip({ people }: { people: PersonStatus[] }) {
+/**
+ * The person's channels: chats and mail. On mail only two people may work while five
+ * take chats, so each person says what comes to them.
+ */
+export function ChannelSwitches({
+	online,
+	chats,
+	mail,
+	canChats,
+	canMail,
+	userId,
+}: {
+	online: boolean;
+	chats: boolean;
+	mail: boolean;
+	canChats: boolean;
+	canMail: boolean;
+	userId?: string;
+}) {
+	const set = useSetShift(canChats, userId);
+	if (!canChats && !canMail) return null;
+	return (
+		<div
+			className="work-channels"
+			role="group"
+			aria-label={t("Что ко мне приходит")}
+		>
+			{canChats && (
+				<button
+					type="button"
+					className="work-channel"
+					aria-pressed={chats}
+					disabled={set.isPending}
+					title={t("Новые чаты приходят вам, пока вы на линии")}
+					onClick={() =>
+						set.mutate({
+							change: { chats: !chats },
+							chats: online && !chats,
+						})
+					}
+				>
+					<MessageCircle size={14} aria-hidden="true" /> {t("Чаты")}
+				</button>
+			)}
+			{canMail && (
+				<button
+					type="button"
+					className="work-channel"
+					aria-pressed={mail}
+					disabled={set.isPending}
+					title={t("Новые письма распределяются на вас, пока вы на линии")}
+					onClick={() => set.mutate({ change: { mail: !mail } })}
+				>
+					<Mail size={14} aria-hidden="true" /> {t("Почта")}
+				</button>
+			)}
+		</div>
+	);
+}
+
+/** Off shift: one button puts the person on the line with the channels they chose before. */
+export function StartShift({
+	chats,
+	canChats,
+	userId,
+}: {
+	chats: boolean;
+	canChats: boolean;
+	userId?: string;
+}) {
+	const set = useSetShift(canChats, userId);
+	return (
+		<Button
+			variant="primary"
+			disabled={set.isPending}
+			onClick={() => set.mutate({ change: { status: "online" }, chats })}
+		>
+			<Play size={15} aria-hidden="true" />
+			{set.isPending ? t("Начинаем…") : t("Начать смену")}
+		</Button>
+	);
+}
+
+/** Who of the team is on the line and on which channel; a shift lead switches mail here. */
+export function TeamStrip({
+	people,
+	manager = false,
+	userId,
+}: {
+	people: PersonStatus[];
+	manager?: boolean;
+	userId?: string;
+}) {
+	const set = useSetShift(false, userId);
 	if (!people.length) return null;
 	const order: Record<string, number> = {
 		online: 0,
@@ -113,19 +261,37 @@ export function TeamStrip({ people }: { people: PersonStatus[] }) {
 	};
 	const sorted = [...people].sort(
 		(a, b) =>
-			(order[a.status ?? "offline"] ?? 3) -
-				(order[b.status ?? "offline"] ?? 3) || a.name.localeCompare(b.name),
+			(order[a.status ?? "online"] ?? 3) - (order[b.status ?? "online"] ?? 3) ||
+			a.name.localeCompare(b.name),
 	);
-	const online = people.filter((person) => person.status === "online").length;
+	// Without a status a person counts as on the line: that is how letters are assigned too.
+	const onLine = (person: PersonStatus) =>
+		(person.status ?? "online") === "online";
+	const inChats = people.filter((person) => person.inChats).length;
+	const onMail = people.filter(
+		(person) => onLine(person) && person.mail,
+	).length;
 	return (
 		<section className="work-team" aria-label={t("Команда сейчас")}>
 			<h2>
 				<Users size={15} aria-hidden="true" /> {t("Команда сейчас")}{" "}
-				<span className="ticket-muted">{t("{n} на линии", { n: online })}</span>
+				<span className="ticket-muted">
+					{t("{n} на линии", { n: people.filter(onLine).length })} ·{" "}
+					{t("в чатах {n}", { n: inChats })} ·{" "}
+					{t("на почте {n}", { n: onMail })}
+				</span>
 			</h2>
+			{manager && (
+				<p className="ticket-muted work-team-hint">
+					{t(
+						"Нажмите «Почта» у сотрудника, чтобы включить или выключить ему письма.",
+					)}
+				</p>
+			)}
 			<ul>
 				{sorted.map((person) => {
-					const status = person.status ?? "offline";
+					const status = person.status ?? "online";
+					const mailOn = onLine(person) && person.mail;
 					return (
 						<li
 							key={person.id}
@@ -133,12 +299,69 @@ export function TeamStrip({ people }: { people: PersonStatus[] }) {
 							title={person.note || undefined}
 						>
 							<span className="work-dot" aria-hidden="true" />
-							<span>{person.name}</span>
+							<span className="work-team-name">{person.name}</span>
 							<span className="ticket-muted">
 								{t(statusLabel[status])}
-								{person.status && person.status !== "online" && person.since
+								{status !== "online" && person.since
 									? ` · ${t("с {time}", { time: sinceTime(person.since) })}`
 									: ""}
+							</span>
+							<span className="work-team-channels">
+								<span
+									className="work-channel-tag"
+									data-on={person.inChats || undefined}
+									title={
+										person.inChats
+											? t("Принимает чаты")
+											: t("Чаты не принимает")
+									}
+								>
+									<MessageCircle size={12} aria-hidden="true" />
+									<span className="sr-only">
+										{person.inChats
+											? t("Принимает чаты")
+											: t("Чаты не принимает")}
+									</span>
+								</span>
+								{manager ? (
+									<button
+										type="button"
+										className="work-channel-tag"
+										data-on={mailOn || undefined}
+										aria-pressed={person.mail}
+										disabled={set.isPending}
+										aria-label={
+											person.mail
+												? t("Выключить письма для {name}", {
+														name: person.name,
+													})
+												: t("Включить письма для {name}", { name: person.name })
+										}
+										onClick={() =>
+											set.mutate({
+												change:
+													person.id === userId
+														? { mail: !person.mail }
+														: { user: person.id, mail: !person.mail },
+											})
+										}
+									>
+										<Mail size={12} aria-hidden="true" /> {t("Почта")}
+									</button>
+								) : (
+									<span
+										className="work-channel-tag"
+										data-on={mailOn || undefined}
+										title={
+											mailOn ? t("Получает письма") : t("Письма не получает")
+										}
+									>
+										<Mail size={12} aria-hidden="true" />
+										<span className="sr-only">
+											{mailOn ? t("Получает письма") : t("Письма не получает")}
+										</span>
+									</span>
+								)}
 							</span>
 						</li>
 					);
@@ -275,7 +498,7 @@ export function HandoverDialog({
 				released: released.has(item.key),
 			}));
 			await workService.saveHandover(note, handed);
-			await workService.setStatus("offline");
+			await workService.setStatus({ status: "offline" });
 			if (canChats)
 				await chatwootService.presence(false).catch(() => undefined);
 		},
@@ -373,7 +596,7 @@ export function HandoverDialog({
 				<p className="ticket-muted work-handover-hint">
 					<Clock size={13} aria-hidden="true" />{" "}
 					{t(
-						"Статус сменится на «Не на смене», новые чаты и письма к вам приходить не будут.",
+						"Статус сменится на «Не на смене», новые чаты и письма к вам приходить не будут. Каналы сохранятся до следующей смены.",
 					)}
 				</p>
 				<div className="ui-actions flex items-center justify-end gap-2">
@@ -411,6 +634,9 @@ export function useShift() {
 	return {
 		ready: ready && status.isSuccess,
 		me: (status.data?.me?.status ?? "online") as WorkStatus,
+		chats: status.data?.me?.chats ?? true,
+		mail: status.data?.me?.mail ?? true,
+		manager: status.data?.manager === true,
 		people: status.data?.people ?? [],
 		handovers: handovers.data?.handovers ?? [],
 	};

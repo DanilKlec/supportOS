@@ -27,20 +27,28 @@ test("shift: hand-over from the previous shift, team statuses and ending the shi
 		}
 		return route.fallback();
 	});
+	const me = {
+		status: "online",
+		note: "",
+		since: minutesAgo(50),
+		chats: true,
+		mail: false,
+	};
+	let igorMail = true;
 	await page.route("**/api/work?**", async (route) => {
 		const request = route.request();
 		const action = new URL(request.url()).searchParams.get("action");
 		if (action === "status")
 			return route.fulfill({
 				json: {
-					me: { status: "break", note: "", since: minutesAgo(12) },
+					manager: true,
+					me,
 					people: [
 						{
 							id: "u1",
 							name: "Анна Котова",
-							status: "break",
-							note: "",
-							since: minutesAgo(12),
+							...me,
+							inChats: me.status === "online" && me.chats,
 						},
 						{
 							id: "u2",
@@ -48,6 +56,9 @@ test("shift: hand-over from the previous shift, team statuses and ending the shi
 							status: "online",
 							note: "",
 							since: minutesAgo(200),
+							chats: false,
+							mail: igorMail,
+							inChats: false,
 						},
 						{
 							id: "u3",
@@ -55,13 +66,29 @@ test("shift: hand-over from the previous shift, team statuses and ending the shi
 							status: "training",
 							note: "Новые правила KYC",
 							since: minutesAgo(40),
+							chats: true,
+							mail: true,
+							inChats: false,
 						},
 						{
 							id: "u4",
 							name: "Денис Орлов",
-							status: null,
+							status: "online",
 							note: "",
-							since: null,
+							since: minutesAgo(90),
+							chats: true,
+							mail: false,
+							inChats: true,
+						},
+						{
+							id: "u5",
+							name: "Олег Петров",
+							status: "offline",
+							note: "",
+							since: minutesAgo(600),
+							chats: true,
+							mail: true,
+							inChats: false,
 						},
 					],
 				},
@@ -102,7 +129,11 @@ test("shift: hand-over from the previous shift, team statuses and ending the shi
 			});
 		const body = request.postDataJSON();
 		if (action === "handover-save") saved.push(body);
-		if (action === "status-set") statuses.push(body);
+		if (action === "status-set") {
+			statuses.push(body);
+			if (body.user === "u2") igorMail = body.mail;
+			else Object.assign(me, body);
+		}
 		return route.fulfill({ json: { ok: true } });
 	});
 	await page.route("**/api/zammad?**", async (route) => {
@@ -159,19 +190,43 @@ test("shift: hand-over from the previous shift, team statuses and ending the shi
 	const banner = page.getByRole("region", { name: "Передача смены" });
 	await expect(banner.getByText("Игорь Лебедев передаёт смену")).toBeVisible();
 	await expect(banner.getByRole("listitem")).toHaveCount(2);
-	await expect(page.getByRole("status")).toContainText("Вы не на линии");
 	const team = page.getByRole("region", { name: "Команда сейчас" });
-	await expect(team.getByRole("listitem")).toHaveCount(4);
-	// On the line first, then break, training and off shift.
-	await expect(team.getByRole("listitem").first()).toContainText(
-		"Игорь Лебедев",
+	await expect(team.getByRole("listitem")).toHaveCount(5);
+	// Two take chats (Anna and Denis), one gets letters (Igor).
+	await expect(team.getByRole("heading")).toContainText(
+		"в чатах 2 · на почте 1",
 	);
-	await expect(page.getByLabel("Мой статус")).toHaveValue("break");
+	await expect(page.getByLabel("Мой статус")).toHaveValue("online");
+	const channels = page.getByRole("group", { name: "Что ко мне приходит" });
+	await expect(channels.getByRole("button", { name: "Чаты" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(channels.getByRole("button", { name: "Почта" })).toHaveAttribute(
+		"aria-pressed",
+		"false",
+	);
 	await page.waitForTimeout(300);
 	await page.screenshot({
 		path: info.outputPath(`shift-${info.project.name}.png`),
 		fullPage: true,
 	});
+
+	// The person turns their mail on; the shift lead takes Igor off mail.
+	await channels.getByRole("button", { name: "Почта" }).click();
+	await expect(channels.getByRole("button", { name: "Почта" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await team
+		.getByRole("button", { name: "Выключить письма для Игорь Лебедев" })
+		.click();
+	await expect(team.getByRole("heading")).toContainText("на почте 1");
+	await expect(
+		team.getByRole("button", { name: "Включить письма для Игорь Лебедев" }),
+	).toBeVisible();
+	expect(statuses).toEqual([{ mail: true }, { user: "u2", mail: false }]);
+	statuses.length = 0;
 
 	await page.getByRole("button", { name: "Сдать смену" }).click();
 	const dialog = page.getByRole("dialog", { name: "Сдать смену" });
@@ -203,7 +258,18 @@ test("shift: hand-over from the previous shift, team statuses and ending the shi
 			],
 		},
 	]);
-	expect(statuses).toEqual([{ status: "offline", note: "" }]);
+	expect(statuses).toEqual([{ status: "offline" }]);
 	// Chats stop coming too.
 	expect(presence).toEqual([{ accepting: false }]);
+	await expect(page.locator(".work-away")).toContainText("Вы не на смене");
+
+	// The next day one button puts the person back with the same channels.
+	await page.getByRole("button", { name: "Начать смену" }).click();
+	await expect(page.getByLabel("Мой статус")).toHaveValue("online");
+	expect(statuses.at(-1)).toEqual({ status: "online" });
+	await expect.poll(() => presence.at(-1)).toEqual({ accepting: true });
+	await expect(channels.getByRole("button", { name: "Почта" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
 });

@@ -180,11 +180,9 @@ export const zammad: Record<string, string> = {
 	"На вас ничего не висит.": "Nothing is assigned to you.",
 	"Вернуть мои тикеты и письма в очередь команды":
 		"Return my tickets and letters to the team's queue",
-	"Статус сменится на «Не на смене», новые чаты и письма к вам приходить не будут.":
-		"Your status changes to “Off shift”, and new chats and letters stop coming to you.",
+	"Статус сменится на «Не на смене», новые чаты и письма к вам приходить не будут. Каналы сохранятся до следующей смены.":
+		"Your status changes to “Off shift”, and new chats and letters stop coming to you. Your channels are kept for the next shift.",
 	"Сдаём…": "Ending shift…",
-	"Вы не на линии: новые чаты и письма к вам не приходят. Верните статус «На линии», когда начнёте работать.":
-		"You're not on the line: new chats and letters don't come to you. Set “On the line” when you start working.",
 	"Не удалось выполнить действие. Попробуйте ещё раз.":
 		"Couldn't complete the action. Try again.",
 	"На линии": "On the line",
@@ -239,4 +237,31 @@ export const zammad: Record<string, string> = {
 	"Есть просроченные письма или тикеты": "Some letters or tickets are overdue",
 	"Письма и тикеты ждут ответа":
 		"Letters and tickets are waiting for an answer",
+	"Вы не на смене: новые чаты и письма к вам не приходят. Нажмите «Начать смену», когда начнёте работать. Взять тикет или письмо вручную можно и так.":
+		"You're off shift: new chats and letters don't come to you. Press “Start shift” when you start working. You can still take a ticket or letter yourself.",
+	"Вы на паузе: новые чаты и письма к вам не приходят. Верните статус «На линии», когда продолжите.":
+		"You're paused: new chats and letters don't come to you. Set “On the line” when you're back.",
+	"Вы на линии, но «Чаты» и «Почта» выключены: новое к вам не приходит.":
+		"You're on the line, but “Chats” and “Mail” are off: nothing new comes to you.",
+	"Что ко мне приходит": "What comes to me",
+	"Новые чаты приходят вам, пока вы на линии":
+		"New chats come to you while you're on the line",
+	"Новые письма распределяются на вас, пока вы на линии":
+		"New letters are assigned to you while you're on the line",
+	Почта: "Mail",
+	"Начать смену": "Start shift",
+	"Начинаем…": "Starting…",
+	"в чатах {n}": "in chats {n}",
+	"на почте {n}": "on mail {n}",
+	"Нажмите «Почта» у сотрудника, чтобы включить или выключить ему письма.":
+		"Press “Mail” next to a teammate to turn their letters on or off.",
+	"Принимает чаты": "Takes chats",
+	"Чаты не принимает": "Not taking chats",
+	"Получает письма": "Gets letters",
+	"Письма не получает": "Not getting letters",
+	"Выключить письма для {name}": "Turn letters off for {name}",
+	"Включить письма для {name}": "Turn letters on for {name}",
+	"Менять каналы других может только старший смены.":
+		"Only a shift lead can change other people's channels.",
+	"Нечего менять.": "Nothing to change.",
 };
