@@ -483,3 +483,80 @@ html:not(.dark) :is(.text-red-200, .text-red-300, .text-red-400, .text-red-100\/
 html:not(.dark) :is(.text-amber-200, .text-amber-400, .text-yellow-200, .text-yellow-300, .text-yellow-400) { color: var(--color-warning); }
 html:not(.dark) :is(.text-emerald-300, .text-emerald-400, .text-green-300) { color: var(--color-success); }
 html:not(.dark) :is(.text-blue-300, .text-blue-400) { color: #1d4ed8; }
+
+/*
+ * Drop-down lists in the app's own look: the open list is drawn by the page (rounded
+ * panel, theme colours, highlighted choice) instead of the system's white list.
+ * Browsers without customizable select keep their own list.
+ */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]):not(.mail-tag-color),
+  select:not([multiple]):not([size]):not(.mail-tag-color)::picker(select) { appearance: base-select; }
+  /* The arrow sits at the right edge whatever the select's display is. */
+  select:not([multiple]):not([size]):not(.mail-tag-color):not(.appearance-none):not(:is(.zammad-chip-select, .chat-filter-field) select) {
+    position: relative;
+    padding-inline-end: 2rem;
+    align-content: center;
+    align-items: center;
+  }
+  :where(select:not([multiple]):not([size]):not(.mail-tag-color)) {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  select::picker-icon {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    position: absolute;
+    inset-inline-end: 10px;
+    top: calc(50% - 7px);
+    opacity: .75;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate .15s ease;
+  }
+  select:open::picker-icon { rotate: 180deg; }
+  /* Controls that draw their own arrow. */
+  :is(.zammad-chip-select, .chat-filter-field) select::picker-icon,
+  select.appearance-none::picker-icon { display: none; }
+  select::picker(select) {
+    min-width: anchor-size(width);
+    max-height: min(22rem, 60dvh);
+    margin-block: 4px;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-foreground);
+    box-shadow: 0 14px 36px rgb(0 0 0 / .28);
+    scrollbar-width: thin;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--color-foreground);
+    font-size: var(--text-ui-control, .875rem);
+    cursor: pointer;
+  }
+  select option::checkmark { order: 1; margin-left: auto; color: var(--color-accent); }
+  select option:hover,
+  select option:focus-visible { outline: none; background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+  select option:checked { font-weight: 600; }
+  select option:disabled { color: var(--color-muted); cursor: default; }
+  select optgroup { padding: 4px 0; }
+  select optgroup legend { padding: 6px 10px 2px; color: var(--color-muted); font-size: .75rem; font-weight: 600; }
+  html.dark[data-palette="glass"] select::picker(select) {
+    border-color: rgb(255 255 255 / 12%);
+    background: rgb(22 23 28 / 97%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+}

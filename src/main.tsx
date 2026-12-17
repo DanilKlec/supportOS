@@ -25,6 +25,25 @@ void initI18n()
 		);
 	});
 
+// Drop-down lists are drawn by the page (see styles.css), so Escape on an open list now
+// reaches the page too. It only closes the list: dialogs and panels must not close with it.
+window.addEventListener(
+	"keydown",
+	(event) => {
+		const select =
+			event.key === "Escape" && event.target instanceof Element
+				? event.target.closest("select")
+				: null;
+		if (!select) return;
+		try {
+			if (select.matches(":open")) event.stopImmediatePropagation();
+		} catch {
+			// Browsers without :open draw the list themselves and keep Escape to it.
+		}
+	},
+	true,
+);
+
 // Real page speed of the team's browsers (Vercel Speed Insights): load time and how fast
 // clicks respond, per section. Addresses go without search and hash, and person ids are
 // folded, so no player or colleague data leaves the browser. Only on Vercel: a local
