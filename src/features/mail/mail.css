@@ -1298,6 +1298,14 @@
 	line-height: 1.65;
 	margin-block: 1.05rem;
 }
+/* A translated letter reads like the original body it replaces. */
+.mail-message > .content-translation-text {
+	display: block;
+	overflow-wrap: anywhere;
+	font-size: 0.94rem;
+	line-height: 1.65;
+	margin-block: 1.05rem;
+}
 .mail-html {
 	display: block;
 	width: 100%;

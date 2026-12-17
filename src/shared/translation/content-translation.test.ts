@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { translatorService } from "@/services/translator.service";
-import { needsTranslation, translateContent } from "./content-translation";
+import {
+	needsTranslation,
+	translateContent,
+	translationTargets,
+} from "./content-translation";
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -37,5 +41,27 @@ describe("content translation", () => {
 			fromLanguage: "ru",
 			toLanguage: "en",
 		});
+	});
+});
+
+describe("translationTargets", () => {
+	it("offers Russian and English, the interface language first", () => {
+		expect(translationTargets("Hola, no me llegó el retiro", "ru")).toEqual([
+			"ru",
+			"en",
+		]);
+		expect(translationTargets("Hola, no me llegó el retiro", "en")).toEqual([
+			"en",
+			"ru",
+		]);
+	});
+
+	it("does not offer Russian for Russian text", () => {
+		expect(translationTargets("Не пришёл вывод", "ru")).toEqual(["en"]);
+	});
+
+	it("offers nothing for empty text", () => {
+		expect(translationTargets("  ", "ru")).toEqual([]);
+		expect(translationTargets(null, "en")).toEqual([]);
 	});
 });
