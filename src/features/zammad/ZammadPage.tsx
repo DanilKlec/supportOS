@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMatch, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	AlarmClock,
+	ArrowDown,
 	ChevronDown,
 	Clock,
 	Columns3,
@@ -98,6 +99,7 @@ import {
 	ticketStateLabel,
 	ticketWaiting,
 } from "./ticket-format";
+import { groupThread, useNewTicketMessages } from "./ticket-thread";
 import { boardTeamMatches, ticketQueue } from "./ticket-queue";
 import {
 	closedLately,
@@ -711,10 +713,9 @@ function TicketZoom({
 	const seenMap = useSeen();
 	const [seenAt] = useState(() => seenMap[ticket.id] ?? null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: every new message is seen while the ticket is open
-	useEffect(
-		() => markSeen(ticket.id),
-		[ticket.id, ticket.updatedAt, ticket.articles.length],
-	);
+	useEffect(() => {
+		if (!inline) markSeen(ticket.id);
+	}, [ticket.id, ticket.updatedAt, ticket.articles.length, inline]);
 	const firstNew = seenAt
 		? ticket.articles.find(
 				(article) =>
@@ -724,15 +725,23 @@ function TicketZoom({
 		: undefined;
 	// A long conversation opens on what is new, or on the latest message.
 	const articlesRef = useRef<HTMLOListElement>(null);
+	const historyViewport = useRef<HTMLElement>(null);
+	const markThreadRead = useCallback(() => markSeen(ticket.id), [ticket.id]);
+	const arrivals = useNewTicketMessages({
+		enabled: inline,
+		viewport: historyViewport,
+		articles: ticket.articles,
+		firstNew,
+		agent: source.me,
+		onRead: markThreadRead,
+	});
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only when another ticket opens
 	useEffect(() => {
 		// The drawer and its messages settle over the first moments, so it tries a few times.
 		let done = false;
 		const attempt = () => {
 			const list = articlesRef.current;
-			const scroller = list?.closest(
-				".zammad-ticket-history[data-scrollable], .modal-body",
-			);
+			const scroller = list?.closest(".modal-body");
 			if (done || !list || !scroller) return;
 			if (scroller.scrollTop > 0) {
 				done = true;
@@ -774,19 +783,7 @@ function TicketZoom({
 		refetchInterval: historyEvery,
 	});
 	const timeline = useMemo(
-		() =>
-			[
-				...ticket.articles.map((article) => ({
-					at: article.at,
-					article,
-					event: undefined,
-				})),
-				...(history.data ?? [])
-					.filter((entry) =>
-						entry.changes.some((change) => change.field !== "created"),
-					)
-					.map((entry) => ({ at: entry.at, article: undefined, event: entry })),
-			].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
+		() => groupThread(ticket.articles, history.data ?? []),
 		[ticket.articles, history.data],
 	);
 	const summary = ticketSummary(ticket);
@@ -845,6 +842,8 @@ function TicketZoom({
 					<section
 						className="zammad-ticket-history"
 						data-scrollable={inline || undefined}
+						ref={historyViewport}
+						onScroll={arrivals.onScroll}
 						tabIndex={inline ? 0 : undefined}
 						aria-label={t("История тикета")}
 					>
@@ -968,29 +967,50 @@ function TicketZoom({
 								onAnswer={answerPlayer}
 							/>
 						)}
+						{inline && !timeline.length && !ticket.articleCount && (
+							<p className="zammad-history-empty">
+								{t("В этом тикете пока нет сообщений.")}
+							</p>
+						)}
 						<ol className="zammad-articles" ref={articlesRef}>
-							{timeline.map(({ article, event, at }) => {
-								if (event)
+							{timeline.map((row) => {
+								if (row.kind === "changes")
 									return (
-										<li
-											key={`event-${at}-${event.changes.map((change) => change.field).join()}`}
-											data-kind="event"
-										>
-											<span>
-												<strong>{event.actor ?? t("Система")}</strong>{" "}
-												{event.via &&
-													`${t(viaNames[event.via.kind])} «${event.via.name}» · `}
-												{event.changes
-													.filter((change) => change.field !== "created")
-													.map((change) => describe(change, groupLabel))
-													.join("; ")}
-											</span>
-											<time dateTime={at} title={fullTime(at)}>
-												{ago(at, now)}
-											</time>
+										<li key={row.key} className="zammad-thread-changes">
+											<details>
+												<summary>
+													<ChevronDown size={12} aria-hidden="true" />
+													{t("Служебные изменения: {count}", {
+														count: row.events.length,
+													})}
+												</summary>
+												<ul aria-label={t("Служебные изменения")}>
+													{row.events.map((event) => (
+														<li key={event.key} data-kind="event">
+															<span>
+																<strong>{event.actor ?? t("Система")}</strong>{" "}
+																{event.via &&
+																	`${t(viaNames[event.via.kind])} «${event.via.name}» · `}
+																{event.changes
+																	.filter(
+																		(change) => change.field !== "created",
+																	)
+																	.map((change) => describe(change, groupLabel))
+																	.join("; ")}
+															</span>
+															<time
+																dateTime={event.at}
+																title={fullTime(event.at)}
+															>
+																{ago(event.at, now)}
+															</time>
+														</li>
+													))}
+												</ul>
+											</details>
 										</li>
 									);
-								if (!article) return null;
+								const { article } = row;
 								// Messages are internal by default, so only other channels are named.
 								const external = article.type !== "note" && !article.internal;
 								const Channel = channelIcon(article.type);
@@ -999,7 +1019,12 @@ function TicketZoom({
 									: null;
 								if (note)
 									return (
-										<li key={article.id} data-kind="request">
+										<li
+											key={article.id}
+											data-kind="request"
+											data-article={article.id}
+											tabIndex={-1}
+										>
 											<SourceNoteCard
 												note={note}
 												author={article.from}
@@ -1016,6 +1041,8 @@ function TicketZoom({
 								return (
 									<li
 										key={article.id}
+										data-article={article.id}
+										tabIndex={-1}
 										data-sender={article.sender}
 										data-internal={article.internal}
 										data-new={article.id === firstNew || undefined}
@@ -1070,6 +1097,22 @@ function TicketZoom({
 							void send();
 						}}
 					>
+						{inline && arrivals.unread > 0 && (
+							<Button
+								variant="secondary"
+								size="small"
+								className="zammad-jump-new"
+								onClick={arrivals.jump}
+							>
+								<ArrowDown size={14} aria-hidden="true" />
+								{t("К новым сообщениям ({count})", { count: arrivals.unread })}
+							</Button>
+						)}
+						<span role="status" className="sr-only">
+							{arrivals.unread > 0
+								? t("Новых сообщений: {count}", { count: arrivals.unread })
+								: ""}
+						</span>
 						<p className="zammad-composer-audience" id={audienceId}>
 							<Users size={14} aria-hidden="true" />
 							{t("Внутреннее сообщение. Игрок его не увидит.")}
@@ -1111,53 +1154,6 @@ function TicketZoom({
 					</form>
 				</div>
 				<TicketDetails inline={inline}>
-					<section className="zammad-side-card" aria-label={t("Теги")}>
-						<h4>{t("Теги")}</h4>
-						<div className="zammad-tags">
-							{visibleTags.map((name) => (
-								<button
-									type="button"
-									key={name}
-									className="zammad-tag"
-									title={t("Убрать тег")}
-									onClick={() =>
-										update({
-											tags: ticket.tags.filter((item) => item !== name),
-										})
-									}
-								>
-									<Tag size={11} aria-hidden="true" />
-									{name}
-								</button>
-							))}
-							<form
-								onSubmit={(event) => {
-									event.preventDefault();
-									const value = tag.trim().toLowerCase();
-									if (value && !ticket.tags.includes(value))
-										update({ tags: [...ticket.tags, value] });
-									setTag("");
-								}}
-							>
-								<input
-									className="zammad-tag-input"
-									aria-label={t("Новый тег")}
-									placeholder={t("+ тег")}
-									value={tag}
-									onChange={(event) => setTag(event.target.value)}
-								/>
-							</form>
-						</div>
-					</section>
-					{source.live && source.applyMacro && (
-						<MacroPicker
-							ticketId={ticket.id}
-							group={ticket.group}
-							onApply={(macro) =>
-								source.applyMacro?.(ticket.id, macro) ?? Promise.resolve()
-							}
-						/>
-					)}
 					{source.live ? (
 						<PlayerPanel
 							ticket={ticket}
@@ -1219,6 +1215,54 @@ function TicketZoom({
 								</p>
 							)}
 						</section>
+					)}
+					<section className="zammad-side-card" aria-label={t("Теги")}>
+						<h4>{t("Теги")}</h4>
+						<div className="zammad-tags">
+							{visibleTags.map((name) => (
+								<button
+									type="button"
+									key={name}
+									className="zammad-tag"
+									title={t("Убрать тег")}
+									onClick={() =>
+										update({
+											tags: ticket.tags.filter((item) => item !== name),
+										})
+									}
+								>
+									<Tag size={11} aria-hidden="true" />
+									{name}
+								</button>
+							))}
+							<form
+								onSubmit={(event) => {
+									event.preventDefault();
+									const value = tag.trim().toLowerCase();
+									if (value && !ticket.tags.includes(value))
+										update({ tags: [...ticket.tags, value] });
+									setTag("");
+								}}
+							>
+								<input
+									className="zammad-tag-input"
+									aria-label={t("Новый тег")}
+									placeholder={t("+ тег")}
+									value={tag}
+									onChange={(event) => setTag(event.target.value)}
+								/>
+							</form>
+						</div>
+					</section>
+					{source.live && source.applyMacro && (
+						<MacroPicker
+							ticketId={ticket.id}
+							group={ticket.group}
+							compact={inline}
+							onApply={(macro) =>
+								source.applyMacro?.(ticket.id, macro) ?? Promise.resolve()
+							}
+						/>
 					)}
 				</TicketDetails>
 			</div>

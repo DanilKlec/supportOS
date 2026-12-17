@@ -739,6 +739,7 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	).toHaveValue("3");
 	await expect(zoom.getByText("сегодня, 05:40")).toBeVisible();
 	// Changes sit between the messages, the player's other tickets beside them.
+	await zoom.locator(".zammad-thread-changes summary").first().click();
 	await expect(zoom.getByText("Команда: Support → VIP")).toBeVisible();
 	await expect(zoom.getByRole("button", { name: "Взять себе" })).toBeVisible();
 	await expect(

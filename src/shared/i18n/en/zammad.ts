@@ -1,5 +1,13 @@
 /** Zammad integration preview. */
 export const zammad: Record<string, string> = {
+	"Служебные изменения: {count}": "System changes: {count}",
+	"Служебные изменения": "System changes",
+	"К новым сообщениям ({count})": "Jump to new messages ({count})",
+	"Новых сообщений: {count}": "New messages: {count}",
+	"В этом тикете пока нет сообщений.":
+		"There are no messages in this ticket yet.",
+	"Все макросы ({count})": "All macros ({count})",
+	"Свернуть список": "Collapse list",
 	"Назад к очереди": "Back to queue",
 	Очередь: "Queue",
 	"Доступные обращения": "Available tickets",

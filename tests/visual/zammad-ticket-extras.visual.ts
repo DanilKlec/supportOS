@@ -138,6 +138,7 @@ test("zammad ticket: macros search and clean history", async ({
 	if (name === "mobile")
 		await zoom.getByRole("button", { name: "Игрок и детали" }).click();
 	const picker = zoom.getByRole("region", { name: "Макросы" });
+	await picker.getByRole("button", { name: /Все макросы/ }).click();
 	await expect(picker.getByText("Передать в Risk")).toBeVisible();
 	// The hand-over tag is bookkeeping, the agent does not see it.
 	await expect(zoom.getByRole("button", { name: "спорт-чек" })).toBeVisible();
@@ -151,6 +152,11 @@ test("zammad ticket: macros search and clean history", async ({
 		.click();
 	await expect.poll(() => applied).toEqual(["1"]);
 	// Changes sit in the conversation, between the messages.
+	await zoom
+		.locator(".zammad-thread-changes details")
+		.filter({ hasText: "макрос «Спорт чек»" })
+		.locator("summary")
+		.click();
 	const change = zoom.getByText("макрос «Спорт чек»", { exact: false });
 	await expect(change).toBeVisible();
 	await expect(change).toContainText("Команда: KYC → Sport");
