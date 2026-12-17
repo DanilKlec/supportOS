@@ -5,6 +5,7 @@ import {
 	Hand,
 	Hourglass,
 	Mail,
+	MoreHorizontal,
 	Paperclip,
 	Ticket as TicketIcon,
 	X,
@@ -13,6 +14,7 @@ import {
 	type KeyboardEvent,
 	type ReactNode,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 	useSyncExternalStore,
@@ -243,11 +245,21 @@ export function TicketActions({
 	onUpdate,
 	onResolve,
 	children,
+	workspace = false,
+	onTake,
+	primaryReply,
+	reminderState,
+	openState,
 }: {
 	ticket: ZammadTicket;
 	me: string | null;
 	/** Further actions, such as writing to the player, at the end of the row. */
 	children?: ReactNode;
+	workspace?: boolean;
+	onTake?: () => Promise<void>;
+	primaryReply?: ReactNode;
+	reminderState?: string;
+	openState?: string;
 	groups: string[];
 	groupLabel: (group: string) => string;
 	onUpdate: (change: {
@@ -260,10 +272,48 @@ export function TicketActions({
 	const [menu, setMenu] = useState<"move" | "resolve" | null>(null);
 	const [summary, setSummary] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [more, setMore] = useState(false);
+	const [taking, setTaking] = useState(false);
+	const secondaryId = useId();
+	const moreButton = useRef<HTMLButtonElement>(null);
+	const toolbar = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (!more) return;
+		const outside = (event: PointerEvent) => {
+			if (
+				event.target instanceof Node &&
+				!toolbar.current?.contains(event.target)
+			) {
+				setMenu(null);
+				setMore(false);
+			}
+		};
+		document.addEventListener("pointerdown", outside);
+		return () => document.removeEventListener("pointerdown", outside);
+	}, [more]);
 	const closed = ticketClosed(ticket);
 	const mine = Boolean(me) && ticket.owner === me;
 	// One main button: take the ticket while nobody has it, then solve it.
-	const canTake = !mine && Boolean(me) && !closed;
+	const canTake = workspace ? Boolean(onTake) : !mine && Boolean(me) && !closed;
+	const responseFirst = workspace && mine && !closed && primaryReply;
+	const take = async () => {
+		if (!workspace) {
+			onUpdate({
+				owner: me,
+				...(ticket.state === "new" ? { state: "open" } : {}),
+			});
+			return;
+		}
+		if (!onTake || taking) return;
+		setTaking(true);
+		try {
+			await onTake();
+		} catch {
+			/* The source has already shown the error. */
+		} finally {
+			setTaking(false);
+		}
+	};
 	const resolve = async () => {
 		setBusy(true);
 		try {
@@ -279,141 +329,182 @@ export function TicketActions({
 	return (
 		<div
 			className="zammad-actions"
+			ref={toolbar}
 			role="toolbar"
 			aria-label={t("Действия с тикетом")}
+			data-workspace={workspace || undefined}
+			onKeyDown={(event) => {
+				if (event.key !== "Escape" || !more || event.defaultPrevented) return;
+				event.preventDefault();
+				event.stopPropagation();
+				if (menu) {
+					setMenu(null);
+					return;
+				}
+				setMore(false);
+				moreButton.current?.focus();
+			}}
 		>
 			{canTake && (
 				<button
 					type="button"
 					className="zammad-action"
 					data-primary="true"
-					onClick={() =>
-						onUpdate({
-							owner: me,
-							...(ticket.state === "new" ? { state: "open" } : {}),
-						})
-					}
+					disabled={taking}
+					onClick={() => void take()}
 				>
-					<Hand size={14} aria-hidden="true" /> {t("Взять себе")}
+					<Hand size={14} aria-hidden="true" />{" "}
+					{taking ? t("Назначаю…") : t("Взять себе")}
 				</button>
 			)}
-			{!closed && (
-				<span className="zammad-action-wrap">
-					<button
-						type="button"
-						className="zammad-action"
-						aria-expanded={menu === "move"}
-						onClick={() => setMenu(menu === "move" ? null : "move")}
-					>
-						<ArrowRightLeft size={14} aria-hidden="true" /> {t("Передать в…")}
-					</button>
-					{menu === "move" && (
-						<div
-							className="zammad-action-menu"
-							role="menu"
-							aria-label={t("Передать в команду")}
-						>
-							<span className="zammad-action-menu-title" aria-hidden="true">
-								{t("Передать в команду")}
-							</span>
-							{groups
-								.filter((group) => group !== ticket.group)
-								.map((group) => (
-									<button
-										type="button"
-										role="menuitem"
-										key={group}
-										onClick={() => {
-											onUpdate({ group, owner: null });
-											setMenu(null);
-										}}
-									>
-										{groupLabel(group)}
-									</button>
-								))}
-						</div>
-					)}
-				</span>
-			)}
-			{!closed && (ticket.stateType ?? ticket.state) !== "pending reminder" && (
+			{responseFirst}
+			{workspace && (
 				<button
 					type="button"
-					className="zammad-action"
-					onClick={() => onUpdate({ state: "pending reminder" })}
-					title={t("Напомнит через сутки")}
+					className="zammad-action ticket-more-actions"
+					ref={moreButton}
+					aria-expanded={more}
+					aria-controls={secondaryId}
+					onClick={() => {
+						setMore(!more);
+						if (more) setMenu(null);
+					}}
 				>
-					<Hourglass size={14} aria-hidden="true" /> {t("Отложить на сутки")}
+					<MoreHorizontal size={15} aria-hidden="true" /> {t("Ещё")}
 				</button>
 			)}
-			{closed ? (
-				<button
-					type="button"
-					className="zammad-action"
-					onClick={() => onUpdate({ state: "open" })}
-				>
-					{t("Открыть снова")}
-				</button>
-			) : (
-				<span className="zammad-action-wrap">
-					<button
-						type="button"
-						className="zammad-action"
-						data-tone="done"
-						data-primary={!canTake || undefined}
-						aria-expanded={menu === "resolve"}
-						onClick={() => setMenu(menu === "resolve" ? null : "resolve")}
-					>
-						<CheckCircle2 size={14} aria-hidden="true" /> {t("Решено")}
-					</button>
-					{menu === "resolve" && (
-						<div
-							className="zammad-action-menu zammad-resolve"
-							role="dialog"
-							aria-label={t("Решено")}
+			<div
+				className="ticket-secondary-actions"
+				data-compact={workspace || undefined}
+				data-expanded={more || undefined}
+				id={secondaryId}
+			>
+				{workspace && !responseFirst && primaryReply}
+
+				{!closed && (
+					<span className="zammad-action-wrap">
+						<button
+							type="button"
+							className="zammad-action"
+							aria-expanded={menu === "move"}
+							onClick={() => setMenu(menu === "move" ? null : "move")}
 						>
-							<label>
-								<span>{t("Итог для игрока")}</span>
-								<textarea
-									className="ui-input ticket-textarea"
-									rows={3}
-									maxLength={2000}
-									// biome-ignore lint/a11y/noAutofocus: the popover is opened to type the result
-									autoFocus
-									placeholder={t("Что сделали и что сказать игроку")}
-									value={summary}
-									onChange={(event) => setSummary(event.target.value)}
-									onKeyDown={(event: KeyboardEvent) => {
-										if (
-											event.key === "Enter" &&
-											(event.ctrlKey || event.metaKey)
-										) {
-											event.preventDefault();
-											void resolve();
-										}
-										if (event.key === "Escape") setMenu(null);
-									}}
-								/>
-							</label>
-							<p className="ticket-muted">
-								{t(
-									"Тот, кто создал тикет, получит уведомление и черновик ответа игроку.",
-								)}
-							</p>
-							<Button
-								type="button"
-								size="small"
-								variant="primary"
-								disabled={busy}
-								onClick={() => void resolve()}
+							<ArrowRightLeft size={14} aria-hidden="true" /> {t("Передать в…")}
+						</button>
+						{menu === "move" && (
+							<div
+								className="zammad-action-menu"
+								role="menu"
+								aria-label={t("Передать в команду")}
 							>
-								<CheckCircle2 size={14} aria-hidden="true" />{" "}
-								{busy ? t("Закрываем…") : t("Закрыть тикет")}
-							</Button>
-						</div>
+								<span className="zammad-action-menu-title" aria-hidden="true">
+									{t("Передать в команду")}
+								</span>
+								{groups
+									.filter((group) => group !== ticket.group)
+									.map((group) => (
+										<button
+											type="button"
+											role="menuitem"
+											key={group}
+											onClick={() => {
+												onUpdate({ group, owner: null });
+												setMenu(null);
+											}}
+										>
+											{groupLabel(group)}
+										</button>
+									))}
+							</div>
+						)}
+					</span>
+				)}
+				{!closed &&
+					(!workspace || reminderState) &&
+					(ticket.stateType ?? ticket.state) !== "pending reminder" && (
+						<button
+							type="button"
+							className="zammad-action"
+							onClick={() =>
+								onUpdate({ state: reminderState ?? "pending reminder" })
+							}
+							title={t("Напомнит через сутки")}
+						>
+							<Hourglass size={14} aria-hidden="true" />{" "}
+							{t("Отложить на сутки")}
+						</button>
 					)}
-				</span>
-			)}
-			{children}
+				{closed ? (
+					<button
+						type="button"
+						className="zammad-action"
+						disabled={workspace && !openState}
+						onClick={() => onUpdate({ state: openState ?? "open" })}
+					>
+						{t("Открыть снова")}
+					</button>
+				) : (
+					<span className="zammad-action-wrap">
+						<button
+							type="button"
+							className="zammad-action"
+							data-tone="done"
+							data-primary={(!workspace && !canTake) || undefined}
+							aria-expanded={menu === "resolve"}
+							onClick={() => setMenu(menu === "resolve" ? null : "resolve")}
+						>
+							<CheckCircle2 size={14} aria-hidden="true" /> {t("Решено")}
+						</button>
+						{menu === "resolve" && (
+							<div
+								className="zammad-action-menu zammad-resolve"
+								role="dialog"
+								aria-label={t("Решено")}
+							>
+								<label>
+									<span>{t("Итог для игрока")}</span>
+									<textarea
+										className="ui-input ticket-textarea"
+										rows={3}
+										maxLength={2000}
+										// biome-ignore lint/a11y/noAutofocus: the popover is opened to type the result
+										autoFocus
+										placeholder={t("Что сделали и что сказать игроку")}
+										value={summary}
+										onChange={(event) => setSummary(event.target.value)}
+										onKeyDown={(event: KeyboardEvent) => {
+											if (
+												event.key === "Enter" &&
+												(event.ctrlKey || event.metaKey)
+											) {
+												event.preventDefault();
+												void resolve();
+											}
+											if (event.key === "Escape") setMenu(null);
+										}}
+									/>
+								</label>
+								<p className="ticket-muted">
+									{t(
+										"Тот, кто создал тикет, получит уведомление и черновик ответа игроку.",
+									)}
+								</p>
+								<Button
+									type="button"
+									size="small"
+									variant="primary"
+									disabled={busy}
+									onClick={() => void resolve()}
+								>
+									<CheckCircle2 size={14} aria-hidden="true" />{" "}
+									{busy ? t("Закрываем…") : t("Закрыть тикет")}
+								</Button>
+							</div>
+						)}
+					</span>
+				)}
+				{children}
+			</div>
 		</div>
 	);
 }

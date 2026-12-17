@@ -63,6 +63,7 @@ import {
 import {
 	TicketDetails,
 	TicketFrame,
+	TicketNextStep,
 	TicketWorkspaceNav,
 } from "./TicketWorkspace";
 import {
@@ -99,6 +100,7 @@ import {
 	ticketStateLabel,
 	ticketWaiting,
 } from "./ticket-format";
+import { ticketHandoff, zammadNextStep } from "./ticket-next-step";
 import { groupThread, useNewTicketMessages } from "./ticket-thread";
 import { boardTeamMatches, ticketQueue } from "./ticket-queue";
 import {
@@ -829,12 +831,65 @@ function TicketZoom({
 			sendLock.end();
 		}
 	};
+	const { showToast } = useToast();
+	const validRecipient = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+		ticket.customer.email,
+	);
+	const linkedChat = Boolean(
+		chatId && Number.isSafeInteger(chatId) && chatId > 0,
+	);
+	const replyInContext = () => {
+		if (linkedChat && chatId) {
+			void navigate({
+				to: "/inbox",
+				state: (previous) => ({ ...previous, workspaceSearch: { chatId } }),
+			});
+		} else if (validRecipient) {
+			setAnswer("");
+			setWriting(true);
+		} else {
+			const editor =
+				historyViewport.current?.parentElement?.querySelector<HTMLTextAreaElement>(
+					".zammad-composer textarea",
+				);
+			editor?.focus({ preventScroll: true });
+		}
+	};
+	const stateType = ticket.stateType ?? ticket.state;
+	const openState = source.states.find(
+		(item) => item.type === "open" || item.id === "open",
+	)?.id;
+	const reminderState = source.states.find(
+		(item) =>
+			item.type === "pending reminder" || item.id === "pending reminder",
+	)?.id;
+	const canTakeHere = Boolean(
+		source.me &&
+			!ticket.owner &&
+			["new", "open"].includes(stateType) &&
+			(!source.groupAgents?.[ticket.group] ||
+				source.groupAgents[ticket.group].includes(source.me)),
+	);
+	const nextStep = zammadNextStep(ticket, now);
+	const noteValue = (...names: string[]) =>
+		requestNote?.fields.find(([label]) => names.includes(label))?.[1];
+	const handoff = ticketHandoff({
+		number: ticket.number,
+		title: ticket.title,
+		project: ticket.player?.project ?? noteValue("Проект", "Project"),
+		player:
+			noteValue("ID игрока", "ID клиента", "Player ID", "Логин", "Login") ??
+			ticket.player?.login,
+		reason: noteValue("Причина", "Reason"),
+		status: ticketStateLabel(state),
+	});
 	return (
 		<TicketFrame
 			title={`#${ticket.number} · ${shownTitle}`}
 			onClose={onClose}
 			inline={inline}
 			dockedReply
+			copy={inline ? { number: ticket.number, summary: handoff } : undefined}
 		>
 			{tabs}
 			<div className="zammad-zoom-grid">
@@ -919,7 +974,7 @@ function TicketZoom({
 										{t("создан {when}", { when: ago(ticket.createdAt, now) })}
 									</span>
 								</span>
-								<Sla ticket={ticket} now={now} compact />
+								{!inline && <Sla ticket={ticket} now={now} compact />}
 							</div>
 						</div>
 						<TicketActions
@@ -927,6 +982,51 @@ function TicketZoom({
 							me={source.me}
 							groups={source.groups}
 							groupLabel={groupLabel}
+							workspace={inline}
+							onTake={
+								canTakeHere && source.me
+									? async () => {
+											await source.take(
+												ticket.id,
+												source.me as string,
+												stateType === "new" ? openState : undefined,
+											);
+											showToast(t("Обращение назначено на вас."), {
+												variant: "success",
+											});
+										}
+									: undefined
+							}
+							reminderState={reminderState}
+							openState={openState}
+							primaryReply={
+								inline && !closed ? (
+									<button
+										className="zammad-action"
+										data-primary={
+											(ticket.owner === source.me && Boolean(source.me)) ||
+											undefined
+										}
+										type="button"
+										onClick={replyInContext}
+									>
+										{linkedChat ? (
+											<MessageCircle size={14} aria-hidden="true" />
+										) : validRecipient ? (
+											<Mail size={14} aria-hidden="true" />
+										) : (
+											<Users size={14} aria-hidden="true" />
+										)}
+										{t(
+											linkedChat
+												? "Ответить игроку · Чат"
+												: validRecipient
+													? "Ответить игроку · Почта"
+													: "Написать команде",
+										)}
+									</button>
+								) : undefined
+							}
 							onUpdate={update}
 							onResolve={async (result) => {
 								await source.resolve(ticket.id, result);
@@ -934,17 +1034,20 @@ function TicketZoom({
 							}}
 						>
 							{/* The player is answered by letter straight from the ticket, from one of our mailboxes. */}
-							<button
-								type="button"
-								className="zammad-action"
-								onClick={() => {
-									setAnswer("");
-									setWriting(true);
-								}}
-							>
-								<Mail size={14} aria-hidden="true" /> {t("Написать игроку")}
-							</button>
-							{answerElsewhere && ticket.source?.kind === "chat" && (
+							{(!inline || (linkedChat && validRecipient)) && (
+								<button
+									type="button"
+									className="zammad-action"
+									onClick={() => {
+										setAnswer("");
+										setWriting(true);
+									}}
+								>
+									<Mail size={14} aria-hidden="true" />{" "}
+									{t(inline ? "Ответить игроку · Почта" : "Написать игроку")}
+								</button>
+							)}
+							{!inline && answerElsewhere && ticket.source?.kind === "chat" && (
 								<button
 									type="button"
 									className="zammad-action"
@@ -958,6 +1061,7 @@ function TicketZoom({
 								</button>
 							)}
 						</TicketActions>
+						{inline && <TicketNextStep step={nextStep} />}
 						{closed && (summary !== null || ticket.source) && (
 							<ResolvedBanner
 								summary={summary ?? ""}
@@ -1054,6 +1158,11 @@ function TicketZoom({
 										<div className="zammad-bubble">
 											<span className="zammad-bubble-head">
 												<strong>{article.from}</strong>
+												{inline && article.internal && (
+													<span className="ticket-note-badge">
+														{t("Заметка команды")}
+													</span>
+												)}
 												{external && (
 													<>
 														<Channel size={12} aria-hidden="true" />
@@ -2059,6 +2168,8 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 						id={open}
 						makeTicket={making}
 						item={openMail?.mail}
+						deadline={openMail?.escalationAt}
+						now={now}
 						related={openMail?.related}
 						owner={openMail?.owner}
 						team={openMail?.team}

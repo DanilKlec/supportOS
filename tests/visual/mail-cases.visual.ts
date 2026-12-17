@@ -579,7 +579,7 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "2-pismo.png") });
 
-	await zoom.getByRole("button", { name: "Ответить игроку" }).click();
+	await zoom.getByRole("button", { name: "Ответить игроку · Почта" }).click();
 	await expect(
 		page.getByRole("button", { name: "Шаблоны", exact: true }),
 	).toBeVisible();
@@ -756,6 +756,8 @@ test("a ticket shows the player's own messages, and a new ticket lets the agent 
 	await zoom.getByLabel("Текст сообщения").fill("");
 
 	// Solved: the result for the player, and on to the next one.
+	if (info.project.name === "mobile")
+		await zoom.getByRole("button", { name: "Ещё", exact: true }).click();
 	await zoom.getByRole("button", { name: "Решено" }).click();
 	await zoom
 		.getByPlaceholder("Что сделали и что сказать игроку")
@@ -833,7 +835,7 @@ test("mail reply is restored between work tabs and a failed send does not move o
 		.getByRole("button", { name: /Не пришёл вывод на карту/ })
 		.first()
 		.click();
-	await page.getByRole("button", { name: "Ответить игроку" }).click();
+	await page.getByRole("button", { name: "Ответить игроку · Почта" }).click();
 	const body = page.getByRole("textbox", { name: "Сообщение", exact: true });
 	await body.fill("Тест: проверяем перевод.");
 	await page

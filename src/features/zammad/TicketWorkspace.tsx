@@ -1,5 +1,8 @@
 import {
 	ArrowLeft,
+	Clock3,
+	Copy,
+	Link2,
 	ChevronDown,
 	Inbox,
 	Mail,
@@ -8,8 +11,11 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { copyToClipboard } from "@/shared/lib/clipboard";
+import { useToast } from "@/shared/hooks/useToast";
 import { localeTag, t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
+import type { TicketStep } from "./ticket-next-step";
 import type { MailTicket } from "./MailTickets";
 import type { ZammadTicket } from "./zammad-mock";
 
@@ -19,6 +25,7 @@ export function TicketFrame({
 	onClose,
 	inline,
 	dockedReply = false,
+	copy,
 	variant = "",
 }: {
 	title: string;
@@ -26,10 +33,27 @@ export function TicketFrame({
 	onClose: () => void;
 	inline?: boolean;
 	dockedReply?: boolean;
+	copy?: { number?: string | number; summary: string };
 	variant?: string;
 }) {
 	const id = useId();
 	const heading = useRef<HTMLHeadingElement>(null);
+	const { showToast } = useToast();
+	const copyValue = async (kind: "url" | "summary") => {
+		const url = new URL(window.location.pathname, window.location.origin).href;
+		const text =
+			kind === "url" ? url : [copy?.summary, url].filter(Boolean).join("\n");
+		const ok = await copyToClipboard(text).catch(() => false);
+		showToast(
+			ok
+				? t(kind === "url" ? "Ссылка скопирована" : "Сводка скопирована")
+				: t("Не удалось скопировать"),
+			{ variant: ok ? "success" : "error" },
+		);
+	};
+	const prefix = copy?.number ? `#${copy.number} · ` : "";
+	const numberIndex = prefix ? title.indexOf(prefix) : -1;
+	const numbered = numberIndex >= 0;
 	useEffect(() => {
 		if (inline) heading.current?.focus({ preventScroll: true });
 	}, [inline]);
@@ -52,10 +76,54 @@ export function TicketFrame({
 			aria-labelledby={id}
 		>
 			<div className="ticket-workspace-heading">
-				<p>{t(variant ? "Письмо игрока" : "Тикет Zammad")}</p>
-				<h1 id={id} ref={heading} tabIndex={-1}>
-					{title}
-				</h1>
+				<div className="ticket-heading-content">
+					<p>{t(variant ? "Письмо игрока" : "Тикет Zammad")}</p>
+					<h1 id={id} ref={heading} tabIndex={-1}>
+						{numbered ? (
+							<>
+								{title.slice(0, numberIndex)}
+								<button
+									type="button"
+									className="ticket-copy-number"
+									title={t("Скопировать ссылку на тикет")}
+									onClick={() => void copyValue("url")}
+								>
+									#{copy?.number}
+									<Link2 size={13} aria-hidden="true" />
+								</button>
+								{" · "}
+								{title.slice(numberIndex + prefix.length)}
+							</>
+						) : (
+							title
+						)}
+					</h1>
+				</div>
+				{copy && (
+					<div className="ticket-heading-tools">
+						{!numbered && (
+							<Button
+								size="small"
+								variant="ghost"
+								onClick={() => void copyValue("url")}
+							>
+								<Link2 size={14} aria-hidden="true" />
+								{t("Скопировать ссылку")}
+							</Button>
+						)}
+						<Button
+							size="small"
+							variant="secondary"
+							className="ticket-copy-brief"
+							aria-label={t("Скопировать сводку")}
+							title={t("Скопировать сводку")}
+							onClick={() => void copyValue("summary")}
+						>
+							<Copy size={14} aria-hidden="true" />
+							<span>{t("Скопировать сводку")}</span>
+						</Button>
+					</div>
+				)}
 			</div>
 			<div className="ticket-workspace-scroll">{children}</div>
 		</section>
@@ -271,6 +339,22 @@ export function TicketWorkspaceNav({
 					{t("Взять следующий")}
 				</Button>
 			</div>
+		</div>
+	);
+}
+
+export function TicketNextStep({ step }: { step: TicketStep }) {
+	return (
+		<div
+			className="ticket-next-step"
+			data-tone={step.tone}
+			title={step.title}
+			role="group"
+			aria-label={t("Следующий шаг")}
+		>
+			<Clock3 size={15} aria-hidden="true" />
+			<strong>{step.label}</strong>
+			{step.detail && <span>{step.detail}</span>}
 		</div>
 	);
 }

@@ -1907,3 +1907,235 @@
 	color: var(--color-foreground);
 	background: var(--color-surface-elevated);
 }
+
+/* Action hierarchy in the ticket workspace: one obvious action, then tools. */
+.ticket-workspace-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.6rem;
+}
+.ticket-heading-content {
+	min-width: 0;
+}
+.ticket-heading-tools {
+	display: flex;
+	flex: none;
+	gap: 0.4rem;
+}
+.ticket-copy-number {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	border-radius: 0.4rem;
+	color: var(--color-muted);
+}
+.ticket-copy-number:hover,
+.ticket-copy-number:focus-visible {
+	color: var(--color-foreground);
+}
+.ticket-secondary-actions {
+	display: contents;
+}
+.ticket-more-actions {
+	display: none;
+}
+.ticket-next-step {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	gap: 0.55rem;
+	padding: 0.54rem 0.7rem;
+	border: 1px solid var(--g-line, var(--color-border));
+	border-radius: 0.56rem;
+	background: var(--g-fill-1, var(--color-surface-elevated));
+	font-size: 0.8rem;
+}
+.ticket-next-step > svg {
+	flex: none;
+}
+.ticket-next-step > span {
+	margin-inline-start: auto;
+	text-align: end;
+}
+.ticket-next-step[data-tone="soon"] {
+	border-color: color-mix(in srgb, #f2b865 46%, var(--color-border));
+	background: color-mix(in srgb, #f2b865 10%, var(--color-surface));
+	color: var(--color-foreground);
+}
+.ticket-next-step[data-tone="late"] {
+	border-color: color-mix(
+		in srgb,
+		var(--color-danger) 55%,
+		var(--color-border)
+	);
+	background: color-mix(in srgb, var(--color-danger) 11%, var(--color-surface));
+	color: var(--color-foreground);
+}
+.ticket-mail-primary {
+	display: grid;
+	gap: 0.5rem;
+}
+.ticket-mail-actions-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+@media (max-width: 760px) {
+	.ticket-workspace-heading {
+		align-items: start;
+		flex-wrap: wrap;
+	}
+	.ticket-heading-tools {
+		justify-content: start;
+	}
+	.zammad-actions[data-workspace] {
+		position: relative;
+	}
+	.zammad-actions[data-workspace] .ticket-more-actions {
+		display: inline-flex;
+	}
+	.ticket-secondary-actions[data-compact] {
+		display: none;
+	}
+	.ticket-secondary-actions[data-compact][data-expanded] {
+		position: absolute;
+		z-index: 6;
+		inset-inline: 0;
+		inset-block-start: calc(100% + 0.32rem);
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		padding: 0.45rem;
+		border: 1px solid var(--g-line, var(--color-border));
+		border-radius: 0.6rem;
+		background: var(--color-surface);
+		box-shadow: 0 8px 18px rgb(0 0 0 / 20%);
+	}
+}
+
+/* A reply button already sits above the correspondence on the mail page. Keep
+ * the older suggestions below it in the flow instead of covering it on mobile. */
+.ticket-workspace-frame.mail-ticket-zoom .mail-ticket-actions {
+	position: static;
+}
+@media (max-width: 760px) {
+	.ticket-workspace-heading {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.ticket-heading-tools .ticket-copy-brief {
+		inline-size: 2rem;
+		padding-inline: 0;
+		justify-content: center;
+	}
+	.ticket-copy-brief > span {
+		display: none;
+	}
+}
+@media (max-width: 760px) and (max-height: 600px) {
+	.ticket-workspace-heading {
+		padding-block: 0.45rem;
+	}
+}
+
+@media (max-width: 760px) {
+	.ticket-workspace-frame.mail-ticket-zoom .zammad-conversation {
+		grid-row: 2;
+	}
+	.ticket-workspace-frame.mail-ticket-zoom
+		.ticket-workspace-detail
+		.zammad-side {
+		min-block-size: 0;
+		max-block-size: min(45dvh, 22rem);
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+}
+
+/* Quiet surfaces around the conversation: emphasis comes from hierarchy,
+ * not a new theme or more borders around every control. */
+.ticket-workspace-frame {
+	--ticket-chat-fill: color-mix(
+		in srgb,
+		var(--color-surface) 91%,
+		var(--color-background)
+	);
+	--ticket-side-fill: color-mix(
+		in srgb,
+		var(--color-surface) 82%,
+		var(--color-background)
+	);
+	background: var(--ticket-chat-fill);
+}
+.ticket-workspace-frame .ticket-workspace-heading {
+	background: var(--color-surface);
+}
+.ticket-workspace-frame .ticket-workspace-heading h1:focus {
+	outline: none;
+}
+.ticket-workspace-frame .ticket-workspace-heading h1 {
+	letter-spacing: -0.022em;
+	text-wrap: pretty;
+}
+.ticket-workspace-frame .ticket-heading-content > p {
+	font-size: max(11px, 0.7rem);
+	font-weight: 650;
+}
+.ticket-workspace-frame .zammad-summary--stable {
+	padding-bottom: 0.15rem;
+	border-bottom: 0;
+}
+.ticket-workspace-frame
+	.zammad-actions[data-workspace]
+	> .zammad-action[data-primary="true"] {
+	margin-inline-end: auto;
+}
+.ticket-workspace-frame .zammad-bubble {
+	max-inline-size: min(65ch, 87%);
+	min-inline-size: 0;
+	line-height: 1.48;
+}
+.ticket-workspace-frame .zammad-bubble-body {
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+.ticket-workspace-frame
+	.zammad-articles
+	li[data-internal="true"]
+	.zammad-bubble {
+	background: color-mix(
+		in srgb,
+		var(--color-accent) 8%,
+		var(--color-surface-elevated)
+	);
+}
+.ticket-note-badge {
+	padding: 0.12rem 0.35rem;
+	border-radius: 0.35rem;
+	background: var(--g-fill-1, var(--color-surface));
+	font-weight: 550;
+}
+.ticket-workspace-frame .ticket-workspace-detail .zammad-side {
+	background: var(--ticket-side-fill);
+}
+.ticket-workspace-frame
+	.ticket-workspace-detail
+	.zammad-side-card
+	+ .zammad-side-card {
+	border-inline: 0;
+	border-block-end: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	padding-inline: 0.2rem;
+}
+.ticket-workspace-frame .zammad-composer-audience {
+	font-weight: 550;
+}
+@media (max-width: 760px) {
+	.ticket-workspace-frame .zammad-bubble {
+		max-inline-size: 90%;
+	}
+}

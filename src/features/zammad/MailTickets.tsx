@@ -66,7 +66,8 @@ import { useZammad } from "./zammad-source";
 import "../mail/mail.css";
 import "../mail-cases/mail-cases.css";
 import { useLiveInterval } from "@/features/live/work-live";
-import { TicketDetails, TicketFrame } from "./TicketWorkspace";
+import { mailNextStep, ticketHandoff } from "./ticket-next-step";
+import { TicketDetails, TicketFrame, TicketNextStep } from "./TicketWorkspace";
 import { useTicketDraftValue, useTicketSendLock } from "./ticket-drafts";
 import { BackofficeCard } from "@/features/players/BackofficeCard";
 
@@ -403,6 +404,8 @@ const typing = (target: EventTarget | null) =>
 export function MailTicketZoom({
 	id,
 	inline,
+	deadline,
+	now = Date.now(),
 	item,
 	related = [],
 	owner,
@@ -416,6 +419,8 @@ export function MailTicketZoom({
 }: {
 	id: string;
 	inline?: boolean;
+	deadline?: string | null;
+	now?: number;
 	/** Missing when the letter is not in the loaded list, e.g. opened from a notice. */
 	item?: MailCase;
 	/** Other letters in work from the same player to the same mailbox. */
@@ -482,18 +487,28 @@ export function MailTicketZoom({
 	const [workingCopy, setWorkingCopy] = useTicketDraftValue<
 		MailWorkingCopy | undefined
 	>(draftKey ? `${draftKey}|mail-copy` : undefined, undefined, Boolean);
+	const replyRegion = useRef<HTMLDivElement>(null);
+	const scrollToNewReply = useRef(false);
 	const [last, setLast] = useState<MailMessage>();
 	const [threadLetters, setThreadLetters] = useState<MailMessage[]>([]);
 	const [making, setMaking] = useState(makeTicket);
 	const created = useRef(false);
 	const [managing, setManaging] = useState(false);
 	const [status, setStatus] = useState<MailThreadStatus>();
+	const [claimedThread, setClaimedThread] = useState<string>();
 	const box = boxes.data?.find(({ id: candidate }) => candidate === boxId);
 	const change = useMutation({
-		mutationFn: (next: { status?: MailThreadStatus; assignee?: "me" }) =>
-			mailService.threadState(boxId, { id: threadId, ...next }),
-		onSuccess: ({ state }) => {
+		mutationFn: (next: {
+			status?: MailThreadStatus;
+			assignee?: "me";
+			expected?: null;
+		}) => mailService.threadState(boxId, { id: threadId, ...next }),
+		onSuccess: ({ state }, next) => {
 			setStatus(state.status);
+			if (next.assignee === "me") {
+				setClaimedThread(threadId);
+				notify(t("Обращение назначено на вас."));
+			}
 			void client.invalidateQueries({ queryKey: ["mail-cases"] });
 		},
 		onError: (error) => showErrorToast(error.message),
@@ -515,11 +530,16 @@ export function MailTicketZoom({
 	const subject = current?.subject || last?.subject || "";
 	const shownSubject = useContentTranslation(subject).text;
 	// The answer carries the rating link when ratings are on (the server decides).
-	const reply = () =>
-		!draft &&
-		last &&
-		box &&
+	const reply = () => {
+		if (draft || !last || !box) return;
+		scrollToNewReply.current = Boolean(inline);
 		setDraft({ ...replyDraft(last, address), rate: true });
+	};
+	useEffect(() => {
+		if (!draft || !scrollToNewReply.current) return;
+		scrollToNewReply.current = false;
+		replyRegion.current?.scrollIntoView({ block: "start" });
+	}, [draft]);
 	// What to do once the quick answer is sent: its tags and status.
 	const [afterSend, setAfterSend] = useTicketDraftValue<
 		MailQuickReply | undefined
@@ -712,6 +732,22 @@ export function MailTicketZoom({
 			}}
 		/>
 	);
+	const canClaim = Boolean(
+		userId &&
+			current &&
+			!current.assigneeId &&
+			current.threadId !== claimedThread &&
+			shown === "open",
+	);
+	const canReply = Boolean(last && box && !draft);
+	const step = current ? mailNextStep(shown, deadline, now) : null;
+	const handoff = current
+		? ticketHandoff({
+				number: current.number,
+				title: subject,
+				status: mailCaseLabels[shown],
+			})
+		: null;
 	if (!target) return null;
 	return (
 		<TicketFrame
@@ -721,11 +757,45 @@ export function MailTicketZoom({
 					: shownSubject || t("Письмо игрока")
 			}
 			inline={inline}
+			copy={
+				inline && handoff
+					? { number: current?.number, summary: handoff }
+					: undefined
+			}
 			onClose={onClose}
 			variant="mail-ticket-zoom"
 		>
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
+					{inline && (
+						<div className="ticket-mail-primary">
+							<div className="ticket-mail-actions-row">
+								{canClaim && (
+									<Button
+										size="small"
+										variant="primary"
+										disabled={change.isPending}
+										onClick={() =>
+											change.mutate({ assignee: "me", expected: null })
+										}
+									>
+										{t("Взять себе")}
+									</Button>
+								)}
+								<Button
+									size="small"
+									variant={canClaim ? "secondary" : "primary"}
+									disabled={!canReply}
+									onClick={reply}
+									title="R"
+								>
+									<Reply size={14} aria-hidden="true" />
+									{t("Ответить игроку · Почта")}
+								</Button>
+							</div>
+							{step && <TicketNextStep step={step} />}
+						</div>
+					)}
 					{letters.length > 1 && (
 						<div
 							className="zammad-view-tabs mail-ticket-threads"
@@ -846,15 +916,17 @@ export function MailTicketZoom({
 								))}
 							</div>
 						)}
-						<Button
-							variant="primary"
-							size="small"
-							disabled={Boolean(draft) || !last || !box}
-							onClick={reply}
-							title="R"
-						>
-							<Reply size={14} aria-hidden="true" /> {t("Ответить игроку")}
-						</Button>
+						{!inline && (
+							<Button
+								variant="primary"
+								size="small"
+								disabled={Boolean(draft) || !last || !box}
+								onClick={reply}
+								title="R"
+							>
+								<Reply size={14} aria-hidden="true" /> {t("Ответить игроку")}
+							</Button>
+						)}
 						<Button
 							variant="secondary"
 							size="small"
@@ -890,7 +962,7 @@ export function MailTicketZoom({
 							)}
 						</span>
 					</div>
-					{inline && composer}
+					{inline && composer && <div ref={replyRegion}>{composer}</div>}
 				</div>
 				<TicketDetails inline={inline}>
 					<section className="zammad-side-card" aria-label={t("Тикет")}>
@@ -916,7 +988,7 @@ export function MailTicketZoom({
 								<UserRound size={13} aria-hidden="true" />
 								{owner ?? t("Не назначен")}
 							</strong>
-							{current?.assigneeId !== userId && (
+							{!inline && current?.assigneeId !== userId && (
 								<button
 									type="button"
 									className="stats-person-reset"
