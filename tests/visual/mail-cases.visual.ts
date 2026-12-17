@@ -651,7 +651,9 @@ test("a letter shows as the player wrote it and is translated on request", async
 	await expect(
 		zoom.getByText("Вывел 200 € три дня назад", { exact: false }),
 	).toBeVisible();
-	await expect(zoom.getByText("Original").first()).toBeVisible();
+	await expect(
+		zoom.getByRole("button", { name: "Original" }).first(),
+	).toHaveAttribute("aria-pressed", "true");
 	// Russian text offers English only.
 	await expect(zoom.getByRole("button", { name: "To Russian" })).toHaveCount(0);
 	await page.waitForTimeout(300);
@@ -660,10 +662,12 @@ test("a letter shows as the player wrote it and is translated on request", async
 	await expect(
 		zoom.getByText("I withdrew €200 three days ago", { exact: false }),
 	).toBeVisible();
-	await expect(zoom.getByText("Translated into English").first()).toBeVisible();
+	await expect(
+		zoom.getByRole("button", { name: "To English" }).first(),
+	).toHaveAttribute("aria-pressed", "true");
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "en-3-translated.png") });
-	await zoom.getByRole("button", { name: "Show original" }).first().click();
+	await zoom.getByRole("button", { name: "Original" }).first().click();
 	await expect(
 		zoom.getByText("Вывел 200 € три дня назад", { exact: false }),
 	).toBeVisible();

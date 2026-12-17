@@ -172,10 +172,6 @@ const targetLabels: Record<ReadingLanguage, string> = {
 	ru: "На русский",
 	en: "На английский",
 };
-const translatedLabels: Record<ReadingLanguage, string> = {
-	ru: "Перевод на русский",
-	en: "Перевод на английский",
-};
 
 /** Normalises text for a "the translation changed nothing" check. */
 const sameText = (a: string, b: string) =>
@@ -208,40 +204,54 @@ export function TranslatedBlock({
 	if (!targets.length) return <>{children}</>;
 	const translated = target && query.data !== undefined ? query.data : null;
 	const unchanged = translated !== null && sameText(translated, source);
+	const loading = Boolean(target) && query.isLoading;
+	const status = loading
+		? t("Перевожу…")
+		: target && query.isError
+			? t("Не удалось перевести")
+			: unchanged
+				? t("Текст уже на этом языке")
+				: "";
+	// The buttons never move: the same set in the same order, the chosen one
+	// pressed. What is happening is said after them.
+	const choices: Array<{ code: ReadingLanguage | null; label: string }> = [
+		{ code: null, label: t("Оригинал") },
+		...targets.map((code) => ({ code, label: t(targetLabels[code]) })),
+	];
 	return (
 		<>
 			{translated !== null && !unchanged ? (
 				<span className="content-translation-text" lang={target ?? undefined}>
 					{translated}
 				</span>
+			) : loading ? (
+				<span className="content-translation-pending">{children}</span>
 			) : (
 				children
 			)}
 			<span className="content-translation-note">
 				<Languages size={12} aria-hidden="true" />
-				{target && query.isLoading ? (
-					<span>{t("Перевожу…")}</span>
-				) : target && query.isError ? (
-					<span>{t("Не удалось перевести")}</span>
-				) : unchanged ? (
-					<span>{t("Текст уже на этом языке")}</span>
-				) : translated !== null && target ? (
-					<span>{t(translatedLabels[target])}</span>
-				) : (
-					<span>{t("Оригинал")}</span>
-				)}
-				{target && (
-					<button type="button" onClick={() => setTarget(null)}>
-						{t("Показать оригинал")}
-					</button>
-				)}
-				{targets
-					.filter((code) => code !== target)
-					.map((code) => (
-						<button key={code} type="button" onClick={() => setTarget(code)}>
-							{t(targetLabels[code])}
+				<span
+					className="content-translation-switch"
+					role="group"
+					aria-label={t("Язык текста")}
+				>
+					{choices.map((choice) => (
+						<button
+							key={choice.code ?? "original"}
+							type="button"
+							aria-pressed={target === choice.code}
+							onClick={() => setTarget(choice.code)}
+						>
+							{choice.label}
 						</button>
 					))}
+				</span>
+				{status && (
+					<span className="content-translation-status" role="status">
+						{status}
+					</span>
+				)}
 			</span>
 		</>
 	);
