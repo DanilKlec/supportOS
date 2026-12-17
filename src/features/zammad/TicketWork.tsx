@@ -22,6 +22,7 @@ import { zammadService } from "@/services/zammad.service";
 import { t, tv } from "@/shared/i18n";
 import type { SourceNote } from "./source-note";
 import type { ZammadTicket } from "./zammad-mock";
+import { BackofficeCard } from "@/features/players/BackofficeCard";
 
 const closedTypes = new Set(["closed", "merged", "removed"]);
 export const ticketClosed = (
@@ -486,6 +487,17 @@ export function PlayerPanel({
 					))}
 				</dl>
 			)}
+			<BackofficeCard
+				email={email}
+				login={
+					ticket.player?.login ??
+					note?.fields.find(([name]) => name === "Логин")?.[1]
+				}
+				project={
+					ticket.player?.project ??
+					note?.fields.find(([name]) => name === "Проект")?.[1]
+				}
+			/>
 			{(tickets.length > 0 || letters.length > 0) && (
 				<div className="zammad-player-links">
 					<span className="ticket-muted">{t("Ещё у игрока")}</span>

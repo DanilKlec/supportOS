@@ -125,4 +125,96 @@ export const zammad: Record<string, string> = {
 		"The ticket goes straight to the {team} team.",
 	"После создания тикета сработает макрос «{name}».":
 		"The macro “{name}” runs once the ticket is created.",
+	"Фоновое обновление не запущено: выполните миграцию 20261217090000_work_background.sql. Пока экраны обновляются сами, медленнее.":
+		"Background updates are not running: run migration 20261217090000_work_background.sql. Until then screens refresh on their own, more slowly.",
+	"Фоновое обновление почты и тикетов работает · {when}":
+		"Background updates for mail and tickets are running · {when}",
+	"Фоновое обновление работает с ошибками · {when}. Подробности в журнале функций Vercel.":
+		"Background updates are running with errors · {when}. See the Vercel function log for details.",
+	"Фоновое обновление остановилось · {when}. Экраны обновляются сами, медленнее.":
+		"Background updates stopped · {when}. Screens refresh on their own, more slowly.",
+	"Бэк-офис": "Back office",
+	"Бэк-офис не подключён: показаны примерные данные. Подключение описано в docs/backoffice.md.":
+		"The back office is not connected: sample figures are shown. See docs/backoffice.md to connect it.",
+	Демо: "Demo",
+	"Не удалось получить данные игрока.": "Could not load the player's data.",
+	"Игрок не найден в бэк-офисе.": "Player not found in the back office.",
+	Бонусный: "Bonus",
+	"Вывод ждёт": "Withdrawal waiting",
+	"до {when}": "until {when}",
+	"Отыграно {done} из {total}": "Wagered {done} of {total}",
+	"Последние платежи": "Recent payments",
+	Верифицирован: "Verified",
+	"На проверке": "Under review",
+	Отклонён: "Rejected",
+	"Не начат": "Not started",
+	"В обработке": "Processing",
+	Успешно: "Successful",
+	"Бонусная активность на проверке": "Bonus activity under review",
+	"Моя работа": "My work",
+	"{n} мин": "{n} min",
+	"{n} ч": "{n} h",
+	"{n} дн": "{n} d",
+	"Чаты, письма и тикеты в одном списке: сначала то, где ход за нами и ждут дольше.":
+		"Chats, letters and tickets in one list: what waits on us, longest wait first.",
+	"Взять следующий · {count}": "Take next · {count}",
+	"Свободных нет": "Nothing free",
+	Сводка: "Summary",
+	"Сейчас на вас ничего не висит.": "Nothing is waiting on you right now.",
+	"Свободные в очереди": "Free in the queue",
+	"Очередь пуста.": "The queue is empty.",
+	"Ход за нами": "Our move",
+	"в очереди": "in the queue",
+	Принял: "Got it",
+	"Не удалось выполнить действие. Попробуйте ещё раз.":
+		"Couldn't complete the action. Try again.",
+	Перерыв: "Break",
+	Обучение: "Training",
+	"ИИ не подключён: добавьте ключ в настройках сервера.":
+		"AI isn't connected: add a key in the server settings.",
+	"Качество ответов (ИИ)": "Answer quality (AI)",
+	"Проверить несколько последних закрытых диалогов сейчас":
+		"Review a few of the latest closed conversations now",
+	"Проверить сейчас": "Review now",
+	"Проверяем…": "Reviewing…",
+	"ИИ читает закрытые письма и чаты и сверяет ответы сотрудника с чек-листом. Ниже {score} баллов или нарушение важного пункта — диалог попадает сюда на проверку.":
+		"AI reads closed letters and chats and checks the agent's answers against the checklist. Below {score} points or a breach of a key point, the conversation lands here for review.",
+	"ИИ не подключён. Добавьте ключ Gemini или OpenAI в настройках сервера, и закрытые диалоги начнут проверяться сами.":
+		"AI isn't connected. Add a Gemini or OpenAI key in the server settings, and closed conversations will be reviewed automatically.",
+	"средний балл · {n} диалогов": "average score · {n} conversations",
+	Балл: "Score",
+	Диалогов: "Conversations",
+	"На проверку": "To review",
+	"Чаще всего": "Most often",
+	"За этот период проверенных диалогов нет.":
+		"No reviewed conversations in this period.",
+	"Нечего проверять: ИИ не нашёл спорных ответов.":
+		"Nothing to review: AI found no doubtful answers.",
+	"Вы согласились с ИИ": "You agreed with AI",
+	"Вы не согласились с ИИ: не считается сотруднику":
+		"You disagreed with AI: it doesn't count against the agent",
+	Согласен: "Agree",
+	"Не согласен": "Disagree",
+	"Приветствие и обращение к игроку": "Greeting and addressing the player",
+	"Ответ по существу вопроса": "Answers the actual question",
+	"Решение или понятный следующий шаг": "A solution or a clear next step",
+	"Вежливый, спокойный тон": "Polite, calm tone",
+	"Грамотно и на языке игрока": "Correct, in the player's language",
+	"Без обещаний, которые не зависят от поддержки":
+		"No promises outside support's control",
+	"Без лишних личных данных (пароли, номера карт)":
+		"No needless personal data (passwords, card numbers)",
+	"Нет доступа к проверке качества.": "No access to quality review.",
+	"Только для руководителей.": "Managers only.",
+	"Проверка не найдена.": "Review not found.",
+	"Выберите «Согласен» или «Не согласен».": "Choose “Agree” or “Disagree”.",
+	"Сотрудник не найден.": "Teammate not found.",
+	"Моя работа: письма и тикеты": "My work: letters and tickets",
+	"Скрыть «Мою работу»": "Hide “My work”",
+	"Есть просроченные письма или тикеты": "Some letters or tickets are overdue",
+	"Письма и тикеты ждут ответа":
+		"Letters and tickets are waiting for an answer",
+	Почта: "Mail",
+	"в чатах {n}": "in chats {n}",
+	"Нечего менять.": "Nothing to change.",
 };

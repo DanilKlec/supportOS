@@ -18,6 +18,7 @@ import {
 	zammadStates,
 	zammadTickets,
 } from "./zammad-mock";
+import { useLiveInterval } from "@/features/live/work-live";
 
 export type ZammadColumn = { id: string; name: string; color: string };
 
@@ -159,10 +160,11 @@ function useLiveSource(
 	>,
 ): ZammadSource {
 	const client = useQueryClient();
+	const listEvery = useLiveInterval(30_000);
 	const list = useQuery({
 		queryKey: listKey,
 		queryFn: ({ signal }) => zammadService.list("", signal),
-		refetchInterval: 30_000,
+		refetchInterval: listEvery,
 	});
 	const replace = (ticket: ZammadTicket) => {
 		client.setQueryData(["zammad", "ticket", ticket.id], ticket);
@@ -352,12 +354,13 @@ function MockProvider({ children }: { children: React.ReactNode }) {
 /** The open ticket with its messages: fetched fresh from Zammad when live. */
 export function useZammadTicket(id: string | undefined) {
 	const source = useZammad();
+	const ticketEvery = useLiveInterval(20_000);
 	const query = useQuery({
 		queryKey: ["zammad", "ticket", id],
 		queryFn: ({ signal }) =>
 			zammadService.ticket(id ?? "", signal).then(({ ticket }) => ticket),
 		enabled: source.live && Boolean(id),
-		refetchInterval: 20_000,
+		refetchInterval: ticketEvery,
 	});
 	const listed = source.tickets.find((ticket) => ticket.id === id);
 	return source.live ? (query.data ?? listed) : listed;

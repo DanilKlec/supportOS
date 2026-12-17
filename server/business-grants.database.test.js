@@ -166,6 +166,7 @@ it.each(['table','sequence','maintain'])('fails closed and atomically rolls back
 it('has no production browser business CRUD/RPC/realtime callers', async () => {
  const root = new URL('../src/', import.meta.url);
  const chatSignal = new URL('services/chatwoot-realtime.ts', root);
+ const workSignal = new URL('services/work-realtime.ts', root);
  const scan = async directory => {
   for (const entry of await readdir(directory,{withFileTypes:true})) {
    const file = new URL(entry.name+(entry.isDirectory()?'/':''),directory);
@@ -180,6 +181,12 @@ it('has no production browser business CRUD/RPC/realtime callers', async () => {
      expect(source).toMatch(/\.channel\(\s*`chatwoot:coaching:\$\{coaching\.userId\}`\s*,\s*\{\s*config:\s*\{\s*private:\s*true\s*\},?\s*\},?\s*\)/);
      expect(source).toContain('.on("broadcast", { event: "chatwoot_event" }, onEvent)');
      expect(source).toContain('.on("broadcast", { event: "coaching_note" }, coaching.onNote)');
+     expect(source).not.toMatch(/\.(?:send|track)\s*\(/);
+    } else if (file.href === workSignal.href) {
+     // Bare "letters/tickets changed" and personal notice signals: private broadcast, listen only.
+     expect(source.match(/\.channel\s*\(/g)).toHaveLength(2);
+     expect(source).toMatch(/\.channel\(\s*"supportos:work"\s*,\s*\{\s*config:\s*\{\s*private:\s*true\s*\}\s*\}\s*\)/);
+     expect(source).toMatch(/\.channel\(\s*`supportos:user:\$\{userId\}`\s*,\s*\{\s*config:\s*\{\s*private:\s*true\s*\},?\s*\},?\s*\)/);
      expect(source).not.toMatch(/\.(?:send|track)\s*\(/);
     } else {
      expect(source,file.pathname).not.toMatch(/(?:supabase|client)\s*\.\s*channel\s*\(/);

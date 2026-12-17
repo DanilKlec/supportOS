@@ -8,6 +8,10 @@ export function getRouter() {
 	const router = createRouter({
 		routeTree,
 		scrollRestoration: true,
+		// A section's code starts loading when the pointer rests on its link
+		// (or it gets keyboard focus), so the click opens it at once.
+		defaultPreload: "intent",
+		defaultPreloadDelay: 60,
 		// Sections open inside the workspace shell: a quiet in-place loader, not a
 		// second full-screen start card.
 		defaultPendingComponent: RoutePending,

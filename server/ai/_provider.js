@@ -1,5 +1,5 @@
-import { generateGeminiReply, getGeminiConfig } from "./_gemini.js";
-import { generateOpenAIReply, getOpenAIConfig } from "./_openai.js";
+import { generateGeminiJson, generateGeminiReply, getGeminiConfig } from "./_gemini.js";
+import { generateOpenAIJson, generateOpenAIReply, getOpenAIConfig } from "./_openai.js";
 
 function getRequestedProvider() {
 	const configured = String(process.env.AI_PROVIDER ?? "")
@@ -31,4 +31,11 @@ export async function generateAIReply(body) {
 
 	const result = await generateGeminiReply(body);
 	return { ...result, provider: "gemini" };
+}
+
+/** JSON from the configured provider, for internal jobs such as the quality review. */
+export async function generateAIJson(prompt, options) {
+	return getRequestedProvider() === "openai"
+		? generateOpenAIJson(prompt, options)
+		: generateGeminiJson(prompt, options);
 }

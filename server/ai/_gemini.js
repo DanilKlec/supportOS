@@ -75,3 +75,27 @@ export async function generateGeminiReply(body) {
 
 	return { text, model };
 }
+
+/** Plain generation for internal jobs (quality review): the prompt as is, JSON out. */
+export async function generateGeminiJson(prompt, { maxTokens = 900 } = {}) {
+	const { apiKey, model } = getGeminiConfig();
+	if (!apiKey) throw Object.assign(new Error("Gemini is not configured"), { status: 503 });
+	const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+	const upstream = await fetch(endpoint, {
+		method: "POST",
+		headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+		body: JSON.stringify({
+			contents: [{ role: "user", parts: [{ text: prompt }] }],
+			generationConfig: { temperature: 0, maxOutputTokens: maxTokens, responseMimeType: "application/json" },
+		}),
+		signal: AbortSignal.timeout(40_000),
+	});
+	const payload = await upstream.json().catch(() => ({}));
+	if (!upstream.ok)
+		throw Object.assign(new Error(payload?.error?.message || `Gemini returned HTTP ${upstream.status}`), {
+			status: upstream.status === 429 ? 429 : 502,
+		});
+	const text = extractText(payload);
+	if (!text) throw Object.assign(new Error("Gemini returned an empty answer"), { status: 502 });
+	return { text, model, provider: "gemini" };
+}

@@ -15,6 +15,7 @@ import { workPool } from './work-pool.js';
 import { caseArrivals, caseCounts, caseStats, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags, overdueCases } from './cases.js';
 import { autoCloseCases, deleteQuickReply, deleteRule, drafting, loadAutomation, saveQuickReply, saveRule, saveSettings } from './automation.js';
 import { createRating, ratingUrl, withRatingLink } from './rating.js';
+import { backgroundFresh } from '../work/background.js';
 
 const mailboxFields = 'id,address,provider,updated_at,auth_status,auth_failed_at,department_id';
 const authMarks = new Map();
@@ -505,20 +506,24 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 	const rows = await caseMailboxes(env, user.id, admin) ?? [];
 	const mailboxes = new Map(rows.map((box) => [box.id, box]));
 	if (action === 'case-stats') return caseStats(env, mailboxes, url.searchParams);
-	// Reading the queue is what keeps it fresh when Gmail push is not set up.
-	// The notification poll runs in every open tab, so it also keeps the Gmail push watches alive.
-	await Promise.all([
-		refreshCases(env, cfg, rows, { budget: action === 'case-poll' ? 6_000 : 8_000 }),
-		action === 'case-poll' ? collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
-	]);
-	await autoCloseCases(env);
+	// The minute timer keeps the cases fresh for everyone (backgroundMailSync); the screens then
+	// only read. Without it, reading the queue is what keeps it fresh when Gmail push is not set up,
+	// and the notification poll in every open tab keeps the Gmail push watches alive.
+	const background = await backgroundFresh(env);
+	if (!background) {
+		await Promise.all([
+			refreshCases(env, cfg, rows, { budget: action === 'case-poll' ? 6_000 : 8_000 }),
+			action === 'case-poll' ? collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
+		]);
+		await autoCloseCases(env);
+	}
 	const { settings, quickReplies = [] } = await loadAutomation(env).catch(() => ({ settings: { slaMinutes: 0 } }));
 	if (action === 'case-poll') {
 		const [arrivals, overdue] = await Promise.all([
 			caseArrivals(env, mailboxes, url.searchParams.get('since')),
 			overdueCases(env, mailboxes, settings.slaMinutes, Date.now(), settings.workingHours).catch(() => []),
 		]);
-		return { arrivals, overdue, slaMinutes: settings.slaMinutes, at: new Date().toISOString() };
+		return { arrivals, overdue, slaMinutes: settings.slaMinutes, background, at: new Date().toISOString() };
 	}
 	const [page, counts] = await Promise.all([listCases(env, mailboxes, url.searchParams, user.id), caseCounts(env, [...mailboxes.keys()])]);
 	return {
@@ -527,6 +532,19 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 		people: await caseNames(env, page.cases),
 		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
 	};
+}
+
+/** Every connected mailbox, synced by the minute timer so no screen waits on Gmail. */
+export async function backgroundMailSync(env, { budget = 40_000 } = {}) {
+	const cfg = googleConfig();
+	if (!cfg) return { mailboxes: 0, skipped: 'gmail-not-configured' };
+	const rows = await db(env, `supportos_mailboxes?select=${caseMailboxFields}&order=address`) ?? [];
+	await Promise.all([
+		refreshCases(env, cfg, rows, { budget }),
+		collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4),
+	]);
+	await autoCloseCases(env);
+	return { mailboxes: rows.length };
 }
 
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);

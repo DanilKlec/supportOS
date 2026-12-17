@@ -49,6 +49,7 @@ import {
 	TranslatedBlock,
 	TranslatedText,
 } from "@/shared/translation/content-translation";
+import { useLiveInterval } from "@/features/live/work-live";
 
 type Scope = "team" | "assigned" | "mine" | "report";
 const dateFormat = new Intl.DateTimeFormat(localeTag(), {
@@ -659,10 +660,11 @@ function TicketDetail({
 	onOpen: (id: string) => void;
 }) {
 	const client = useQueryClient();
+	const detailEvery = useLiveInterval(60_000);
 	const detail = useQuery({
 		queryKey: ["tickets", "detail", id],
 		queryFn: ({ signal }) => ticketsService.get(id, signal),
-		refetchInterval: 60_000,
+		refetchInterval: detailEvery,
 	});
 	const team = useQuery({
 		queryKey: ["tickets", "team", detail.data?.ticket.teamId],
@@ -1137,6 +1139,7 @@ export function TicketsPage() {
 		(item) => meta.data?.admin || meta.data?.myTeams.includes(item.id),
 	);
 	const teamFilter = activeScope === "team" ? team : "";
+	const listEvery = useLiveInterval(30_000);
 	const [search, setSearch] = useState("");
 	const [query, setQuery] = useState("");
 	useEffect(() => {
@@ -1169,7 +1172,7 @@ export function TicketsPage() {
 				query,
 			),
 		enabled: meta.isSuccess && activeScope !== "report",
-		refetchInterval: 30_000,
+		refetchInterval: listEvery,
 	});
 	const tabs: { id: Scope; label: string }[] = [
 		...(inTeam ? [{ id: "team" as const, label: t("Очередь команды") }] : []),

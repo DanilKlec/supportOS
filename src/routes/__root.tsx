@@ -53,6 +53,11 @@ const MainLayout = lazy(() =>
 		default: module.MainLayout,
 	})),
 );
+const WorkLive = lazy(() =>
+	import("@/features/live/WorkLive").then((module) => ({
+		default: module.WorkLive,
+	})),
+);
 const TicketNotifications = lazy(() =>
 	import("@/features/tickets/TicketNotifications").then((module) => ({
 		default: module.TicketNotifications,
@@ -150,6 +155,14 @@ function RootComponent() {
 	return (
 		<QueryClientProvider client={queryClient}>
 			<ToastProvider>
+				{accessGranted &&
+					!passwordRecovery &&
+					!session?.mfaRequired &&
+					session?.user.id && (
+						<Suspense fallback={null}>
+							<WorkLive key={session.user.id} userId={session.user.id} />
+						</Suspense>
+					)}
 				{accessGranted && canAccessPage(session?.user.access, "/mail") && (
 					<Suspense fallback={null}>
 						<MailNotifications />

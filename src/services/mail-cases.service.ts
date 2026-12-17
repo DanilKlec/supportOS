@@ -207,6 +207,8 @@ export const mailCasesService = {
 			/** New letters past the response target. */
 			overdue?: MailCase[];
 			slaMinutes?: number;
+			/** The server's minute timer syncs the mailboxes itself. */
+			background?: boolean;
 			at: string;
 		}>("case-poll", { since }, undefined, signal),
 	automation: (signal?: AbortSignal) =>

@@ -99,6 +99,7 @@ function Connection({ data }: { data: ZammadAdmin }) {
 					<span className="ticket-muted">{t("Не подключено")}</span>
 				)}
 			</h4>
+			<BackgroundStatus run={data.background} />
 			<div className="zammad-fields">
 				<Field label={t("Адрес Zammad")}>
 					<input
@@ -552,5 +553,36 @@ export function ZammadSettings() {
 				)}
 			</div>
 		</Panel>
+	);
+}
+
+/** The minute timer that keeps letters and tickets fresh without anyone waiting. */
+function BackgroundStatus({
+	run,
+}: {
+	run: { ranAt: string; ok: boolean } | null | undefined;
+}) {
+	if (run === undefined) return null;
+	const fresh = Boolean(run && Date.now() - Date.parse(run.ranAt) < 150_000);
+	return (
+		<p className={fresh && run?.ok ? "ticket-muted" : "zammad-fail"}>
+			{!run
+				? t(
+						"Фоновое обновление не запущено: выполните миграцию 20261217090000_work_background.sql. Пока экраны обновляются сами, медленнее.",
+					)
+				: fresh
+					? run.ok
+						? t("Фоновое обновление почты и тикетов работает · {when}", {
+								when: ago(run.ranAt),
+							})
+						: t(
+								"Фоновое обновление работает с ошибками · {when}. Подробности в журнале функций Vercel.",
+								{ when: ago(run.ranAt) },
+							)
+					: t(
+							"Фоновое обновление остановилось · {when}. Экраны обновляются сами, медленнее.",
+							{ when: ago(run.ranAt) },
+						)}
+		</p>
 	);
 }

@@ -37,6 +37,8 @@ export type ZammadConnection = {
 	syncEnabled: boolean;
 	lastSyncAt: string | null;
 	lastError: string | null;
+	/** The server's minute timer for mail and Zammad (null before its migration). */
+	background?: { ranAt: string; ok: boolean } | null;
 	deliveries: ZammadDelivery[];
 };
 
