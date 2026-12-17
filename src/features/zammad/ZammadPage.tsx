@@ -730,7 +730,9 @@ function TicketZoom({
 		let done = false;
 		const attempt = () => {
 			const list = articlesRef.current;
-			const scroller = list?.closest(".modal-body, .ticket-workspace-scroll");
+			const scroller = list?.closest(
+				".zammad-ticket-history[data-scrollable], .modal-body",
+			);
 			if (done || !list || !scroller) return;
 			if (scroller.scrollTop > 0) {
 				done = true;
@@ -740,7 +742,14 @@ function TicketZoom({
 			const target =
 				list.querySelector<HTMLElement>("[data-new]") ??
 				list.querySelector<HTMLElement>(":scope > li:last-child");
-			target?.scrollIntoView({ block: "center" });
+			if (target) {
+				const targetRect = target.getBoundingClientRect();
+				const scrollRect = scroller.getBoundingClientRect();
+				scroller.scrollTop +=
+					targetRect.top -
+					scrollRect.top -
+					Math.max(0, (scroller.clientHeight - targetRect.height) / 2);
+			}
 			done = true;
 		};
 		const timers = [0, 150, 400].map((delay) => setTimeout(attempt, delay));
@@ -828,223 +837,231 @@ function TicketZoom({
 			title={`#${ticket.number} · ${shownTitle}`}
 			onClose={onClose}
 			inline={inline}
+			dockedReply
 		>
 			{tabs}
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
-					<div
-						className="zammad-summary zammad-summary--stable"
-						role="group"
-						aria-label={t("Коротко о тикете")}
+					<section
+						className="zammad-ticket-history"
+						data-scrollable={inline || undefined}
+						tabIndex={inline ? 0 : undefined}
+						aria-label={t("История тикета")}
 					>
-						{/* The ticket's fields are edited right here, so nothing repeats in the side panel. */}
-						<div className="zammad-summary-fields">
-							<ChipSelect
-								label={t("Статус")}
-								className="zammad-summary-state"
-								style={{ "--zammad-state": state.color } as CSSProperties}
-								icon={<i aria-hidden="true" />}
-								value={ticket.state}
-								valueLabel={ticketStateLabel(state)}
-								onChange={(value) => update({ state: value })}
-							>
-								{source.states.map((item) => (
-									<option key={item.id} value={item.id}>
-										{ticketStateLabel(item)}
-									</option>
-								))}
-							</ChipSelect>
-							<ChipSelect
-								label={t("Приоритет")}
-								data-priority={ticket.priority}
-								value={String(ticket.priority)}
-								valueLabel={tv(zammadPriorities[ticket.priority])}
-								onChange={(value) => update({ priority: Number(value) })}
-							>
-								{Object.entries(zammadPriorities).map(([id, name]) => (
-									<option key={id} value={id}>
-										{tv(name)}
-									</option>
-								))}
-							</ChipSelect>
-							<span className="zammad-summary-chip">
-								<Users size={12} aria-hidden="true" />
-								<span
-									className="zammad-summary-value"
-									title={groupLabel(ticket.group)}
+						<div
+							className="zammad-summary zammad-summary--stable"
+							role="group"
+							aria-label={t("Коротко о тикете")}
+						>
+							{/* The ticket's fields are edited right here, so nothing repeats in the side panel. */}
+							<div className="zammad-summary-fields">
+								<ChipSelect
+									label={t("Статус")}
+									className="zammad-summary-state"
+									style={{ "--zammad-state": state.color } as CSSProperties}
+									icon={<i aria-hidden="true" />}
+									value={ticket.state}
+									valueLabel={ticketStateLabel(state)}
+									onChange={(value) => update({ state: value })}
 								>
-									{groupLabel(ticket.group)}
+									{source.states.map((item) => (
+										<option key={item.id} value={item.id}>
+											{ticketStateLabel(item)}
+										</option>
+									))}
+								</ChipSelect>
+								<ChipSelect
+									label={t("Приоритет")}
+									data-priority={ticket.priority}
+									value={String(ticket.priority)}
+									valueLabel={tv(zammadPriorities[ticket.priority])}
+									onChange={(value) => update({ priority: Number(value) })}
+								>
+									{Object.entries(zammadPriorities).map(([id, name]) => (
+										<option key={id} value={id}>
+											{tv(name)}
+										</option>
+									))}
+								</ChipSelect>
+								<span className="zammad-summary-chip">
+									<Users size={12} aria-hidden="true" />
+									<span
+										className="zammad-summary-value"
+										title={groupLabel(ticket.group)}
+									>
+										{groupLabel(ticket.group)}
+									</span>
 								</span>
-							</span>
-							<ChipSelect
-								label={t("Владелец")}
-								data-empty={!ticket.owner}
-								icon={<UserRound size={12} aria-hidden="true" />}
-								value={ticket.owner ?? ""}
-								valueLabel={ticket.owner ?? t("Не назначен")}
-								onChange={(value) => update({ owner: value || null })}
-							>
-								<option value="">{t("Не назначен")}</option>
-								{owners(
-									source.groupAgents?.[ticket.group] ?? source.agents,
-									ticket.owner,
-								).map((agent) => (
-									<option key={agent}>{agent}</option>
-								))}
-							</ChipSelect>
-						</div>
-						<div className="zammad-summary-meta">
-							<span
-								className="zammad-summary-chip"
-								data-quiet="true"
-								title={fullTime(ticket.createdAt)}
-							>
-								<Clock size={12} aria-hidden="true" />
-								<span className="zammad-summary-value">
-									{t("создан {when}", { when: ago(ticket.createdAt, now) })}
+								<ChipSelect
+									label={t("Владелец")}
+									data-empty={!ticket.owner}
+									icon={<UserRound size={12} aria-hidden="true" />}
+									value={ticket.owner ?? ""}
+									valueLabel={ticket.owner ?? t("Не назначен")}
+									onChange={(value) => update({ owner: value || null })}
+								>
+									<option value="">{t("Не назначен")}</option>
+									{owners(
+										source.groupAgents?.[ticket.group] ?? source.agents,
+										ticket.owner,
+									).map((agent) => (
+										<option key={agent}>{agent}</option>
+									))}
+								</ChipSelect>
+							</div>
+							<div className="zammad-summary-meta">
+								<span
+									className="zammad-summary-chip"
+									data-quiet="true"
+									title={fullTime(ticket.createdAt)}
+								>
+									<Clock size={12} aria-hidden="true" />
+									<span className="zammad-summary-value">
+										{t("создан {when}", { when: ago(ticket.createdAt, now) })}
+									</span>
 								</span>
-							</span>
-							<Sla ticket={ticket} now={now} compact />
+								<Sla ticket={ticket} now={now} compact />
+							</div>
 						</div>
-					</div>
-					<TicketActions
-						ticket={ticket}
-						me={source.me}
-						groups={source.groups}
-						groupLabel={groupLabel}
-						onUpdate={update}
-						onResolve={async (result) => {
-							await source.resolve(ticket.id, result);
-							onResolved?.();
-						}}
-					>
-						{/* The player is answered by letter straight from the ticket, from one of our mailboxes. */}
-						<button
-							type="button"
-							className="zammad-action"
-							onClick={() => {
-								setAnswer("");
-								setWriting(true);
+						<TicketActions
+							ticket={ticket}
+							me={source.me}
+							groups={source.groups}
+							groupLabel={groupLabel}
+							onUpdate={update}
+							onResolve={async (result) => {
+								await source.resolve(ticket.id, result);
+								onResolved?.();
 							}}
 						>
-							<Mail size={14} aria-hidden="true" /> {t("Написать игроку")}
-						</button>
-						{answerElsewhere && ticket.source?.kind === "chat" && (
+							{/* The player is answered by letter straight from the ticket, from one of our mailboxes. */}
 							<button
 								type="button"
 								className="zammad-action"
 								onClick={() => {
-									if (ticket.source)
-										void navigate({ href: ticket.source.path });
+									setAnswer("");
+									setWriting(true);
 								}}
 							>
-								<MessageCircle size={14} aria-hidden="true" />{" "}
-								{t("Ответить клиенту в чате")}
+								<Mail size={14} aria-hidden="true" /> {t("Написать игроку")}
 							</button>
+							{answerElsewhere && ticket.source?.kind === "chat" && (
+								<button
+									type="button"
+									className="zammad-action"
+									onClick={() => {
+										if (ticket.source)
+											void navigate({ href: ticket.source.path });
+									}}
+								>
+									<MessageCircle size={14} aria-hidden="true" />{" "}
+									{t("Ответить клиенту в чате")}
+								</button>
+							)}
+						</TicketActions>
+						{closed && (summary !== null || ticket.source) && (
+							<ResolvedBanner
+								summary={summary ?? ""}
+								answerLabel={
+									chatId ? t("Ответить игроку в чате") : t("Ответить игроку")
+								}
+								onAnswer={answerPlayer}
+							/>
 						)}
-					</TicketActions>
-					{closed && (summary !== null || ticket.source) && (
-						<ResolvedBanner
-							summary={summary ?? ""}
-							answerLabel={
-								chatId ? t("Ответить игроку в чате") : t("Ответить игроку")
-							}
-							onAnswer={answerPlayer}
-						/>
-					)}
-					<ol className="zammad-articles" ref={articlesRef}>
-						{timeline.map(({ article, event, at }) => {
-							if (event)
+						<ol className="zammad-articles" ref={articlesRef}>
+							{timeline.map(({ article, event, at }) => {
+								if (event)
+									return (
+										<li
+											key={`event-${at}-${event.changes.map((change) => change.field).join()}`}
+											data-kind="event"
+										>
+											<span>
+												<strong>{event.actor ?? t("Система")}</strong>{" "}
+												{event.via &&
+													`${t(viaNames[event.via.kind])} «${event.via.name}» · `}
+												{event.changes
+													.filter((change) => change.field !== "created")
+													.map((change) => describe(change, groupLabel))
+													.join("; ")}
+											</span>
+											<time dateTime={at} title={fullTime(at)}>
+												{ago(at, now)}
+											</time>
+										</li>
+									);
+								if (!article) return null;
+								// Messages are internal by default, so only other channels are named.
+								const external = article.type !== "note" && !article.internal;
+								const Channel = channelIcon(article.type);
+								const note = article.internal
+									? parseSourceNote(article.body)
+									: null;
+								if (note)
+									return (
+										<li key={article.id} data-kind="request">
+											<SourceNoteCard
+												note={note}
+												author={article.from}
+												when={ago(article.at, now)}
+											>
+												<ArticleFiles
+													ticketId={ticket.id}
+													articleId={article.id}
+													files={article.files}
+												/>
+											</SourceNoteCard>
+										</li>
+									);
 								return (
 									<li
-										key={`event-${at}-${event.changes.map((change) => change.field).join()}`}
-										data-kind="event"
+										key={article.id}
+										data-sender={article.sender}
+										data-internal={article.internal}
+										data-new={article.id === firstNew || undefined}
+										data-new-label={
+											article.id === firstNew ? t("Новое") : undefined
+										}
 									>
-										<span>
-											<strong>{event.actor ?? t("Система")}</strong>{" "}
-											{event.via &&
-												`${t(viaNames[event.via.kind])} «${event.via.name}» · `}
-											{event.changes
-												.filter((change) => change.field !== "created")
-												.map((change) => describe(change, groupLabel))
-												.join("; ")}
-										</span>
-										<time dateTime={at} title={fullTime(at)}>
-											{ago(at, now)}
-										</time>
-									</li>
-								);
-							if (!article) return null;
-							// Messages are internal by default, so only other channels are named.
-							const external = article.type !== "note" && !article.internal;
-							const Channel = channelIcon(article.type);
-							const note = article.internal
-								? parseSourceNote(article.body)
-								: null;
-							if (note)
-								return (
-									<li key={article.id} data-kind="request">
-										<SourceNoteCard
-											note={note}
-											author={article.from}
-											when={ago(article.at, now)}
-										>
+										<Avatar name={article.from} />
+										<div className="zammad-bubble">
+											<span className="zammad-bubble-head">
+												<strong>{article.from}</strong>
+												{external && (
+													<>
+														<Channel size={12} aria-hidden="true" />
+														{channelName(article.type)}
+														<span className="ticket-muted">·</span>
+													</>
+												)}
+												<time
+													className="ticket-muted"
+													dateTime={article.at}
+													title={fullTime(article.at)}
+												>
+													{ago(article.at, now)}
+												</time>
+											</span>
+											<span className="zammad-bubble-body">
+												<TranslatedBlock text={article.body}>
+													{article.internal ? (
+														<InternalNote body={article.body} />
+													) : (
+														article.body
+													)}
+												</TranslatedBlock>
+											</span>
 											<ArticleFiles
 												ticketId={ticket.id}
 												articleId={article.id}
 												files={article.files}
 											/>
-										</SourceNoteCard>
+										</div>
 									</li>
 								);
-							return (
-								<li
-									key={article.id}
-									data-sender={article.sender}
-									data-internal={article.internal}
-									data-new={article.id === firstNew || undefined}
-									data-new-label={
-										article.id === firstNew ? t("Новое") : undefined
-									}
-								>
-									<Avatar name={article.from} />
-									<div className="zammad-bubble">
-										<span className="zammad-bubble-head">
-											<strong>{article.from}</strong>
-											{external && (
-												<>
-													<Channel size={12} aria-hidden="true" />
-													{channelName(article.type)}
-													<span className="ticket-muted">·</span>
-												</>
-											)}
-											<time
-												className="ticket-muted"
-												dateTime={article.at}
-												title={fullTime(article.at)}
-											>
-												{ago(article.at, now)}
-											</time>
-										</span>
-										<span className="zammad-bubble-body">
-											<TranslatedBlock text={article.body}>
-												{article.internal ? (
-													<InternalNote body={article.body} />
-												) : (
-													article.body
-												)}
-											</TranslatedBlock>
-										</span>
-										<ArticleFiles
-											ticketId={ticket.id}
-											articleId={article.id}
-											files={article.files}
-										/>
-									</div>
-								</li>
-							);
-						})}
-					</ol>
+							})}
+						</ol>
+					</section>
 					<form
 						className="zammad-composer"
 						data-internal={internal}

@@ -64,31 +64,29 @@ export function normalizePlayer(raw) {
 export function demoPlayer({ email, login, project }) {
 	const seed = createHash('sha256').update(String(email || login || 'player').toLowerCase()).digest();
 	const pick = (index, max) => seed[index] % max;
-	const currency = ['EUR', 'USD', 'RUB', 'KZT'][pick(0, 4)];
-	const scale = currency === 'RUB' ? 90 : currency === 'KZT' ? 450 : 1;
 	const day = 86_400_000;
 	// Rounded to the hour, so the same player looks the same between reloads.
 	const now = Math.floor(Date.now() / 3_600_000) * 3_600_000;
-	const total = (200 + pick(1, 50) * 40) * scale;
-	const pending = pick(2, 3) === 0 ? (50 + pick(3, 20) * 10) * scale : 0;
+	const total = (200 + pick(1, 50) * 40);
+	const pending = pick(2, 3) === 0 ? (50 + pick(3, 20) * 10) : 0;
 	return {
 		id: String(100000 + seed.readUInt16BE(4)),
 		login: login || (email ? email.split('@')[0] : 'player'),
 		project: project || null,
-		currency,
+		currency: 'EUR',
 		registeredAt: new Date(now - (60 + pick(5, 600)) * day).toISOString(),
 		lastLoginAt: new Date(now - pick(6, 48) * 3_600_000).toISOString(),
 		vipLevel: ['Bronze', 'Silver', 'Gold', 'Platinum'][pick(7, 4)],
-		balance: { real: pick(8, 30) * 5 * scale, bonus: pick(9, 3) === 0 ? 0 : pick(10, 20) * 5 * scale },
-		deposits: { total, count: 3 + pick(11, 30), lastAt: new Date(now - pick(12, 10) * day).toISOString(), lastAmount: (20 + pick(13, 10) * 10) * scale },
+		balance: { real: pick(8, 30) * 5, bonus: pick(9, 3) === 0 ? 0 : pick(10, 20) * 5 },
+		deposits: { total, count: 3 + pick(11, 30), lastAt: new Date(now - pick(12, 10) * day).toISOString(), lastAmount: (20 + pick(13, 10) * 10) },
 		withdrawals: { total: Math.round(total * 0.4), pending, pendingCount: pending ? 1 : 0 },
 		kyc: ['verified', 'pending', 'not_started', 'verified'][pick(14, 4)],
 		flags: pick(15, 5) === 0 ? ['Бонусная активность на проверке'] : [],
-		bonuses: pick(16, 2) === 0 ? [] : [{ name: 'Welcome 100%', amount: 100 * scale, wagered: pick(17, 30) * 100 * scale, wager: 3500 * scale, expiresAt: new Date(now + (2 + pick(18, 10)) * day).toISOString() }],
+		bonuses: pick(16, 2) === 0 ? [] : [{ name: 'Welcome 100%', amount: 100, wagered: pick(17, 30) * 100, wager: 3500, expiresAt: new Date(now + (2 + pick(18, 10)) * day).toISOString() }],
 		payments: [
-			{ kind: 'deposit', amount: (20 + pick(13, 10) * 10) * scale, status: 'Успешно', method: 'Visa', at: new Date(now - pick(12, 10) * day).toISOString() },
+			{ kind: 'deposit', amount: (20 + pick(13, 10) * 10), status: 'Успешно', method: 'Visa', at: new Date(now - pick(12, 10) * day).toISOString() },
 			...(pending ? [{ kind: 'withdrawal', amount: pending, status: 'В обработке', method: 'Visa', at: new Date(now - 5 * 3_600_000).toISOString() }] : []),
-			{ kind: 'deposit', amount: 50 * scale, status: 'Успешно', method: 'Skrill', at: new Date(now - (12 + pick(19, 20)) * day).toISOString() },
+			{ kind: 'deposit', amount: 50, status: 'Успешно', method: 'Skrill', at: new Date(now - (12 + pick(19, 20)) * day).toISOString() },
 		],
 	};
 }

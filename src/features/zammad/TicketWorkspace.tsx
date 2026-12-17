@@ -18,12 +18,14 @@ export function TicketFrame({
 	children,
 	onClose,
 	inline,
+	dockedReply = false,
 	variant = "",
 }: {
 	title: string;
 	children: ReactNode;
 	onClose: () => void;
 	inline?: boolean;
+	dockedReply?: boolean;
 	variant?: string;
 }) {
 	const id = useId();
@@ -46,6 +48,7 @@ export function TicketFrame({
 	return (
 		<section
 			className={`zammad-zoom ticket-workspace-frame ${variant}`}
+			data-docked-reply={dockedReply || undefined}
 			aria-labelledby={id}
 		>
 			<div className="ticket-workspace-heading">

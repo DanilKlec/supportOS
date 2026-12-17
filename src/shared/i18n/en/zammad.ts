@@ -7,6 +7,7 @@ export const zammad: Record<string, string> = {
 	"Взять #{number}": "Take #{number}",
 	"Игрок и детали": "Player and details",
 	"Тикет Zammad": "Zammad ticket",
+	"История тикета": "Ticket history",
 	"Открываем тикет…": "Opening ticket…",
 	"Тикет не найден или недоступен.":
 		"The ticket was not found or is unavailable.",

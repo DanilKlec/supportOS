@@ -13,7 +13,10 @@ describe('back office', () => {
 		const again = await findPlayer({ email: 'a@b.test' }, { env: {} });
 		expect(first.source).toBe('demo');
 		expect(first.player).toEqual(again.player);
-		expect(first.player.login).toBe('a');
+		expect(first.player).toMatchObject({ login: 'a', currency: 'EUR' });
+		for (const seed of ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']) {
+			expect(demoPlayer({ email: `${seed}@example.test` }).currency).toBe('EUR');
+		}
 		expect(normalizePlayer(demoPlayer({ email: 'x@y.test' }))).toMatchObject({ login: 'x' });
 	});
 
@@ -27,11 +30,11 @@ describe('back office', () => {
 
 	it('asks the back office with its token, caches, and says when the player is not there', async () => {
 		const env = { BACKOFFICE_API_URL: 'https://bo.test', BACKOFFICE_API_TOKEN: 'secret-token', BACKOFFICE_PLAYER_URL: 'https://bo.test/p/{login}' };
-		const call = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ login: 'ivan play' }) }));
+		const call = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ login: 'ivan play', currency: 'RUB', balance: { real: 4440 } }) }));
 		const found = await findPlayer({ email: 'cache@b.test', login: '', project: '' }, { env, call });
 		expect(call.mock.calls[0][0]).toBe('https://bo.test/player?email=cache%40b.test');
 		expect(call.mock.calls[0][1].headers.Authorization).toBe('Bearer secret-token');
-		expect(found).toMatchObject({ source: 'backoffice', link: 'https://bo.test/p/ivan%20play' });
+		expect(found).toMatchObject({ source: 'backoffice', link: 'https://bo.test/p/ivan%20play', player: { currency: 'RUB', balance: { real: 4440 } } });
 		await findPlayer({ email: 'cache@b.test', login: '', project: '' }, { env, call });
 		expect(call).toHaveBeenCalledTimes(1);
 		const missing = await findPlayer({ email: 'none@b.test' }, { env, call: async () => ({ ok: false, status: 404 }) });
