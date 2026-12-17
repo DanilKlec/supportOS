@@ -31,7 +31,6 @@ import { Route as RecentRouteImport } from './routes/recent'
 import { Route as SharedBindsRouteImport } from './routes/shared-binds'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TranslatorRouteImport } from './routes/translator'
-import { Route as WorkRouteImport } from './routes/work'
 import { Route as ZammadRouteImport } from './routes/zammad'
 import { Route as AiAssistantRouteImport } from './routes/ai/assistant'
 import { Route as AiKnowledgeRouteImport } from './routes/ai/knowledge'
@@ -153,11 +152,6 @@ const TranslatorRoute = TranslatorRouteImport.update({
   path: '/translator',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkRoute = WorkRouteImport.update({
-  id: '/work',
-  path: '/work',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ZammadRoute = ZammadRouteImport.update({
   id: '/zammad',
   path: '/zammad',
@@ -232,7 +226,6 @@ export interface FileRoutesByFullPath {
   '/shared-binds': typeof SharedBindsRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
-  '/work': typeof WorkRoute
   '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
@@ -267,7 +260,6 @@ export interface FileRoutesByTo {
   '/shared-binds': typeof SharedBindsRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
-  '/work': typeof WorkRoute
   '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
@@ -303,7 +295,6 @@ export interface FileRoutesById {
   '/shared-binds': typeof SharedBindsRoute
   '/tickets': typeof TicketsRoute
   '/translator': typeof TranslatorRoute
-  '/work': typeof WorkRoute
   '/zammad': typeof ZammadRoute
   '/ai/assistant': typeof AiAssistantRoute
   '/ai/knowledge': typeof AiKnowledgeRoute
@@ -340,7 +331,6 @@ export interface FileRouteTypes {
     | '/shared-binds'
     | '/tickets'
     | '/translator'
-    | '/work'
     | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
@@ -375,7 +365,6 @@ export interface FileRouteTypes {
     | '/shared-binds'
     | '/tickets'
     | '/translator'
-    | '/work'
     | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
@@ -410,7 +399,6 @@ export interface FileRouteTypes {
     | '/shared-binds'
     | '/tickets'
     | '/translator'
-    | '/work'
     | '/zammad'
     | '/ai/assistant'
     | '/ai/knowledge'
@@ -446,7 +434,6 @@ export interface RootRouteChildren {
   SharedBindsRoute: typeof SharedBindsRoute
   TicketsRoute: typeof TicketsRoute
   TranslatorRoute: typeof TranslatorRoute
-  WorkRoute: typeof WorkRoute
   ZammadRoute: typeof ZammadRoute
   AiAssistantRoute: typeof AiAssistantRoute
   AiKnowledgeRoute: typeof AiKnowledgeRoute
@@ -615,13 +602,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TranslatorRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/work': {
-      id: '/work'
-      path: '/work'
-      fullPath: '/work'
-      preLoaderRoute: typeof WorkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/zammad': {
       id: '/zammad'
       path: '/zammad'
@@ -718,7 +698,6 @@ const rootRouteChildren: RootRouteChildren = {
   SharedBindsRoute: SharedBindsRoute,
   TicketsRoute: TicketsRoute,
   TranslatorRoute: TranslatorRoute,
-  WorkRoute: WorkRoute,
   ZammadRoute: ZammadRoute,
   AiAssistantRoute: AiAssistantRoute,
   AiKnowledgeRoute: AiKnowledgeRoute,

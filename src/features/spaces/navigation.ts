@@ -12,7 +12,6 @@ export const spaces = [
 		title: t("Рабочее пространство"),
 		items: [
 			{ label: t("Главная"), to: "/" },
-			{ label: t("Моя работа"), to: "/work" },
 			{ label: t("Бинды"), to: "/binds" },
 			{ label: t("Чаты"), to: "/inbox" },
 			{ label: t("Почта"), to: "/mail" },
