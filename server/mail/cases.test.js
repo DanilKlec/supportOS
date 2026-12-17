@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { caseItem, caseQuery, refreshCases, senderOf, summarizeCases, syncMailboxCases } from './cases.js';
+import { caseItem, caseQuery, casesSyncIsIncomplete, refreshCases, senderOf, summarizeCases, syncMailboxCases } from './cases.js';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -143,6 +143,25 @@ test('a failed sync gives the turn back', async () => {
 	expect(calls).toContain('PATCH supportos_mailboxes');
 });
 
+test('sync status distinguishes a known empty inbox from incomplete mailbox data', () => {
+	const now = Date.parse('2026-12-15T12:30:00Z');
+	const fresh = { cases_history_id: '42', history_id: '42', cases_synced_at: '2026-12-15T12:29:00Z' };
+	expect(casesSyncIsIncomplete(fresh, now)).toBe(false);
+	expect(casesSyncIsIncomplete({ ...fresh, history_id: null }, now)).toBe(false);
+	for (const change of [
+		{ auth_status: 'reconnect' }, { cases_history_id: null }, { history_id: '43' },
+		{ cases_synced_at: 'invalid' }, { cases_synced_at: '2026-12-15T12:14:59Z' }, { cases_sync_incomplete: true },
+	]) expect(casesSyncIsIncomplete({ ...fresh, ...change }, now)).toBe(true);
+});
+
+test('a successful sync reports the checkpoint immediately to this request', async () => {
+	backend({ cursor: '500', history: () => Response.json({ historyId: '520' }) });
+	const target = { ...mailbox(), history_id: '520', cases_sync_incomplete: true };
+	await syncMailboxCases(env, {}, target, { tokenFor: token });
+	expect(target).toMatchObject({ cases_history_id: '520', cases_sync_incomplete: false });
+	expect(casesSyncIsIncomplete(target)).toBe(false);
+});
+
 test('only mailboxes whose Gmail moved are synced, and a failure does not stop the others', async () => {
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	const synced = [];
@@ -157,6 +176,7 @@ test('only mailboxes whose Gmail moved are synced, and a failure does not stop t
 		sync: async (_env, _cfg, box) => { synced.push(box.id); if (box.id === 'b') throw new Error('Gmail down'); },
 	});
 	expect(synced.sort()).toEqual(['b', 'c']);
+	expect(boxes[1].cases_sync_incomplete).toBe(true);
 });
 
 test('analytics: first response, days, tags, mailboxes and agents', () => {

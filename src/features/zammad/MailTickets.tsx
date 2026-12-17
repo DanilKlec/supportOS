@@ -96,15 +96,23 @@ export const mailCaseLabels: Record<MailCaseStatus, string> = {
  */
 export function mailState(
 	status: MailCaseStatus,
-	states: { id: string }[],
+	states: { id: string; type?: string }[],
 ): ZammadState {
-	if (status === "pending")
-		return (
-			states.find((state) => state.id.startsWith("pending"))?.id ??
-			"pending reminder"
-		);
-	if (status === "closed") return "closed";
-	return "new";
+	const type =
+		status === "pending"
+			? "pending reminder"
+			: status === "closed"
+				? "closed"
+				: "new";
+	const matches = (kind: string) =>
+		states.find((state) => state.id === kind) ??
+		states.find((state) => state.type === kind);
+	return (
+		matches(type)?.id ??
+		(type === "pending reminder" ? matches("pending close")?.id : undefined) ??
+		(type === "new" ? matches("open")?.id : undefined) ??
+		type
+	);
 }
 
 /** Where a letter goes when it is dropped on a board column; null: it becomes a full ticket. */
@@ -128,7 +136,7 @@ type Names = {
 
 export function mailTicket(
 	item: MailCase,
-	states: { id: string }[],
+	states: { id: string; type?: string }[],
 	names: Names,
 	related: MailCase[] = [],
 ): MailTicket {
@@ -193,7 +201,7 @@ export function useMailTickets({
 }: {
 	all: boolean;
 	query: string;
-	states: { id: string }[];
+	states: { id: string; type?: string }[];
 	/** The viewer's Zammad name, so their letters fall into "Мои назначенные". */
 	me?: string | null;
 }) {
@@ -210,11 +218,12 @@ export function useMailTickets({
 	const status = all ? "all" : "active";
 	const q = query.trim();
 	const listEvery = useLiveInterval(15_000, "mail");
+	const filtered = all || Boolean(q);
 	const list = useQuery({
 		queryKey: ["mail-cases", "tickets", status, q],
 		queryFn: ({ signal }) =>
 			mailCasesService.list({ status, q, size: 200 }, signal),
-		enabled,
+		enabled: enabled && filtered,
 		placeholderData: (previous) => previous,
 		refetchInterval: listEvery,
 		retry: false,
@@ -223,14 +232,15 @@ export function useMailTickets({
 		queryKey: ["mail-cases", "ticket-queue"],
 		queryFn: ({ signal }) =>
 			mailCasesService.list({ status: "active", size: 200 }, signal),
-		enabled: enabled && (status !== "active" || Boolean(q)),
+		enabled,
 		refetchInterval: listEvery,
 		retry: false,
 	});
+	const shown = filtered ? list : queue;
 	const tags = useQuery({
 		queryKey: ["mail-cases", "tags"],
 		queryFn: ({ signal }) => mailCasesService.tags(signal),
-		enabled: enabled && list.data?.ready !== false,
+		enabled: enabled && shown.data?.ready !== false,
 		staleTime: 60_000,
 	});
 	const tagNames = useMemo(
@@ -239,63 +249,73 @@ export function useMailTickets({
 	);
 	const userId = useAuthStore((state) => state.session?.user.id);
 	const makeTickets = useMemo(
-		() => (data: typeof list.data) => {
-			const cases = data?.ready === false ? [] : (data?.cases ?? []);
-			const names: Names = {
-				tags: tagNames,
-				users: data?.people?.users ?? {},
-				teams: data?.people?.teams ?? {},
-				userId,
-				me,
-				slaMinutes: data?.slaMinutes,
-				workingHours: data?.workingHours,
-			};
-			// Several letters in a row from one player to one mailbox are one ticket.
-			const groups = new Map<string, MailCase[]>();
-			for (const item of cases) {
-				const key =
-					item.status !== "closed" && item.player.email
-						? `${item.boxId}:${item.player.email}`
-						: `${item.boxId}:${item.threadId}`;
-				groups.set(key, [...(groups.get(key) ?? []), item]);
-			}
-			return [...groups.values()].map(([first, ...rest]) =>
-				mailTicket(first, states, names, rest),
-			);
-		},
+		() =>
+			(data: typeof shown.data, forQueue = false) => {
+				const cases = data?.ready === false ? [] : (data?.cases ?? []);
+				const names: Names = {
+					tags: tagNames,
+					users: data?.people?.users ?? {},
+					teams: data?.people?.teams ?? {},
+					userId,
+					me,
+					slaMinutes: data?.slaMinutes,
+					workingHours: data?.workingHours,
+				};
+				// Several letters in a row from one player to one mailbox are one ticket.
+				const groups = new Map<string, MailCase[]>();
+				for (const item of cases) {
+					const key =
+						item.status !== "closed" && item.player.email
+							? `${item.boxId}:${item.player.email}`
+							: `${item.boxId}:${item.threadId}`;
+					groups.set(key, [...(groups.get(key) ?? []), item]);
+				}
+				// The board groups conversations visually, but taking work assigns
+				// exactly one Gmail thread; a pending sibling cannot hide new work.
+				return [...groups.values()].flatMap((items) =>
+					(forQueue ? items : items.slice(0, 1)).map((item) =>
+						mailTicket(
+							item,
+							states,
+							names,
+							items.filter((other) => item !== other),
+						),
+					),
+				);
+			},
 		[states, tagNames, userId, me],
 	);
-	const queueData = status === "active" && !q ? list.data : queue.data;
+	const queueData = queue.data;
 	const tickets = useMemo(
-		() => makeTickets(list.data),
-		[makeTickets, list.data],
+		() => makeTickets(shown.data),
+		[makeTickets, shown.data],
 	);
 	const queueTickets = useMemo(
-		() => makeTickets(queueData),
+		() => makeTickets(queueData, true),
 		[makeTickets, queueData],
 	);
-	const sync = list.data?.sync;
+	const sync = shown.data?.sync;
 	return {
-		enabled: enabled && list.data?.ready !== false,
+		enabled: enabled && shown.data?.ready !== false,
 		canTake: Boolean(userId && queueData && queueData.ready !== false),
 		issue:
 			allowed &&
 			Boolean(
 				boxes.isError ||
-					list.isError ||
+					shown.isError ||
 					(queue.isEnabled && queue.isError) ||
-					list.data?.ready === false ||
+					shown.data?.ready === false ||
 					sync?.incomplete ||
 					queueData?.sync?.incomplete ||
 					queueData?.next != null,
 			),
-		loading: allowed && (boxes.isPending || (enabled && list.isPending)),
+		loading: allowed && (boxes.isPending || (enabled && shown.isPending)),
 		tickets,
 		queueTickets,
 		mailboxes: boxes.data ?? [],
 		canManage: Boolean(tags.data?.canManage),
 		quickReplies:
-			list.data?.ready === false ? [] : (list.data?.quickReplies ?? []),
+			shown.data?.ready === false ? [] : (shown.data?.quickReplies ?? []),
 	};
 }
 

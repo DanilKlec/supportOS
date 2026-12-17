@@ -73,28 +73,42 @@ describe("unified ticket queue", () => {
 		const oldest = t("old", { createdAt: "2026-12-01T07:00:00Z" });
 		const normal = t("normal");
 		const letter = m("letter");
-		expect(ticketQueue([normal, urgent, letter, bySla, oldest], scope)).toEqual([
-			bySla, letter, urgent, oldest, normal,
-		]);
+		expect(ticketQueue([normal, urgent, letter, bySla, oldest], scope)).toEqual(
+			[bySla, letter, urgent, oldest, normal],
+		);
 	});
 
 	it("only claims unassigned actionable work and respects the selected group", () => {
 		const ticket = t("zammad");
 		const letter = m("mapped", {}, " support ");
 		const rows = [
-			ticket, letter, t("wait", { state: "pending reminder" }),
-			t("closed", { state: "closed" }), t("owned", { owner: "QA" }),
+			ticket,
+			letter,
+			t("wait", { state: "pending reminder" }),
+			t("closed", { state: "closed" }),
+			t("owned", { owner: "QA" }),
 			t("other group", { group: "Team B" }),
 			m("assigned", { assigneeId: "already-owned" }),
 			m("pending", { status: "pending" }),
 			m("closed", { status: "closed" }),
-			m("untriaged", {}, null), m("other", {}, "Risk"),
+			m("untriaged", {}, null),
+			m("other", {}, "Risk"),
 		];
 		expect(boardTeamMatches(letter, "Team A", scope.groupLabels)).toBe(true);
 		expect(ticketQueue(rows, scope)).toEqual([letter, ticket]);
-		expect(ticketQueue(rows, { ...scope, lettersOnly: true })).toEqual([letter]);
-		expect(ticketQueue(rows, { ...scope, zammadReady: false })).toEqual([letter]);
+		expect(ticketQueue(rows, { ...scope, lettersOnly: true })).toEqual([
+			letter,
+		]);
+		expect(ticketQueue(rows, { ...scope, zammadReady: false })).toEqual([
+			letter,
+		]);
 		expect(ticketQueue(rows, { ...scope, mailReady: false })).toEqual([ticket]);
-		expect(ticketQueue(rows, { ...scope, group: "", groupAgents: { "Team A": [], "Team B": [] } }).every((row) => row.id.startsWith("mail:"))).toBe(true);
+		expect(
+			ticketQueue(rows, {
+				...scope,
+				group: "",
+				groupAgents: { "Team A": [], "Team B": [] },
+			}).every((row) => row.id.startsWith("mail:")),
+		).toBe(true);
 	});
 });

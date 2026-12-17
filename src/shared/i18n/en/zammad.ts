@@ -1,8 +1,32 @@
 /** Zammad integration preview. */
 export const zammad: Record<string, string> = {
+	"Поиск по тикетам и письмам": "Search tickets and emails",
+	"Взять самое срочное свободное обращение в очереди (Alt+N)":
+		"Take the most urgent unassigned item in this queue (Alt+N)",
+	"Нет свободных обращений в этой очереди.":
+		"No unassigned items in this queue.",
+	"Обращение назначено на вас.": "This item is assigned to you.",
+	"Не удалось взять письмо.": "Could not take the email.",
+	"Очередь писем может быть неполной. Проверьте Gmail, если письма не видно.":
+		"The email queue may be incomplete. Check Gmail if a message is missing.",
+	"Загружаем очередь писем…": "Loading the email queue…",
+	"Не удалось подтвердить очередь писем":
+		"The email queue could not be confirmed",
+	"Проверьте Gmail, если ждёте письмо.":
+		"Check Gmail if you are expecting a message.",
 	"Превью: подключение Zammad, группы, синхронизация и вебхук.":
 		"Preview: Zammad connection, groups, sync and webhook.",
 	"только что": "just now",
+	"До напоминания": "Until reminder",
+	"До автозакрытия": "Until auto-close",
+	Автозакрытие: "Auto-close",
+	Напоминание: "Reminder",
+	"{action}: {when}": "{action}: {when}",
+	"{action}: срок не задан": "{action}: no deadline set",
+	"Срок / SLA": "Due / SLA",
+	"Отложить на сутки": "Snooze for a day",
+	"Внутреннее сообщение. Игрок его не увидит.":
+		"Internal message. The player won't see it.",
 	Чат: "Chat",
 	"{count} мин": "{count} min",
 	"{count} ч": "{count} h",

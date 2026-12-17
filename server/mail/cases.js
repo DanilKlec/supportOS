@@ -131,7 +131,7 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 		const token = await tokenFor(cfg, mailbox);
 		// The read budget leaves time for the atomic ingest within the 45-second mailbox lock.
 		const deadline = AbortSignal.timeout(syncReadMs);
-		const g = (path) => {
+		const g = async (path) => {
 			deadline.throwIfAborted();
 			return gmail(token, path, { signal: AbortSignal.any([deadline, AbortSignal.timeout(10_000)]) });
 		};
@@ -187,12 +187,24 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 		}
 		const changed = await db(env, 'rpc/supportos_mail_cases_ingest', { mail_box: mailbox.id, items, new_cursor: next }) ?? [];
 		mailbox.cases_history_id = next;
+		mailbox.cases_synced_at = new Date().toISOString();
+		mailbox.cases_sync_incomplete = false;
 		await automateCases(env, mailbox, changed, items);
 		return changed.map((row) => ({ ...row, mailbox_id: mailbox.id, address: mailbox.address }));
 	} catch (error) {
 		await release(env, mailbox);
 		throw error;
 	}
+}
+
+/** True when the board cannot treat an empty mailbox as fully synced. */
+export function casesSyncIsIncomplete(box, now = Date.now()) {
+	const syncedAt = Date.parse(box.cases_synced_at ?? '');
+	const cursor = String(box.cases_history_id ?? '');
+	const latest = String(box.history_id ?? '');
+	return box.cases_sync_incomplete === true || box.auth_status === 'reconnect' ||
+		!historyPattern.test(cursor) || (historyPattern.test(latest) && latest !== cursor) ||
+		!Number.isFinite(syncedAt) || now - syncedAt > 15 * 60_000;
 }
 
 /** Syncs the mailboxes whose Gmail changed since their cases were last read. Never throws. */
@@ -210,6 +222,7 @@ export async function refreshCases(env, cfg, mailboxes, { budget = 8_000, probe 
 			if (lastSync.size > 2000) lastSync.delete(lastSync.keys().next().value);
 			await sync(env, cfg, mailbox);
 		} catch (error) {
+			mailbox.cases_sync_incomplete = true;
 			if (error?.code !== 'reconnect') console.error('Mail case sync failed', error?.status ?? error?.storageCode ?? error?.name);
 		}
 	})));

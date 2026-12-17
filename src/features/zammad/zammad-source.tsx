@@ -20,7 +20,12 @@ import {
 } from "./zammad-mock";
 import { useLiveInterval } from "@/features/live/work-live";
 
-export type ZammadColumn = { id: string; name: string; color: string };
+export type ZammadColumn = {
+	id: string;
+	name: string;
+	color: string;
+	type?: string;
+};
 
 export type NewTicketInput = {
 	title: string;
@@ -54,7 +59,7 @@ export type ZammadSource = {
 	me: string | null;
 	states: ZammadColumn[];
 	update: (id: string, change: TicketChange & { tags?: string[] }) => void;
-	take: (id: string, owner: string, openNew: boolean) => Promise<void>;
+	take: (id: string, owner: string, openState?: string) => Promise<void>;
 	addArticle: (
 		id: string,
 		body: string,
@@ -85,6 +90,7 @@ function column(id: string, type = id) {
 	return {
 		id,
 		name: knownStates[id]?.name ?? id,
+		type,
 		color: knownStates[id]?.color ?? knownStates[type]?.color ?? "#94a3b8",
 	};
 }
@@ -137,8 +143,11 @@ function useMockSource(): ZammadSource {
 				...(change.state ? { pendingUntil: null } : {}),
 			} as Partial<ZammadTicket>);
 		},
-		take: async (id, owner, openNew) => {
-			updateZammadTicket(id, { owner, ...(openNew ? { state: "open" } : {}) });
+		take: async (id, owner, openState) => {
+			updateZammadTicket(id, {
+				owner,
+				...(openState ? { state: openState } : {}),
+			});
 		},
 		addArticle: async (id, body, internal, state) =>
 			addMockArticle(id, body, internal, state),
@@ -292,10 +301,10 @@ function useLiveSource(
 		me: meta.me,
 		states: liveColumns(meta.states, list.data?.tickets ?? []),
 		update: (id, change) => update.mutate({ id, change }),
-		take: async (id, owner, openNew) => {
+		take: async (id, owner, openState) => {
 			await update.mutateAsync({
 				id,
-				change: { owner, ...(openNew ? { state: "open" } : {}) },
+				change: { owner, ...(openState ? { state: openState } : {}) },
 			});
 		},
 		addArticle: async (id, body, internal, state) => {

@@ -318,14 +318,14 @@ export function TicketActions({
 					)}
 				</span>
 			)}
-			{!closed && ticket.state !== "pending reminder" && (
+			{!closed && (ticket.stateType ?? ticket.state) !== "pending reminder" && (
 				<button
 					type="button"
 					className="zammad-action"
 					onClick={() => onUpdate({ state: "pending reminder" })}
 					title={t("Напомнит через сутки")}
 				>
-					<Hourglass size={14} aria-hidden="true" /> {t("Ждём игрока")}
+					<Hourglass size={14} aria-hidden="true" /> {t("Отложить на сутки")}
 				</button>
 			)}
 			{closed ? (
@@ -543,6 +543,7 @@ export function MentionTextarea({
 	people: string[];
 	onSubmit: () => void;
 	"aria-label": string;
+	"aria-describedby"?: string;
 	placeholder: string;
 }) {
 	const field = useRef<HTMLTextAreaElement>(null);
