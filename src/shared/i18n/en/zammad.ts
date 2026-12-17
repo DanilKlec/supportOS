@@ -164,34 +164,12 @@ export const zammad: Record<string, string> = {
 	"Свободные в очереди": "Free in the queue",
 	"Очередь пуста.": "The queue is empty.",
 	"Ход за нами": "Our move",
-	"Мой статус": "My status",
-	"Команда сейчас": "Team right now",
-	"{n} на линии": "{n} on the line",
-	"с {time}": "since {time}",
-	"Передача смены": "Shift hand-over",
-	"{name} передаёт смену": "{name} is handing over the shift",
 	"в очереди": "in the queue",
 	Принял: "Got it",
-	"Сдать смену": "End shift",
-	"Заметка для следующей смены": "Note for the next shift",
-	"Что важно знать: обещания игрокам, что проверить, что ждёт ответа других команд.":
-		"What matters: promises to players, what to check, what waits on other teams.",
-	"Открытые дела": "Open items",
-	"На вас ничего не висит.": "Nothing is assigned to you.",
-	"Вернуть мои тикеты и письма в очередь команды":
-		"Return my tickets and letters to the team's queue",
-	"Статус сменится на «Не на смене», новые чаты и письма к вам приходить не будут. Каналы сохранятся до следующей смены.":
-		"Your status changes to “Off shift”, and new chats and letters stop coming to you. Your channels are kept for the next shift.",
-	"Сдаём…": "Ending shift…",
 	"Не удалось выполнить действие. Попробуйте ещё раз.":
 		"Couldn't complete the action. Try again.",
-	"На линии": "On the line",
 	Перерыв: "Break",
 	Обучение: "Training",
-	"Не на смене": "Off shift",
-	"Напишите заметку для следующей смены.": "Write a note for the next shift.",
-	"Передача смены не найдена.": "Hand-over not found.",
-	"Выберите статус.": "Choose a status.",
 	"ИИ не подключён: добавьте ключ в настройках сервера.":
 		"AI isn't connected: add a key in the server settings.",
 	"Качество ответов (ИИ)": "Answer quality (AI)",
@@ -231,37 +209,12 @@ export const zammad: Record<string, string> = {
 	"Проверка не найдена.": "Review not found.",
 	"Выберите «Согласен» или «Не согласен».": "Choose “Agree” or “Disagree”.",
 	"Сотрудник не найден.": "Teammate not found.",
-	"Моя работа: письма, тикеты, статус и смена":
-		"My work: letters, tickets, status and shift",
+	"Моя работа: письма и тикеты": "My work: letters and tickets",
 	"Скрыть «Мою работу»": "Hide “My work”",
 	"Есть просроченные письма или тикеты": "Some letters or tickets are overdue",
 	"Письма и тикеты ждут ответа":
 		"Letters and tickets are waiting for an answer",
-	"Вы не на смене: новые чаты и письма к вам не приходят. Нажмите «Начать смену», когда начнёте работать. Взять тикет или письмо вручную можно и так.":
-		"You're off shift: new chats and letters don't come to you. Press “Start shift” when you start working. You can still take a ticket or letter yourself.",
-	"Вы на паузе: новые чаты и письма к вам не приходят. Верните статус «На линии», когда продолжите.":
-		"You're paused: new chats and letters don't come to you. Set “On the line” when you're back.",
-	"Вы на линии, но «Чаты» и «Почта» выключены: новое к вам не приходит.":
-		"You're on the line, but “Chats” and “Mail” are off: nothing new comes to you.",
-	"Что ко мне приходит": "What comes to me",
-	"Новые чаты приходят вам, пока вы на линии":
-		"New chats come to you while you're on the line",
-	"Новые письма распределяются на вас, пока вы на линии":
-		"New letters are assigned to you while you're on the line",
 	Почта: "Mail",
-	"Начать смену": "Start shift",
-	"Начинаем…": "Starting…",
 	"в чатах {n}": "in chats {n}",
-	"на почте {n}": "on mail {n}",
-	"Нажмите «Почта» у сотрудника, чтобы включить или выключить ему письма.":
-		"Press “Mail” next to a teammate to turn their letters on or off.",
-	"Принимает чаты": "Takes chats",
-	"Чаты не принимает": "Not taking chats",
-	"Получает письма": "Gets letters",
-	"Письма не получает": "Not getting letters",
-	"Выключить письма для {name}": "Turn letters off for {name}",
-	"Включить письма для {name}": "Turn letters on for {name}",
-	"Менять каналы других может только старший смены.":
-		"Only a shift lead can change other people's channels.",
 	"Нечего менять.": "Nothing to change.",
 };

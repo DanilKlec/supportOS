@@ -91,17 +91,3 @@ describe('watchSlow', () => {
 		expect(log).toHaveBeenCalledTimes(1);
 	});
 });
-
-describe('handoverItems', async () => {
-	const { handoverItems } = await import('./handover.js');
-	it('keeps only known kinds with matching keys and trims the text', () => {
-		expect(handoverItems([
-			{ kind: 'ticket', key: 'ticket:12', title: '  Вывод   не пришёл ', who: 'Ольга', ours: true, extra: 'x' },
-			{ kind: 'mail', key: 'chat:3', title: 'wrong key' },
-			{ kind: 'file', key: 'file:1' },
-			null,
-		])).toEqual([{ kind: 'ticket', key: 'ticket:12', title: 'Вывод не пришёл', who: 'Ольга', ours: true, released: false }]);
-		expect(handoverItems('nope')).toEqual([]);
-		expect(handoverItems(Array.from({ length: 150 }, (_, n) => ({ kind: 'chat', key: `chat:${n}` })))).toHaveLength(100);
-	});
-});

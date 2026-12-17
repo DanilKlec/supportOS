@@ -125,9 +125,6 @@ export const test = base.extend<{
 				return block();
 			network.reads.add(`${path}${action ? `?action=${action}` : ""}`);
 			if (path === "/api/notifications") return json({ notices: [] });
-			// Shift hand-overs and statuses: as before the migration, the panel stays hidden.
-			if (path === "/api/work")
-				return json({ ready: false, me: null, people: [], handovers: [] });
 			// The back office is not connected here: the card says the player is not found.
 			if (path === "/api/players")
 				return json({ source: "backoffice", player: null, link: null });

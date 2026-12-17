@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { canAccessPage } from "../../../shared/access.js";
 import { useAuthStore } from "@/store/auth.store";
+import { canAccessPage } from "../../../shared/access.js";
 
 /** The sections a support shift lives in; their code loads while the browser is idle. */
 const WORK_SECTIONS = ["/tickets", "/inbox", "/mail"] as const;

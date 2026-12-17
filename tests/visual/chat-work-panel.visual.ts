@@ -1,7 +1,7 @@
 import { accessToken, fixedTime } from "./data";
 import { expect, test } from "./fixture";
 
-// "My work" beside the live chats: letters, tickets, status and shift without leaving the chats.
+// "My work" beside the live chats: letters and tickets without leaving the chats.
 const minutesAgo = (minutes: number) =>
 	new Date(Date.parse(fixedTime) - minutes * 60_000).toISOString();
 
@@ -126,17 +126,6 @@ test("my work opens beside the chats and stays there", async ({
 			});
 		return route.fulfill({ json: {} });
 	});
-	await page.route("**/api/work?**", (route) => {
-		const action = new URL(route.request().url()).searchParams.get("action");
-		if (action === "status")
-			return route.fulfill({
-				json: {
-					me: { status: "online", note: "", since: minutesAgo(60) },
-					people: [],
-				},
-			});
-		return route.fulfill({ json: { handovers: [] } });
-	});
 	await page.goto("/inbox");
 	const list = page.getByRole("complementary", { name: "Список диалогов" });
 	await expect(list.getByText("Игрок 31")).toBeVisible();
@@ -149,7 +138,6 @@ test("my work opens beside the chats and stays there", async ({
 	await expect(
 		panel.getByRole("button", { name: /Взять следующий · 1/ }),
 	).toBeEnabled();
-	await expect(panel.getByLabel("Мой статус")).toHaveValue("online");
 	// The chats stay on screen, and the panel does not list them a second time.
 	await expect(list.getByText("Игрок 31")).toBeVisible();
 	await expect(panel.getByText("Игрок 31")).toHaveCount(0);

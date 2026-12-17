@@ -105,33 +105,6 @@ it('lets only active people listen to the work signals, and each person only to 
 	expect(await visible(active, `supportos:user:${blocked}`)).toBe(0);
 });
 
-it('marks a hand-over read once per person and signals the shift', async () => {
-	await pg.exec('truncate realtime.sent');
-	const [{ id }] = (await pg.query("insert into supportos_shift_handovers(author_id, team_ids, note) values ($1, '{support}', 'n') returning id", [active])).rows;
-	await pg.query('select public.supportos_shift_handover_read($1, $2)', [id, blocked]);
-	await pg.query('select public.supportos_shift_handover_read($1, $2)', [id, blocked]);
-	const [row] = (await pg.query('select read_by from supportos_shift_handovers where id = $1', [id])).rows;
-	expect(row.read_by).toEqual([blocked]);
-	expect((await sent()).every((item) => item.payload.kind === 'shift')).toBe(true);
-	await expect(pg.query("insert into supportos_shift_handovers(author_id, items) values ($1, '{}'::jsonb)", [active])).rejects.toThrow();
-});
-
-it('keeps the time a status started while only the note or channels change', async () => {
-	const set = (status, note, chats, mail, by = active) => pg.query('select public.supportos_work_status_set($1, $2, $3, $4, $5, $6)', [active, status, note, chats, mail, by]);
-	await set('break', 'lunch', null, null);
-	const [first] = (await pg.query('select since, chats, mail from supportos_work_status where user_id = $1', [active])).rows;
-	expect(first).toMatchObject({ chats: true, mail: true });
-	await set('break', 'coffee', null, null);
-	// A shift lead takes the person off mail: status and note stay.
-	await set(null, null, null, false, blocked);
-	const [second] = (await pg.query('select status, note, since, chats, mail, changed_by from supportos_work_status where user_id = $1', [active])).rows;
-	expect(second).toMatchObject({ status: 'break', note: 'coffee', chats: true, mail: false, changed_by: blocked });
-	expect(second.since).toEqual(first.since);
-	await expect(set('sleeping', '', null, null)).rejects.toThrow();
-	const grants = (await pg.query("select has_table_privilege('authenticated','public.supportos_work_status','select') a")).rows[0];
-	expect(grants.a).toBe(false);
-});
-
 it('saves a quality review once and records the manager verdict', async () => {
 	const review = { source_key: 'chat:42', source: 'chat', agent_id: active, title: 't', player: 'p', closed_at: '2026-12-16T10:00:00Z', score: 57, flagged: true, criteria: { tone: { verdict: 'fail', note: 'x' } }, summary: 's', topic: 'вывод', model: 'gemini:x' };
 	await pg.query('select public.supportos_quality_review_save($1)', [review]);

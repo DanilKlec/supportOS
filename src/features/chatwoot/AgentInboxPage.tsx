@@ -68,7 +68,6 @@ import {
 	chatwootFileBase64,
 	chatwootService,
 } from "@/services/chatwoot.service";
-import { workService } from "@/services/work.service";
 import { preferUsedBinds, searchBinds } from "@/shared/lib/bind-search";
 import { adjacentTemplateVariable, fillChatBind } from "@/shared/lib/chat-bind-variables";
 import {
@@ -329,7 +328,7 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const [directorySettingsOpen, setDirectorySettingsOpen] = useState(false);
 	const [attributesOpen, setAttributesOpen] = useState(false);
 	const [profileOpen, setProfileOpen] = useState(false);
-	// Letters, tickets, status and shift beside the live chats, so nobody leaves the chats to see them.
+	// Letters and tickets beside the live chats, so nobody leaves the chats to see them.
 	const [workOpen, setWorkOpen] = useState(() => {
 		try { return localStorage.getItem(workPanelKey) === "1"; } catch { return false; }
 	});
@@ -490,15 +489,9 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 		staleTime: 120000,
 	});
 	const accepting = useMutation({
-		mutationFn: async (value: boolean) => {
-			const data = await chatwootService.presence(value);
-			// The chat switch here and the "Chats" channel in "My work" are one setting.
-			await workService.setStatus({ chats: value }).catch(() => undefined);
-			return data;
-		},
+		mutationFn: (value: boolean) => chatwootService.presence(value),
 		onSuccess: (data) => {
 			client.setQueryData(["chatwoot", "presence"], data);
-			void notificationClient.invalidateQueries({ queryKey: ["work"] });
 			void client.invalidateQueries({
 				queryKey: ["chatwoot", "conversations"],
 			});
@@ -1156,7 +1149,7 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 			</nav>
 			<div className="mt-auto w-full">
 			<div className="w-full px-1.5 pb-1 md:px-2">
-				<button type="button" title={t("Моя работа: письма, тикеты, статус и смена")} aria-label={t("Моя работа")} aria-pressed={workOpen} onClick={onToggleWork} className={`flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-xs transition ${workOpen ? "bg-accent/15 text-foreground" : "text-muted hover:bg-surface-elevated hover:text-foreground"} ${collapsed ? "justify-center" : ""}`}>
+				<button type="button" title={t("Моя работа: письма и тикеты")} aria-label={t("Моя работа")} aria-pressed={workOpen} onClick={onToggleWork} className={`flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-xs transition ${workOpen ? "bg-accent/15 text-foreground" : "text-muted hover:bg-surface-elevated hover:text-foreground"} ${collapsed ? "justify-center" : ""}`}>
 					<span className="relative shrink-0"><ListTodo size={16} />{collapsed && workCount}</span>
 					{!collapsed && <span className="chat-rail-caption min-w-0 flex-1 truncate text-left">{t("Моя работа")}</span>}
 					{!collapsed && workCount}
