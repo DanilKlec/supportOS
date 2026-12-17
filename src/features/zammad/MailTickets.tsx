@@ -219,6 +219,14 @@ export function useMailTickets({
 		refetchInterval: listEvery,
 		retry: false,
 	});
+	const queue = useQuery({
+		queryKey: ["mail-cases", "ticket-queue"],
+		queryFn: ({ signal }) =>
+			mailCasesService.list({ status: "active", size: 200 }, signal),
+		enabled: enabled && (status !== "active" || Boolean(q)),
+		refetchInterval: listEvery,
+		retry: false,
+	});
 	const tags = useQuery({
 		queryKey: ["mail-cases", "tags"],
 		queryFn: ({ signal }) => mailCasesService.tags(signal),
@@ -230,33 +238,60 @@ export function useMailTickets({
 		[tags.data],
 	);
 	const userId = useAuthStore((state) => state.session?.user.id);
-	const tickets = useMemo(() => {
-		const cases = list.data?.ready === false ? [] : (list.data?.cases ?? []);
-		const names: Names = {
-			tags: tagNames,
-			users: list.data?.people?.users ?? {},
-			teams: list.data?.people?.teams ?? {},
-			userId,
-			me,
-			slaMinutes: list.data?.slaMinutes,
-			workingHours: list.data?.workingHours,
-		};
-		// Several letters in a row from one player to one mailbox are one ticket.
-		const groups = new Map<string, MailCase[]>();
-		for (const item of cases) {
-			const key =
-				item.status !== "closed" && item.player.email
-					? `${item.boxId}:${item.player.email}`
-					: `${item.boxId}:${item.threadId}`;
-			groups.set(key, [...(groups.get(key) ?? []), item]);
-		}
-		return [...groups.values()].map(([first, ...rest]) =>
-			mailTicket(first, states, names, rest),
-		);
-	}, [list.data, states, tagNames, userId, me]);
+	const makeTickets = useMemo(
+		() => (data: typeof list.data) => {
+			const cases = data?.ready === false ? [] : (data?.cases ?? []);
+			const names: Names = {
+				tags: tagNames,
+				users: data?.people?.users ?? {},
+				teams: data?.people?.teams ?? {},
+				userId,
+				me,
+				slaMinutes: data?.slaMinutes,
+				workingHours: data?.workingHours,
+			};
+			// Several letters in a row from one player to one mailbox are one ticket.
+			const groups = new Map<string, MailCase[]>();
+			for (const item of cases) {
+				const key =
+					item.status !== "closed" && item.player.email
+						? `${item.boxId}:${item.player.email}`
+						: `${item.boxId}:${item.threadId}`;
+				groups.set(key, [...(groups.get(key) ?? []), item]);
+			}
+			return [...groups.values()].map(([first, ...rest]) =>
+				mailTicket(first, states, names, rest),
+			);
+		},
+		[states, tagNames, userId, me],
+	);
+	const queueData = status === "active" && !q ? list.data : queue.data;
+	const tickets = useMemo(
+		() => makeTickets(list.data),
+		[makeTickets, list.data],
+	);
+	const queueTickets = useMemo(
+		() => makeTickets(queueData),
+		[makeTickets, queueData],
+	);
+	const sync = list.data?.sync;
 	return {
 		enabled: enabled && list.data?.ready !== false,
+		canTake: Boolean(userId && queueData && queueData.ready !== false),
+		issue:
+			allowed &&
+			Boolean(
+				boxes.isError ||
+					list.isError ||
+					(queue.isEnabled && queue.isError) ||
+					list.data?.ready === false ||
+					sync?.incomplete ||
+					queueData?.sync?.incomplete ||
+					queueData?.next != null,
+			),
+		loading: allowed && (boxes.isPending || (enabled && list.isPending)),
 		tickets,
+		queueTickets,
 		mailboxes: boxes.data ?? [],
 		canManage: Boolean(tags.data?.canManage),
 		quickReplies:

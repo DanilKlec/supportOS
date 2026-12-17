@@ -47,6 +47,8 @@ export type MailCaseList = {
 	/** Answers carry a link for the player's rating. */
 	csat?: boolean;
 	quickReplies?: MailQuickReply[];
+	/** At least one accessible mailbox is not known to be up to date. */
+	sync?: { incomplete: boolean };
 };
 
 /** An answer in one click: a template, tags to set and the status after sending. */

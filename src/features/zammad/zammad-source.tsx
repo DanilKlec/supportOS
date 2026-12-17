@@ -54,6 +54,7 @@ export type ZammadSource = {
 	me: string | null;
 	states: ZammadColumn[];
 	update: (id: string, change: TicketChange & { tags?: string[] }) => void;
+	take: (id: string, owner: string, openNew: boolean) => Promise<void>;
 	addArticle: (
 		id: string,
 		body: string,
@@ -135,6 +136,9 @@ function useMockSource(): ZammadSource {
 				...(priority ? { priority: priority as ZammadPriority } : {}),
 				...(change.state ? { pendingUntil: null } : {}),
 			} as Partial<ZammadTicket>);
+		},
+		take: async (id, owner, openNew) => {
+			updateZammadTicket(id, { owner, ...(openNew ? { state: "open" } : {}) });
 		},
 		addArticle: async (id, body, internal, state) =>
 			addMockArticle(id, body, internal, state),
@@ -288,6 +292,12 @@ function useLiveSource(
 		me: meta.me,
 		states: liveColumns(meta.states, list.data?.tickets ?? []),
 		update: (id, change) => update.mutate({ id, change }),
+		take: async (id, owner, openNew) => {
+			await update.mutateAsync({
+				id,
+				change: { owner, ...(openNew ? { state: "open" } : {}) },
+			});
+		},
 		addArticle: async (id, body, internal, state) => {
 			try {
 				await article.mutateAsync({ id, body, internal, state });

@@ -530,6 +530,9 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 		...page, counts, slaMinutes: settings.slaMinutes, workingHours: settings.workingHours ?? null,
 		csat: Boolean(settings.csat), quickReplies,
 		people: await caseNames(env, page.cases),
+		sync: { incomplete: rows.some((box) => box.auth_status === 'reconnect' ||
+			!box.cases_history_id ||
+			(box.history_id && String(box.history_id) !== String(box.cases_history_id))) },
 		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
 	};
 }

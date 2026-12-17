@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	AlarmClock,
@@ -27,13 +27,16 @@ import {
 	lazy,
 	type ReactNode,
 	Suspense,
+	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { Button, EmptyState, Field } from "@/components/ui";
+import { mailService } from "@/services/mail.service";
 import { zammadService } from "@/services/zammad.service";
+import { showErrorToast } from "@/shared/errors/error-toasts";
 import { useToast } from "@/shared/hooks/useToast";
 import { localeTag, t, tv } from "@/shared/i18n";
 import { initials } from "@/shared/lib/avatar";
@@ -67,7 +70,6 @@ import {
 	hasNews,
 	MentionTextarea,
 	markSeen,
-	nextTicket,
 	PlayerPanel,
 	ResolvedBanner,
 	TicketActions,
@@ -77,6 +79,7 @@ import {
 	WorkTabs,
 } from "./TicketWork";
 import { fullTime } from "./ticket-format";
+import { boardTeamMatches, ticketQueue } from "./ticket-queue";
 import {
 	closedLately,
 	type Overview,
@@ -94,6 +97,7 @@ import {
 } from "./zammad-source";
 import "../tickets/tickets.css";
 import "./zammad.css";
+import "./ticket-queue.css";
 import { useLiveInterval } from "@/features/live/work-live";
 
 const MailAutomation = lazy(() =>
@@ -1390,6 +1394,9 @@ function ZammadScreen() {
 	const [automating, setAutomating] = useState(false);
 	const [picked, setPicked] = useState<Set<string>>(() => new Set());
 	const [creating, setCreating] = useState(false);
+	const [taking, setTaking] = useState(false);
+	const takingRef = useRef(false);
+	const client = useQueryClient();
 	const work = useWorkTabs();
 	const { showToast } = useToast();
 	const navigate = useNavigate();
@@ -1451,11 +1458,9 @@ function ZammadScreen() {
 				.filter(
 					(ticket) =>
 						current.match(ticket, now, source.me) ||
-						(view === "board" &&
-							closedLately(current, ticket, now, source.me)),
+						(view === "board" && closedLately(current, ticket, now, source.me)),
 				)
-				// A letter belongs to a mailbox, not to a team's group.
-				.filter((ticket) => !group || ticket.group === group)
+				.filter((ticket) => boardTeamMatches(ticket, group, source.groupLabels))
 				.filter(
 					(ticket) =>
 						!needle ||
@@ -1474,7 +1479,16 @@ function ZammadScreen() {
 						Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
 				)
 		);
-	}, [tickets, current, group, query, now, source.me, view]);
+	}, [
+		tickets,
+		current,
+		group,
+		query,
+		now,
+		source.me,
+		source.groupLabels,
+		view,
+	]);
 	const openMail = mail.tickets.find((item) => item.id === open) as
 		| MailTicket
 		| undefined;
@@ -1486,23 +1500,55 @@ function ZammadScreen() {
 	useEffect(() => {
 		if (open) work.add(open);
 	}, [open]);
-	const queued = nextTicket(zammadTickets, source.me, source.groupAgents);
-	const queueSize = zammadTickets.filter(
-		(ticket) => !ticket.owner && !isClosed(ticket),
-	).length;
-	const takeNext = () => {
-		const ticket = nextTicket(zammadTickets, source.me, source.groupAgents);
-		if (!ticket) {
-			showToast(t("Свободных тикетов нет"));
+	const queue = ticketQueue([...zammadTickets, ...mail.queueTickets], {
+		me: source.me,
+		group,
+		groupLabels: source.groupLabels,
+		groupAgents: source.groupAgents,
+		lettersOnly: overview === "mail",
+		mailReady: mail.canTake,
+		zammadReady: !source.loading && !source.error,
+	});
+	const queued = queue[0];
+	const queueSize = queue.length;
+	const takeNext = useCallback(async () => {
+		if (takingRef.current) return;
+		if (!queued) {
+			showToast(t("Нет свободных обращений в этой очереди."));
 			return;
 		}
-		if (source.me)
-			source.update(ticket.id, {
-				owner: source.me,
-				...(ticket.state === "new" ? { state: "open" } : {}),
-			});
-		setOpen(ticket.id);
-	};
+		takingRef.current = true;
+		setTaking(true);
+		const letter = (queued as Partial<MailTicket>).mail;
+		try {
+			if (letter) {
+				// Compare-and-set: do not take a thread another agent has already taken.
+				await mailService.threadState(letter.boxId, {
+					id: letter.threadId,
+					assignee: "me",
+					expected: null,
+				});
+			} else if (source.me) {
+				await source.take(queued.id, source.me, queued.state === "new");
+			}
+			setMaking(false);
+			setOpen(queued.id);
+			showToast(t("Обращение назначено на вас."), { variant: "success" });
+		} catch (error) {
+			// The Zammad source reports its own mutation error once.
+			if (letter)
+				showErrorToast(
+					error instanceof Error
+						? error.message
+						: t("Не удалось взять письмо."),
+				);
+		} finally {
+			if (letter) void client.invalidateQueries({ queryKey: ["mail-cases"] });
+			takingRef.current = false;
+			setTaking(false);
+		}
+	}, [client, queued, showToast, source.me, source.take]);
+
 	const resolved = (id: string) => {
 		const after = work.after(id);
 		work.remove(id);
@@ -1511,13 +1557,16 @@ function ZammadScreen() {
 			return;
 		}
 		setOpen(undefined);
-		const waiting =
-			queueSize -
-			(zammadTickets.find((item) => item.id === id && !item.owner) ? 1 : 0);
+		const waiting = queueSize - (queue.some((item) => item.id === id) ? 1 : 0);
 		showToast(
 			t("Тикет решён"),
 			waiting > 0
-				? { action: { label: t("Взять следующий"), onClick: takeNext } }
+				? {
+						action: {
+							label: t("Взять следующий"),
+							onClick: () => void takeNext(),
+						},
+					}
 				: undefined,
 		);
 	};
@@ -1548,17 +1597,23 @@ function ZammadScreen() {
 					}))
 			: [];
 	// Alt+N takes the next free ticket from anywhere on the page.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: takeNext reads the latest tickets
 	useEffect(() => {
 		const listener = (event: globalThis.KeyboardEvent) => {
-			if (event.altKey && event.code === "KeyN") {
+			if (
+				event.altKey &&
+				event.code === "KeyN" &&
+				!event.repeat &&
+				!open &&
+				!creating &&
+				!automating
+			) {
 				event.preventDefault();
-				takeNext();
+				void takeNext();
 			}
 		};
 		window.addEventListener("keydown", listener);
 		return () => window.removeEventListener("keydown", listener);
-	}, [zammadTickets, source.me]);
+	}, [takeNext, open, creating, automating]);
 
 	return (
 		<div className="zammad-page">
@@ -1603,7 +1658,7 @@ function ZammadScreen() {
 				<label className="zammad-search">
 					<Search size={14} aria-hidden="true" />
 					<input
-						aria-label={t("Поиск тикетов Zammad")}
+						aria-label={t("Поиск по тикетам и письмам")}
 						placeholder={t("Номер, тема, клиент, логин, тег")}
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
@@ -1650,9 +1705,10 @@ function ZammadScreen() {
 				<Button
 					size="small"
 					variant="primary"
-					disabled={!queued}
-					title={t("Взять самый срочный свободный тикет (Alt+N)")}
-					onClick={takeNext}
+					disabled={!queued || taking}
+					aria-busy={taking}
+					title={t("Взять самое срочное свободное обращение в очереди (Alt+N)")}
+					onClick={() => void takeNext()}
 				>
 					<Hand size={14} aria-hidden="true" /> {t("Взять следующий")}
 					{queueSize > 0 && (
@@ -1660,13 +1716,25 @@ function ZammadScreen() {
 					)}
 				</Button>
 			</header>
+			{(mail.issue || mail.loading) && (
+				<p className="zammad-mail-sync" role="status" data-warning={mail.issue}>
+					<Mail size={14} aria-hidden="true" />
+					{mail.issue
+						? t(
+								"Очередь писем может быть неполной. Проверьте Gmail, если письма не видно.",
+							)
+						: t("Загружаем очередь писем…")}
+				</p>
+			)}
 			{workTabs}
 			<div className="zammad-body">
 				<nav className="zammad-overviews" aria-label={t("Обзоры Zammad")}>
 					<p className="zammad-overviews-title">{t("Обзоры")}</p>
 					{shownOverviews.map((item) => {
-						const count = tickets.filter((ticket) =>
-							item.match(ticket, now, source.me),
+						const count = tickets.filter(
+							(ticket) =>
+								boardTeamMatches(ticket, group, source.groupLabels) &&
+								item.match(ticket, now, source.me),
 						).length;
 						return (
 							<button
@@ -1677,7 +1745,13 @@ function ZammadScreen() {
 								onClick={() => setOverview(item.id)}
 							>
 								<span>{tv(item.name)}</span>
-								<span className="zammad-count">{count}</span>
+								<span className="zammad-count">
+									{item.id === "mail" &&
+									(mail.issue || mail.loading) &&
+									count === 0
+										? "—"
+										: count}
+								</span>
 							</button>
 						);
 					})}
@@ -1705,6 +1779,22 @@ function ZammadScreen() {
 				<main className="zammad-main" aria-label={tv(current.name)}>
 					{source.loading ? (
 						<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
+					) : overview === "mail" &&
+						shown.length === 0 &&
+						(mail.loading || mail.issue) ? (
+						<EmptyState
+							icon={<Mail size={22} aria-hidden="true" />}
+							title={
+								mail.issue
+									? t("Не удалось подтвердить очередь писем")
+									: t("Загружаем очередь писем…")
+							}
+							description={
+								mail.issue
+									? t("Проверьте Gmail, если ждёте письмо.")
+									: undefined
+							}
+						/>
 					) : view === "board" ? (
 						<Board
 							tickets={shown}

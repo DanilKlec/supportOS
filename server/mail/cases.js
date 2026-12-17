@@ -16,6 +16,10 @@ const threadPattern = /^[a-z0-9_-]{1,1600}$/i;
 const historyPattern = /^\d{1,30}$/;
 const backfillDays = 3;
 const backfillThreads = 40;
+const backfillPages = 20;
+const backfillParallel = 10;
+const syncReadMs = 32_000;
+const dayMs = 86_400_000;
 const messagesPerRun = 150;
 const withSyncSlot = workPool(6);
 const lastSync = new Map();
@@ -61,21 +65,47 @@ async function release(env, mailbox) {
 	await db(env, `supportos_mailboxes?id=eq.${mailbox.id}`, { cases_lock_until: null }, 'PATCH').catch(() => {});
 }
 
-/** The newest letters, read when a mailbox starts making cases (or its history was lost). */
-async function backfill(g, mailbox) {
-	const list = await g(`/threads?labelIds=INBOX&maxResults=${backfillThreads}&q=${encodeURIComponent(`newer_than:${backfillDays}d`)}&fields=threads(id)`);
-	const items = [];
-	for (const { id } of list.threads ?? []) {
-		if (!threadPattern.test(id ?? '')) continue;
-		const fields = encodeURIComponent('messages(id,threadId,labelIds,snippet,internalDate,payload(headers))');
-		const thread = await g(`/threads/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=To&fields=${fields}`)
-			.catch((error) => { if (error.status === 404) return null; throw error; });
-		for (const message of thread?.messages ?? []) {
-			const item = caseItem(message, mailbox.address);
-			if (item) items.push(item);
+/** Initial sync covers recent mail; recovery also covers time since the last successful sync. */
+async function backfill(g, mailbox, recover) {
+	const since = recover ? Date.parse(mailbox.cases_synced_at ?? '') : NaN;
+	// An overlap covers Gmail's second precision and arrivals while we committed the old cursor.
+	const now = Date.now();
+	const query = Number.isFinite(since)
+		? `after:${Math.floor(Math.min(since - dayMs, now - backfillDays * dayMs) / 1000)}`
+		: `newer_than:${backfillDays}d`;
+	const threads = new Set();
+	const pages = new Set();
+	let page = '';
+	for (;;) {
+		const params = new URLSearchParams({
+			labelIds: 'INBOX', maxResults: String(backfillThreads), q: query, fields: 'nextPageToken,threads(id)',
+		});
+		if (page) params.set('pageToken', page);
+		const list = await g(`/threads?${params}`);
+		for (const { id } of list.threads ?? []) if (threadPattern.test(id ?? '')) threads.add(id);
+		page = list.nextPageToken ?? '';
+		if (!page) break;
+		if (pages.has(page) || pages.size >= backfillPages - 1)
+			throw mailError('Не удалось загрузить все страницы почты. Курсор не изменён.', 503, 'mail-cases-backfill-incomplete');
+		pages.add(page);
+	}
+
+	const items = new Map();
+	const ids = [...threads];
+	const fields = encodeURIComponent('messages(id,threadId,labelIds,snippet,internalDate,payload(headers))');
+	for (let offset = 0; offset < ids.length; offset += backfillParallel) {
+		const batch = await Promise.all(ids.slice(offset, offset + backfillParallel).map((id) =>
+			g(`/threads/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=To&fields=${fields}`)
+				.catch((error) => { if (error.status === 404) return null; throw error; }),
+		));
+		for (const thread of batch) {
+			for (const message of thread?.messages ?? []) {
+				const item = caseItem(message, mailbox.address);
+				if (item) items.set(item.id, item);
+			}
 		}
 	}
-	return items;
+	return [...items.values()];
 }
 
 async function unseen(env, mailbox, ids) {
@@ -99,10 +129,16 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 	if (!turn?.claimed) return [];
 	try {
 		const token = await tokenFor(cfg, mailbox);
-		const g = (path) => gmail(token, path, { signal: AbortSignal.timeout(10_000) });
+		// The read budget leaves time for the atomic ingest within the 45-second mailbox lock.
+		const deadline = AbortSignal.timeout(syncReadMs);
+		const g = (path) => {
+			deadline.throwIfAborted();
+			return gmail(token, path, { signal: AbortSignal.any([deadline, AbortSignal.timeout(10_000)]) });
+		};
 		let cursor = historyPattern.test(turn.cursor ?? '') ? turn.cursor : null;
 		let items = [];
 		let next = cursor;
+		let recovering = false;
 		if (cursor) {
 			try {
 				const ids = new Map();
@@ -130,8 +166,9 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 				})));
 				items = messages.filter(Boolean).map((message) => caseItem(message, mailbox.address)).filter(Boolean);
 			} catch (error) {
-				// Gmail keeps about a week of history; after a longer gap start over from the newest letters.
+				// Gmail can drop an old history cursor; reconcile the inbox before replacing it.
 				if (error.status !== 404) throw error;
+				recovering = true;
 				cursor = null;
 			}
 		}
@@ -139,7 +176,14 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 			const profile = await g('/profile');
 			if (!historyPattern.test(String(profile?.historyId ?? ''))) throw mailError('Gmail не вернул историю ящика.', 502);
 			next = String(profile.historyId);
-			items = await backfill(g, mailbox);
+			// Push notifications load minimal mailbox fields. Read the checkpoint time only
+			// on recovery if this caller did not already load it.
+			let snapshot = mailbox;
+			if (recovering && mailbox.cases_synced_at === undefined) {
+				const [state] = await db(env, `supportos_mailboxes?id=eq.${mailbox.id}&select=cases_synced_at`) ?? [];
+				snapshot = { ...mailbox, cases_synced_at: state?.cases_synced_at };
+			}
+			items = await backfill(g, snapshot, recovering);
 		}
 		const changed = await db(env, 'rpc/supportos_mail_cases_ingest', { mail_box: mailbox.id, items, new_cursor: next }) ?? [];
 		mailbox.cases_history_id = next;
