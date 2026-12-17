@@ -9,7 +9,7 @@ import {
 	UserRound,
 	Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, Field } from "@/components/ui";
 import {
 	emptyMailDraft,
@@ -68,7 +68,12 @@ import "../mail-cases/mail-cases.css";
 import { useLiveInterval } from "@/features/live/work-live";
 import { mailNextStep, ticketHandoff } from "./ticket-next-step";
 import { TicketDetails, TicketFrame, TicketNextStep } from "./TicketWorkspace";
-import { useTicketDraftValue, useTicketSendLock } from "./ticket-drafts";
+import {
+	restoreTicketPosition,
+	useTicketDraftValue,
+	useTicketPosition,
+	useTicketSendLock,
+} from "./ticket-drafts";
 import { BackofficeCard } from "@/features/players/BackofficeCard";
 
 /** A player's letter shown among the tickets: it opens as a ticket and is answered by mail. */
@@ -491,6 +496,23 @@ export function MailTicketZoom({
 	const scrollToNewReply = useRef(false);
 	const [last, setLast] = useState<MailMessage>();
 	const [threadLetters, setThreadLetters] = useState<MailMessage[]>([]);
+	const viewport = useRef<HTMLDivElement>(null);
+	const didRestore = useRef(false);
+	const { get: getPosition, save: savePosition } = useTicketPosition(
+		inline ? id : undefined,
+	);
+	useLayoutEffect(() => {
+		if (
+			!inline ||
+			!viewport.current ||
+			!threadLetters.length ||
+			didRestore.current
+		)
+			return;
+		const saved = getPosition();
+		if (saved) restoreTicketPosition(viewport.current, saved);
+		didRestore.current = true;
+	}, [getPosition, inline, threadLetters]);
 	const [making, setMaking] = useState(makeTicket);
 	const created = useRef(false);
 	const [managing, setManaging] = useState(false);
@@ -709,13 +731,19 @@ export function MailTicketZoom({
 				setDraft(undefined);
 				setWorkingCopy(undefined);
 				setAfterSend(undefined);
+				const explicitStatus =
+					action === "send-wait"
+						? "pending"
+						: action === "send-close"
+							? "closed"
+							: undefined;
 				if (action.startsWith("send") && afterSend)
-					await finishQuick(afterSend, action === "send-wait");
-				if (action === "send-wait") {
+					await finishQuick(afterSend, Boolean(explicitStatus));
+				if (explicitStatus) {
 					try {
 						const result = await mailService.threadState(boxId, {
-							id: threadId,
-							status: "pending",
+							id: draft.threadId ?? threadId,
+							status: explicitStatus,
 						});
 						setStatus(result.state.status);
 					} catch {
@@ -757,6 +785,11 @@ export function MailTicketZoom({
 					: shownSubject || t("Письмо игрока")
 			}
 			inline={inline}
+			scrollRef={viewport}
+			onScroll={() => {
+				if (inline && didRestore.current && viewport.current)
+					savePosition(viewport.current);
+			}}
 			copy={
 				inline && handoff
 					? { number: current?.number, summary: handoff }
@@ -832,6 +865,7 @@ export function MailTicketZoom({
 					)}
 					<MailMessages
 						key={threadId}
+						workspace={inline}
 						box={boxId}
 						address={address}
 						threadId={threadId}

@@ -110,12 +110,13 @@ export function WorkTabs({
 			{tabs.map((id) => {
 				const ticket = tickets.find((item) => item.id === id);
 				const label = ticket ? ticket.title : t("Тикет");
+				const changed = ticket ? unread(ticket) : false;
 				return (
 					<span
 						key={id}
 						className="zammad-work-tab"
 						data-active={id === active}
-						data-unread={ticket ? unread(ticket) : false}
+						data-unread={changed}
 					>
 						<button
 							type="button"
@@ -137,6 +138,12 @@ export function WorkTabs({
 									</small>
 								)}
 								<span>{label}</span>
+								{changed && (
+									<span className="sr-only">
+										{" "}
+										· {t("Есть новые сообщения")}
+									</span>
+								)}
 								{hasDraft?.(id) && (
 									<small className="ticket-draft-mark">{t("Черновик")}</small>
 								)}

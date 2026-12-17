@@ -9,12 +9,16 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+type TicketPosition = { top: number; anchor?: string; offset?: number };
+
 function draftStore() {
 	const values = new Map<string, unknown>();
 	const listeners = new Set<() => void>();
+	const positions = new Map<string, TicketPosition>();
 	let revision = 0;
 	return {
 		values,
+		positions,
 		revision: () => revision,
 		subscribe: (listener: () => void) => {
 			listeners.add(listener);
@@ -96,6 +100,52 @@ export function useTicketDraftValue<T>(
 		[cache, initial, key, present],
 	);
 	return [value, setValue];
+}
+
+/** Workspace-only scroll memory, separate from the draft indicator. */
+export function useTicketPosition(id: string | undefined) {
+	const cache = useContext(TicketDrafts);
+	const get = useCallback(
+		() => (id ? cache?.positions.get(id) : undefined),
+		[cache, id],
+	);
+	const save = useCallback(
+		(box: HTMLElement) => {
+			if (!id || !cache) return;
+			const top = box.getBoundingClientRect().top;
+			const anchor = Array.from(
+				box.querySelectorAll<HTMLElement>("[data-article]"),
+			).find((item) => item.getBoundingClientRect().bottom > top + 2);
+			if (cache.positions.size >= 24 && !cache.positions.has(id)) {
+				const oldest = cache.positions.keys().next().value;
+				if (oldest) cache.positions.delete(oldest);
+			}
+			cache.positions.set(id, {
+				top: box.scrollTop,
+				anchor: anchor?.dataset.article,
+				offset: anchor ? anchor.getBoundingClientRect().top - top : undefined,
+			});
+		},
+		[cache, id],
+	);
+	return { get, save };
+}
+
+export function restoreTicketPosition(
+	box: HTMLElement,
+	position: TicketPosition,
+) {
+	const anchor =
+		position.anchor &&
+		Array.from(box.querySelectorAll<HTMLElement>("[data-article]")).find(
+			(item) => item.dataset.article === position.anchor,
+		);
+	if (anchor)
+		box.scrollTop +=
+			anchor.getBoundingClientRect().top -
+			box.getBoundingClientRect().top -
+			(position.offset ?? 0);
+	else box.scrollTop = position.top;
 }
 
 export function useTicketSendLock(id?: string) {

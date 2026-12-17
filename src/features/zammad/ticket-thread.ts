@@ -1,5 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { HistoryEntry } from "@/services/zammad.service";
+import { restoreTicketPosition, useTicketPosition } from "./ticket-drafts";
 import type { ZammadArticle } from "./zammad-mock";
 
 type ThreadChange = HistoryEntry & { key: string };
@@ -71,6 +72,7 @@ export function useNewTicketMessages({
 	firstNew,
 	agent,
 	onRead,
+	ticketId,
 }: {
 	enabled?: boolean;
 	viewport: RefObject<HTMLElement | null>;
@@ -78,7 +80,11 @@ export function useNewTicketMessages({
 	firstNew?: string;
 	agent: string | null;
 	onRead: () => void;
+	ticketId?: string;
 }) {
+	const { get: getPosition, save: savePosition } = useTicketPosition(
+		enabled ? ticketId : undefined,
+	);
 	const known = useRef<{ ids: Set<string>; newest: number } | null>(null);
 	const following = useRef(true);
 	const [unread, setUnread] = useState<string[]>([]);
@@ -94,8 +100,11 @@ export function useNewTicketMessages({
 		};
 		if (!previous) {
 			const first = firstNew ? messageNode(box, firstNew) : undefined;
-			if (first) goTo(box, first);
+			const saved = getPosition();
+			if (saved) restoreTicketPosition(box, saved);
+			else if (first) goTo(box, first);
 			else box.scrollTop = box.scrollHeight;
+			if (saved && first && !nearEnd(box)) setUnread([firstNew as string]);
 			following.current = nearEnd(box);
 			if (following.current) onRead();
 			return;
@@ -115,12 +124,13 @@ export function useNewTicketMessages({
 			if (received.length)
 				setUnread((current) => [...new Set([...current, ...received])]);
 		}
-	}, [enabled, viewport, articles, firstNew, agent, onRead]);
+	}, [enabled, viewport, articles, firstNew, agent, onRead, getPosition]);
 
 	return {
 		unread: unread.length,
 		onScroll: () => {
 			if (!enabled || !viewport.current) return;
+			savePosition(viewport.current);
 			const wasFollowing = following.current;
 			following.current = nearEnd(viewport.current);
 			if (following.current && (!wasFollowing || unread.length > 0)) {

@@ -29,6 +29,14 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 }, info) => {
 	const attempts: unknown[] = [];
 	const thisTicket = { ...pending, owner: "QA" };
+	const available = {
+		...pending,
+		id: "101",
+		number: "101",
+		articleCount: 1,
+		title: "Проверка превью",
+	};
+	let previews = 0;
 	let assigned = false;
 	let conflict = true;
 	let zammadAssignments = 0;
@@ -38,6 +46,21 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 		{ name: "open", type: "open" },
 		{ name: "closed", type: "closed" },
 	];
+	await page.route("**/api/content?dataset=emails&scope=shared", (route) =>
+		route.fulfill({
+			json: {
+				id: "qa-publication",
+				version: 1,
+				data: [
+					{
+						id: "mail-project",
+						projectName: "Aurora QA",
+						emails: [{ id: "support", type: "Support", email: box.address }],
+					},
+				],
+			},
+		}),
+	);
 	await page.route("**/api/zammad?**", async (route) => {
 		const action = new URL(route.request().url()).searchParams.get("action");
 		if (action === "meta")
@@ -56,12 +79,39 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 		if (action === "list")
 			return route.fulfill({
 				json: {
-					tickets: [zammadAssigned ? thisTicket : pending],
+					tickets: [
+						zammadAssigned ? thisTicket : pending,
+						...(!zammadAssigned ? [available] : []),
+					],
 					lastSyncAt: null,
 				},
 			});
-		if (action === "ticket")
+		if (action === "ticket") {
+			const id = new URL(route.request().url()).searchParams.get("id");
+			if (id === "101") {
+				previews++;
+				return route.fulfill({
+					json: {
+						ticket: {
+							...available,
+							player: { project: "Orbit QA" },
+							articles: [
+								{
+									id: "n101",
+									from: "Игрок QA",
+									sender: "customer",
+									type: "email",
+									internal: false,
+									body: "Не вижу подтверждение в кабинете.",
+									at: pending.createdAt,
+								},
+							],
+						},
+					},
+				});
+			}
 			return route.fulfill({ json: { ticket: thisTicket } });
+		}
 		if (action === "take") {
 			zammadAssignments++;
 			zammadAssigned = true;
@@ -86,7 +136,7 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 							number: 200,
 							status: "new",
 							subject: "Срочное тестовое письмо",
-							snippet: "",
+							snippet: "Игрок ждёт подтверждения операции.",
 							player: { email: "qa-player@example.test", name: "QA" },
 							tags: [],
 							assigneeId: assigned ? userId : null,
@@ -148,6 +198,22 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 	await page.getByRole("button", { name: /^Очередь/ }).click();
 	const queue = page.getByRole("region", { name: "Доступные обращения" });
 	await expect(queue.getByRole("button", { name: "Взять #200" })).toBeVisible();
+	await expect(
+		queue.getByText("Игрок ждёт подтверждения операции."),
+	).toBeVisible();
+	await expect(
+		queue.getByText(/Ответить за|Просрочено на/).first(),
+	).toBeVisible();
+	expect(previews).toBe(0);
+	await queue.getByRole("button", { name: "Последнее сообщение" }).click();
+	await expect(
+		queue.getByText("Не вижу подтверждение в кабинете."),
+	).toBeVisible();
+	await expect(queue.getByText("Проект: Orbit QA")).toBeVisible();
+	expect(previews).toBe(1);
+	await expect(page).toHaveURL(/tickets\/100$/);
+	await page.screenshot({ path: info.outputPath("ticket-queue-preview.png") });
+	await queue.getByRole("button", { name: "Свернуть превью" }).click();
 	const fits = await queue.evaluate((panel) => {
 		const { left, right } = panel.getBoundingClientRect();
 		return left >= -1 && right <= window.innerWidth + 1;

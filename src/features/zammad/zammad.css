@@ -2139,3 +2139,37 @@
 		max-inline-size: 90%;
 	}
 }
+
+/* Queue context stays secondary to the title and the Take action. */
+.ticket-queue-copy small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ticket-queue-snippet {
+	margin: 0.15rem 0;
+	color: var(--color-muted);
+	font-size: 0.8rem;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+.ticket-queue-snippet:not([hidden]) {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.ticket-queue-peek {
+	width: fit-content;
+	text-align: start;
+	font-size: 0.78rem;
+	text-decoration: underline;
+	text-underline-offset: 0.17em;
+}
+.ticket-queue-copy time[data-late] {
+	color: var(--color-danger, #f08080);
+	font-weight: 600;
+}
+.ticket-queue-preview-project {
+	display: block;
+}

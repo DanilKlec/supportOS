@@ -40,6 +40,12 @@ test("the full ticket groups changes and offers new replies without moving the r
 		escalationAt: null,
 		pendingUntil: null,
 	};
+	const other = {
+		...ticket,
+		id: "101",
+		number: "101",
+		title: "Соседний тикет",
+	};
 	const changes = [0, 1, 2].map((i) => ({
 		at: new Date(
 			Date.parse(fixedTime) - (35.8 - i * 0.1) * 60_000,
@@ -66,14 +72,20 @@ test("the full ticket groups changes and offers new replies without moving the r
 		if (action === "list")
 			return route.fulfill({
 				json: {
-					tickets: [{ ...ticket, articles: [], articleCount: articles.length }],
+					tickets: [
+						{ ...ticket, articles: [], articleCount: articles.length },
+						{ ...other, articles: [], articleCount: 0 },
+					],
 					lastSyncAt: null,
 				},
 			});
 		if (action === "ticket")
 			return route.fulfill({
 				json: {
-					ticket: { ...ticket, articles, articleCount: articles.length },
+					ticket:
+						new URL(route.request().url()).searchParams.get("id") === "101"
+							? { ...other, articles: [], articleCount: 0 }
+							: { ...ticket, articles, articleCount: articles.length },
 				},
 			});
 		if (action === "history")
@@ -152,6 +164,32 @@ test("the full ticket groups changes and offers new replies without moving the r
 	await expect(history.getByText("Новое письмо игрока")).toBeInViewport();
 	await expect(jump).toHaveCount(0);
 	await expect(message).toHaveValue("Черновик остаётся");
+	const offset = await history.evaluate((el) => {
+		el.scrollTop = Math.round(el.scrollHeight * 0.35);
+		return el.scrollTop;
+	});
+	await page.clock.runFor(350);
+	await page.getByRole("button", { name: "Назад к очереди" }).click();
+	await page
+		.getByRole("button", { name: /Соседний тикет/ })
+		.first()
+		.click();
+	await expect(
+		page.getByRole("heading", { name: /Соседний тикет/ }),
+	).toBeVisible();
+	articles = [...articles, item(25, "Письмо в фоне", 2)];
+	await page.clock.runFor(35_000);
+	const firstTab = page
+		.getByRole("navigation", { name: "В работе" })
+		.getByRole("button", { name: /Проверка истории.*Есть новые сообщения/ });
+	await expect(firstTab).toBeVisible();
+	await firstTab.click();
+	await expect
+		.poll(async () =>
+			Math.abs((await history.evaluate((el) => el.scrollTop)) - offset),
+		)
+		.toBeLessThan(20);
+	await expect(firstTab).toHaveCount(0);
 	const report = await new AxeBuilder({ page })
 		.include(".ticket-workspace")
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

@@ -374,7 +374,10 @@ function MockProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** The open ticket with its messages: fetched fresh from Zammad when live. */
-export function useZammadTicket(id: string | undefined) {
+export function useZammadTicket(
+	id: string | undefined,
+	{ preview = false } = {},
+) {
 	const source = useZammad();
 	const ticketEvery = useLiveInterval(20_000);
 	const query = useQuery({
@@ -382,7 +385,7 @@ export function useZammadTicket(id: string | undefined) {
 		queryFn: ({ signal }) =>
 			zammadService.ticket(id ?? "", signal).then(({ ticket }) => ticket),
 		enabled: source.live && Boolean(id),
-		refetchInterval: ticketEvery,
+		refetchInterval: preview ? false : ticketEvery,
 	});
 	const listed = source.tickets.find((ticket) => ticket.id === id);
 	return {

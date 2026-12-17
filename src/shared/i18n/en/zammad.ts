@@ -1,6 +1,16 @@
 /** Zammad integration preview. */
 export const zammad: Record<string, string> = {
 	Ещё: "More",
+	"Есть новые сообщения": "New messages",
+	"Последнее сообщение": "Latest message",
+	"Свернуть превью": "Hide preview",
+	"Нет доступного текста для превью.": "No text is available for this preview.",
+	"Просрочено на {time}": "Overdue by {time}",
+	"Ответить за {time}": "Reply within {time}",
+	"До срока по тикету: {time}": "Ticket due in {time}",
+	"Отправить и ждать игрока": "Send and wait for player",
+	"Отправить и закрыть": "Send and close",
+	"Отправить и взять следующий": "Send and take next",
 	"Тикет закрыт": "Ticket closed",
 	"Заметка команды": "Team note",
 	"Скопировать ссылку": "Copy link",

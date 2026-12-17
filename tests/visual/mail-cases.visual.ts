@@ -202,6 +202,7 @@ async function mockApis(
 	context: BrowserContext,
 	page: Page,
 	failSendOnce = false,
+	longHistory = false,
 ) {
 	const sent: unknown[] = [];
 	const stateChanges: unknown[] = [];
@@ -430,31 +431,39 @@ async function mockApis(
 						],
 					},
 				});
-			case "thread":
+			case "thread": {
+				const message = {
+					id: "m12",
+					threadId: "t12",
+					date: Date.parse(at(9)),
+					labels: ["INBOX"],
+					from: "Игрок 12 <player12@example.invalid>",
+					to: mailbox.address,
+					cc: "",
+					bcc: "",
+					subject: "Не пришёл вывод на карту",
+					snippet: "",
+					replyTo: null,
+					messageId: "<m12@example.invalid>",
+					text: "Здравствуйте! Вывел 200 € три дня назад, деньги так и не пришли. Логин player12.",
+					html: "",
+					attachments: [],
+				};
 				return route.fulfill({
 					json: {
 						before: null,
-						messages: [
-							{
-								id: "m12",
-								threadId: "t12",
-								date: Date.parse(at(9)),
-								labels: ["INBOX"],
-								from: "Игрок 12 <player12@example.invalid>",
-								to: mailbox.address,
-								cc: "",
-								bcc: "",
-								subject: "Не пришёл вывод на карту",
-								snippet: "",
-								replyTo: null,
-								messageId: "<m12@example.invalid>",
-								text: "Здравствуйте! Вывел 200 € три дня назад, деньги так и не пришли. Логин player12.",
-								html: "",
-								attachments: [],
-							},
-						],
+						messages:
+							longHistory && url.searchParams.get("id") === "t12"
+								? Array.from({ length: 24 }, (_, i) => ({
+										...message,
+										id: `long-${i}`,
+										text: `Длинная переписка: письмо ${i}.`,
+										date: message.date + i * 60000,
+									}))
+								: [message],
 					},
 				});
+			}
 			case "settings":
 				return route.fulfill({ json: { showImages: true } });
 			case "player":
@@ -483,7 +492,11 @@ async function mockApis(
 				return route.fulfill({ json: { id: "sent1", threadId: "t12" } });
 			case "thread-state":
 				stateChanges.push(route.request().postDataJSON());
-				return route.fulfill({ json: { state: { status: "pending" } } });
+				return route.fulfill({
+					json: {
+						state: { status: route.request().postDataJSON().status ?? "open" },
+					},
+				});
 			default:
 				return route.fallback();
 		}
@@ -850,7 +863,10 @@ test("mail reply is restored between work tabs and a failed send does not move o
 	await page
 		.getByRole("combobox", { name: "После ответа" })
 		.selectOption("send-wait");
-	const send = page.getByRole("button", { name: "Отправить", exact: true });
+	const send = page.getByRole("button", {
+		name: "Отправить и ждать игрока",
+		exact: true,
+	});
 	await send.click();
 	await expect(
 		page.getByText("Тестовый сбой отправки", { exact: true }).first(),
@@ -863,4 +879,83 @@ test("mail reply is restored between work tabs and a failed send does not move o
 		.poll(() => api.stateChanges)
 		.toMatchObject([{ id: "t12", status: "pending" }]);
 	await expect(body).toHaveCount(0);
+});
+
+test("send and close updates the ticket only after the player email succeeds", async ({
+	context,
+	page,
+}) => {
+	const api = await mockApis(context, page, true);
+	await page.goto("/tickets");
+	await page
+		.getByRole("button", { name: /Не пришёл вывод на карту/ })
+		.first()
+		.click();
+	await page.getByRole("button", { name: "Ответить игроку · Почта" }).click();
+	const editor = page.getByRole("textbox", { name: "Сообщение", exact: true });
+	await editor.fill("Вопрос решён. Проверьте, пожалуйста.");
+	await page
+		.getByRole("combobox", { name: "После ответа" })
+		.selectOption("send-close");
+	const close = page.getByRole("button", {
+		name: "Отправить и закрыть",
+		exact: true,
+	});
+	await close.click();
+	await expect(
+		page.getByText("Тестовый сбой отправки", { exact: true }).first(),
+	).toBeVisible();
+	expect(api.stateChanges).toEqual([]);
+	await expect(editor).toHaveValue("Вопрос решён. Проверьте, пожалуйста.");
+	await close.click();
+	await expect
+		.poll(() => api.stateChanges)
+		.toEqual([{ id: "t12", status: "closed" }]);
+	await expect(editor).toHaveCount(0);
+	await expect(
+		page.getByRole("group", { name: "Следующий шаг" }),
+	).toContainText("Письмо закрыто");
+});
+
+test("mail history returns to the same reading position after switching work tabs", async ({
+	context,
+	page,
+}) => {
+	await mockApis(context, page, false, true);
+	await page.goto("/tickets");
+	await page
+		.getByRole("button", { name: /Документы на верификацию/ })
+		.first()
+		.click();
+	await page.getByRole("button", { name: "Назад к очереди" }).click();
+	await page
+		.getByRole("button", { name: /Не пришёл вывод на карту/ })
+		.first()
+		.click();
+	const scroller = page.locator(".mail-ticket-zoom .ticket-workspace-scroll");
+	await expect(
+		scroller.getByText("Длинная переписка: письмо 23.", { exact: true }),
+	).toBeAttached();
+	const offset = await scroller.evaluate((el) => {
+		el.scrollTop = 970;
+		return el.scrollTop;
+	});
+	expect(offset).toBeGreaterThan(300);
+	await page.waitForTimeout(100);
+	await page
+		.locator(".zammad-work-open")
+		.filter({ hasText: /Документы на верификацию/ })
+		.click();
+	await expect(
+		page.getByRole("heading", { name: /Документы на верификацию/ }),
+	).toBeVisible();
+	await page
+		.locator(".zammad-work-open")
+		.filter({ hasText: /Не пришёл вывод на карту/ })
+		.click();
+	await expect
+		.poll(async () =>
+			Math.abs((await scroller.evaluate((el) => el.scrollTop)) - offset),
+		)
+		.toBeLessThan(20);
 });

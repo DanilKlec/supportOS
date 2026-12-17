@@ -736,6 +736,7 @@ function TicketZoom({
 		firstNew,
 		agent: source.me,
 		onRead: markThreadRead,
+		ticketId: ticket.id,
 	});
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only when another ticket opens
 	useEffect(() => {
@@ -1620,7 +1621,6 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	const groupLabel = useGroupLabel();
 	const zammadTickets = source.tickets;
 	const now = useNow();
-	const seenMap = useSeen();
 	const [overview, setOverview] = useState("open");
 	const [view, setView] = useState<View>(
 		() =>
@@ -1652,6 +1652,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	const [taking, setTaking] = useState(false);
 	const client = useQueryClient();
 	const hasDraft = useHasTicketDraft();
+	const seenMessageCounts = useRef(new Map<string, number>());
 	const [making, setMaking] = useState(false);
 	const [automating, setAutomating] = useState(false);
 	const [picked, setPicked] = useState<Set<string>>(() => new Set());
@@ -1789,6 +1790,33 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 		mailReady: mail.canTake,
 		zammadReady: !source.loading && !source.error,
 	});
+	const tabTickets = [
+		...tickets,
+		...mail.queueTickets,
+		...(zoom ? [zoom] : []),
+	];
+	const tabSignals = tabTickets.map((ticket) => {
+		const mail = (ticket as Partial<MailTicket>).mail;
+		return [
+			ticket.id,
+			mail?.inbound ?? ticket.articleCount ?? ticket.articles.length,
+		] as const;
+	});
+	const signals = new Map(tabSignals);
+	useLayoutEffect(() => {
+		for (const id of seenMessageCounts.current.keys()) {
+			if (id !== open && !work.tabs.includes(id))
+				seenMessageCounts.current.delete(id);
+		}
+		for (const [id, count] of signals) {
+			if (
+				id === open ||
+				(work.tabs.includes(id) && !seenMessageCounts.current.has(id))
+			) {
+				seenMessageCounts.current.set(id, count);
+			}
+		}
+	});
 	const queued = queue[0];
 	const otherQueued = queue.find((ticket) => ticket.id !== open);
 	const openState =
@@ -1871,14 +1899,21 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 		<WorkTabs
 			keepPlace={keepPlace}
 			tabs={work.tabs}
-			tickets={[...tickets, ...mail.queueTickets, ...(zoom ? [zoom] : [])]}
+			tickets={tabTickets}
 			hasDraft={hasDraft}
 			active={open}
 			onOpen={(id) => {
 				setMaking(false);
 				setOpen(id);
 			}}
-			unread={(ticket) => hasNews(ticket, seenMap) && ticket.id !== open}
+			unread={(ticket) => {
+				const lastSeen = seenMessageCounts.current.get(ticket.id);
+				return (
+					ticket.id !== open &&
+					lastSeen !== undefined &&
+					(signals.get(ticket.id) ?? 0) > lastSeen
+				);
+			}}
 			onClose={(id) => {
 				const after = work.after(id);
 				work.remove(id);
@@ -2142,6 +2177,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 							busy={taking}
 							issue={mail.issue}
 							group={group ? groupLabel(group) : undefined}
+							groupLabel={groupLabel}
 							onBack={() => {
 								setMaking(false);
 								setOpen();

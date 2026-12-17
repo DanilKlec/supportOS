@@ -83,14 +83,18 @@ function readRecentRecipients(key: string | undefined): string[] {
 
 export type MailComposerAction =
 	| "send"
+	| "send-close"
 	| "send-wait"
 	| "send-next"
 	| "save"
 	| "delete";
 
+type MailDispatch = Extract<MailComposerAction, `send${string}`>;
+
 export type MailWorkingCopy = {
 	fields: MailDraft;
 	files: { id: string; file: File }[];
+	dispatch?: MailDispatch;
 };
 
 export function MailComposer({
@@ -129,8 +133,17 @@ export function MailComposer({
 	playerText?: string;
 }) {
 	const [fields, setFields] = useState(workingCopy?.fields ?? draft);
-	const [dispatch, setDispatch] = useState<"send" | "send-wait" | "send-next">(
-		"send",
+	const [dispatch, setDispatch] = useState<MailDispatch>(
+		workingCopy?.dispatch ?? "send",
+	);
+	const dispatchLabel = t(
+		dispatch === "send-wait"
+			? "Отправить и ждать игрока"
+			: dispatch === "send-close"
+				? "Отправить и закрыть"
+				: dispatch === "send-next" && canTakeNext
+					? "Отправить и взять следующий"
+					: "Отправить",
 	);
 	const playerLanguage = playerText?.trim()
 		? translatorService.detectLanguage(playerText)
@@ -155,8 +168,8 @@ export function MailComposer({
 		workingCopy?.files ?? [],
 	);
 	useEffect(() => {
-		onWorkingCopy?.({ fields, files });
-	}, [fields, files, onWorkingCopy]);
+		onWorkingCopy?.({ fields, files, dispatch });
+	}, [fields, files, dispatch, onWorkingCopy]);
 	const [copies, setCopies] = useState(Boolean(draft.cc || draft.bcc));
 	const [error, setError] = useState("");
 	const [confirmClose, setConfirmClose] = useState(false);
@@ -704,7 +717,9 @@ export function MailComposer({
 										onChange={(event) => {
 											const value = event.target.value;
 											setDispatch(
-												value === "send-next" || value === "send-wait"
+												value === "send-next" ||
+													value === "send-wait" ||
+													value === "send-close"
 													? value
 													: "send",
 											);
@@ -712,6 +727,7 @@ export function MailComposer({
 									>
 										<option value="send">{t("Остаться в тикете")}</option>
 										<option value="send-wait">{t("Ждать игрока")}</option>
+										<option value="send-close">{t("Закрыть тикет")}</option>
 										{canTakeNext && (
 											<option value="send-next">{t("Взять следующий")}</option>
 										)}
@@ -724,7 +740,7 @@ export function MailComposer({
 									className="mail-button"
 									data-primary="true"
 								>
-									<Send size={14} /> {t("Отправить")}
+									<Send size={14} /> {dispatchLabel}
 								</button>
 								<button
 									type="button"
