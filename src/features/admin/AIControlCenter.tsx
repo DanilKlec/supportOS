@@ -286,17 +286,26 @@ export function AIControlCenter({
 		setLanguage(value.language || "ru");
 		setIntent(value.intent || "general");
 	};
+	const guide = (
+		<AIWorkflowGuide
+			available={(Object.keys(sectionDescriptions) as AISection[]).filter(
+				(id) => canAccessPage(user?.access, "/admin", id),
+			)}
+			onSection={onSection}
+		/>
+	);
+	// Only the loader until the knowledge is in: the forms drawn under the
+	// loader jumped up when it went away.
+	if (query.isPending)
+		return (
+			<div className="space-y-4">
+				{guide}
+				<LoadingState message={tr("Загружаем знания и правила Помощника…")} />
+			</div>
+		);
 	return (
 		<div className="space-y-4">
-			<AIWorkflowGuide
-				available={(Object.keys(sectionDescriptions) as AISection[]).filter(
-					(id) => canAccessPage(user?.access, "/admin", id),
-				)}
-				onSection={onSection}
-			/>
-			{query.isPending && (
-				<LoadingState message={tr("Загружаем знания и правила Помощника…")} />
-			)}
+			{guide}
 			{query.error && (
 				<ErrorState
 					title={tr("Не удалось загрузить знания и правила Помощника.")}

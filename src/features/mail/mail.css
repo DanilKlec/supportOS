@@ -161,7 +161,9 @@
 	background: var(--color-background);
 }
 .mail-list-header {
-	flex-wrap: wrap;
+	/* One row in every folder: with wrapping, a longer folder name pushed the
+	   refresh button onto a second line and the letters jumped down. */
+	flex-wrap: nowrap;
 	gap: 0.55rem;
 	border-bottom: 0;
 	padding-block: 0.85rem 0.55rem;
@@ -171,10 +173,15 @@
 	max-width: 100%;
 }
 .mail-list-header form {
-	flex: 1 1 10rem;
+	flex: 1 1 7rem;
+	min-width: 5.5rem;
 }
 .mail-list-header > div:first-child {
-	flex: 1 1 auto;
+	flex: 0 1 auto;
+	min-width: 2.5rem;
+}
+.mail-list-header .mail-refresh {
+	flex: none;
 }
 .mail-refresh[data-busy="true"] svg {
 	animation: mail-refresh-spin 0.9s linear infinite;

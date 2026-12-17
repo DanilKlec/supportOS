@@ -239,6 +239,7 @@ export const mailCases: Record<string, string> = {
 	"Сообщения добавлены в тикет {ticketNumber}":
 		"Messages added to ticket {ticketNumber}",
 	"Открытые тикеты игрока": "Player's open tickets",
+	"Открытые тикеты появятся здесь": "Tickets you open will appear here",
 	"У игрока уже есть открытые тикеты.": "The player already has open tickets.",
 	"Если это тот же запрос, добавьте сообщения туда.":
 		"If it is the same request, add the messages there.",

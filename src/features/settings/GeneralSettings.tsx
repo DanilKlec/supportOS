@@ -52,6 +52,38 @@ export function GeneralSettings() {
 		active &&
 		(can(session.user.access, "work") ||
 			can(session.user.access, "users.manage"));
+	// Under the profile, and only once it has loaded: shown under the loader
+	// they would jump down when the profile appears.
+	const shortcuts = (
+		<div className="account-shortcuts">
+			<Link to="/settings" hash="security" className="account-shortcut">
+				<span
+					className={`account-shortcut-icon ${session.mfaEnabled ? "account-shortcut-icon--success" : ""}`}
+				>
+					<ShieldCheck size={20} />
+				</span>
+				<span>
+					<strong>{t("Защита аккаунта")}</strong>
+					<small>
+						{session.mfaEnabled
+							? t("Двухфакторная защита включена")
+							: t("Подключите двухфакторную защиту")}
+					</small>
+				</span>
+				<ArrowUpRight size={17} aria-hidden="true" />
+			</Link>
+			<Link to="/settings" hash="appearance" className="account-shortcut">
+				<span className="account-shortcut-icon">
+					<Palette size={20} />
+				</span>
+				<span>
+					<strong>{t("Ваш интерфейс")}</strong>
+					<small>{t("Тема, язык и удобный вид приложения")}</small>
+				</span>
+				<ArrowUpRight size={17} aria-hidden="true" />
+			</Link>
+		</div>
+	);
 	return (
 		<>
 			{!profile && (
@@ -123,37 +155,14 @@ export function GeneralSettings() {
 			)}
 			{profile && (
 				<Suspense fallback={<LoadingState message={t("Загружаем профиль…")} />}>
-					<StaffProfilePage userId={session.user.id} embedded />
+					<StaffProfilePage
+						userId={session.user.id}
+						embedded
+						footer={shortcuts}
+					/>
 				</Suspense>
 			)}
-			<div className="account-shortcuts">
-				<Link to="/settings" hash="security" className="account-shortcut">
-					<span
-						className={`account-shortcut-icon ${session.mfaEnabled ? "account-shortcut-icon--success" : ""}`}
-					>
-						<ShieldCheck size={20} />
-					</span>
-					<span>
-						<strong>{t("Защита аккаунта")}</strong>
-						<small>
-							{session.mfaEnabled
-								? t("Двухфакторная защита включена")
-								: t("Подключите двухфакторную защиту")}
-						</small>
-					</span>
-					<ArrowUpRight size={17} aria-hidden="true" />
-				</Link>
-				<Link to="/settings" hash="appearance" className="account-shortcut">
-					<span className="account-shortcut-icon">
-						<Palette size={20} />
-					</span>
-					<span>
-						<strong>{t("Ваш интерфейс")}</strong>
-						<small>{t("Тема, язык и удобный вид приложения")}</small>
-					</span>
-					<ArrowUpRight size={17} aria-hidden="true" />
-				</Link>
-			</div>
+			{!profile && shortcuts}
 		</>
 	);
 }

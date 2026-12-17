@@ -1193,6 +1193,19 @@ export function TicketsPage() {
 		};
 		return [...rows].sort((a, b) => due(a) - due(b));
 	}, [list.data, state, now]);
+	// Until the teams are known, show only the loader: the tabs, filters and
+	// counters depend on them, and drawn early they jumped into place.
+	if (meta.isPending)
+		return (
+			<div className="tickets-page">
+				<header className="tickets-header">
+					<h1>
+						<TicketIcon size={18} aria-hidden="true" /> {t("Тикеты")}
+					</h1>
+				</header>
+				<LoadingState message={t("Загружаем тикеты…")} />
+			</div>
+		);
 	return (
 		<div className="tickets-page">
 			<header className="tickets-header">

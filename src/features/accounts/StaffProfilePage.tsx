@@ -73,10 +73,13 @@ const profileKey = (id: string) => ["accounts", "profile", id] as const;
 export function StaffProfilePage({
 	userId,
 	embedded = false,
+	footer,
 }: {
 	userId: string;
 	/** Inside My account: only the header and the history, no back link or tabs. */
 	embedded?: boolean;
+	/** Shown under the profile once it has loaded, so it never jumps down. */
+	footer?: ReactNode;
 }) {
 	const routeHash = useRouterState({ select: (s) => s.location.hash });
 	const hash = embedded ? "" : routeHash;
@@ -174,6 +177,7 @@ export function StaffProfilePage({
 					)}
 				</>
 			)}
+			{!profile.isPending && footer}
 		</div>
 	);
 	// The whole page scrolls, so the scrollbar sits at the window edge.

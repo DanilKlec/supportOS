@@ -1,4 +1,5 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import { t } from "@/shared/i18n";
 import { authenticatedFetch } from "./authenticated-fetch";
 import type { KnowledgeDatabase } from "./knowledge/knowledge-import-export";
@@ -77,4 +78,20 @@ export function fetchBindWorkspace(client: QueryClient, actor: string) {
 		queryFn: ({ signal }) => readBindWorkspace(client, actor, signal),
 		staleTime: 30000,
 	});
+}
+
+/**
+ * Whether the first load of the bind workspace has finished (or failed).
+ * Pages that count binds wait for it instead of showing zeros that jump to
+ * real numbers a moment later.
+ */
+export function useBindWorkspaceSettled(actor: string | undefined) {
+	const client = useQueryClient();
+	return useSyncExternalStore(
+		(onChange) => client.getQueryCache().subscribe(onChange),
+		() => {
+			const status = client.getQueryState(bindWorkspaceKey(actor))?.status;
+			return status === "success" || status === "error";
+		},
+	);
 }

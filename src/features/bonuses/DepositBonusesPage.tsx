@@ -860,6 +860,7 @@ export function DepositBonusesPage({
 				/>
 
 				<DepositBonusNotices
+					part="warnings"
 					rates={rates}
 					ratesError={ratesError}
 					activeCurrencyContext={activeCurrencyContext}
@@ -938,6 +939,15 @@ export function DepositBonusesPage({
 						</div>
 					)}
 				</div>
+
+				<DepositBonusNotices
+					part="info"
+					rates={rates}
+					ratesError={ratesError}
+					activeCurrencyContext={activeCurrencyContext}
+					projectName={activeProject?.name}
+					selectedCurrency={selectedCurrency}
+				/>
 			</div>
 
 			<ConfirmDialog

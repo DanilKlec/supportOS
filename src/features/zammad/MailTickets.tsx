@@ -255,6 +255,11 @@ export function useMailTickets({
 		);
 	}, [list.data, states, tagNames, userId, me]);
 	return {
+		/** The first answer is in: letters are on the board, or there are none. */
+		settled:
+			!allowed ||
+			Boolean(boxes.error) ||
+			(boxes.isSuccess && (!enabled || !list.isPending || Boolean(list.error))),
 		enabled: enabled && list.data?.ready !== false,
 		tickets,
 		mailboxes: boxes.data ?? [],
@@ -819,6 +824,23 @@ export function MailTicketZoom({
 							{t("Сделать полным тикетом")}
 						</Button>
 					</section>
+					{/* Above the player: the player's card fills in from several
+					    sources and would push the deadlines down as it grows. */}
+					{current && (
+						<section className="zammad-side-card" aria-label={t("Сроки")}>
+							<h4>{t("Сроки")}</h4>
+							<dl className="mail-ticket-times">
+								<dt>{t("Пришло")}</dt>
+								<dd>{when(current.receivedAt)}</dd>
+								<dt>{t("Первый ответ")}</dt>
+								<dd>{when(current.firstReplyAt)}</dd>
+								<dt>{t("Писем от игрока")}</dt>
+								<dd>{current.inbound}</dd>
+								<dt>{t("Наших ответов")}</dt>
+								<dd>{current.replies}</dd>
+							</dl>
+						</section>
+					)}
 					<section className="zammad-side-card" aria-label={t("Игрок")}>
 						<h4>{t("Игрок")}</h4>
 						<p className="mail-ticket-player">
@@ -853,21 +875,6 @@ export function MailTicketZoom({
 							</div>
 						)}
 					</section>
-					{current && (
-						<section className="zammad-side-card" aria-label={t("Сроки")}>
-							<h4>{t("Сроки")}</h4>
-							<dl className="mail-ticket-times">
-								<dt>{t("Пришло")}</dt>
-								<dd>{when(current.receivedAt)}</dd>
-								<dt>{t("Первый ответ")}</dt>
-								<dd>{when(current.firstReplyAt)}</dd>
-								<dt>{t("Писем от игрока")}</dt>
-								<dd>{current.inbound}</dd>
-								<dt>{t("Наших ответов")}</dt>
-								<dd>{current.replies}</dd>
-							</dl>
-						</section>
-					)}
 				</aside>
 			</div>
 			{draft && box && (

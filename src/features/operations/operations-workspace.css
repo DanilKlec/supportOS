@@ -396,6 +396,12 @@
 	gap: 4px;
 	max-width: 50%;
 }
+.ops-row-side > output.ops-empty {
+	/* A small inline loader: the padded page loader would make the row taller
+	   until the value arrives and then shrink it. */
+	padding: 0;
+	min-height: 22px;
+}
 .ops-row-side .ops-badge {
 	display: block;
 	max-width: 100%;

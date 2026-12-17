@@ -12,6 +12,7 @@ import {
 	MessageSquareText,
 } from "lucide-react";
 import { useState } from "react";
+import { LoadingState } from "@/components/ui";
 import type { Bind } from "@/entities/bind";
 import { languages } from "@/entities/language";
 import {
@@ -24,6 +25,7 @@ import {
 	Panel,
 	QueryState,
 	Row,
+	stillLoading,
 	Unavailable,
 } from "@/features/operations/OperationsWorkspace";
 import { BindDiff } from "@/features/shared-binds/BindDiff";
@@ -139,6 +141,10 @@ export function QCOverview({ onSelect }: { onSelect: (hash: string) => void }) {
 			hash: "languages",
 		},
 	];
+	// One loader until every source is in: parts arriving one by one would
+	// push the cards and the queue down.
+	if (stillLoading(proposals, signals, materials))
+		return <LoadingState className="ops-empty" />;
 	return (
 		<div className="ops-stack">
 			<QueryState query={proposals} />
@@ -284,6 +290,10 @@ export function ReviewInbox({
 		setFilter(kind);
 		setSelected("");
 	};
+	// One loader until every source is in: parts arriving one by one would
+	// push the cards and the queue down.
+	if (stillLoading(proposals, signals, materials))
+		return <LoadingState className="ops-empty" />;
 	return (
 		<div className="ops-stack">
 			<QueryState query={signals} />
