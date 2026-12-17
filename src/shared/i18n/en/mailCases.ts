@@ -154,10 +154,15 @@ export const mailCases: Record<string, string> = {
 		"Translate the letter into the player's language. Template formatting is replaced with plain text.",
 	"Перевожу…": "Translating…",
 	"На язык игрока ({language})": "Into player's language ({language})",
-	"Переводить тикеты и письма на английский":
-		"Translate tickets and letters into English",
-	"Темы, переписка и заметки на русском показываются в переводе. Оригинал открывается кнопкой «Показать оригинал».":
-		"Russian subjects, messages and notes are shown translated. “Show original” brings back the original.",
+	"Переводить темы тикетов и писем на английский":
+		"Translate ticket and letter subjects into English",
+	"Темы и названия на русском показываются в переводе. Письма и сообщения игроков всегда показываются в оригинале, перевод на русский или английский — кнопкой под текстом.":
+		"Russian subjects and titles are shown translated. Letters and player messages always show as written; translate them into Russian or English with the buttons under the text.",
+	"На русский": "To Russian",
+	"На английский": "To English",
+	"Язык текста": "Text language",
+	"Текст уже на этом языке": "The text is already in this language",
+	Оригинал: "Original",
 	"Не удалось перевести": "Couldn't translate",
 	"Переведено с русского": "Translated from Russian",
 	"Показать перевод": "Show translation",
