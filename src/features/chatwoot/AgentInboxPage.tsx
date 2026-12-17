@@ -19,6 +19,7 @@ import {
 	Inbox,
 	Languages,
 	ListChecks,
+	ListTodo,
 	LoaderCircle,
 	LockKeyhole,
 	Maximize2,
@@ -40,7 +41,7 @@ import {
 	UsersRound,
 	X,
 } from "lucide-react";
-import { type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type CSSProperties, Fragment, lazy, Suspense, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ScreenSpinner } from "@/components/ui/Spinner";
 import type { Bind } from "@/entities/bind";
 import { useBonusToolsData } from "@/features/bonuses/useBonusToolsData";
@@ -79,6 +80,14 @@ import type { LanguageCode } from "@/store/knowledge.store";
 import { useKnowledgeStore } from "@/store/knowledge.store";
 import { isMapBindMaterial } from "@/widgets/Workspace/map-bind";
 import { ActiveChatsTable } from "./ActiveChatsTable";
+const WorkQueue = lazy(() =>
+	import("@/features/work/WorkQueuePage").then((module) => ({ default: module.WorkQueue })),
+);
+const WorkCount = lazy(() =>
+	import("@/features/work/WorkQueuePage").then((module) => ({ default: module.WorkCount })),
+);
+const workPanelKey = "supportos-chat-work-panel";
+import "@/features/work/work.css";
 import { ChatAvatar, initials } from "./ChatAvatar";
 import { ChatBulkActions } from "./ChatBulkActions";
 import { ChatClockProvider, WaitingTime } from "./ChatClock";
@@ -319,6 +328,14 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 	const [directorySettingsOpen, setDirectorySettingsOpen] = useState(false);
 	const [attributesOpen, setAttributesOpen] = useState(false);
 	const [profileOpen, setProfileOpen] = useState(false);
+	// Letters, tickets, status and shift beside the live chats, so nobody leaves the chats to see them.
+	const [workOpen, setWorkOpen] = useState(() => {
+		try { return localStorage.getItem(workPanelKey) === "1"; } catch { return false; }
+	});
+	const toggleWork = () => setWorkOpen((open) => {
+		try { localStorage.setItem(workPanelKey, open ? "0" : "1"); } catch { /* private mode */ }
+		return !open;
+	});
 	const [agentProfileOpen, setAgentProfileOpen] = useState(false);
 	const editAgentProfile = () => { setProfileOpen(false); setAgentProfileOpen(true); };
 	const accessToken = useAuthStore((s) => s.session?.accessToken);
@@ -746,6 +763,9 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 				onToggleProfile={() => setProfileOpen(!profileOpen)}
 				canOpenChatSettings={canOpenChatSettings}
 				canBrowseContacts={canManageAllChats}
+				workOpen={workOpen}
+				onToggleWork={toggleWork}
+				workCount={<QueryClientProvider client={notificationClient}><Suspense fallback={null}><WorkCount /></Suspense></QueryClientProvider>}
 			/>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<ErrorToast message={(presence.isError || accepting.isError) ? presence.error instanceof Error ? presence.error.message : accepting.error instanceof Error ? accepting.error.message : t("Не удалось проверить статус агента") : undefined} />
@@ -1004,6 +1024,15 @@ function AgentInboxWorkspace({ notificationClient }: { notificationClient: Query
 				<CustomAttributesDialog onClose={() => setAttributesOpen(false)} />
 			)}
 			{directorySettingsOpen && canManageSites && <ChatDirectorySettingsDialog agents={agents} nativeProfiles={connection.data?.nativeOperatorProfiles} onClose={() => setDirectorySettingsOpen(false)} />}
+			{workOpen && (
+				<aside className="chat-work-panel supportos-scroll" aria-label={t("Моя работа")}>
+					<QueryClientProvider client={notificationClient}>
+						<Suspense fallback={null}>
+							<WorkQueue panel onClose={toggleWork} />
+						</Suspense>
+					</QueryClientProvider>
+				</aside>
+			)}
 			<IncomingVipChat
 				notificationClient={notificationClient}
 				vip={vipProfiles.data}
@@ -1074,7 +1103,7 @@ function ResizeHandle({ label, value, min, max, onResize, fromEnd = false, horiz
 	);
 }
 
-function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, accessRole, accepting, acceptingPending, handoffPending, profileOpen, hasVipProfiles, profileAgent, onEditProfile, onAccept, onSelect, canSupervise, onToggleProfile, canOpenChatSettings, canBrowseContacts }: {
+function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, accessRole, accepting, acceptingPending, handoffPending, profileOpen, hasVipProfiles, profileAgent, onEditProfile, onAccept, onSelect, canSupervise, onToggleProfile, canOpenChatSettings, canBrowseContacts, workOpen, onToggleWork, workCount }: {
 	activeSection: WorkspaceSection;
 	collapsed: boolean;
 	onToggleCollapsed: () => void;
@@ -1093,6 +1122,10 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 	onToggleProfile: () => void;
 	canOpenChatSettings: boolean;
 	canBrowseContacts: boolean;
+	workOpen: boolean;
+	onToggleWork: () => void;
+	/** Letters and tickets waiting for an answer. */
+	workCount: ReactNode;
 }) {
 	const profile = useChatPopover<HTMLElement>(profileOpen, onToggleProfile);
 	const items: Array<{ id: WorkspaceSection; label: string; icon: typeof MessagesSquare }> = [
@@ -1115,6 +1148,13 @@ function InboxRail({ activeSection, collapsed, onToggleCollapsed, userEmail, acc
 				))}
 			</nav>
 			<div className="mt-auto w-full">
+			<div className="w-full px-1.5 pb-1 md:px-2">
+				<button type="button" title={t("Моя работа: письма, тикеты, статус и смена")} aria-label={t("Моя работа")} aria-pressed={workOpen} onClick={onToggleWork} className={`flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-xs transition ${workOpen ? "bg-accent/15 text-foreground" : "text-muted hover:bg-surface-elevated hover:text-foreground"} ${collapsed ? "justify-center" : ""}`}>
+					<span className="relative shrink-0"><ListTodo size={16} />{collapsed && workCount}</span>
+					{!collapsed && <span className="chat-rail-caption min-w-0 flex-1 truncate text-left">{t("Моя работа")}</span>}
+					{!collapsed && workCount}
+				</button>
+			</div>
 			<button type="button" aria-label={collapsed ? t("Развернуть меню") : t("Свернуть меню")} title={collapsed ? t("Развернуть меню") : t("Свернуть меню")} onClick={onToggleCollapsed} className="chat-rail-toggle mb-1 ml-auto mr-2 grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-elevated">
 				{collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
 			</button>

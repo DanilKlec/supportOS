@@ -233,4 +233,10 @@ export const zammad: Record<string, string> = {
 	"Проверка не найдена.": "Review not found.",
 	"Выберите «Согласен» или «Не согласен».": "Choose “Agree” or “Disagree”.",
 	"Сотрудник не найден.": "Teammate not found.",
+	"Моя работа: письма, тикеты, статус и смена":
+		"My work: letters, tickets, status and shift",
+	"Скрыть «Мою работу»": "Hide “My work”",
+	"Есть просроченные письма или тикеты": "Some letters or tickets are overdue",
+	"Письма и тикеты ждут ответа":
+		"Letters and tickets are waiting for an answer",
 };

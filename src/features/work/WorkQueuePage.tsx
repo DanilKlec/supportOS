@@ -9,6 +9,7 @@ import {
 	Mail,
 	MessagesSquare,
 	Ticket as TicketIcon,
+	X,
 } from "lucide-react";
 import {
 	lazy,
@@ -18,7 +19,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, IconButton } from "@/components/ui";
 import {
 	assignedChats,
 	assignedChatsKey,
@@ -91,19 +92,22 @@ function useNow() {
  * urgent first, and the free tickets and letters of their teams with "Take next".
  */
 export function WorkQueuePage() {
+	return <WorkQueue />;
+}
+
+/**
+ * The person's chats, letters and tickets, shared by the page, the panel beside the chats
+ * and the counter on its button (one cache, so they never disagree).
+ * `withChats: false` beside the chats, where the chat list is already on screen.
+ */
+export function useWorkItems({ withChats }: { withChats: boolean }) {
 	const access = useAuthStore((state) => state.session?.user.access);
 	const userId = useAuthStore((state) => state.session?.user.id);
-	const canChats = can(access, "chats.use");
+	const canChats = can(access, "chats.use") && withChats;
 	const canTickets = can(access, "tickets.use");
 	const canMail = can(access, "mail.use");
-	const navigate = useNavigate();
-	const client = useQueryClient();
-	const now = useNow();
 	const every = useLiveInterval(30_000);
 	const mailEvery = useLiveInterval(30_000, "mail");
-	const shift = useShift();
-	const [handing, setHanding] = useState(false);
-
 	const chats = useQuery({
 		queryKey: assignedChatsKey,
 		queryFn: () => chatwootService.conversations(assignedChats),
@@ -134,15 +138,19 @@ export function WorkQueuePage() {
 		refetchInterval: mailEvery,
 		retry: false,
 	});
-
 	const me = meta.data?.connected ? meta.data.me : null;
 	const groupAgents = meta.data?.connected ? meta.data.groupAgents : undefined;
 	const items = useMemo(() => {
-		const rows = chats.data?.payload ?? chats.data?.data?.payload ?? [];
+		// Chats come from the same cache as the chat alerts; leave them out where they are not wanted.
+		const rows = canChats
+			? (chats.data?.payload ?? chats.data?.data?.payload ?? [])
+			: [];
 		return [
 			...chatItems(rows),
-			...ticketItems(tickets.data?.tickets ?? [], me, groupAgents),
-			...(letters.data?.ready === false
+			...(connected
+				? ticketItems(tickets.data?.tickets ?? [], me, groupAgents)
+				: []),
+			...(letters.data?.ready === false || !(canMail && canTickets)
 				? []
 				: mailItems(
 						letters.data?.cases ?? [],
@@ -150,9 +158,66 @@ export function WorkQueuePage() {
 						letters.data?.slaMinutes,
 					)),
 		];
-	}, [chats.data, tickets.data, letters.data, me, groupAgents, userId]);
+	}, [
+		canChats,
+		connected,
+		canMail,
+		canTickets,
+		chats.data,
+		tickets.data,
+		letters.data,
+		me,
+		groupAgents,
+		userId,
+	]);
 	const mine = items.filter((item) => item.mine).sort(byUrgency);
 	const free = items.filter((item) => !item.mine).sort(byUrgency);
+	const loading =
+		(canChats && chats.isPending) ||
+		(canTickets && meta.isPending) ||
+		(connected && tickets.isPending);
+	return {
+		items,
+		mine,
+		free,
+		me,
+		userId,
+		canChats,
+		canTickets,
+		canMail,
+		loading,
+	};
+}
+
+/**
+ * The queue itself. `panel`: the narrow version beside the chats, where the chat list is
+ * already on screen, so the person never leaves live chats to see their letters and tickets.
+ */
+export function WorkQueue({
+	panel = false,
+	onClose,
+}: {
+	panel?: boolean;
+	onClose?: () => void;
+}) {
+	const access = useAuthStore((state) => state.session?.user.access);
+	const hasChats = can(access, "chats.use");
+	const navigate = useNavigate();
+	const client = useQueryClient();
+	const now = useNow();
+	const shift = useShift();
+	const [handing, setHanding] = useState(false);
+	const {
+		items,
+		mine,
+		free,
+		me,
+		userId,
+		canChats,
+		canTickets,
+		canMail,
+		loading,
+	} = useWorkItems({ withChats: !panel });
 	const next = nextFree(items);
 	const counts = {
 		chat: mine.filter((item) => item.kind === "chat").length,
@@ -205,7 +270,8 @@ export function WorkQueuePage() {
 		onSuccess: (item) => {
 			void client.invalidateQueries({ queryKey: ["zammad", "list"] });
 			void client.invalidateQueries({ queryKey: ["mail-cases"] });
-			open(item);
+			// Beside the chats taking does not leave them: the item moves to "Mine" for later.
+			if (!panel) open(item);
 		},
 		onError: (error) => showErrorToast(error.message),
 	});
@@ -215,6 +281,8 @@ export function WorkQueuePage() {
 	// Alt+N takes the next free ticket or letter, as on the tickets page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the latest `next` is read on each press
 	useEffect(() => {
+		// Beside the chats the keys belong to the reply box: no shortcut there.
+		if (panel) return;
 		const onKey = (event: KeyboardEvent) => {
 			if (event.altKey && event.code === "KeyN" && !event.repeat) {
 				event.preventDefault();
@@ -223,30 +291,40 @@ export function WorkQueuePage() {
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [next]);
-
-	const loading =
-		(canChats && chats.isPending) ||
-		(canTickets && meta.isPending) ||
-		(connected && tickets.isPending);
+	}, [next, panel]);
 
 	return (
-		<div className="work-page">
+		<div className="work-page" data-panel={panel || undefined}>
 			<header className="work-header">
 				<div>
-					<h1 className="page-title">
-						<ListTodo size={20} aria-hidden="true" /> {t("Моя работа")}
-					</h1>
-					<p className="ticket-muted">
-						{t(
-							"Чаты, письма и тикеты в одном списке: сначала то, где ход за нами и ждут дольше.",
-						)}
-					</p>
+					{panel ? (
+						<div className="work-panel-head">
+							<h2 className="work-panel-title">
+								<ListTodo size={17} aria-hidden="true" /> {t("Моя работа")}
+							</h2>
+							{onClose && (
+								<IconButton label={t("Скрыть «Мою работу»")} onClick={onClose}>
+									<X size={16} aria-hidden="true" />
+								</IconButton>
+							)}
+						</div>
+					) : (
+						<>
+							<h1 className="page-title">
+								<ListTodo size={20} aria-hidden="true" /> {t("Моя работа")}
+							</h1>
+							<p className="ticket-muted">
+								{t(
+									"Чаты, письма и тикеты в одном списке: сначала то, где ход за нами и ждут дольше.",
+								)}
+							</p>
+						</>
+					)}
 				</div>
 				<div className="work-header-actions">
 					{shift.ready && (
 						<>
-							<StatusPicker value={shift.me} canChats={canChats} />
+							<StatusPicker value={shift.me} canChats={hasChats} />
 							<Button onClick={() => setHanding(true)}>
 								<LogOut size={15} aria-hidden="true" />
 								{t("Сдать смену")}
@@ -324,7 +402,7 @@ export function WorkQueuePage() {
 			{handing && (
 				<HandoverDialog
 					items={mine}
-					canChats={canChats}
+					canChats={hasChats}
 					onClose={() => setHanding(false)}
 				/>
 			)}
@@ -407,5 +485,30 @@ function WorkList({
 				</ul>
 			)}
 		</section>
+	);
+}
+
+/**
+ * The counter on the "My work" button beside the chats: letters and tickets where the
+ * player waits for us; red once a response target has run out.
+ */
+export function WorkCount() {
+	const { mine } = useWorkItems({ withChats: false });
+	const now = useNow();
+	const waiting = mine.filter((item) => item.ours);
+	if (!waiting.length) return null;
+	const late = waiting.some((item) => item.due !== null && item.due < now);
+	return (
+		<span
+			className="work-count"
+			data-late={late || undefined}
+			title={
+				late
+					? t("Есть просроченные письма или тикеты")
+					: t("Письма и тикеты ждут ответа")
+			}
+		>
+			{waiting.length}
+		</span>
 	);
 }
