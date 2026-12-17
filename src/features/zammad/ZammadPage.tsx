@@ -32,7 +32,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button, EmptyState, Field } from "@/components/ui";
+import { Button, EmptyState, Field, LoadingState } from "@/components/ui";
 import { zammadService } from "@/services/zammad.service";
 import { useToast } from "@/shared/hooks/useToast";
 import { localeTag, t, tv } from "@/shared/i18n";
@@ -1451,8 +1451,7 @@ function ZammadScreen() {
 				.filter(
 					(ticket) =>
 						current.match(ticket, now, source.me) ||
-						(view === "board" &&
-							closedLately(current, ticket, now, source.me)),
+						(view === "board" && closedLately(current, ticket, now, source.me)),
 				)
 				// A letter belongs to a mailbox, not to a team's group.
 				.filter((ticket) => !group || ticket.group === group)
@@ -1655,107 +1654,117 @@ function ZammadScreen() {
 					onClick={takeNext}
 				>
 					<Hand size={14} aria-hidden="true" /> {t("Взять следующий")}
-					{queueSize > 0 && (
-						<span className="zammad-queue-count">{queueSize}</span>
-					)}
+					{/* Always there, so the header does not shift when it fills. */}
+					<span
+						className="zammad-queue-count"
+						data-empty={queueSize === 0 || undefined}
+					>
+						{queueSize}
+					</span>
 				</Button>
 			</header>
 			{workTabs}
-			<div className="zammad-body">
-				<nav className="zammad-overviews" aria-label={t("Обзоры Zammad")}>
-					<p className="zammad-overviews-title">{t("Обзоры")}</p>
-					{shownOverviews.map((item) => {
-						const count = tickets.filter((ticket) =>
-							item.match(ticket, now, source.me),
-						).length;
-						return (
+			{/* Zammad tickets and players' letters arrive separately: the board
+			    waits for both, otherwise letters pushed the cards down. */}
+			{!mail.settled ? (
+				<LoadingState message={t("Загружаем тикеты…")} />
+			) : (
+				<div className="zammad-body">
+					<nav className="zammad-overviews" aria-label={t("Обзоры Zammad")}>
+						<p className="zammad-overviews-title">{t("Обзоры")}</p>
+						{shownOverviews.map((item) => {
+							const count = tickets.filter((ticket) =>
+								item.match(ticket, now, source.me),
+							).length;
+							return (
+								<button
+									type="button"
+									key={item.id}
+									aria-current={item.id === overview ? "true" : undefined}
+									data-alert={item.id === "escalated" && count > 0}
+									onClick={() => setOverview(item.id)}
+								>
+									<span>{tv(item.name)}</span>
+									<span className="zammad-count">{count}</span>
+								</button>
+							);
+						})}
+						{mail.enabled && (
 							<button
 								type="button"
-								key={item.id}
-								aria-current={item.id === overview ? "true" : undefined}
-								data-alert={item.id === "escalated" && count > 0}
-								onClick={() => setOverview(item.id)}
+								className="zammad-reset zammad-automation"
+								onClick={() => setAutomating(true)}
 							>
-								<span>{tv(item.name)}</span>
-								<span className="zammad-count">{count}</span>
+								<Settings2 size={12} aria-hidden="true" />{" "}
+								{t("Автоматизация писем")}
 							</button>
-						);
-					})}
-					{mail.enabled && (
-						<button
-							type="button"
-							className="zammad-reset zammad-automation"
-							onClick={() => setAutomating(true)}
-						>
-							<Settings2 size={12} aria-hidden="true" />{" "}
-							{t("Автоматизация писем")}
-						</button>
-					)}
-					{source.reset && (
-						<button
-							type="button"
-							className="zammad-reset"
-							onClick={source.reset}
-							title={t("Вернуть придуманные тикеты к началу")}
-						>
-							<RotateCcw size={12} aria-hidden="true" /> {t("Сбросить демо")}
-						</button>
-					)}
-				</nav>
-				<main className="zammad-main" aria-label={tv(current.name)}>
-					{source.loading ? (
-						<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
-					) : view === "board" ? (
-						<Board
-							tickets={shown}
-							now={now}
-							onOpen={setOpen}
-							onMakeTicket={(id) => {
-								setMaking(true);
-								setOpen(id);
-							}}
-						/>
-					) : shown.length === 0 ? (
-						<EmptyState
-							icon={<Search size={22} aria-hidden="true" />}
-							title={t("Тикетов нет")}
-							description={t(
-								"В этом обзоре с такими фильтрами ничего не нашлось.",
-							)}
-						/>
-					) : (
-						<>
-							{mail.enabled && (
-								<MailBulkBar
-									selected={shown.filter(
-										(ticket): ticket is MailTicket =>
-											picked.has(ticket.id) &&
-											Boolean((ticket as Partial<MailTicket>).mail),
-									)}
-									onClear={() => setPicked(new Set())}
-								/>
-							)}
-							<Table
+						)}
+						{source.reset && (
+							<button
+								type="button"
+								className="zammad-reset"
+								onClick={source.reset}
+								title={t("Вернуть придуманные тикеты к началу")}
+							>
+								<RotateCcw size={12} aria-hidden="true" /> {t("Сбросить демо")}
+							</button>
+						)}
+					</nav>
+					<main className="zammad-main" aria-label={tv(current.name)}>
+						{source.loading ? (
+							<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
+						) : view === "board" ? (
+							<Board
 								tickets={shown}
 								now={now}
 								onOpen={setOpen}
-								selected={picked}
-								onSelect={
-									mail.enabled
-										? (ids, on) =>
-												setPicked((current) => {
-													const next = new Set(current);
-													for (const id of ids)
-														on ? next.add(id) : next.delete(id);
-													return next;
-												})
-										: undefined
-								}
+								onMakeTicket={(id) => {
+									setMaking(true);
+									setOpen(id);
+								}}
 							/>
-						</>
-					)}
-				</main>
-			</div>
+						) : shown.length === 0 ? (
+							<EmptyState
+								icon={<Search size={22} aria-hidden="true" />}
+								title={t("Тикетов нет")}
+								description={t(
+									"В этом обзоре с такими фильтрами ничего не нашлось.",
+								)}
+							/>
+						) : (
+							<>
+								{mail.enabled && (
+									<MailBulkBar
+										selected={shown.filter(
+											(ticket): ticket is MailTicket =>
+												picked.has(ticket.id) &&
+												Boolean((ticket as Partial<MailTicket>).mail),
+										)}
+										onClear={() => setPicked(new Set())}
+									/>
+								)}
+								<Table
+									tickets={shown}
+									now={now}
+									onOpen={setOpen}
+									selected={picked}
+									onSelect={
+										mail.enabled
+											? (ids, on) =>
+													setPicked((current) => {
+														const next = new Set(current);
+														for (const id of ids)
+															on ? next.add(id) : next.delete(id);
+														return next;
+													})
+											: undefined
+									}
+								/>
+							</>
+						)}
+					</main>
+				</div>
+			)}
 			{open && isMailTicketId(open) && (
 				<MailTicketZoom
 					key={open}

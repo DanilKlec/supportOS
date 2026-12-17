@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { LoadingState } from "@/components/ui";
 import type { OverviewUser } from "@/features/accounts/AdminOverview";
 import {
 	useAccounts,
@@ -11,6 +12,7 @@ import {
 	Panel,
 	QueryState,
 	Row,
+	stillLoading,
 	Unavailable,
 } from "@/features/operations/OperationsWorkspace";
 import { useProjectCatalog } from "@/services/project-catalog.service";
@@ -270,6 +272,9 @@ export function DashboardPage({
 	const accounts = useAccounts();
 	const user = useAuthStore((s) => s.session?.user);
 	const rows = accounts.data?.users ?? [];
+	// One loader for the whole overview: metrics arriving later would push
+	// the panels below them down.
+	if (stillLoading(accounts)) return <LoadingState className="ops-empty" />;
 	return (
 		<div className="ops-stack">
 			<QueryState query={accounts} />

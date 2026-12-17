@@ -445,6 +445,7 @@ export const chats: Record<string, string> = {
 	"Имя или почта": "Name or email",
 	"Сохранить участников": "Save members",
 	"Загружаем профиль…": "Loading profile…",
+	"Загружаем базу биндов…": "Loading the bind library…",
 	"Открыть профиль в Chatwoot": "Open profile in Chatwoot",
 	"Администратор SupportOS должен подключить личный доступ Chatwoot для вашего агента.":
 		"A SupportOS administrator needs to connect personal Chatwoot access for your agent.",

@@ -260,3 +260,17 @@ export function QueryState({
 		<LoadingState message={loadingMessage} className="ops-empty" />
 	) : null;
 }
+
+/**
+ * True while any source is still loading and none has failed. Pages with
+ * several sources show one loader until all are in, so blocks do not arrive
+ * one by one and push each other down.
+ */
+export function stillLoading(
+	...queries: { isPending: boolean; error: Error | null }[]
+) {
+	return (
+		queries.some((query) => query.isPending) &&
+		!queries.some((query) => query.error)
+	);
+}

@@ -7,8 +7,14 @@ type CurrencyContext = {
 	table: { name: string };
 };
 
-/** Rate source, rate errors and the active project's currency group. */
+/**
+ * Rate errors (part "warnings", above the bonuses) or the rate source and the
+ * active project's currency group (part "info", under them). The info lines
+ * arrive after the rates load, so above the bonuses they would push the whole
+ * page down a moment after it opens.
+ */
 export function DepositBonusNotices({
+	part = "all",
 	rates,
 	ratesError,
 	activeCurrencyContext,
@@ -23,7 +29,10 @@ export function DepositBonusNotices({
 	currencyTablesMissing?: boolean;
 	projectName?: string;
 	selectedCurrency: string;
+	part?: "warnings" | "info" | "all";
 }) {
+	const warnings = part !== "info";
+	const info = part !== "warnings";
 	const convertsFromEuro = selectedCurrency.trim().toUpperCase() !== "EUR";
 	const missingNotice =
 		!convertsFromEuro || currencyTablesMissing === undefined
@@ -41,7 +50,7 @@ export function DepositBonusNotices({
 
 	return (
 		<>
-			{missingNotice && (
+			{warnings && missingNotice && (
 				<div
 					role="status"
 					className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
@@ -50,13 +59,13 @@ export function DepositBonusNotices({
 				</div>
 			)}
 
-			{ratesError && (
+			{warnings && ratesError && (
 				<div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
 					{ratesError}
 				</div>
 			)}
 
-			{rates && (
+			{info && rates && (
 				<div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
 					{t("Источник курсов:")} {rates.source}
 					{t(". Дата:")} {rates.date}
@@ -64,7 +73,7 @@ export function DepositBonusNotices({
 				</div>
 			)}
 
-			{activeCurrencyContext && (
+			{info && activeCurrencyContext && (
 				<div className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted [overflow-wrap:anywhere]">
 					{t("Группа валют:")}{" "}
 					{activeCurrencyContext.source === "manual"

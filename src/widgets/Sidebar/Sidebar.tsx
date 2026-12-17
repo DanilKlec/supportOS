@@ -508,125 +508,6 @@ export function Sidebar({
 							</div>
 						</details>
 					)}
-
-					{selectedBindIds.length > 0 && (
-						<div className="mt-3 rounded-lg border border-accent/25 bg-accent/10 p-2 text-xs text-muted">
-							<div className="mb-2 flex items-center justify-between gap-2">
-								<span>
-									<span className="font-semibold text-foreground">
-										{selectedBindIds.length}
-									</span>{" "}
-									{t("выбрано — перетащите или выберите действие")}
-								</span>
-								<IconButton
-									type="button"
-									onClick={() => setSelectedBindIds([])}
-									size="small"
-									className="text-foreground hover:bg-accent/15"
-									label={t("Снять выделение")}
-								>
-									<X size={13} />
-								</IconButton>
-							</div>
-
-							<div className="ui-actions sidebar-bulk-actions">
-								<Button
-									type="button"
-									size="small"
-									className="sidebar-bulk-move border-accent/25 bg-background text-foreground"
-									onClick={() =>
-										modalManager.open("moveBind", { bindIds: selectedBindIds })
-									}
-								>
-									{t("Переместить выбранные")}
-								</Button>
-								<IconButton
-									type="button"
-									onClick={setSelectedFavorite}
-									size="small"
-									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
-									label={
-										allSelectedFavorite
-											? t("Убрать из избранного")
-											: t("В избранное")
-									}
-								>
-									<Star
-										size={14}
-										fill={allSelectedFavorite ? "currentColor" : "none"}
-									/>
-								</IconButton>
-								<IconButton
-									type="button"
-									onClick={setSelectedPinned}
-									size="small"
-									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
-									label={
-										allSelectedPinned
-											? t("Открепить выбранные")
-											: t("Закрепить выбранные")
-									}
-								>
-									<Pin
-										size={14}
-										fill={allSelectedPinned ? "currentColor" : "none"}
-									/>
-								</IconButton>
-								<IconButton
-									type="button"
-									onClick={() => setBulkTagOpen((value) => !value)}
-									size="small"
-									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
-									label={t("Добавить тег")}
-								>
-									<Tag size={14} />
-								</IconButton>
-								<IconButton
-									type="button"
-									onClick={exportSelected}
-									size="small"
-									className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
-									label={t("Экспортировать выбранные")}
-								>
-									<Download size={14} />
-								</IconButton>
-								<IconButton
-									type="button"
-									onClick={archiveSelected}
-									size="small"
-									className="border-red-500/30 bg-background text-red-300 hover:bg-red-500/10"
-									label={t("Архивировать выбранные")}
-								>
-									<Archive size={14} />
-								</IconButton>
-							</div>
-
-							{bulkTagOpen && (
-								<div className="ui-actions items-center mt-2 flex gap-1">
-									<Input
-										value={bulkTag}
-										onChange={(event) => setBulkTag(event.target.value)}
-										onKeyDown={(event) => {
-											if (event.key === "Enter") {
-												addTagToSelected();
-											}
-										}}
-										placeholder={t("Тег")}
-										className="ui-input--small min-w-0 flex-1 bg-background outline-none focus:border-accent"
-									/>
-									<IconButton
-										type="button"
-										onClick={addTagToSelected}
-										variant="primary"
-										size="small"
-										label={t("Применить тег")}
-									>
-										<Check size={14} />
-									</IconButton>
-								</div>
-							)}
-						</div>
-					)}
 				</div>
 
 				<div className="workspace-library-scroll supportos-tree-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -639,6 +520,126 @@ export function Sidebar({
 						onClearBindSelection={() => setSelectedBindIds([])}
 					/>
 				</div>
+				{/* Under the tree: above it, selecting a bind pushed the whole tree
+				    down under the pointer. */}
+				{selectedBindIds.length > 0 && (
+					<div className="workspace-library-selection mx-2 mb-2 shrink-0 rounded-lg border border-accent/25 bg-accent/10 p-2 text-xs text-muted">
+						<div className="mb-2 flex items-center justify-between gap-2">
+							<span>
+								<span className="font-semibold text-foreground">
+									{selectedBindIds.length}
+								</span>{" "}
+								{t("выбрано — перетащите или выберите действие")}
+							</span>
+							<IconButton
+								type="button"
+								onClick={() => setSelectedBindIds([])}
+								size="small"
+								className="text-foreground hover:bg-accent/15"
+								label={t("Снять выделение")}
+							>
+								<X size={13} />
+							</IconButton>
+						</div>
+
+						<div className="ui-actions sidebar-bulk-actions">
+							<Button
+								type="button"
+								size="small"
+								className="sidebar-bulk-move border-accent/25 bg-background text-foreground"
+								onClick={() =>
+									modalManager.open("moveBind", { bindIds: selectedBindIds })
+								}
+							>
+								{t("Переместить выбранные")}
+							</Button>
+							<IconButton
+								type="button"
+								onClick={setSelectedFavorite}
+								size="small"
+								className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
+								label={
+									allSelectedFavorite
+										? t("Убрать из избранного")
+										: t("В избранное")
+								}
+							>
+								<Star
+									size={14}
+									fill={allSelectedFavorite ? "currentColor" : "none"}
+								/>
+							</IconButton>
+							<IconButton
+								type="button"
+								onClick={setSelectedPinned}
+								size="small"
+								className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
+								label={
+									allSelectedPinned
+										? t("Открепить выбранные")
+										: t("Закрепить выбранные")
+								}
+							>
+								<Pin
+									size={14}
+									fill={allSelectedPinned ? "currentColor" : "none"}
+								/>
+							</IconButton>
+							<IconButton
+								type="button"
+								onClick={() => setBulkTagOpen((value) => !value)}
+								size="small"
+								className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
+								label={t("Добавить тег")}
+							>
+								<Tag size={14} />
+							</IconButton>
+							<IconButton
+								type="button"
+								onClick={exportSelected}
+								size="small"
+								className="border-accent/25 bg-background text-foreground hover:bg-accent/15"
+								label={t("Экспортировать выбранные")}
+							>
+								<Download size={14} />
+							</IconButton>
+							<IconButton
+								type="button"
+								onClick={archiveSelected}
+								size="small"
+								className="border-red-500/30 bg-background text-red-300 hover:bg-red-500/10"
+								label={t("Архивировать выбранные")}
+							>
+								<Archive size={14} />
+							</IconButton>
+						</div>
+
+						{bulkTagOpen && (
+							<div className="ui-actions items-center mt-2 flex gap-1">
+								<Input
+									value={bulkTag}
+									onChange={(event) => setBulkTag(event.target.value)}
+									onKeyDown={(event) => {
+										if (event.key === "Enter") {
+											addTagToSelected();
+										}
+									}}
+									placeholder={t("Тег")}
+									className="ui-input--small min-w-0 flex-1 bg-background outline-none focus:border-accent"
+								/>
+								<IconButton
+									type="button"
+									onClick={addTagToSelected}
+									variant="primary"
+									size="small"
+									label={t("Применить тег")}
+								>
+									<Check size={14} />
+								</IconButton>
+							</div>
+						)}
+					</div>
+				)}
 				<div className="workspace-library-bottom shrink-0 border-t border-border px-2 py-2">
 					<button
 						type="button"

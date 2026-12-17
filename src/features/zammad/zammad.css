@@ -1105,6 +1105,9 @@
 	background: var(--g-fill-3, var(--color-surface-elevated));
 	color: var(--color-foreground);
 }
+.zammad-queue-count[data-empty] {
+	visibility: hidden;
+}
 .zammad-queue-count {
 	min-width: 1.2rem;
 	margin-left: 0.15rem;
