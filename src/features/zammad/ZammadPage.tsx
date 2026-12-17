@@ -228,6 +228,7 @@ function ChipSelect({
 	label,
 	icon,
 	value,
+	valueLabel,
 	onChange,
 	children,
 	className = "",
@@ -237,6 +238,7 @@ function ChipSelect({
 	label: string;
 	icon?: ReactNode;
 	value: string;
+	valueLabel: string;
 	onChange: (value: string) => void;
 	children: ReactNode;
 	className?: string;
@@ -251,9 +253,12 @@ function ChipSelect({
 			{...data}
 		>
 			{icon}
+			<span className="zammad-summary-value" aria-hidden="true">
+				{valueLabel}
+			</span>
 			<select
 				aria-label={label}
-				title={label}
+				title={valueLabel}
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
 			>
@@ -828,65 +833,79 @@ function TicketZoom({
 			<div className="zammad-zoom-grid">
 				<div className="zammad-conversation">
 					<div
-						className="zammad-summary"
+						className="zammad-summary zammad-summary--stable"
 						role="group"
 						aria-label={t("Коротко о тикете")}
 					>
 						{/* The ticket's fields are edited right here, so nothing repeats in the side panel. */}
-						<ChipSelect
-							label={t("Статус")}
-							className="zammad-summary-state"
-							style={{ "--zammad-state": state.color } as CSSProperties}
-							icon={<i aria-hidden="true" />}
-							value={ticket.state}
-							onChange={(value) => update({ state: value })}
-						>
-							{source.states.map((item) => (
-								<option key={item.id} value={item.id}>
-									{ticketStateLabel(item)}
-								</option>
-							))}
-						</ChipSelect>
-						<ChipSelect
-							label={t("Приоритет")}
-							data-priority={ticket.priority}
-							value={String(ticket.priority)}
-							onChange={(value) => update({ priority: Number(value) })}
-						>
-							{Object.entries(zammadPriorities).map(([id, name]) => (
-								<option key={id} value={id}>
-									{tv(name)}
-								</option>
-							))}
-						</ChipSelect>
-						<span className="zammad-summary-chip">
-							<Users size={12} aria-hidden="true" />
-							{groupLabel(ticket.group)}
-						</span>
-						<ChipSelect
-							label={t("Владелец")}
-							data-empty={!ticket.owner}
-							icon={<UserRound size={12} aria-hidden="true" />}
-							value={ticket.owner ?? ""}
-							onChange={(value) => update({ owner: value || null })}
-						>
-							<option value="">{t("Не назначен")}</option>
-							{owners(
-								source.groupAgents?.[ticket.group] ?? source.agents,
-								ticket.owner,
-							).map((agent) => (
-								<option key={agent}>{agent}</option>
-							))}
-						</ChipSelect>
-						<span
-							className="zammad-summary-chip"
-							data-quiet="true"
-							title={fullTime(ticket.createdAt)}
-						>
-							<Clock size={12} aria-hidden="true" />
-							{t("создан {when}", { when: ago(ticket.createdAt, now) })}
-						</span>
-						<Sla ticket={ticket} now={now} compact />
+						<div className="zammad-summary-fields">
+							<ChipSelect
+								label={t("Статус")}
+								className="zammad-summary-state"
+								style={{ "--zammad-state": state.color } as CSSProperties}
+								icon={<i aria-hidden="true" />}
+								value={ticket.state}
+								valueLabel={ticketStateLabel(state)}
+								onChange={(value) => update({ state: value })}
+							>
+								{source.states.map((item) => (
+									<option key={item.id} value={item.id}>
+										{ticketStateLabel(item)}
+									</option>
+								))}
+							</ChipSelect>
+							<ChipSelect
+								label={t("Приоритет")}
+								data-priority={ticket.priority}
+								value={String(ticket.priority)}
+								valueLabel={tv(zammadPriorities[ticket.priority])}
+								onChange={(value) => update({ priority: Number(value) })}
+							>
+								{Object.entries(zammadPriorities).map(([id, name]) => (
+									<option key={id} value={id}>
+										{tv(name)}
+									</option>
+								))}
+							</ChipSelect>
+							<span className="zammad-summary-chip">
+								<Users size={12} aria-hidden="true" />
+								<span
+									className="zammad-summary-value"
+									title={groupLabel(ticket.group)}
+								>
+									{groupLabel(ticket.group)}
+								</span>
+							</span>
+							<ChipSelect
+								label={t("Владелец")}
+								data-empty={!ticket.owner}
+								icon={<UserRound size={12} aria-hidden="true" />}
+								value={ticket.owner ?? ""}
+								valueLabel={ticket.owner ?? t("Не назначен")}
+								onChange={(value) => update({ owner: value || null })}
+							>
+								<option value="">{t("Не назначен")}</option>
+								{owners(
+									source.groupAgents?.[ticket.group] ?? source.agents,
+									ticket.owner,
+								).map((agent) => (
+									<option key={agent}>{agent}</option>
+								))}
+							</ChipSelect>
+						</div>
+						<div className="zammad-summary-meta">
+							<span
+								className="zammad-summary-chip"
+								data-quiet="true"
+								title={fullTime(ticket.createdAt)}
+							>
+								<Clock size={12} aria-hidden="true" />
+								<span className="zammad-summary-value">
+									{t("создан {when}", { when: ago(ticket.createdAt, now) })}
+								</span>
+							</span>
+							<Sla ticket={ticket} now={now} compact />
+						</div>
 					</div>
 					<TicketActions
 						ticket={ticket}
