@@ -1,4 +1,4 @@
-/* Text people wrote, shown translated into the interface language. */
+/* Text people wrote: the original, with a translation on request. */
 .content-translation-text {
 	white-space: pre-wrap;
 }
@@ -6,19 +6,24 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.35rem;
+	gap: 0.4rem;
 	margin-top: 0.4rem;
 	color: var(--color-muted);
 	font-size: 11px;
 }
 .content-translation-note button {
-	border: 0;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
 	background: none;
-	padding: 0;
+	padding: 0.1rem 0.55rem;
 	color: var(--color-accent);
 	font: inherit;
 	cursor: pointer;
 }
 .content-translation-note button:hover {
-	text-decoration: underline;
+	border-color: var(--color-accent);
+}
+.content-translation-note button:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 1px;
 }

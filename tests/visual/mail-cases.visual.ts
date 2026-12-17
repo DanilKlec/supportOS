@@ -607,7 +607,7 @@ const english: Record<string, string> = {
 		"Hello! I withdrew €200 three days ago and the money never arrived. Login player12.",
 };
 
-test("an agent who chose English reads players' Russian letters in English", async ({
+test("a letter shows as the player wrote it and is translated on request", async ({
 	context,
 	page,
 }, info) => {
@@ -647,14 +647,26 @@ test("an agent who chose English reads players' Russian letters in English", asy
 	const zoom = page.getByRole("dialog", {
 		name: /Withdrawal to card not received/,
 	});
+	// The letter opens as the player wrote it; nothing is translated yet.
+	await expect(
+		zoom.getByText("Вывел 200 € три дня назад", { exact: false }),
+	).toBeVisible();
+	await expect(zoom.getByText("Original").first()).toBeVisible();
+	// Russian text offers English only.
+	await expect(zoom.getByRole("button", { name: "To Russian" })).toHaveCount(0);
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: shot(info, "en-2-letter.png") });
+	await zoom.getByRole("button", { name: "To English" }).first().click();
 	await expect(
 		zoom.getByText("I withdrew €200 three days ago", { exact: false }),
 	).toBeVisible();
-	await expect(zoom.getByText("Translated from Russian").first()).toBeVisible();
+	await expect(zoom.getByText("Translated into English").first()).toBeVisible();
 	await page.waitForTimeout(300);
-	await page.screenshot({ path: shot(info, "en-2-letter.png") });
+	await page.screenshot({ path: shot(info, "en-3-translated.png") });
 	await zoom.getByRole("button", { name: "Show original" }).first().click();
-	await expect(zoom.getByText("Вывел 200 € три дня назад")).toBeVisible();
+	await expect(
+		zoom.getByText("Вывел 200 € три дня назад", { exact: false }),
+	).toBeVisible();
 	expect(asked).toContain("Не пришёл вывод на карту");
 });
 

@@ -1,7 +1,9 @@
 /**
- * What people wrote (ticket titles, letters, notes) is shown in the interface
- * language. Today that means Russian text is translated for agents who chose
- * English; the original stays one click away.
+ * Short text people wrote (ticket titles, subjects, tags) is shown in the
+ * interface language: Russian text is translated for agents who chose English.
+ *
+ * Message bodies (letters and messages from players) are always shown as the
+ * player wrote them, with buttons that translate them into Russian or English.
  *
  * Translations go through the translator chosen in the translator settings,
  * run a few at a time, and are kept in localStorage so a board full of cards
@@ -82,18 +84,23 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
 
 const pending = new Map<string, Promise<string>>();
 
-/** Translates text into English (once per text), keeping it for next time. */
-export function translateContent(text: string, target = "en"): Promise<string> {
+/** Translates text (once per text and language), keeping it for next time. */
+export function translateContent(
+	text: string,
+	target = "en",
+	from = "ru",
+): Promise<string> {
 	const source = text.slice(0, MAX_LENGTH);
-	const key = `${target}:${source}`;
+	const key =
+		from === "ru" ? `${target}:${source}` : `${from}>${target}:${source}`;
 	const stored = readStore()[key];
 	if (stored !== undefined) return Promise.resolve(stored);
 	const inflight = pending.get(key);
 	if (inflight) return inflight;
 	const job = slot(() =>
 		translatorService.translate(
-			{ text: source, fromLanguage: "ru", toLanguage: target },
-			{ requireIntact: false },
+			{ text: source, fromLanguage: from, toLanguage: target },
+			{ requireIntact: false, detectAtProvider: from === "auto" },
 		),
 	)
 		.then(({ text: translated }) => {
@@ -142,9 +149,43 @@ export function TranslatedText({ text }: { text: string | null | undefined }) {
 	);
 }
 
+export type ReadingLanguage = "ru" | "en";
+
+const READING_LANGUAGES: ReadingLanguage[] = ["ru", "en"];
+
+/** Languages a message can be translated into, the interface language first. */
+export function translationTargets(
+	text: string | null | undefined,
+	locale = getLocale(),
+): ReadingLanguage[] {
+	if (!text?.trim()) return [];
+	const first: ReadingLanguage = locale === "en" ? "en" : "ru";
+	const ordered = [
+		first,
+		...READING_LANGUAGES.filter((code) => code !== first),
+	];
+	// Text that is already Russian needs no Russian translation.
+	return ordered.filter((code) => !(code === "ru" && cyrillic.test(text)));
+}
+
+const targetLabels: Record<ReadingLanguage, string> = {
+	ru: "На русский",
+	en: "На английский",
+};
+const translatedLabels: Record<ReadingLanguage, string> = {
+	ru: "Перевод на русский",
+	en: "Перевод на английский",
+};
+
+/** Normalises text for a "the translation changed nothing" check. */
+const sameText = (a: string, b: string) =>
+	a.replace(/\s+/g, " ").trim().toLowerCase() ===
+	b.replace(/\s+/g, " ").trim().toLowerCase();
+
 /**
- * A message body: translated text with a switch back to the original.
- * `children` is the original as it is normally rendered (links, HTML).
+ * A message body as the player wrote it, with buttons that translate it into
+ * Russian or English. `children` is the original as it is normally rendered
+ * (links, HTML); `text` is its plain text, which is what gets translated.
  */
 export function TranslatedBlock({
 	text,
@@ -153,30 +194,54 @@ export function TranslatedBlock({
 	text: string | null | undefined;
 	children: ReactNode;
 }) {
-	const shown = useContentTranslation(text);
-	const [original, setOriginal] = useState(false);
-	if (!shown.wanted) return <>{children}</>;
+	const [target, setTarget] = useState<ReadingLanguage | null>(null);
+	const source = text ?? "";
+	const query = useQuery({
+		queryKey: ["content-translation", "auto", target, source],
+		queryFn: () => translateContent(source, target ?? "en", "auto"),
+		enabled: Boolean(target && source.trim()),
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: 30 * 60_000,
+		retry: 1,
+	});
+	const targets = translationTargets(source);
+	if (!targets.length) return <>{children}</>;
+	const translated = target && query.data !== undefined ? query.data : null;
+	const unchanged = translated !== null && sameText(translated, source);
 	return (
 		<>
-			{shown.translated && !original ? (
-				<span className="content-translation-text" lang="en">
-					{shown.text}
+			{translated !== null && !unchanged ? (
+				<span className="content-translation-text" lang={target ?? undefined}>
+					{translated}
 				</span>
 			) : (
 				children
 			)}
 			<span className="content-translation-note">
 				<Languages size={12} aria-hidden="true" />
-				{shown.loading
-					? t("Перевожу…")
-					: shown.failed
-						? t("Не удалось перевести")
-						: t("Переведено с русского")}
-				{shown.translated && (
-					<button type="button" onClick={() => setOriginal(!original)}>
-						{original ? t("Показать перевод") : t("Показать оригинал")}
+				{target && query.isLoading ? (
+					<span>{t("Перевожу…")}</span>
+				) : target && query.isError ? (
+					<span>{t("Не удалось перевести")}</span>
+				) : unchanged ? (
+					<span>{t("Текст уже на этом языке")}</span>
+				) : translated !== null && target ? (
+					<span>{t(translatedLabels[target])}</span>
+				) : (
+					<span>{t("Оригинал")}</span>
+				)}
+				{target && (
+					<button type="button" onClick={() => setTarget(null)}>
+						{t("Показать оригинал")}
 					</button>
 				)}
+				{targets
+					.filter((code) => code !== target)
+					.map((code) => (
+						<button key={code} type="button" onClick={() => setTarget(code)}>
+							{t(targetLabels[code])}
+						</button>
+					))}
 			</span>
 		</>
 	);
