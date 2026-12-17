@@ -79,7 +79,10 @@ export function WorkTabs({
 	onOpen,
 	onClose,
 	unread,
+	keepPlace = false,
 }: {
+	/** Show the strip even when empty, so the board under it never moves. */
+	keepPlace?: boolean;
 	tabs: string[];
 	tickets: ZammadTicket[];
 	active?: string;
@@ -87,10 +90,19 @@ export function WorkTabs({
 	onClose: (id: string) => void;
 	unread: (ticket: ZammadTicket) => boolean;
 }) {
-	if (!tabs.length) return null;
+	if (!tabs.length && !keepPlace) return null;
 	return (
 		<div className="zammad-work-tabs" role="tablist" aria-label={t("В работе")}>
 			<span className="zammad-work-label">{t("В работе")}</span>
+			{!tabs.length && (
+				// The same height as a ticket tab: the strip keeps its size.
+				<span className="zammad-work-tab" data-empty="true">
+					<span className="zammad-work-text">
+						<small>{t("Пока пусто")}</small>
+						<span>{t("Открытые тикеты появятся здесь")}</span>
+					</span>
+				</span>
+			)}
 			{tabs.map((id) => {
 				const ticket = tickets.find((item) => item.id === id);
 				const label = ticket ? ticket.title : t("Тикет");

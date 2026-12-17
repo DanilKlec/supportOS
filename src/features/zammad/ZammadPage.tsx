@@ -1520,8 +1520,9 @@ function ZammadScreen() {
 				: undefined,
 		);
 	};
-	const workTabs = (
+	const workTabs = (keepPlace = false) => (
 		<WorkTabs
+			keepPlace={keepPlace}
 			tabs={work.tabs}
 			tickets={tickets}
 			active={open}
@@ -1663,7 +1664,7 @@ function ZammadScreen() {
 					</span>
 				</Button>
 			</header>
-			{workTabs}
+			{workTabs(true)}
 			{/* Zammad tickets and players' letters arrive separately: the board
 			    waits for both, otherwise letters pushed the cards down. */}
 			{!mail.settled ? (
@@ -1800,7 +1801,7 @@ function ZammadScreen() {
 					key={zoom.id}
 					ticket={zoom}
 					now={now}
-					tabs={work.tabs.length > 1 ? workTabs : undefined}
+					tabs={work.tabs.length > 1 ? workTabs() : undefined}
 					onOpen={setOpen}
 					onResolved={() => resolved(zoom.id)}
 					letters={playerLetters(zoom.customer.email)}

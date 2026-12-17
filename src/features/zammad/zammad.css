@@ -1048,6 +1048,13 @@
 	background: var(--g-fill-1, var(--color-surface));
 	font-size: max(12px, 0.8rem);
 }
+.zammad-work-tab[data-empty="true"] {
+	padding: 0.4rem 0.7rem;
+	border-style: dashed;
+	background: none;
+	color: var(--color-muted);
+	font-weight: 500;
+}
 .zammad-work-tab[data-active="true"] {
 	border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
 	background: color-mix(
