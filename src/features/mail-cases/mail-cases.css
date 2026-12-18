@@ -556,3 +556,50 @@
 .mail-automation-hours .mail-automation-row {
 	grid-template-columns: 6rem 6rem minmax(12rem, 1fr);
 }
+
+.case-tag-picker {
+	inset-inline: 0 auto;
+	width: min(16rem, calc(100vw - 2rem));
+	min-width: 0;
+	max-height: min(19rem, 42vh);
+	overscroll-behavior: contain;
+}
+.case-tag-picker form {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: grid;
+	gap: 0.25rem;
+	padding-bottom: 0.2rem;
+	background: var(--color-surface-elevated);
+}
+.case-tag-picker form input {
+	width: 100%;
+	min-width: 0;
+}
+.case-tag-picker .mail-case-tag {
+	min-width: 0;
+	overflow: hidden;
+	display: block;
+	text-overflow: ellipsis;
+}
+.case-tag-remove {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
+	min-width: 0;
+	max-width: 100%;
+	color: var(--color-muted);
+}
+.case-tag-remove > svg {
+	flex: none;
+}
+.case-tag-remove .mail-case-tag {
+	min-width: 0;
+	overflow: hidden;
+	display: block;
+	text-overflow: ellipsis;
+}
+.case-tag-remove:hover {
+	color: var(--color-danger);
+}

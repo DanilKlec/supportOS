@@ -1,36 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Plus, Settings2, Tag, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import { type MailTag, mailCasesService } from "@/services/mail-cases.service";
 import { ErrorToast } from "@/shared/errors/error-toasts";
 import { t } from "@/shared/i18n";
 import { BaseModal } from "@/shared/modals/BaseModal";
-import { TranslatedText } from "@/shared/translation/content-translation";
+import { CaseTagPicker, tagColors } from "./CaseTagPicker";
 
-/** Eight tag colours that read on both the light and the dark theme. */
-export const tagColors = [
-	"#64748b",
-	"#2563eb",
-	"#16a34a",
-	"#d97706",
-	"#dc2626",
-	"#9333ea",
-	"#0891b2",
-	"#db2777",
-];
-
-export function TagChip({ tag }: { tag: MailTag }) {
-	const color = tagColors[tag.color] ?? tagColors[0];
-	return (
-		<span
-			className="mail-case-tag"
-			style={{ "--tag-color": color } as React.CSSProperties}
-		>
-			<TranslatedText text={tag.name} />
-		</span>
-	);
-}
+export { TagChip } from "./CaseTagPicker";
 
 /** The tags of one case: shown as chips, changed from a small menu. */
 export function MailCaseTags({
@@ -49,95 +27,54 @@ export function MailCaseTags({
 	onManage: () => void;
 }) {
 	const client = useQueryClient();
-	const [open, setOpen] = useState(false);
-	const [current, setCurrent] = useState(value);
-	const menu = useRef<HTMLDivElement>(null);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the list by value
-	useEffect(() => setCurrent(value), [value.join(",")]);
+	const [confirmed, setConfirmed] = useState<{ from: string; ids: string[] }>();
+	const fingerprint = value.join(",");
 	useEffect(() => {
-		if (!open) return;
-		const close = (event: MouseEvent) => {
-			if (!menu.current?.contains(event.target as Node)) setOpen(false);
-		};
-		document.addEventListener("mousedown", close);
-		return () => document.removeEventListener("mousedown", close);
-	}, [open]);
-	const save = useMutation({
-		mutationFn: (next: string[]) =>
-			mailCasesService.setTags(box, threadId, next),
-		onMutate: (next) => setCurrent(next),
-		onSuccess: ({ tags: saved }) => {
-			setCurrent(saved);
+		setConfirmed((pending) =>
+			pending?.from === fingerprint ? pending : undefined,
+		);
+	}, [fingerprint]);
+	const current = confirmed?.from === fingerprint ? confirmed.ids : value;
+	const write = async (next: string[]) => {
+		try {
+			const result = await mailCasesService.setTags(
+				box,
+				threadId,
+				next,
+				current,
+			);
+			setConfirmed({ from: fingerprint, ids: result.tags });
+		} finally {
 			void client.invalidateQueries({ queryKey: ["mail-cases"] });
-		},
-		onError: () => setCurrent(value),
-	});
-	const known = new Map(tags.map((tag) => [tag.id, tag]));
-	const shown = current
-		.map((id) => known.get(id))
-		.filter((tag): tag is MailTag => Boolean(tag));
+		}
+	};
 	return (
-		<div className="mail-case-tags" ref={menu}>
-			{shown.map((tag) => (
-				<TagChip key={tag.id} tag={tag} />
-			))}
-			<button
-				type="button"
-				className="mail-button"
-				aria-expanded={open}
-				onClick={() => setOpen(!open)}
-				title={t("Теги обращения")}
-			>
-				<Tag size={13} aria-hidden="true" />
-				<span className="mail-tool-text">
-					{shown.length ? t("Теги") : t("Добавить тег")}
-				</span>
-			</button>
-			{open && (
-				<div className="mail-case-tag-menu" role="menu">
-					{tags.length === 0 && (
-						<p className="ticket-muted">{t("Тегов пока нет.")}</p>
-					)}
-					{tags.map((tag) => {
-						const on = current.includes(tag.id);
-						return (
-							<button
-								type="button"
-								role="menuitemcheckbox"
-								aria-checked={on}
-								key={tag.id}
-								disabled={save.isPending}
-								onClick={() =>
-									save.mutate(
-										on
-											? current.filter((id) => id !== tag.id)
-											: [...current, tag.id],
-									)
-								}
-							>
-								<span className="mail-case-tag-check">
-									{on && <Check size={12} aria-hidden="true" />}
-								</span>
-								<TagChip tag={tag} />
-							</button>
-						);
-					})}
-					{canManage && (
-						<button
-							type="button"
-							className="mail-case-tag-manage"
-							onClick={() => {
-								setOpen(false);
-								onManage();
-							}}
-						>
-							<Settings2 size={13} aria-hidden="true" /> {t("Настроить теги")}
-						</button>
-					)}
-				</div>
-			)}
-			<ErrorToast message={save.error ? save.error.message : undefined} />
-		</div>
+		<CaseTagPicker
+			tags={tags}
+			value={current}
+			onToggle={(tag, selected) =>
+				write(
+					selected
+						? current.filter((id) => id !== tag.id)
+						: [...current, tag.id],
+				)
+			}
+			onCreate={
+				canManage && current.length < 20
+					? async (name) => {
+							const tag = await mailCasesService.saveTag({ name, color: 1 });
+							try {
+								await write([...current, tag.id]);
+							} finally {
+								void client.invalidateQueries({
+									queryKey: ["mail-cases", "tags"],
+								});
+							}
+						}
+					: undefined
+			}
+			onManage={canManage ? onManage : undefined}
+		/>
 	);
 }
 
@@ -154,6 +91,7 @@ export function MailTagManager({
 	const [color, setColor] = useState(1);
 	const refresh = () => client.invalidateQueries({ queryKey: ["mail-cases"] });
 	const save = useMutation({
+		meta: { actionFeedback: { success: t("Тег сохранён") } },
 		mutationFn: (tag: { id?: string; name: string; color: number }) =>
 			mailCasesService.saveTag(tag),
 		onSuccess: (_tag, input) => {
@@ -162,6 +100,7 @@ export function MailTagManager({
 		},
 	});
 	const remove = useMutation({
+		meta: { actionFeedback: { success: t("Тег удалён") } },
 		mutationFn: (id: string) => mailCasesService.deleteTag(id),
 		onSuccess: () => void refresh(),
 	});

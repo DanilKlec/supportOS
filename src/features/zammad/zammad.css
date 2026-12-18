@@ -715,44 +715,6 @@
 .zammad-player dt {
 	color: var(--color-muted);
 }
-.zammad-tags {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.3rem;
-}
-.zammad-tag {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.25rem;
-	padding: 0.1rem 0.5rem;
-	border: 1px solid var(--g-line-strong, var(--color-border));
-	border-radius: 999px;
-	font-size: max(11px, 0.72rem);
-}
-.zammad-tag:hover {
-	border-color: var(--color-danger);
-	color: var(--color-danger);
-}
-.zammad-tag-input {
-	width: 6rem;
-	min-height: 1.6rem;
-	padding: 0.1rem 0.55rem;
-	border: 1px dashed var(--g-line-strong, var(--color-border));
-	border-radius: 999px;
-	background: transparent;
-	color: var(--color-foreground);
-	font-size: max(12px, 0.76rem);
-}
-.zammad-tag-input::placeholder {
-	color: var(--color-muted);
-	opacity: 1;
-}
-.zammad-tag-input:focus-visible {
-	outline: 2px solid var(--color-accent);
-	outline-offset: 1px;
-	border-style: solid;
-}
 .zammad-actions-end {
 	display: flex;
 	justify-content: flex-end;
@@ -2172,4 +2134,26 @@
 }
 .ticket-queue-preview-project {
 	display: block;
+}
+
+.zammad-tag-filter {
+	width: auto;
+	max-width: 11rem;
+}
+.ticket-tag-preview {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+	max-width: 100%;
+	padding-block: 0.08rem;
+	color: var(--color-muted);
+	font-size: 0.72rem;
+}
+.ticket-tag-preview .mail-case-tag {
+	display: block;
+	min-width: 0;
+	max-width: 8rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }

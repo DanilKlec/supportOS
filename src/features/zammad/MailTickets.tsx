@@ -1,3 +1,4 @@
+import { tagKey } from "@/features/mail-cases/CaseTagPicker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	Keyboard,
@@ -207,11 +208,13 @@ export function mailTicket(
 export function useMailTickets({
 	all,
 	query,
+	tag,
 	states,
 	me,
 }: {
 	all: boolean;
 	query: string;
+	tag?: string;
 	states: { id: string; type?: string }[];
 	/** The viewer's Zammad name, so their letters fall into "Мои назначенные". */
 	me?: string | null;
@@ -229,13 +232,23 @@ export function useMailTickets({
 	const status = all ? "all" : "active";
 	const q = query.trim();
 	const listEvery = useLiveInterval(15_000, "mail");
-	const filtered = all || Boolean(q);
+	const tags = useQuery({
+		queryKey: ["mail-cases", "tags"],
+		queryFn: ({ signal }) => mailCasesService.tags(signal),
+		enabled,
+		staleTime: 60_000,
+	});
+	const tagId = tag
+		? tags.data?.tags?.find((item) => tagKey(item.name) === tagKey(tag))?.id
+		: undefined;
+	const unmatched = Boolean(tag && !tagId);
+	const filtered = all || Boolean(q) || Boolean(tagId);
 	const list = useQuery({
-		queryKey: ["mail-cases", "tickets", status, q],
+		queryKey: ["mail-cases", "tickets", status, q, tagId],
 		queryFn: ({ signal }) =>
-			mailCasesService.list({ status, q, size: 200 }, signal),
-		enabled: enabled && filtered,
-		placeholderData: (previous) => previous,
+			mailCasesService.list({ status, q, tag: tagId, size: 200 }, signal),
+		enabled: enabled && filtered && !unmatched,
+		placeholderData: tagId ? undefined : (previous) => previous,
 		refetchInterval: listEvery,
 		retry: false,
 	});
@@ -247,13 +260,7 @@ export function useMailTickets({
 		refetchInterval: listEvery,
 		retry: false,
 	});
-	const shown = filtered ? list : queue;
-	const tags = useQuery({
-		queryKey: ["mail-cases", "tags"],
-		queryFn: ({ signal }) => mailCasesService.tags(signal),
-		enabled: enabled && shown.data?.ready !== false,
-		staleTime: 60_000,
-	});
+	const shown = !unmatched && filtered ? list : queue;
 	const tagNames = useMemo(
 		() => new Map((tags.data?.tags ?? []).map((tag) => [tag.id, tag.name])),
 		[tags.data],
@@ -298,8 +305,8 @@ export function useMailTickets({
 	);
 	const queueData = queue.data;
 	const tickets = useMemo(
-		() => makeTickets(shown.data),
-		[makeTickets, shown.data],
+		() => (unmatched ? [] : makeTickets(shown.data)),
+		[makeTickets, shown.data, unmatched],
 	);
 	const queueTickets = useMemo(
 		() => makeTickets(queueData, true),
@@ -329,6 +336,7 @@ export function useMailTickets({
 		queueTickets,
 		tickets,
 		mailboxes: boxes.data ?? [],
+		tags: tags.data?.tags ?? [],
 		canManage: Boolean(tags.data?.canManage),
 		quickReplies:
 			shown.data?.ready === false ? [] : (shown.data?.quickReplies ?? []),

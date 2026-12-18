@@ -424,12 +424,19 @@ export async function setCaseTags(env, boxId, body) {
 	if (!threadId) throw mailError('Некорректный ID письма.');
 	const ids = Array.isArray(body.tags) ? [...new Set(body.tags)] : null;
 	if (!ids || ids.length > 20 || ids.some((id) => typeof id !== 'string' || !uuid.test(id))) throw mailError('Выберите до 20 тегов.');
+	const expected = body.expected;
+	if (expected !== undefined && (!Array.isArray(expected) || expected.length > 20 || expected.some((id) => typeof id !== 'string' || !uuid.test(id)))) {
+		throw mailError('Обновите обращение и повторите.', 400);
+	}
 	if (ids.length) {
 		const found = await db(env, `supportos_mail_tags?select=id&id=in.(${ids.join(',')})`) ?? [];
 		if (found.length !== ids.length) throw mailError('Один из тегов удалён. Обновите страницу.', 409);
 	}
-	const [row] = await db(env, `supportos_mail_threads?mailbox_id=eq.${boxId}&gmail_thread_id=eq.${threadId}&first_inbound_at=not.is.null&select=tag_ids`,
+	// The picker supplies the exact prior array: selecting a tag must not overwrite another agent's edit.
+	const guard = expected === undefined ? '' : `&tag_ids=eq.${encodeURIComponent(`{${expected.join(',')}}`)}`;
+	const [row] = await db(env, `supportos_mail_threads?mailbox_id=eq.${boxId}&gmail_thread_id=eq.${threadId}&first_inbound_at=not.is.null&select=tag_ids${guard}`,
 		{ tag_ids: ids }, 'PATCH', { returnRows: true }) ?? [];
+	if (!row && expected !== undefined) throw mailError('Теги уже изменились. Обновите обращение и повторите.', 409);
 	if (!row) throw mailError('Обращение не найдено.', 404);
 	return { tags: row.tag_ids };
 }

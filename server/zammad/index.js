@@ -11,6 +11,7 @@ import { productivity } from './stats.js';
 import { directory, isClosedType, syncChanged, syncDirectory, syncTicket, tidyName } from './sync.js';
 import { addGroup, removeGroup, syncTeams, syncTeamsNow } from './teams.js';
 import { cleanHistory, creditMacros, handoffTag, macroNote, macrosFor } from './history.js';
+import { tagFilter, userTagChanges } from './tags.js';
 import { addNotices, listNotices, mentionedUsers, ticketCreator } from './notices.js';
 import { backgroundFresh } from '../work/background.js';
 import { queueAssignment, queueConflict, withQueueClaim } from './queue-claim.js';
@@ -619,9 +620,11 @@ export default async function handler(req, res) {
 			const recent = new Date(Date.now() - 30 * 86_400_000).toISOString();
 			const filter = `&or=(state_type.not.in.(closed,merged,removed),updated_at.gte.${recent})`;
 			const scopeParam = scopeFilter(seen);
+			const tag = url.searchParams.get('tag');
+			const tagged = tag ? tagFilter(tag) : '';
 			// PostgREST allows one `or` per level: wrap the extra ones in `and`.
 			const ors = [filter, search, scopeParam].filter(Boolean).map((part) => part.replace(/^&or=/, 'or'));
-			const rows = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&and=(${ors.join(',')})&order=updated_at.desc&limit=500`);
+			const rows = await db(env, `supportos_zammad_tickets?select=${ticketColumns}&and=(${ors.join(',')})${tagged}&order=updated_at.desc&limit=500`);
 			return send(200, { tickets: rows.map((row) => ticketView(row, dir)), lastSyncAt: cfg.row?.last_sync_at ?? null });
 		}
 		if (action === 'ticket') {
@@ -759,9 +762,8 @@ export default async function handler(req, res) {
 					change.article.subject = row.title ?? '';
 				}
 			}
-			const tagList = (value) => (Array.isArray(value) ? value : []).map((tag) => String(tag).trim().toLowerCase().slice(0, 60)).filter(Boolean).slice(0, 20);
-			const addTags = tagList(body.addTags);
-			const removeTags = tagList(body.removeTags);
+			const addTags = userTagChanges(body.addTags);
+			const removeTags = userTagChanges(body.removeTags, { existing: row.tags ?? [] });
 			if (!Object.keys(change).length && groupId === undefined && !addTags.length && !removeTags.length) throw zammadError('Нечего менять.');
 			await Promise.all([
 				...addTags.map((item) => asAgent(cfg, 'tags/add', { method: 'POST', body: { object: 'Ticket', o_id: id, item } }, behalf)),

@@ -250,8 +250,17 @@ export const mailCasesService = {
 		request<MailTag>("case-tag-save", {}, tag),
 	deleteTag: (id: string) =>
 		request<{ ok: true }>("case-tag-delete", {}, { id }),
-	setTags: (box: string, threadId: string, tags: string[]) =>
-		request<{ tags: string[] }>("case-tags", { box }, { threadId, tags }),
+	setTags: (
+		box: string,
+		threadId: string,
+		tags: string[],
+		expected?: string[],
+	) =>
+		request<{ tags: string[] }>(
+			"case-tags",
+			{ box },
+			{ threadId, tags, expected },
+		),
 	stats: (
 		days: number,
 		filter: { box?: string; agent?: string } = {},

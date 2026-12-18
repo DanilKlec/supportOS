@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { type TicketChange, zammadService } from "@/services/zammad.service";
 import { showErrorToast } from "@/shared/errors/error-toasts";
+import { tagKey } from "@/features/mail-cases/CaseTagPicker";
 import { t } from "@/shared/i18n";
 import {
 	addArticle as addMockArticle,
@@ -59,6 +60,7 @@ export type ZammadSource = {
 	me: string | null;
 	states: ZammadColumn[];
 	update: (id: string, change: TicketChange & { tags?: string[] }) => void;
+	setTag: (id: string, name: string, selected: boolean) => Promise<void>;
 	take: (id: string, owner: string, openState?: string) => Promise<void>;
 	addArticle: (
 		id: string,
@@ -142,6 +144,14 @@ function useMockSource(): ZammadSource {
 				...(priority ? { priority: priority as ZammadPriority } : {}),
 				...(change.state ? { pendingUntil: null } : {}),
 			} as Partial<ZammadTicket>);
+		},
+		setTag: async (id, name, selected) => {
+			const ticket = zammadTickets().find((item) => item.id === id);
+			if (!ticket) throw new Error(t("Тикет не найден."));
+			const tags = selected
+				? ticket.tags.filter((tag) => tagKey(tag) !== tagKey(name))
+				: [...new Set([...ticket.tags, tagKey(name)])];
+			updateZammadTicket(id, { tags });
 		},
 		take: async (id, owner, openState) => {
 			updateZammadTicket(id, {
@@ -301,6 +311,15 @@ function useLiveSource(
 		me: meta.me,
 		states: liveColumns(meta.states, list.data?.tickets ?? []),
 		update: (id, change) => update.mutate({ id, change }),
+		setTag: async (id, name, selected) => {
+			const { ticket } = await zammadService.update(
+				id,
+				selected ? { removeTags: [name] } : { addTags: [name] },
+			);
+			replace(ticket);
+			void client.invalidateQueries({ queryKey: ["zammad", "tagged-list"] });
+			void client.invalidateQueries({ queryKey: ["zammad", "history", id] });
+		},
 		take: async (id) => {
 			try {
 				const { ticket } = await zammadService.take(id);

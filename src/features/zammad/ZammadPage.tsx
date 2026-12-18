@@ -17,7 +17,6 @@ import {
 	Search,
 	Send,
 	Settings2,
-	Tag,
 	Ticket,
 	UserRound,
 	Users,
@@ -37,6 +36,12 @@ import {
 	useState,
 } from "react";
 import { Button, EmptyState, Field, LoadingState } from "@/components/ui";
+import {
+	CaseTagPicker,
+	type CaseTag,
+	TagChip,
+	tagKey,
+} from "@/features/mail-cases/CaseTagPicker";
 import { mailService } from "@/services/mail.service";
 import { showErrorToast } from "@/shared/errors/error-toasts";
 import { useAuthStore } from "@/store/auth.store";
@@ -341,6 +346,27 @@ function Avatar({ name }: { name: string | null }) {
 	);
 }
 
+function TicketTagPreview({ tags }: { tags: string[] }) {
+	const visible = [
+		...new Map(
+			tags
+				.filter((name) => !isServiceTag(tagKey(name)))
+				.map((name) => [tagKey(name), name]),
+		).values(),
+	];
+	if (!visible.length) return null;
+	return (
+		<span className="ticket-tag-preview">
+			{visible.slice(0, 2).map((name) => (
+				<TagChip key={name} tag={{ id: name, name }} />
+			))}
+			{visible.length > 2 && (
+				<span title={visible.slice(2).join(", ")}>+{visible.length - 2}</span>
+			)}
+		</span>
+	);
+}
+
 function TicketCard({
 	ticket,
 	now,
@@ -412,6 +438,7 @@ function TicketCard({
 					<span className="zammad-priority">{t("Высокий")}</span>
 				)}
 			</span>
+			<TicketTagPreview tags={ticket.tags} />
 			<span className="zammad-card-bottom">
 				<Sla ticket={ticket} now={now} compact showWaitingParty />
 				<span className="zammad-card-spacer" />
@@ -615,6 +642,7 @@ function Table({
 										)}
 										<TranslatedText text={ticket.title} />
 									</button>
+									<TicketTagPreview tags={ticket.tags} />
 								</td>
 								<td>{ticket.customer.name}</td>
 								<td>
@@ -663,11 +691,13 @@ function TicketZoom({
 	onOpen,
 	onResolved,
 	letters = [],
+	tagOptions,
 	inline,
 	tabs,
 }: {
 	ticket: ZammadTicket;
 	now: number;
+	tagOptions: CaseTag[];
 	onClose: () => void;
 	/** Opens another ticket or letter of the player. */
 	onOpen?: (id: string) => void;
@@ -699,7 +729,6 @@ function TicketZoom({
 		"",
 		Boolean,
 	);
-	const [tag, setTag] = useState("");
 	const sendLock = useTicketSendLock(inline ? ticket.id : undefined);
 	const sending = sendLock.pending;
 	const [writing, setWriting] = useState(false);
@@ -707,7 +736,15 @@ function TicketZoom({
 	const letter = mailSource(ticket);
 	const update = (change: Parameters<typeof source.update>[1]) =>
 		source.update(ticket.id, change);
-	const visibleTags = ticket.tags.filter((name) => !isServiceTag(name));
+	const visibleTags = ticket.tags.filter((name) => !isServiceTag(tagKey(name)));
+	const tagOptionsByKey = new Map(
+		tagOptions.map((tag) => [tagKey(tag.name), tag]),
+	);
+	for (const name of visibleTags) {
+		const key = tagKey(name);
+		const known = tagOptionsByKey.get(key);
+		tagOptionsByKey.set(key, { id: key, name, color: known?.color });
+	}
 	const shownTitle = useContentTranslation(ticket.title).text;
 	const stateOf = useStateOf();
 	const state = stateOf(ticket.state);
@@ -1328,41 +1365,16 @@ function TicketZoom({
 					)}
 					<section className="zammad-side-card" aria-label={t("Теги")}>
 						<h4>{t("Теги")}</h4>
-						<div className="zammad-tags">
-							{visibleTags.map((name) => (
-								<button
-									type="button"
-									key={name}
-									className="zammad-tag"
-									title={t("Убрать тег")}
-									onClick={() =>
-										update({
-											tags: ticket.tags.filter((item) => item !== name),
-										})
-									}
-								>
-									<Tag size={11} aria-hidden="true" />
-									{name}
-								</button>
-							))}
-							<form
-								onSubmit={(event) => {
-									event.preventDefault();
-									const value = tag.trim().toLowerCase();
-									if (value && !ticket.tags.includes(value))
-										update({ tags: [...ticket.tags, value] });
-									setTag("");
-								}}
-							>
-								<input
-									className="zammad-tag-input"
-									aria-label={t("Новый тег")}
-									placeholder={t("+ тег")}
-									value={tag}
-									onChange={(event) => setTag(event.target.value)}
-								/>
-							</form>
-						</div>
+						<CaseTagPicker
+							tags={[...tagOptionsByKey.values()]}
+							value={visibleTags.map(tagKey)}
+							maxLength={60}
+							canCreate={(name) => !isServiceTag(tagKey(name))}
+							onToggle={(tag, selected) =>
+								source.setTag(ticket.id, tag.name, selected)
+							}
+							onCreate={(name) => source.setTag(ticket.id, name, false)}
+						/>
 					</section>
 					{source.live && source.applyMacro && (
 						<MacroPicker
@@ -1628,6 +1640,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	);
 	const [query, setQuery] = useState("");
 	const [group, setGroup] = useState("");
+	const [tagFilter, setTagFilter] = useState("");
 	const [legacyOpen, setLegacyOpen] = useState<string>();
 	const idParam = useMatch({ from: "/tickets/$ticketId", shouldThrow: false })
 		?.params.ticketId;
@@ -1668,14 +1681,39 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	const mail = useMailTickets({
 		all: overview === "all",
 		query,
+		tag: tagFilter || undefined,
 		states: source.states,
 		me: source.me,
 	});
+	const ticketEvery = useLiveInterval(30_000);
+	const tagged = useQuery({
+		queryKey: ["zammad", "tagged-list", tagFilter],
+		queryFn: ({ signal }) => zammadService.list("", signal, tagFilter),
+		enabled: source.live && Boolean(tagFilter),
+		refetchInterval: ticketEvery,
+	});
+	const zammadShown =
+		source.live && tagFilter ? (tagged.data?.tickets ?? []) : zammadTickets;
 	const tickets = useMemo(
-		() =>
-			mail.tickets.length ? [...zammadTickets, ...mail.tickets] : zammadTickets,
-		[zammadTickets, mail.tickets],
+		() => [...zammadShown, ...mail.tickets],
+		[zammadShown, mail.tickets],
 	);
+	const tagOptions = useMemo(() => {
+		const seen = new Map<string, CaseTag>();
+		const add = (name: string, color?: number) => {
+			const id = tagKey(name);
+			if (id && !isServiceTag(id) && !seen.has(id))
+				seen.set(id, { id, name, color });
+		};
+		for (const tag of mail.tags) add(tag.name, tag.color);
+		for (const ticket of zammadTickets)
+			for (const name of ticket.tags) add(name);
+		if (tagFilter) add(tagFilter);
+		return [...seen.values()].sort((a, b) =>
+			a.name.localeCompare(b.name, localeTag()),
+		);
+	}, [zammadTickets, mail.tags, tagFilter]);
+
 	const shownOverviews = useMemo(
 		() => (mail.enabled ? [mailOverview, ...overviews] : overviews),
 		[mail.enabled],
@@ -1742,6 +1780,11 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 				.filter((ticket) => boardTeamMatches(ticket, group, source.groupLabels))
 				.filter(
 					(ticket) =>
+						!tagFilter ||
+						ticket.tags.some((name) => tagKey(name) === tagKey(tagFilter)),
+				)
+				.filter(
+					(ticket) =>
 						!needle ||
 						[
 							ticket.number,
@@ -1749,7 +1792,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 							ticket.customer.name,
 							ticket.customer.email,
 							ticket.player?.login ?? "",
-							...ticket.tags,
+							...ticket.tags.filter((name) => !isServiceTag(tagKey(name))),
 						].some((value) => value.toLowerCase().includes(needle)),
 				)
 				.sort(
@@ -1763,6 +1806,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 		current,
 		group,
 		query,
+		tagFilter,
 		now,
 		source.me,
 		source.groupLabels,
@@ -2018,6 +2062,26 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 							</option>
 						))}
 					</select>
+					{tagOptions.length > 0 && (
+						<select
+							className="ui-input zammad-tag-filter"
+							aria-label={t("Фильтр по тегу")}
+							value={tagKey(tagFilter)}
+							onChange={(event) =>
+								setTagFilter(
+									tagOptions.find((tag) => tag.id === event.target.value)
+										?.name ?? "",
+								)
+							}
+						>
+							<option value="">{t("Все теги")}</option>
+							{tagOptions.map((tag) => (
+								<option key={tag.id} value={tag.id}>
+									{tag.name}
+								</option>
+							))}
+						</select>
+					)}
 					<div className="zammad-view" role="tablist" aria-label={t("Вид")}>
 						<button
 							type="button"
@@ -2113,9 +2177,14 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 							)}
 						</nav>
 						<main className="zammad-main" aria-label={tv(current.name)}>
-							{source.loading ? (
+							{source.loading ||
+							(source.live && tagFilter && tagged.isPending) ? (
 								<p className="ticket-muted">{t("Загружаем тикеты Zammad…")}</p>
-							) : view === "board" ? (
+							) : source.live && tagFilter && tagged.isError ? (
+								<p className="ticket-muted" role="status">
+									{t("Не удалось загрузить тикеты по тегу.")}
+								</p>
+							) : view === "board" && (!tagFilter || shown.length > 0) ? (
 								<Board
 									tickets={shown}
 									now={now}
@@ -2242,6 +2311,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 					<TicketZoom
 						key={zoom.id}
 						ticket={zoom}
+						tagOptions={tagOptions}
 						now={now}
 						inline={inWorkspace}
 						tabs={!workspace && work.tabs.length > 1 ? workTabs() : undefined}

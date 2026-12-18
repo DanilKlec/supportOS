@@ -181,10 +181,10 @@ export const zammadService = {
 		request<{
 			tickets: Pick<ZammadTicket, "id" | "number" | "title" | "state">[];
 		}>("player", { email }, undefined, signal),
-	list: (q = "", signal?: AbortSignal) =>
+	list: (q = "", signal?: AbortSignal, tag?: string) =>
 		request<{ tickets: ZammadTicket[]; lastSyncAt: string | null }>(
 			"list",
-			q ? { q } : {},
+			{ ...(q ? { q } : {}), ...(tag ? { tag } : {}) },
 			undefined,
 			signal,
 		),

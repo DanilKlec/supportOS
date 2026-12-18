@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { caseItem, caseQuery, casesSyncIsIncomplete, refreshCases, senderOf, summarizeCases, syncMailboxCases } from './cases.js';
+import { caseItem, caseQuery, casesSyncIsIncomplete, refreshCases, senderOf, setCaseTags, summarizeCases, syncMailboxCases } from './cases.js';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -223,4 +223,21 @@ test('analytics: late first answers in working time, by person and team, and pla
 	expect(result.ratings).toEqual({ good: 3, bad: 1 });
 	expect(result.agents.find((row) => row.id === 'u1')).toMatchObject({ slaBreached: 1 });
 	expect(result.agents.find((row) => row.id === 'u2')).toMatchObject({ name: 'Олег', rated: { good: 3, bad: 1 } });
+});
+
+test('mail picker keeps a concurrent tag change instead of overwriting it', async () => {
+	const previous = '70000000-0000-4000-8000-000000000001';
+	const next = '70000000-0000-4000-8000-000000000002';
+	const fetch = vi.fn(async (input, init) => {
+		const url = new URL(input);
+		if (url.pathname.endsWith('supportos_mail_tags')) return Response.json([{ id: previous }, { id: next }]);
+		expect(init.method).toBe('PATCH');
+		expect(url.searchParams.get('mailbox_id')).toBe(`eq.${box}`);
+		expect(url.searchParams.get('tag_ids')).toBe(`eq.{${previous}}`);
+		return Response.json([]);
+	});
+	vi.stubGlobal('fetch', fetch);
+	await expect(setCaseTags(env, box, { threadId: 't1', tags: [previous,next], expected: [previous] }))
+		.rejects.toMatchObject({ status: 409 });
+	expect(fetch).toHaveBeenCalledTimes(2);
 });

@@ -291,3 +291,50 @@ test("zammad: team productivity", async ({ context, page }, info) => {
 		fullPage: true,
 	});
 });
+
+test("agents can add a tag, reuse it from the picker, find tickets by tag, and remove it", async ({
+	context,
+	page,
+}) => {
+	await setup(context);
+	await page.route("**/api/zammad?**", (route) =>
+		route.fulfill({ json: { connected: false } }),
+	);
+	await page.goto("/zammad");
+	await page.getByRole("button", { name: /^#31057/ }).click();
+	const first = page.getByRole("dialog", { name: /#31057/ });
+	const edit = first.getByRole("region", { name: "Теги", exact: true });
+	const name = "отдел расчётов";
+	const trigger = edit.getByRole("button", { name: /^(Теги|Добавить тег)$/ });
+	await trigger.click();
+	await edit.getByRole("textbox", { name: "Найти тег" }).fill("Отдел расчётов");
+	await edit
+		.getByRole("button", { name: "Создать и добавить «Отдел расчётов»" })
+		.click();
+	await expect(
+		edit.getByRole("button", { name: `Убрать тег ${name}` }),
+	).toBeVisible();
+	await edit.getByRole("textbox", { name: "Найти тег" }).press("Escape");
+	await page.keyboard.press("Escape");
+	await expect(first).toBeHidden();
+
+	const filter = page.getByRole("combobox", { name: "Фильтр по тегу" });
+	await filter.selectOption({ label: name });
+	await expect(
+		page.getByRole("main").getByRole("button", { name: /^#31057/ }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("main").getByRole("button", { name: /^#31058/ }),
+	).toHaveCount(0);
+	await filter.selectOption("");
+	await page.getByRole("button", { name: /^#31058/ }).click();
+	const second = page.getByRole("dialog", { name: /#31058/ });
+	const tags = second.getByRole("region", { name: "Теги", exact: true });
+	await tags.getByRole("button", { name: /^(Теги|Добавить тег)$/ }).click();
+	await tags.getByRole("textbox", { name: "Найти тег" }).fill("РАСЧЁТОВ");
+	await tags.getByRole("button", { name, exact: true }).click();
+	const remove = tags.getByRole("button", { name: `Убрать тег ${name}` });
+	await expect(remove).toBeVisible();
+	await remove.click();
+	await expect(remove).toHaveCount(0);
+});

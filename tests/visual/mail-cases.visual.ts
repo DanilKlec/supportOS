@@ -584,10 +584,14 @@ test("players' letters are tickets: on the board, opened as a ticket, answered b
 		zoom.getByRole("button", { name: "Сделать полным тикетом" }),
 	).toBeVisible();
 	await zoom.getByRole("button", { name: /Теги/ }).click();
-	await page.getByRole("menuitemcheckbox", { name: "KYC" }).click();
+	await page.getByRole("button", { name: "KYC", exact: true }).click();
 	await expect
 		.poll(() => api.tagged())
-		.toEqual({ threadId: "t12", tags: [tags[0].id, tags[1].id] });
+		.toEqual({
+			threadId: "t12",
+			tags: [tags[0].id, tags[1].id],
+			expected: [tags[0].id],
+		});
 	await zoom.getByRole("button", { name: /Теги/ }).click();
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: shot(info, "2-pismo.png") });
@@ -958,4 +962,73 @@ test("mail history returns to the same reading position after switching work tab
 			Math.abs((await scroller.evaluate((el) => el.scrollTop)) - offset),
 		)
 		.toBeLessThan(20);
+});
+
+test("a lead can create and apply a mail tag, then find the ticket by that tag", async ({
+	context,
+	page,
+	isMobile,
+}) => {
+	await mockApis(context, page);
+	const name = "Проверка вывода EUR";
+	const tag = { id: "88000000-0000-4000-8000-000000000001", name, color: 1 };
+	let created = false;
+	let applied = false;
+	await context.route("**/api/mail?**", async (route) => {
+		const params = new URL(route.request().url()).searchParams;
+		const action = params.get("action");
+		if (action === "case-tag-list")
+			return route.fulfill({
+				json: { tags: created ? [tag] : [], canManage: true },
+			});
+		if (action === "case-tag-save") {
+			expect(route.request().postDataJSON()).toMatchObject({ name });
+			created = true;
+			return route.fulfill({ json: tag });
+		}
+		if (action === "case-tags") {
+			const { tags: incoming } = route.request().postDataJSON();
+			applied = incoming.includes(tag.id);
+			return route.fulfill({ json: { tags: incoming } });
+		}
+		if (action === "cases" && params.has("tag")) {
+			expect(params.get("tag")).toBe(tag.id);
+			return route.fulfill({
+				json: {
+					cases: applied ? [{ ...cases[0], tags: [tag.id] }] : [],
+					next: null,
+				},
+			});
+		}
+		return route.fallback();
+	});
+	await page.goto("/tickets");
+	await page
+		.getByRole("button", { name: /Не пришёл вывод на карту/ })
+		.first()
+		.click();
+	if (isMobile)
+		await page.getByRole("button", { name: "Игрок и детали" }).click();
+	const section = page.locator(".mail-ticket-tags");
+	await section
+		.getByRole("button", { name: "Добавить тег", exact: true })
+		.click();
+	await section.getByRole("textbox", { name: "Найти тег" }).fill(name);
+	await section
+		.getByRole("button", { name: `Создать и добавить «${name}»` })
+		.click();
+	await expect(
+		section.getByRole("button", { name: `Убрать тег ${name}` }),
+	).toBeVisible();
+	await expect.poll(() => applied).toBe(true);
+	await page.goto("/tickets");
+	await page
+		.getByRole("combobox", { name: "Фильтр по тегу" })
+		.selectOption({ label: name });
+	await expect(
+		page.getByRole("button", { name: /Не пришёл вывод на карту/ }).first(),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /Документы на верификацию/ }),
+	).toHaveCount(0);
 });
