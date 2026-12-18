@@ -16,6 +16,14 @@ import { useKnowledgeStore } from "@/store/knowledge.store";
 import { can } from "../../../shared/access.js";
 import { reconcileBindLinks } from "./bind-links";
 
+// Spread routine refreshes across agents after a shift-wide login.
+function workspacePollInterval(actor: string) {
+	let hash = 0;
+	for (let i = 0; i < actor.length; i++)
+		hash = (Math.imul(hash, 31) + actor.charCodeAt(i)) >>> 0;
+	return 45000 + (hash % 15001);
+}
+
 export function useWorkspaceSharedBinds({ enabled = true, poll = false } = {}) {
 	const user = useAuthStore((s) => s.session?.user);
 	const client = useQueryClient();
@@ -27,9 +35,9 @@ export function useWorkspaceSharedBinds({ enabled = true, poll = false } = {}) {
 		},
 		enabled: enabled && can(user?.access, "binds.read"),
 		staleTime: 30000,
-		refetchInterval: poll ? 30000 : false,
+		refetchInterval: poll && user ? workspacePollInterval(user.id) : false,
 		refetchOnMount: false,
-		refetchOnWindowFocus: false,
+		refetchOnWindowFocus: poll,
 	});
 	const workspaceLoaded =
 		enabled && can(user?.access, "binds.read") && Boolean(workspace.data);

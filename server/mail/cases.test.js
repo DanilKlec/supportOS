@@ -44,6 +44,7 @@ function backend({ cursor, history, ingest = [], listThreads, readThread, synced
 	vi.stubGlobal('fetch', vi.fn(async (url, options = {}) => {
 		const target = new URL(url);
 		calls.push(`${options.method ?? 'GET'} ${target.pathname.replace(/^\/(rest\/v1|gmail\/v1\/users\/me)\//, '')}`);
+		if (target.pathname.endsWith('supportos_mail_recovery')) return Response.json({ code: 'PGRST205' }, { status: 404 });
 		if (target.pathname.endsWith('rpc/supportos_mail_cases_claim')) return Response.json([{ claimed: true, cursor }]);
 		if (target.pathname.endsWith('rpc/supportos_mail_cases_ingest')) {
 			calls.payload = JSON.parse(options.body);
@@ -148,6 +149,7 @@ test('sync status distinguishes a known empty inbox from incomplete mailbox data
 	const fresh = { cases_history_id: '42', history_id: '42', cases_synced_at: '2026-12-15T12:29:00Z' };
 	expect(casesSyncIsIncomplete(fresh, now)).toBe(false);
 	expect(casesSyncIsIncomplete({ ...fresh, history_id: null }, now)).toBe(false);
+	expect(casesSyncIsIncomplete({ ...fresh, history_id: '1' }, now)).toBe(false);
 	for (const change of [
 		{ auth_status: 'reconnect' }, { cases_history_id: null }, { history_id: '43' },
 		{ cases_synced_at: 'invalid' }, { cases_synced_at: '2026-12-15T12:14:59Z' }, { cases_sync_incomplete: true },
@@ -223,4 +225,17 @@ test('analytics: late first answers in working time, by person and team, and pla
 	expect(result.ratings).toEqual({ good: 3, bad: 1 });
 	expect(result.agents.find((row) => row.id === 'u1')).toMatchObject({ slaBreached: 1 });
 	expect(result.agents.find((row) => row.id === 'u2')).toMatchObject({ name: 'Олег', rated: { good: 3, bad: 1 } });
+});
+
+
+test('history catch-up saves only its processed cursor and defers worker success when more pages remain', async () => {
+ let batch = 0;
+ const calls = backend({ cursor:'300', history: () => {
+  const current = String(301 + batch++);
+  return Response.json({historyId:'999', nextPageToken:'more'+current, history:[{id:current, messagesAdded:[{message:{id:'m'+current,threadId:'t2',labelIds:['INBOX']}}]}]});
+ } });
+ await expect(syncMailboxCases(env, {}, mailbox(), {tokenFor:token, throwIfBusy:true})).rejects.toMatchObject({code:'mail-cases-recovery-pending'});
+ expect(batch).toBe(5);
+ expect(calls.payload.new_cursor).toBe('305');
+ expect(calls.payload.items).toHaveLength(5);
 });

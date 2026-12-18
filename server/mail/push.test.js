@@ -67,15 +67,14 @@ describe('Gmail push', () => {
 		vi.stubGlobal('fetch', vi.fn(async (url, options) => {
 			const parsed = new URL(url);
 			if (parsed.hostname === 'www.googleapis.com') return Response.json({ keys: [jwk] });
-			patches.push({ query: decodeURIComponent(parsed.search), body: JSON.parse(options.body) });
+			patches.push({ path: parsed.pathname, query: decodeURIComponent(parsed.search), body: JSON.parse(options.body) });
 			return new Response(null, { status: 204 });
 		}));
 		const ok = response();
 		await mailPush({ method: 'POST', headers: { authorization: `Bearer ${token()}` }, body: pubsubBody({ emailAddress: 'vip@example.com', historyId: 5 }) }, ok);
 		expect(ok.statusCode).toBe(204);
 		expect(patches).toHaveLength(1);
-		expect(patches[0].query).toBe('?provider=eq.gmail&address=eq.vip@example.com&select=id,address,encrypted_token,auth_status');
-		expect(Date.parse(patches[0].body.pushed_at)).toBeGreaterThan(Date.now() - 5_000);
+		expect(patches[0]).toMatchObject({ path: '/rest/v1/rpc/supportos_mail_schedule_hint', body: { box_address: 'vip@example.com' } });
 		const forged = response();
 		await mailPush({ method: 'POST', headers: { authorization: `Bearer ${token({ aud: 'x' })}` }, body: pubsubBody({ emailAddress: 'vip@example.com' }) }, forged);
 		expect(forged.statusCode).toBe(401);

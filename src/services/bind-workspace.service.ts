@@ -8,6 +8,7 @@ import { supabaseService } from "./supabase.service";
 
 export interface BindWorkspace extends KnowledgeDatabase {
 	branches: BindBranches;
+	workspaceEtag?: string;
 }
 
 export const bindWorkspaceKey = (actor: string | undefined) => [
@@ -32,14 +33,22 @@ export async function readBindWorkspace(
 	const versions = keys.map(
 		(key) => client.getQueryState(key)?.dataUpdateCount ?? 0,
 	);
-	const response = await authenticatedFetch(
-		"/api/binds?action=workspace",
-		signal
-			? {
-					signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-				}
+	const previous = client.getQueryData<BindWorkspace>(bindWorkspaceKey(actor));
+	const response = await authenticatedFetch("/api/binds?action=workspace", {
+		headers: previous?.workspaceEtag
+			? { "If-None-Match": previous.workspaceEtag }
 			: undefined,
-	);
+		cache: "no-store",
+		signal: signal
+			? AbortSignal.any([signal, AbortSignal.timeout(30000)])
+			: undefined,
+	});
+	if (response.status === 304 && previous?.workspaceEtag) {
+		if (supabaseService.getSession()?.user.id !== actor)
+			throw new Error(t("Аккаунт изменился"));
+		signal?.throwIfAborted();
+		return previous;
+	}
 	const data = await response.json();
 	if (!response.ok)
 		throw Object.assign(
@@ -58,7 +67,10 @@ export async function readBindWorkspace(
 		!Array.isArray(data.branches.outgoing)
 	)
 		throw new Error(t("Сервер не подтвердил загрузку базы биндов"));
-	const workspace = data as BindWorkspace;
+	const workspace: BindWorkspace = {
+		...data,
+		workspaceEtag: response.headers.get("etag") ?? undefined,
+	};
 	const values = [
 		workspace.binds.filter((bind) => bind.ownerId === null),
 		workspace.binds.filter((bind) => bind.ownerId === actor),

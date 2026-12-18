@@ -234,40 +234,44 @@ function allowed(seen, row) {
 
 /** Runs the catch-up sync in the background of a request, once per instance at a time. */
 async function freshen(env, cfg, wait = false) {
-	if (!cfg.connected || cfg.row?.sync_enabled === false) return;
+	if (!cfg.connected || cfg.row?.sync_enabled === false) return { zammad: 'off' };
 	const last = cfg.row?.last_sync_at ? Date.parse(cfg.row.last_sync_at) : 0;
-	if (Date.now() - last < SYNC_EVERY_MS && !wait) return;
-	// The minute timer syncs in the background: opening tickets never waits on Zammad.
-	if (!wait && await backgroundFresh(env)) return;
+	if (!cfg.row?.last_error && Date.now() - last < SYNC_EVERY_MS && !wait) return { zammad: 'fresh' };
+	if (!wait && await backgroundFresh(env, 'zammad')) return { zammad: 'fresh' };
 	if (!syncing.has(cfg.baseUrl)) {
-		syncing.set(cfg.baseUrl, syncTeamsQuietly(env, cfg).then(() => syncChanged(env, cfg)).catch(async (error) => {
-			console.warn('zammad sync failed', error?.status ?? '', error?.message ?? error);
-			await saveSettings(env, { last_error: String(error?.message ?? 'Синхронизация не удалась').slice(0, 500) }).catch(() => {});
-			if (wait) throw error;
-		}).finally(() => syncing.delete(cfg.baseUrl)));
+		syncing.set(cfg.baseUrl, syncTeamsQuietly(env, cfg)
+			.then(() => syncChanged(env, cfg))
+			.catch(async (error) => {
+				console.warn('zammad sync failed', error?.status ?? error?.storageCode ?? error?.name ?? '');
+				await saveSettings(env, { last_error: String(error?.message ?? 'Синхронизация не удалась').slice(0, 500) }).catch(() => {});
+				return { complete: false };
+			})
+			.finally(() => syncing.delete(cfg.baseUrl)));
 	}
 	const job = syncing.get(cfg.baseUrl);
-	// Opening tickets waits a little for fresh data, but never long.
-	await Promise.race([job, new Promise((resolve) => setTimeout(resolve, wait ? 60_000 : 4_000))]);
+	let timer;
+	try {
+		const result = await Promise.race([job, new Promise((resolve) => { timer = setTimeout(resolve, wait ? 45_000 : 4_000); timer.unref?.(); })]);
+		return { zammad: result?.complete ? 'synced' : 'syncing' };
+	} finally {
+		clearTimeout(timer);
+	}
 }
 
-/** The minute timer's catch-up sync, so no screen waits on Zammad. */
+/** The minute timer only records a successful catch-up, not a promise timeout or a partial page. */
 export async function backgroundZammadSync(env) {
 	const cfg = await loadSettings(env);
 	if (!cfg.connected) return { zammad: 'off' };
 	if (cfg.row?.sync_enabled === false) return { zammad: 'paused' };
 	const last = cfg.row?.last_sync_at ? Date.parse(cfg.row.last_sync_at) : 0;
-	// The webhook keeps single tickets fresh; the timer only catches up what it missed.
-	if (Date.now() - last < 50_000) return { zammad: 'fresh' };
-	// A long first sync goes on in this instance; the next run picks up after it.
-	const done = await Promise.race([freshen(env, cfg, true).then(() => true), new Promise((resolve) => setTimeout(resolve, 45_000, false))]);
-	return { zammad: done ? 'synced' : 'syncing' };
+	if (!cfg.row?.last_error && Date.now() - last < 50_000) return { zammad: 'fresh' };
+	return freshen(env, cfg, true);
 }
 
 async function connection(env, cfg) {
 	const [deliveryRows, runs] = await Promise.all([
 		db(env, 'supportos_zammad_deliveries?select=id,trigger_name,ticket_id,ok,note,received_at&order=received_at.desc&limit=20').catch(() => []),
-		db(env, 'supportos_background_runs?select=ran_at,ok&name=eq.work-tick&limit=1').catch(() => null),
+		db(env, 'supportos_background_runs?select=ran_at,ok&name=eq.zammad-tick&limit=1').catch(() => null),
 	]);
 	const deliveries = (deliveryRows ?? []).map((row) => ({ ...row, trigger_name: headerText(row.trigger_name) }));
 	const run = runs?.[0];
@@ -607,6 +611,34 @@ export default async function handler(req, res) {
 			return send(200, {
 				tickets: rows.map((row) => ({ ...row, id: String(row.id), number: String(row.number) })),
 			});
+		}
+
+		if (action === 'queue-next') {
+			const [dir, zdir] = await Promise.all([people(env), directory(cfg)]);
+			const seen = await scope(env, user, dir);
+			const actor = dir.users.find((person) => person.user_id === user.id && person.agent && person.active);
+			if (!actor) return send(200, { ticket: null });
+			const group = url.searchParams.get('group');
+			const exclude = url.searchParams.get('exclude');
+			const ids = zdir.groups.filter((item) =>
+				item.userIds.includes(actor.id) && (!group || item.name === group) &&
+				(seen.all || seen.groups.includes(item.id))
+			).map((item) => item.id);
+			let best = null;
+			const due = (row) => row.escalation_at ? Date.parse(row.escalation_at) : Number.POSITIVE_INFINITY;
+			const order = (a, b) => due(a) - due(b) || b.priority_id - a.priority_id ||
+				Date.parse(a.created_at) - Date.parse(b.created_at) || String(a.id).localeCompare(String(b.id));
+			for (let start = 0; start < ids.length; start += 100) {
+				const query = new URLSearchParams({
+					select: ticketColumns, group_id: 'in.(' + ids.slice(start, start + 100).join(',') + ')',
+					state_type: 'in.(new,open)', or: '(owner_id.is.null,owner_id.eq.1)',
+					order: 'escalation_at.asc.nullslast,priority_id.desc,created_at.asc,id.asc', limit: '1',
+				});
+				if (/^[1-9]\\d{0,17}$/.test(exclude ?? '')) query.set('id', 'neq.' + exclude);
+				const [row] = await db(env, 'supportos_zammad_tickets?' + query) ?? [];
+				if (row && (!best || order(row, best) < 0)) best = row;
+			}
+			return send(200, { ticket: best ? ticketView({ ...best, owner_id: null }, dir) : null });
 		}
 
 		if (action === 'list') {

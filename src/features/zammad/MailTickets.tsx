@@ -326,6 +326,13 @@ export function useMailTickets({
 					queueData?.next != null,
 			),
 		loading: allowed && (boxes.isPending || (enabled && shown.isPending)),
+		nextCandidate: async (group: string, label: string, exclude: string) => {
+			if (!enabled) return null;
+			const data = await mailCasesService.queueNext(group, label, exclude);
+			if (data.ready === false)
+				throw new Error(t("Не удалось загрузить обращения."));
+			return makeTickets(data, true)[0] ?? null;
+		},
 		queueTickets,
 		tickets,
 		mailboxes: boxes.data ?? [],

@@ -246,8 +246,8 @@ export async function syncChanged(env, cfg, { budgetMs = 20_000, now = Date.now(
 	}
 	const finishedAt = new Date().toISOString();
 	await saveSettings(env, {
-		last_sync_at: finishedAt,
-		last_error: null,
+		...(complete ? { last_sync_at: finishedAt } : {}),
+		last_error: complete ? null : 'Догружается очередь обновлений Zammad.',
 		sync_cursor: complete ? new Date(Math.max(newest ?? 0, now - 60_000)).toISOString() : newest ? new Date(newest).toISOString() : cfg.row?.sync_cursor ?? null,
 	});
 	return { copied, complete, at: finishedAt };

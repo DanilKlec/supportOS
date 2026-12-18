@@ -1650,6 +1650,9 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	activeTicket.current = open;
 	const takingRef = useRef(false);
 	const [taking, setTaking] = useState(false);
+	const lookingRef = useRef(false);
+	const [looking, setLooking] = useState(false);
+	const [claimedLetters, setClaimedLetters] = useState<MailTicket[]>([]);
 	const client = useQueryClient();
 	const hasDraft = useHasTicketDraft();
 	const seenMessageCounts = useRef(new Map<string, number>());
@@ -1770,7 +1773,8 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	]);
 	const openMail =
 		mail.tickets.find((item) => item.id === open) ??
-		mail.queueTickets.find((item) => item.id === open);
+		mail.queueTickets.find((item) => item.id === open) ??
+		claimedLetters.find((item) => item.id === open);
 	const { ticket: zoom, loading: ticketLoading } = useZammadTicket(
 		open && !isMailTicketId(open) && (!source.live || /^[1-9]\d*$/.test(open))
 			? open
@@ -1793,6 +1797,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 	const tabTickets = [
 		...tickets,
 		...mail.queueTickets,
+		...claimedLetters,
 		...(zoom ? [zoom] : []),
 	];
 	const tabSignals = tabTickets.map((ticket) => {
@@ -1818,7 +1823,8 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 		}
 	});
 	const queued = queue[0];
-	const otherQueued = queue.find((ticket) => ticket.id !== open);
+	const canLookup =
+		mail.enabled || (source.live && overview !== "mail" && Boolean(source.me));
 	const openState =
 		source.states.find((state) => state.id === "open")?.id ??
 		source.states.find((state) => state.type === "open")?.id;
@@ -1841,6 +1847,13 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 						assignee: "me",
 						expected: null,
 					});
+					const claimed = picked as MailTicket;
+					setClaimedLetters((previous) =>
+						[
+							{ ...claimed, owner: source.me || t("Вы") },
+							...previous.filter((item) => item.id !== picked.id),
+						].slice(0, 20),
+					);
 				} else if (source.me) {
 					await source.take(
 						picked.id,
@@ -1874,8 +1887,65 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 		[client, openState, setOpen, showToast, source.me, source.take],
 	);
 	const takeNext = useCallback(() => {
-		void takeTicket(queued);
-	}, [takeTicket, queued]);
+		if (lookingRef.current || takingRef.current) return;
+		if (!canLookup) {
+			void takeTicket(queued);
+			return;
+		}
+		lookingRef.current = true;
+		setLooking(true);
+		void (async () => {
+			try {
+				const exclude = open ?? "";
+				const [zammad, letter] = await Promise.all([
+					overview !== "mail" && source.live && !source.error && source.me
+						? zammadService
+								.queueNext(group, exclude)
+								.then((value) => value.ticket)
+						: Promise.resolve(null),
+					mail.nextCandidate(group, source.groupLabels[group] ?? "", exclude),
+				]);
+				const local = source.live
+					? null
+					: queue.find(
+							(item) => !isMailTicketId(item.id) && item.id !== exclude,
+						);
+				const rank = [zammad, letter, local].filter(
+					(item): item is ZammadTicket => Boolean(item),
+				);
+				await takeTicket(
+					ticketQueue(rank, {
+						me: source.me,
+						group,
+						groupLabels: source.groupLabels,
+						groupAgents: source.groupAgents,
+						lettersOnly: overview === "mail",
+						mailReady: mail.enabled,
+						zammadReady: !source.error,
+					})[0],
+				);
+			} catch (error) {
+				showErrorToast(
+					error instanceof Error
+						? error.message
+						: t("Не удалось загрузить обращения."),
+				);
+			} finally {
+				lookingRef.current = false;
+				setLooking(false);
+			}
+		})();
+	}, [
+		canLookup,
+		queued,
+		takeTicket,
+		open,
+		overview,
+		source,
+		mail,
+		group,
+		queue,
+	]);
 
 	const resolved = (id: string) => {
 		const after = work.after(id);
@@ -1890,7 +1960,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 			(zammadTickets.find((item) => item.id === id && !item.owner) ? 1 : 0);
 		showToast(
 			t("Тикет решён"),
-			waiting > 0
+			waiting > 0 || canLookup
 				? { action: { label: t("Взять следующий"), onClick: takeNext } }
 				: undefined,
 		);
@@ -2046,17 +2116,19 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 					<Button
 						size="small"
 						variant="primary"
-						disabled={!queued || taking}
+						disabled={(!queued && !canLookup) || taking || looking}
 						title={t("Взять самый срочный свободный тикет (Alt+N)")}
 						onClick={takeNext}
 					>
 						<Hand size={14} aria-hidden="true" /> {t("Взять следующий")}
-						<span
-							className="zammad-queue-count"
-							data-empty={queueSize === 0 || undefined}
-						>
-							{queueSize}
-						</span>
+						{!canLookup && (
+							<span
+								className="zammad-queue-count"
+								data-empty={queueSize === 0 || undefined}
+							>
+								{queueSize}
+							</span>
+						)}
 					</Button>
 				</header>
 				{!inWorkspace && workTabs(true)}
@@ -2174,7 +2246,7 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 						<TicketWorkspaceNav
 							items={queue}
 							now={now}
-							busy={taking}
+							busy={taking || looking}
 							issue={mail.issue}
 							group={group ? groupLabel(group) : undefined}
 							groupLabel={groupLabel}
@@ -2211,10 +2283,10 @@ function ZammadScreen({ workspace = false }: { workspace?: boolean }) {
 						team={openMail?.team}
 						quickReplies={mail.quickReplies}
 						onNextAfterSend={
-							inWorkspace && otherQueued
+							inWorkspace &&
+							(canLookup || queue.some((item) => item.id !== open))
 								? () => {
-										if (activeTicket.current === open)
-											void takeTicket(otherQueued);
+										if (activeTicket.current === open) takeNext();
 									}
 								: undefined
 						}

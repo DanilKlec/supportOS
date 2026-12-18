@@ -177,6 +177,12 @@ async function request<T>(
 }
 
 export const mailCasesService = {
+	queueNext: (group: string, teamLabel: string, exclude: string) =>
+		request<MailCaseList>("case-queue-next", {
+			team: group,
+			teamLabel,
+			exclude,
+		}),
 	list: (
 		filter: {
 			status: MailCaseFilter;

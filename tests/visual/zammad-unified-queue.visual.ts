@@ -112,6 +112,8 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 			}
 			return route.fulfill({ json: { ticket: thisTicket } });
 		}
+		if (action === "queue-next")
+			return route.fulfill({ json: { ticket: available } });
 		if (action === "take") {
 			zammadAssignments++;
 			zammadAssigned = true;
@@ -125,7 +127,7 @@ test("takes the urgent mail in the selected team without reassigning an owned th
 			return route.fulfill({
 				json: { configured: true, admin: true, mailboxes: [box] },
 			});
-		if (action === "cases")
+		if (action === "cases" || action === "case-queue-next")
 			return route.fulfill({
 				json: {
 					cases: [

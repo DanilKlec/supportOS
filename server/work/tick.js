@@ -25,19 +25,35 @@ export function createTickHandler({ env: given, mail = backgroundMailSync, zamma
 		}
 		const env = given ?? config();
 		if (!(await allowed(env, req.headers?.['x-cron-secret'] ?? ''))) return send(401, { error: 'Unauthorized' });
+		// Authenticated operational probe: no sync, Gmail calls, auto-close or heartbeat writes.
+		const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return null; } })() : req.body;
+		if (body?.dryRun === true) {
+			try {
+				return send(200, { dryRun: true, mail: await mail(env, { dryRun: true }) });
+			} catch (error) {
+				console.warn('mail scheduler probe failed', error?.storageCode ?? error?.name ?? 'unknown');
+				return send(503, { dryRun: true, error: 'Состояние очереди недоступно.' });
+			}
+		}
 		const started = Date.now();
 		const failed = [];
 		const run = (name, job) => job(env).catch((error) => {
 			failed.push(name);
-			console.error('work tick failed', name, error?.status ?? error?.storageCode ?? '', error?.message ?? error);
+			console.error('work tick failed', name, error?.status ?? error?.storageCode ?? error?.name ?? 'unknown');
 			return null;
 		});
 		const [mailResult, zammadResult, qualityResult] = await Promise.all([run('mail', mail), run('zammad', zammad), run('quality', quality)]);
-		const result = { mail: mailResult, zammad: zammadResult, quality: qualityResult, failed, ms: Date.now() - started };
-		// A run where both syncs failed does not count: the screens go back to syncing themselves.
-		if (failed.filter((name) => name !== 'quality').length < 2) await mark(env, result).catch((error) => console.error('work tick mark failed', error?.storageCode ?? error?.message));
+		const health = {
+			mail: failed.includes('mail') ? 'failed' : mailResult?.healthy === true ? 'healthy'
+				: mailResult?.skipped === 'gmail-not-configured' ? 'disabled' : 'degraded',
+			zammad: failed.includes('zammad') ? 'failed' : ['synced', 'fresh'].includes(zammadResult?.zammad) ? 'healthy'
+				: ['off', 'paused'].includes(zammadResult?.zammad) ? 'disabled' : 'degraded',
+		};
+		const result = { mail: mailResult, zammad: zammadResult, quality: qualityResult, failed, health, ms: Date.now() - started };
+		// Publish failures too: a previous healthy sample must not mask this failed cycle.
+		await mark(env, result).catch((error) => console.error('work tick mark failed', error?.storageCode ?? error?.name ?? 'unknown'));
 		if (result.ms > 20_000) console.warn('work tick slow', JSON.stringify(result));
-		return send(200, { ok: !failed.length, ...result });
+		return send(200, { ok: !failed.length && !Object.values(health).includes('degraded'), ...result });
 	};
 }
 

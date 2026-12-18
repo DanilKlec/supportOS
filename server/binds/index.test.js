@@ -6,7 +6,7 @@ import handler from './index.js';
 const actor='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
 beforeEach(()=>{vi.resetAllMocks();mocks.requireUser.mockResolvedValue({id:actor,access:{status:'active',permissions:['binds.read']}});});
 afterEach(()=>vi.unstubAllGlobals());
-async function run(req){const res={setHeader:vi.fn(),end:vi.fn(),statusCode:0};await handler({method:'GET',url:'/api/binds',headers:{host:'app.test',origin:'https://app.test'},...req},res);return {status:res.statusCode,data:JSON.parse(res.end.mock.calls[0][0])};}
+async function run(req,includeHeaders=false){const res={setHeader:vi.fn(),end:vi.fn(),statusCode:0};await handler({method:'GET',url:'/api/binds',headers:{host:'app.test',origin:'https://app.test'},...req},res);return {status:res.statusCode,data:res.end.mock.calls[0][0]===undefined?undefined:JSON.parse(res.end.mock.calls[0][0]),...(includeHeaders?{headers:Object.fromEntries(res.setHeader.mock.calls)}:{})};}
 it.each([true,false])('changes only the verified actor personal archive flag (%s)',async(archived)=>{
  const row={id:'own',owner_id:actor,source_bind_id:'common',category_id:'cat',slug:'own',archived,tags:[],translations:[],created_at:'2026-01-01',updated_at:'2026-10-19'};
  const fetch=vi.fn(async()=>Response.json([row]));vi.stubGlobal('fetch',fetch);
@@ -42,6 +42,30 @@ it('loads workspace binds once, includes shadowed sources for cache consumers, a
  expect(mocks.allRows).toHaveBeenCalledTimes(3);
  expect(mocks.allRows.mock.calls.every(([,path])=>path.includes(`owner_id.eq.${actor}`)&&!path.includes(other))).toBe(true);
  expect(mocks.db).toHaveBeenCalledExactlyOnceWith(expect.anything(),'rpc/supportos_bind_branch_action',{actor,operation:'list',payload:{}});
+});
+it('revalidates an actor-specific workspace only after current access and shares are checked',async()=>{
+ const url='/api/binds?action=workspace';
+ mocks.allRows.mockResolvedValue([]);
+ mocks.db.mockResolvedValue({choices:{},incoming:[],outgoing:[]});
+ const first=await run({url},true);
+ const conditional={url,headers:{'if-none-match':first.headers.ETag}};
+ expect(first.headers.ETag).toMatch(/^W\//);
+ expect(await run(conditional)).toMatchObject({status:304,data:undefined});
+ expect(mocks.requireUser).toHaveBeenCalledTimes(2);
+ expect(mocks.db).toHaveBeenCalledTimes(2);
+ mocks.db.mockResolvedValueOnce({choices:{},incoming:[{id:'share',row:{id:'shared',owner_id:other}}],outgoing:[]});
+ const withShare=await run(conditional,true);
+ expect(withShare.status).toBe(200);
+ expect(withShare.data.branches.incoming).toHaveLength(1);
+ const revoked=await run({url,headers:{'if-none-match':withShare.headers.ETag}});
+ expect(revoked.status).toBe(200);
+ expect(revoked.data.branches.incoming).toEqual([]);
+ mocks.requireUser.mockResolvedValueOnce({id:other,access:{status:'active',permissions:['binds.read']}});
+ const differentActor=await run(conditional,true);
+ expect(differentActor.status).toBe(200);
+ expect(differentActor.headers.ETag).not.toBe(first.headers.ETag);
+ mocks.requireUser.mockRejectedValueOnce(Object.assign(new Error('No permission'),{status:403}));
+ expect((await run(conditional)).status).toBe(403);
 });
 it('skips history snapshots for lightweight knowledge reads',async()=>{
  mocks.allRows.mockResolvedValue([]);

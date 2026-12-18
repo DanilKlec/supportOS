@@ -157,6 +157,8 @@ export type ZammadNotice = {
 };
 
 export const zammadService = {
+	queueNext: (group: string, exclude: string) =>
+		request<{ ticket: ZammadTicket | null }>("queue-next", { group, exclude }),
 	history: (id: string, signal?: AbortSignal) =>
 		request<{ history: HistoryEntry[] }>("history", { id }, undefined, signal),
 	macros: (id: string, signal?: AbortSignal) =>

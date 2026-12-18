@@ -5,6 +5,7 @@ import { automateCases, loadAutomation } from './automation.js';
 import { ratingStats } from './rating.js';
 import { probeMailbox } from './live.js';
 import { workPool } from './work-pool.js';
+import { recoverMailboxPage, recoveryPending } from './recovery.js';
 
 // Mail cases: every letter that reaches a connected mailbox becomes a light
 // ticket on the Tickets page. Gmail's history tells which messages are new;
@@ -122,15 +123,25 @@ async function unseen(env, mailbox, ids) {
 /**
  * Turns the mailbox's new letters into cases. Returns the cases that were
  * opened or reopened. One run per mailbox at a time, across server instances.
+ * @param {any} env
+ * @param {any} cfg
+ * @param {any} mailbox
+ * @param {{ tokenFor?: typeof mailboxToken, signal?: AbortSignal, throwIfBusy?: boolean }} [options]
  */
-export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxToken } = {}) {
+export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxToken, signal, throwIfBusy = false } = {}) {
+	signal?.throwIfAborted();
 	if (!mailbox?.encrypted_token || mailbox.auth_status === 'reconnect') return [];
 	const [turn] = await db(env, 'rpc/supportos_mail_cases_claim', { mail_box: mailbox.id, hold_seconds: 45 }) ?? [];
-	if (!turn?.claimed) return [];
+	if (!turn?.claimed) {
+		if (throwIfBusy) throw mailError('Ящик уже синхронизируется.', 409, 'mail-cases-busy');
+		return [];
+	}
 	try {
+		signal?.throwIfAborted();
 		const token = await tokenFor(cfg, mailbox);
 		// The read budget leaves time for the atomic ingest within the 45-second mailbox lock.
-		const deadline = AbortSignal.timeout(syncReadMs);
+		const ownDeadline = AbortSignal.timeout(syncReadMs);
+		const deadline = signal ? AbortSignal.any([signal, ownDeadline]) : ownDeadline;
 		const g = async (path) => {
 			deadline.throwIfAborted();
 			return gmail(token, path, { signal: AbortSignal.any([deadline, AbortSignal.timeout(10_000)]) });
@@ -139,6 +150,7 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 		let items = [];
 		let next = cursor;
 		let recovering = false;
+		let backlog = false;
 		if (cursor) {
 			try {
 				const ids = new Map();
@@ -154,45 +166,68 @@ export async function syncMailboxCases(env, cfg, mailbox, { tokenFor = mailboxTo
 						if (historyPattern.test(String(record.id ?? ''))) next = String(record.id);
 						if (ids.size >= messagesPerRun) break;
 					}
-					if (ids.size >= messagesPerRun) break;
+					if (ids.size >= messagesPerRun) { backlog = true; break; }
 					if (historyPattern.test(String(history.historyId ?? '')) && !history.nextPageToken) next = String(history.historyId);
 					page = history.nextPageToken ?? '';
 					if (!page) break;
+					if (round === 4) backlog = true;
 				}
 				const fresh = await unseen(env, mailbox, [...ids.keys()]);
-				const messages = await Promise.all(fresh.map((id) => g(metadataPath(id)).catch((error) => {
-					if (error.status === 404) return null;
-					throw error;
-				})));
-				items = messages.filter(Boolean).map((message) => caseItem(message, mailbox.address)).filter(Boolean);
+				for (let offset = 0; offset < fresh.length; offset += 12) {
+					const messages = await Promise.all(fresh.slice(offset, offset + 12).map((id) => g(metadataPath(id)).catch((error) => {
+						if (error.status === 404) return null;
+						throw error;
+					})));
+					items.push(...messages.filter(Boolean).map((message) => caseItem(message, mailbox.address)).filter(Boolean));
+				}
 			} catch (error) {
 				// Gmail can drop an old history cursor; reconcile the inbox before replacing it.
 				if (error.status !== 404) throw error;
 				recovering = true;
 				cursor = null;
+				backlog = false;
 			}
 		}
 		if (!cursor) {
-			const profile = await g('/profile');
-			if (!historyPattern.test(String(profile?.historyId ?? ''))) throw mailError('Gmail не вернул историю ящика.', 502);
-			next = String(profile.historyId);
-			// Push notifications load minimal mailbox fields. Read the checkpoint time only
-			// on recovery if this caller did not already load it.
+			// Push notifications can carry only minimal mailbox data; recover the last verified time from storage.
 			let snapshot = mailbox;
+			const schedulerTime = Date.parse(mailbox.cases_schedule_succeeded_at ?? '');
+			const lastRead = Date.parse(mailbox.cases_synced_at ?? '');
+			if (recovering && Number.isFinite(schedulerTime) && Number.isFinite(lastRead) && schedulerTime < lastRead)
+				snapshot = { ...mailbox, cases_synced_at: mailbox.cases_schedule_succeeded_at };
 			if (recovering && mailbox.cases_synced_at === undefined) {
 				const [state] = await db(env, `supportos_mailboxes?id=eq.${mailbox.id}&select=cases_synced_at`) ?? [];
 				snapshot = { ...mailbox, cases_synced_at: state?.cases_synced_at };
 			}
+			const original = historyPattern.test(turn.cursor ?? '') ? String(turn.cursor) : null;
+			const page = await recoverMailboxPage({ env, mailbox: snapshot, base: original, g, toItem: caseItem });
+			if (page) {
+				await automateCases(env, mailbox, page.changed, page.items);
+				if (!page.complete) {
+					mailbox.cases_sync_incomplete = true;
+					throw recoveryPending(true);
+				}
+				mailbox.cases_history_id = page.cursor;
+				mailbox.cases_synced_at = new Date().toISOString();
+				mailbox.cases_sync_incomplete = false;
+				return page.changed.map((row) => ({ ...row, mailbox_id: mailbox.id, address: mailbox.address }));
+			}
+			// Compatibility for a small existing environment which has not installed the new schema yet.
+			const profile = await g('/profile');
+			if (!historyPattern.test(String(profile?.historyId ?? ''))) throw mailError('Gmail не вернул историю ящика.', 502);
+			next = String(profile.historyId);
 			items = await backfill(g, snapshot, recovering);
 		}
+		deadline.throwIfAborted();
 		const changed = await db(env, 'rpc/supportos_mail_cases_ingest', { mail_box: mailbox.id, items, new_cursor: next }) ?? [];
 		mailbox.cases_history_id = next;
 		mailbox.cases_synced_at = new Date().toISOString();
-		mailbox.cases_sync_incomplete = false;
+		mailbox.cases_sync_incomplete = backlog;
 		await automateCases(env, mailbox, changed, items);
+		if (backlog && throwIfBusy) throw recoveryPending(true);
 		return changed.map((row) => ({ ...row, mailbox_id: mailbox.id, address: mailbox.address }));
 	} catch (error) {
-		await release(env, mailbox);
+		if (!error?.lockReleased) await release(env, mailbox);
 		throw error;
 	}
 }
@@ -203,7 +238,7 @@ export function casesSyncIsIncomplete(box, now = Date.now()) {
 	const cursor = String(box.cases_history_id ?? '');
 	const latest = String(box.history_id ?? '');
 	return box.cases_sync_incomplete === true || box.auth_status === 'reconnect' ||
-		!historyPattern.test(cursor) || (historyPattern.test(latest) && latest !== cursor) ||
+		!historyPattern.test(cursor) || (historyPattern.test(latest) && historyPattern.test(cursor) && BigInt(latest) > BigInt(cursor)) ||
 		!Number.isFinite(syncedAt) || now - syncedAt > 15 * 60_000;
 }
 
@@ -354,6 +389,14 @@ export async function listCases(env, mailboxes, params, actor) {
 /** Counts of the queue tabs, for the mailboxes the person works with. */
 export async function caseCounts(env, boxIds) {
 	if (!boxIds.length) return { new: 0, open: 0, pending: 0 };
+	try {
+		const counts = await db(env, 'rpc/supportos_mail_case_counts', { box_ids: boxIds });
+		if (counts && ['new', 'open', 'pending'].every((key) => Number.isInteger(counts[key]))) return counts;
+		throw new Error('Invalid mail case counts');
+	} catch (error) {
+		if (!['PGRST202', '42883'].includes(error?.storageCode)) throw error;
+		// Small legacy environments can still open the board during rollout.
+	}
 	const counts = { new: 0, open: 0, pending: 0 };
 	for (let start = 0; start < boxIds.length; start += 120) {
 		const query = new URLSearchParams({

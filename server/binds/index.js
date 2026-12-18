@@ -307,7 +307,14 @@ export default async function handler(req,res) {
     knowledgeSnapshot(env,actor,{includeShadowedShared:true,includeHistory:false}),
     db(env,'rpc/supportos_bind_branch_action',{actor:actor.id,operation:'list',payload:{}}),
    ]);
-   return send(200,{...knowledge,branches:{...branches,incoming:branches.incoming.map(({row,...entry})=>({...entry,bind:bindFromRow(row)}))}});
+   // Validate only the freshly authorized representation, including current shares.
+   // A validator saves bandwidth, never skips authentication or database reads.
+   const json=JSON.stringify({...knowledge,branches:{...branches,incoming:branches.incoming.map(({row,...entry})=>({...entry,bind:bindFromRow(row)}))}});
+   const etag=`W/"${createHash('sha256').update(actor.id).update('\0').update(json).digest('base64url')}"`;
+   res.setHeader('ETag',etag);
+   if(req.headers['if-none-match']===etag){res.statusCode=304;return res.end();}
+   res.statusCode=200;
+   return res.end(json);
   }
   if(req.method==='GET'&&url.searchParams.get('action')==='knowledge')return send(200,await knowledgeSnapshot(env,actor,{includeHistory:url.searchParams.get('history')!=='0'}));
   if(req.method==='GET'&&url.searchParams.get('action')==='knowledge-history') {

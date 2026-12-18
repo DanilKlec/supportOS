@@ -1,3 +1,5 @@
+import { nextMailCase } from './case-queue.js';
+import { scheduleMailboxes } from './scheduler.js';
 import { requireUser } from '../_auth.js';
 import { config, db } from '../supabase-rest.js';
 import { can } from '../../shared/access.js';
@@ -12,7 +14,7 @@ import { ensureWatch, pushConfig, pushProblems } from './push.js';
 import { probeMailbox } from './live.js';
 import { addQueueStates, addThreadStates, markReplied, threadAssignees, updateThreadState } from './thread-states.js';
 import { workPool } from './work-pool.js';
-import { caseArrivals, caseCounts, caseStats, casesSyncIsIncomplete, deleteTag, listCases, listTags, recordCaseReply, refreshCases, saveTag, setCaseTags, overdueCases } from './cases.js';
+import { caseArrivals, caseCounts, caseStats, casesSyncIsIncomplete, caseView, deleteTag, listCases, listTags, recordCaseReply, refreshCases, syncMailboxCases, saveTag, setCaseTags, overdueCases } from './cases.js';
 import { autoCloseCases, deleteQuickReply, deleteRule, drafting, loadAutomation, saveQuickReply, saveRule, saveSettings } from './automation.js';
 import { createRating, ratingUrl, withRatingLink } from './rating.js';
 import { backgroundFresh } from '../work/background.js';
@@ -435,7 +437,7 @@ export async function ticketMailAttachment(env, mailboxId, threadId, messageId, 
 }
 
 const caseMailboxFields = `${privateMailboxFields},icon,cases_history_id,cases_synced_at`;
-const caseReads = new Set(['cases', 'case-poll', 'case-tag-list', 'case-stats']);
+const caseReads = new Set(['case-queue-next', 'cases', 'case-poll', 'case-tag-list', 'case-stats']);
 const caseWrites = new Set(['case-tag-save', 'case-tag-delete']);
 const automationActions = new Set(['case-automation', 'case-rule-save', 'case-rule-delete', 'case-settings-save', 'case-quick-save', 'case-quick-delete']);
 // Before the migration the case columns are missing: answer so the screen can say what to run.
@@ -506,14 +508,29 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 	const rows = await caseMailboxes(env, user.id, admin) ?? [];
 	const mailboxes = new Map(rows.map((box) => [box.id, box]));
 	if (action === 'case-stats') return caseStats(env, mailboxes, url.searchParams);
+	if (action === 'case-queue-next') {
+		const [row, automation] = await Promise.all([
+			nextMailCase(env, mailboxes, [url.searchParams.get('team'), url.searchParams.get('teamLabel')].filter(Boolean), url.searchParams.get('exclude') ?? ''),
+			loadAutomation(env).catch(() => ({ settings: { slaMinutes: 0 } })),
+		]);
+		const cases = row ? [caseView(row, mailboxes)] : [];
+		return {
+			cases, next: null, counts: {}, people: await caseNames(env, cases),
+			slaMinutes: automation.settings.slaMinutes, workingHours: automation.settings.workingHours ?? null,
+		};
+	}
 	// The minute timer keeps the cases fresh for everyone (backgroundMailSync); the screens then
 	// only read. Without it, reading the queue is what keeps it fresh when Gmail push is not set up,
 	// and the notification poll in every open tab keeps the Gmail push watches alive.
-	const background = await backgroundFresh(env);
+	const background = await backgroundFresh(env, 'mail');
 	if (!background) {
+		const fallback = rows
+			.filter((box) => box.encrypted_token && box.auth_status !== 'reconnect')
+			.sort((a, b) => (Date.parse(a.cases_synced_at ?? '') || 0) - (Date.parse(b.cases_synced_at ?? '') || 0))
+			.slice(0, 6);
 		await Promise.all([
-			refreshCases(env, cfg, rows, { budget: action === 'case-poll' ? 6_000 : 8_000 }),
-			action === 'case-poll' ? collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
+			refreshCases(env, cfg, fallback, { budget: action === 'case-poll' ? 6_000 : 8_000 }),
+			action === 'case-poll' ? collect(fallback, (mailbox) => ensureWatch(env, cfg, mailbox), 4) : null,
 		]);
 		await autoCloseCases(env);
 	}
@@ -530,22 +547,37 @@ async function caseAction(env, cfg, user, admin, action, url, body) {
 		...page, counts, slaMinutes: settings.slaMinutes, workingHours: settings.workingHours ?? null,
 		csat: Boolean(settings.csat), quickReplies,
 		people: await caseNames(env, page.cases),
-		sync: { incomplete: rows.some((box) => casesSyncIsIncomplete(box)) },
+		sync: { incomplete: (!background && rows.length > 6) || rows.some((box) => casesSyncIsIncomplete(box)) },
 		mailboxes: rows.map(({ id, address, icon, auth_status, department_id }) => ({ id, address, provider: 'gmail', icon: icon ?? null, auth_status, department_id })),
 	};
 }
 
-/** Every connected mailbox, synced by the minute timer so no screen waits on Gmail. */
-export async function backgroundMailSync(env, { budget = 40_000 } = {}) {
+/** The minute timer drives a durable, fair queue, separate from request fallback. */
+export async function backgroundMailSync(env, { budget = 40_000, dryRun = false } = {}) {
 	const cfg = googleConfig();
-	if (!cfg) return { mailboxes: 0, skipped: 'gmail-not-configured' };
-	const rows = await db(env, `supportos_mailboxes?select=${caseMailboxFields}&order=address`) ?? [];
-	await Promise.all([
-		refreshCases(env, cfg, rows, { budget }),
-		collect(rows, (mailbox) => ensureWatch(env, cfg, mailbox), 4),
-	]);
-	await autoCloseCases(env);
-	return { mailboxes: rows.length };
+	const skipped = (reason) => ({ mailboxes: 0, processed: 0, succeeded: 0, failed: 0, deferred: 0, healthy: false, skipped: reason });
+	if (!cfg && !dryRun) return skipped('gmail-not-configured');
+	const deadline = Date.now() + budget;
+	let result;
+	try {
+		result = await scheduleMailboxes({
+			budget, dryRun,
+			claim: (batch_size) => db(env, 'rpc/supportos_mail_schedule_claim', { batch_size }),
+			finish: (outcomes) => db(env, 'rpc/supportos_mail_schedule_finish', { outcomes }),
+			status: () => db(env, 'rpc/supportos_mail_schedule_status', {}),
+			sync: async (mailbox, signal, stop) => {
+				await syncMailboxCases(env, cfg, mailbox, { signal, throwIfBusy: true });
+				// Renew already-configured push watches opportunistically with ample slack.
+				if (Date.now() + 12_000 < stop) await ensureWatch(env, cfg, mailbox);
+			},
+			onError: (error) => console.error('Scheduled mail case sync failed', error?.status ?? error?.storageCode ?? error?.name),
+		});
+	} catch (error) {
+		if (error?.storageCode === 'PGRST202' || error?.storageCode === '42883') return skipped('mail-scheduler-not-installed');
+		throw error;
+	}
+	if (!dryRun && Date.now() + 6_000 < deadline) await autoCloseCases(env);
+	return result;
 }
 
 const adminOnly = new Set(['oauth-start', 'oauth-finish', 'set-mailbox-icon', 'members', 'grant', 'revoke', 'box-group', 'exclude', 'groups', 'group-save', 'group-delete', 'group-member', 'health-check']);

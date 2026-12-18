@@ -89,7 +89,7 @@ it("uses one initial request and one polling timer across multiple workspace obs
 	);
 	await act(() => vi.advanceTimersByTimeAsync(10));
 	expect(mock.fetch).toHaveBeenCalledTimes(1);
-	await act(() => vi.advanceTimersByTimeAsync(10000));
+	await act(() => vi.advanceTimersByTimeAsync(40000));
 	expect(mock.fetch).toHaveBeenCalledTimes(2);
 	// Writes can still invalidate the existing feature keys immediately.
 	mock.list.mockResolvedValue([{ id: "updated", ownerId: null }]);
@@ -100,4 +100,35 @@ it("uses one initial request and one polling timer across multiple workspace obs
 	expect(client.getQueryData(["shared-binds", "actor"])).toEqual([
 		{ id: "updated", ownerId: null },
 	]);
+});
+
+it("revalidates the workspace and never resets a newer feature cache on a 304", async () => {
+	mock.fetch.mockResolvedValueOnce(
+		Response.json(
+			{
+				categories: [],
+				folders: [],
+				binds: [{ id: "answer", ownerId: null }],
+				branches: { choices: {}, incoming: [], outgoing: [] },
+			},
+			{ headers: { ETag: 'W/"workspace"' } },
+		),
+	);
+	mock.fetch.mockResolvedValueOnce(new Response(null, { status: 304 }));
+	render(
+		<QueryClientProvider client={client}>
+			<Consumer poll />
+		</QueryClientProvider>,
+	);
+	await act(() => vi.advanceTimersByTimeAsync(10));
+	await act(async () => {
+		client.setQueryData(["shared-binds", "actor"], []);
+		await client.invalidateQueries({ queryKey: ["bind-workspace", "actor"] });
+	});
+	expect(mock.fetch).toHaveBeenNthCalledWith(
+		2,
+		"/api/binds?action=workspace",
+		expect.objectContaining({ headers: { "If-None-Match": 'W/"workspace"' } }),
+	);
+	expect(client.getQueryData(["shared-binds", "actor"])).toEqual([]);
 });

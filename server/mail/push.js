@@ -94,7 +94,7 @@ export function gmailNotification(body) {
 	} catch { return null; }
 }
 
-/** POST /api/mail/push: Pub/Sub push endpoint. Answers 204 to anything authentic so Pub/Sub doesn't redeliver. */
+/** POST /api/mail/push: Pub/Sub push endpoint. Acknowledge after persisting the change for the worker. */
 export default async function mailPush(req, res) {
 	res.setHeader('Cache-Control', 'no-store');
 	const done = (status) => { res.statusCode = status; return res.end(); };
@@ -112,13 +112,24 @@ export default async function mailPush(req, res) {
 	if (!change) return done(204);
 	try {
 		const env = config();
+		try {
+			// The signed notification only makes its known mailbox eligible; the leased worker performs the read.
+			await db(env, 'rpc/supportos_mail_schedule_hint', { box_address: change.address });
+			return done(204);
+		} catch (error) {
+			if (!['PGRST202','42883'].includes(error?.storageCode)) throw error;
+		}
 		const [mailbox] = await db(env, `supportos_mailboxes?provider=eq.gmail&address=eq.${encodeURIComponent(change.address)}&select=id,address,encrypted_token,auth_status`,
 			{ pushed_at: new Date().toISOString() }, 'PATCH', { returnRows: true }) ?? [];
 		// The new letter becomes a case right away, even when nobody has SupportOS open.
 		const cfg = googleConfig();
-		if (mailbox && cfg) await syncMailboxCases(env, cfg, mailbox).catch((error) => {
-			if (error?.code !== 'reconnect') console.error('Mail push case sync failed', error?.status ?? error?.storageCode ?? error?.name);
-		});
+		if (mailbox && cfg) {
+			try {
+				await syncMailboxCases(env, cfg, mailbox, { throwIfBusy: true });
+			} catch (error) {
+				if (error?.code !== 'reconnect') return done(503);
+			}
+		}
 		return done(204);
 	} catch (error) {
 		// Let Pub/Sub retry: the change would otherwise wait for the next poll.

@@ -40,7 +40,7 @@ it("joins concurrent bootstrap and workspace consumers, seeds feature caches, an
 	await fetchBindWorkspace(client, "actor");
 	expect(mock.fetch).toHaveBeenCalledExactlyOnceWith(
 		"/api/binds?action=workspace",
-		{ signal: expect.any(AbortSignal) },
+		{ signal: expect.any(AbortSignal), cache: "no-store", headers: undefined },
 	);
 	expect(client.getQueryData(["shared-binds", "actor"])).toEqual([
 		workspace.binds[0],
